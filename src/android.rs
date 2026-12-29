@@ -216,12 +216,15 @@ fn open_other(
                         &[a.into(), (&name).into()],
                     )?;
                 }
-                // NEW_TASK | MULTIPLE_TASK | EXCLUDE_FROM_RECENTS
+                // NEW_TASK | MULTIPLE_TASK | EXCLUDE_FROM_RECENTS |
+                // LAUNCH_ADJACENT. The last flag helps Thor firmware keep a
+                // companion task on the requested panel instead of falling
+                // back to the primary display.
                 e.call_method(
                     &intent,
                     "addFlags",
                     "(I)Landroid/content/Intent;",
-                    &[JValue::Int(0x18800000)],
+                    &[JValue::Int(0x18801000)],
                 )?;
                 let key = e.new_string("romgi.control")?;
                 e.call_method(
