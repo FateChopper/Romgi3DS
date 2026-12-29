@@ -230,9 +230,7 @@ pub(super) fn run(
     keys: Keys,
 ) {
     let Ok(jobs) = fs::create_dir_all(&root).and_then(|_| restore(&root)) else {
-        let _ = tx.send(Notice::Status(
-            "Can't load the download queue. Check app storage.".into(),
-        ));
+        let _ = tx.send(Notice::QueueUnavailable);
         return;
     };
     let mut queue = Queue {
@@ -804,6 +802,11 @@ mod tests {
             restore(&folder.0).unwrap_err().kind(),
             io::ErrorKind::InvalidData
         );
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        cmd.send(Action::Stop).unwrap();
+        run(folder.0.clone(), actions, tx, cmd, Keys::default());
+        assert!(matches!(rx.try_recv(), Ok(Notice::QueueUnavailable)));
         assert_eq!(fs::read(&ledger).unwrap(), duplicate);
         assert_eq!(fs::read(partial(&job.path)).unwrap(), b"abc");
 

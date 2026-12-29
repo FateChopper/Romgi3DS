@@ -90,6 +90,7 @@ pub struct Backend {
     pub jobs: Vec<Job>,
     pub(crate) completed: Vec<usize>,
     pub(crate) queue_loaded: bool,
+    pub(crate) queue_error: bool,
     pub links: Vec<Link>,
     pub available: bool,
     pub total: usize,
@@ -147,6 +148,7 @@ enum Notice {
     ImportProgress(String),
     Results(u64, Result<Vec<Game>, String>),
     Details(u64, Result<Vec<Link>, String>),
+    QueueUnavailable,
     Jobs(Vec<Job>),
     Progress(u64, u64, u64),
     Status(String),
@@ -199,6 +201,7 @@ impl Backend {
             jobs: Vec::new(),
             completed: Vec::new(),
             queue_loaded: false,
+            queue_error: false,
             links: Vec::new(),
             details_busy: false,
             available: false,
@@ -298,7 +301,12 @@ impl Backend {
                         Err(e) => self.status = e,
                     }
                 }
+                Notice::QueueUnavailable => {
+                    self.queue_error = true;
+                    self.status = "Can't load the download queue. Check app storage.".into();
+                }
                 Notice::Jobs(jobs) => {
+                    self.queue_error = false;
                     self.queue_loaded = true;
                     self.jobs = jobs;
                     self.index_library();

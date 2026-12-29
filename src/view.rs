@@ -1026,7 +1026,11 @@ impl View {
         let msg = if !m.hint.is_empty() {
             m.hint.clone()
         } else if !m.backend.queue_loaded && matches!(m.route, Route::Library | Route::Downloads) {
-            "Loading downloads…".into()
+            if m.backend.queue_error {
+                "Queue unavailable. Check storage and restart.".into()
+            } else {
+                "Loading downloads…".into()
+            }
         } else if m.backend.busy && m.route == Route::Browse {
             "Loading…".into()
         } else if m.backend.details_busy && m.route == Route::Game {
