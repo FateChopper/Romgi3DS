@@ -1,0 +1,1050 @@
+{
+  "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+  "completed": 90,
+  "passed": 88,
+  "findings": [
+    {
+      "id": "D8-1",
+      "reporter": 8,
+      "owner": 6,
+      "path": "src/model.rs Export, src/export.rs export and write_and_publish",
+      "repro": "Restore a 6-byte completed fixture, truncate it to 5 bytes without restarting, then export. Mirrored the actual size guards with a regular memfd and ftruncate, not Android MediaStore.",
+      "expected": "Reject the mismatch against job.total before MediaStore insertion. Preserve the source and queue.",
+      "actual": "The path-only handoff discards the ledger size and 5 bytes satisfy both the nonempty and copied-size tests.",
+      "priority": "P2",
+      "regression_risk": "Silent incomplete backup. Preserve valid completed exports and byte-count checks during copy."
+    }
+  ],
+  "suggestions": [
+    "Add a lifecycle test for closing the app during pending disconnect, then checking the result on return, alongside the existing stale-session test.",
+    "After the portrait wake window checks in scripts/test-device.sh, send a controller action and assert a visible state change to exercise restored input focus as well as rendering.",
+    "Add an emulator fixture with a paused partial job and completed library entry, then check both after display replacement and wake.",
+    "Collect per-display frame intervals and swap durations in a future profiling run with cover churn. First-frame logs and simulated 120 Hz animation steps cannot establish real frame pacing."
+  ],
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "D8-1",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "D8-1",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "audit": {
+    "1": {
+      "reviewer": 1,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Inspected the frozen candidate diff and peer sources and tests. C1 reproduced the same-transport manual retry after frame loss. Updated src/display.rs and src/android.rs to track the last working transport and reject stale launch results. Ran standalone display tests 12/12, strict clippy-driver and rustfmt, then reran the display test binary and bash -n scripts/test-device.sh. No emulator or physical Thor run by D1.",
+      "rows": [
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs invalidates old hit regions on layout changes and stops processing queued input across swaps. src/torbox_ui.rs requires visible controls plus 200 ms. Inspected rapid_confirmation_waits_for_the_controls_frame_on_either_display and the Back and reopen test for stale input on a replacement panel.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs checks the worker's weak session before persisting a reply. Inspected late_reply_loses_storage_access_when_its_session_ends and the mismatched-game test. src/backend/torbox.rs counts duplicate IDs before filtering unsafe entries, covered by cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe. Reopening on a second display cannot disambiguate duplicate file IDs incorrectly.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/backend/account.rs checks session lifetime inside the vault lock. Inspected ended_session_cannot_replace_or_clear_a_newer_key, the vault alias and temp-file separation test, and unreadable_key_can_be_removed_after_a_failed_cleanup for recreation and disconnect retries.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/android.rs consumes a pending document on Resume and guards retired sessions and previously opened state. Checked src/import.rs stable_identity_never_overwrites_a_pending_file, staged cleanup and the interrupted import and offline upgrade cases in src/backend/tests.rs against a returning document picker.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/backend/queue.rs reconstructs saved paths, checks duplicate jobs and reconciles stale lengths when restoring partial files. Inspected restore_recovers_resume_offset_when_saved_total_is_stale and restore_keeps_paused_data_and_reconciles_library. src/export.rs uses pending MediaStore entries with failure cleanup, and the shared session avoids a second export endpoint on reconnect.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/graphics.rs cleans up incomplete EGL setup. A successful swap drives frame state, with audibility owned by the shared session. Ran audio_tracks_failed_swaps_retirement_and_recovery_across_panels. Inspected src/art.rs both_panels_share_only_the_in_flight_decode for separate texture ownership when an EGL context is retired.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "bash -n scripts/test-device.sh passed. Inspected the attached-screen Settings overlay check requiring a fresh frame and restored foreground window, the 1080x1240 cold start, and the wakefulness and fresh-frame checks. These cover more than display IDs in the log. Runtime evidence remains a separate gate.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "scripts/build-android.sh isolates the preview package and lower task affinity while retaining the fully qualified Companion class. Checked the matching emulator selector and release.yml DEX checks for Companion and PanelPresentation. Manifest code 8 and 0.5.2 agree with Cargo versioning. Signer and install verification remain separate gates.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md distinguishes the 0.4.1 release from the candidate and warns that frame logs alone cannot establish visibility. Checked docs/build.md manual reconnect and fallback guidance against the passing reconnect_after_lost_frame_switches_once_while_auto_retries_last_success test and the single-screen path.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Add a lifecycle test for closing the app during pending disconnect, then checking the result on return, alongside the existing stale-session test."
+      ]
+    },
+    "2": {
+      "reviewer": 2,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Inspected the full 0.5.1 to 0.5.2 diff against src/view.rs hit maps, panel role changes and src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display and back_and_reopen_require_a_fresh_review_even_for_the_same_file. The controls frame and 200 ms delay still gate acceptance, and Back restores the file cursor. Reran integrator-display (12 passed) and bash -n on test-device.sh and build-android.sh. Source review only for other tests, no device run.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs checks owns_launch before setting retry and display_status. In src/display.rs reconnect_after_lost_frame_switches_once_while_auto_retries_last_success and queued_display_actions_require_the_current_owner_and_generation passed. Manual Reconnect can switch routes after the previous window has vanished without a late reply changing the controller action.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs preferred_cover_keeps_the_correct_original_for_each_screen checks the preview and list fallbacks. src/backend/torbox.rs cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe keeps duplicate IDs out of the list before a controller selection can create a review.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Traced src/backend/account.rs cleanup_needed into the disconnect retry UI. src/grid_ui.rs masked_grid_key_never_reaches_history_or_search and src/torbox_ui.rs key_editor_never_displays_or_reuses_a_secret cover keyboard reuse and masked fields when moving between search and account screens.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/catalog_ui.rs poll_catalog refreshes available rows on completion. refresh_drops_only_filters_missing_from_the_new_catalog preserves valid controller filters and only_a_confirmed_private_copy_can_be_installed prevents the import UI from selecting an unconfirmed copy.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "Inspected src/backend/queue.rs invalid_queue_does_not_replace_or_delete_saved_data and restore_keeps_paused_data_and_reconciles_library alongside backend.rs error propagation. Paused jobs remain actionable after restart and the UI can report a bad ledger without destroying saved jobs.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/art.rs scroll_cancels_queued_covers_and_discards_hidden_replies exercises rapid navigation past queued rows. Reran src/display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels to check that losing a window during a controller handoff preserves the active panel audio decision.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh syntax passed. Inspected covered-activity recovery, lower-panel tap, then display-targeted BUTTON_A requiring another Presentation while Reconnect stays selected. Portrait and wake checks require fresh frame counts and visible windows. Device execution remains a separate gate.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "scripts/build-android.sh syntax passed. Compared its CI Test identity and launcher label checks with the package targeted by scripts/test-device.sh, manifest code 8, Cargo 0.5.2 and release.yml PanelPresentation dex check. The development launcher remains distinguishable from the official app. Signing remains unverified.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "Compared README.md Swap and Settings Reconnect instructions with the preview controls and scripts/test-device.sh controller path. docs/build.md separates the test launcher from the signed app, and the candidate wording does not promise Thor hardware verification.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "After the portrait wake window checks in scripts/test-device.sh, send a controller action and assert a visible state change to exercise restored input focus as well as rendering."
+      ]
+    },
+    "3": {
+      "reviewer": 3,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Inspected grid_api exact match and grid_ui local path, stale reply and cached cover refresh tests. Checked backend/torbox middleware fixtures for add_only_if_cached, cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe, unique ready ID and size checks for both transfer paths, cloud retry and sanitized errors. No live requests. Ran ../integrator-display (12 passed) and bash -n scripts/test-device.sh. Provider tests inspected, no provider suite execution claimed.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs checks owns_launch before applying delayed results. src/display.rs reconnect_after_lost_frame_switches_once_while_auto_retries_last_success and generation tests passed, protecting the shared account UI on reconnect.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs marks the controls frame, src/torbox_ui.rs keys the guard by serial. Inspected rapid_confirmation_waits_for_the_controls_frame_on_either_display and Back/reopen test against pre-confirmation enqueue.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/vault.rs isolates provider aliases and files including smoke keys. grid_and_torbox_disconnect_independently_without_disk_storage and backend/account.rs unreadable_key_can_be_removed_after_a_failed_cleanup exercise independent removal and retry state.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/catalog_ui.rs poll_catalog retries visible favorite details after catalog change. backend/tests.rs active_source_applies_to_details_and_clears_previous_results and v4_pack_files_are_public_filtered_and_keep_only_stable_targets cover source identity and safe references for TorBox selection.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/backend/queue.rs resolves a fresh link with name and size, pauses cloud work on Disconnect. Inspected cloud_resume_metadata_omits_signed_urls, cloud_resume_requires_matching_validator_before_appending and disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/art.rs skips hidden replies before spending the upload allowance. both_panels_share_only_the_in_flight_decode and failed_flight_does_not_prevent_later_retries_or_mix_distinct_urls cover matching SteamGridDB images and distinct fallback artwork.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh syntax passed. Reviewed masked key captures with three synthetic inputs and Back for each provider, portrait cold launch and wake frame checks. No device claim.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "scripts/build-android.sh checks actual preview package and version via aapt2, segregating each provider's storage from the official app. Reviewed branch simulation evidence and release.yml signer pin. Signed package verification remains a separate gate.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README SteamGridDB section distinguishes test support, exact title opt-in and original-cover fallback as in grid_ui refresh tests. TorBox table aligns with mock cached-only add and explicit review, plus separate failed removal retry instructions.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "4": {
+      "reviewer": 4,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Inspected src/vault.rs AES-GCM and distinct Keystore aliases plus backend/account.rs stale-session and failed-removal regressions. Independently ran rustc --test --edition=2021 on vault.rs (4/4) and display.rs (12/12), bash -n on both Android scripts and git diff --check. Other evidence is source and test inspection. No Android device or signing verification.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs drops late launch replies using owns_launch. src/display.rs queued_display_actions_require_the_current_owner_and_generation and lost-frame reconnect passed, including retired owner rejection and both routes.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display checks mixed-panel Submit leaves jobs empty through the guard. Back/reopen requires fresh review and key_editor_never_displays_or_reuses_a_secret checks masking.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "grid_api.rs and backend/torbox.rs use HTTPS with redirects disabled. Inspected errors_and_redirects_never_return_server_text, wrong-member rejection, and grid_ui.rs signed-link refresh exclusion and expired session storage tests.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "backend/tests.rs rejects_views_and_retains_previous_catalog checks a substituted entries view leaves the original three games. Inspected v4 stable targets and import.rs path/control-character and redirected-copy rejection tests for untrusted input.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "backend/queue.rs signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link asserts absent Authorization, empty validator and no ephemeral link in serialized jobs. Disconnect and missing-key tests cover pausing protected jobs.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "art.rs fetch validates each redirect and retains the Grid cover restriction with auto-redirect disabled. checks_redirects_and_direct_urls includes a loopback redirect. Display audio retirement and failed swap test passed locally.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh rejects non-emulator serials before install or screenshots, selects preview for CI development, checks Keystore smoke outcome, and requires new portrait/wake frames and visible windows. bash -n passed.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "build-android.sh checks actual CI development badging against the preview ID and label. Manifest disables backup and keeps Companion private. release.yml retains certificate pin, regular package and alignment checks plus new dex descriptor check. Syntax passed. Signing remains a separate gate.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md marks the candidate unreleased and warns about uninstall data loss. docs/build.md correctly separates integrity of a temporary Test signature from release provenance and specifies preview code 8, consistent with the badging check.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "5": {
+      "reviewer": 5,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Reviewed src/catalog_ui.rs poll_catalog's same-slot filter pruning and favorite details retry against backend/tests.rs v4 pack filtering, interrupted cleanup, offline switching and missing-active fallback. Reviewed src/import.rs header and staged-copy protections. Ran git diff --check, bash -n on build-android.sh and test-device.sh and a Python XML/TOML check of package, content routing, code 8 and 0.5.2 in both Cargo files and manifest. All passed. Rust and emulator tests reviewed as source only.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs polls and hands off the catalog opening task on the shared model before handling reconnect replies. owns_launch drops obsolete generations. src/display.rs reconnect_after_lost_frame_switches_once_while_auto_retries_last_success covers both paths without rebuilding the catalog model.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/torbox_ui.rs records the shown review serial, guarding the pending game/link pair against immediate Submit. Reviewed rapid_confirmation_waits_for_the_controls_frame_on_either_display and catalog_requires_connection_and_explicit_review_before_enqueuing plus the stale swap targets test in model.rs.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs lookup_allowed and the mismatched-result test protect newly selected games against stale enrichment. backend/torbox.rs enforces add_only_if_cached and unambiguous member selection. Inspected match_by_path_and_size_or_fail_closed and the duplicate unsafe member fixture against v4 pack targets.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/backend/account.rs tracks cleanup_needed apart from account connectivity. unreadable_key_can_be_removed_after_a_failed_cleanup exercises retry while disconnected. src/import.rs rejects redirected copies and confines stale cleanup to staged regular files, preserving installed catalogs during recovery.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/backend.rs catalog_change invalidates selections, links and old pages when the request is accepted without clearing downloaded jobs. Reviewed backend/tests.rs offline switch regression and backend/queue.rs restore_keeps_paused_data_and_reconciles_library plus rejection of unsafe pack references.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/art.rs scroll_cancels_queued_covers_and_discards_hidden_replies exercises obsolete artwork after Browse changes, while both_panels_share_only_the_in_flight_decode and the pressure test retain live covers. src/android.rs lays out the shared model per surface.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh measures fresh frame counts after portrait cold launch and wake and checks the Presentation window. The Settings overlay sequence checks companion restoration. Reviewed backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files for restart safety. Shell syntax passed.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Checked scripts/build-android.sh and test-device.sh use the same unsigned-CI preview identity condition to isolate the regular catalog store. XML and TOML assertions confirmed regular dev.fatechopper.romgi, content intents and version 0.5.2 code 8. Source check only, no signer or upgrade APK verification.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md distinguishes development storage and warns about uninstall. Its local Files and manifest review steps match src/import.rs header detection and catalog_ui.rs confirmation. upstream.md distinguishes installed copies and favorite identity, consistent with backend/tests.rs upgrade and removal coverage.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "6": {
+      "reviewer": 6,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Inspected backend/queue.rs recovery of stale offsets, paused jobs, library reconciliation, invalid and oversized ledgers, cloud-only pause and cancellation during completion. export.rs checks copy length and syncs before clearing MediaStore pending. Ran 12 display tests and syntax checks on both shell scripts. Source review only for Android and queue integration.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs checks owns_launch before a result can steer retry. Replacing a panel retains the session model and single export receiver. Ran display.rs reconnect_after_lost_frame_switches_once_while_auto_retries_last_success and queued_display_actions_require_the_current_owner_and_generation, both passed.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display explicitly checks an empty jobs list after the second submit. Back and reopen reset the gate. model.rs swapping_retires_both_panels_old_tap_targets covers old action hits.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "backend/torbox.rs resolve rechecks the unique cloud member, size and filename before requesting a fresh link. Inspected cloud_retry_rechecks_member_before_issuing_a_download_link and grid_ui.rs late_reply_loses_storage_access_when_its_session_ends for stale replies across retries and disconnect.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "backend/account.rs clears listed files on disconnect and propagates cleanup_needed independently of connection state. Compared vault.rs grid_and_torbox_disconnect_independently_without_disk_storage against queue.rs disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and cloud_resume_metadata_omits_signed_urls.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "backend/tests.rs v4_pack_files_are_public_filtered_and_keep_only_stable_targets checks persisted download references. failed_refresh_preserves_catalog_and_literal_search_is_safe and catalog_ui.rs refresh_drops_only_filters_missing_from_the_new_catalog protect selection and links on catalog changes.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "graphics.rs layout polls the shared model before input dispatch so job status is current for actions. art.rs scroll_cancels_queued_covers_and_discards_hidden_replies separates decode work from downloads. Ran display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels successfully.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "bash -n scripts/test-device.sh passed. Inspected Settings overlay restoration with the display attached and the new portrait wake check that requires fresh frames and a visible secondary window without restarting the process. examples/dual_test.rs also exercises fallback and route layouts.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "bash -n scripts/build-android.sh passed. Reviewed CI package selection and post-link badging against scripts/test-device.sh. Development builds use .preview so cannot overwrite the signed app queue. Manifest code 8 and both Cargo versions match 0.5.2. Signer verification remains a separate release gate.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md warns about separate storage, changing Test certificates and uninstall data loss. Checked docs/build.md package expectations and release.yml upgrade guidance against build-android.sh and queue.rs cloud resume behavior. The candidate is clearly marked unreleased.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Add an emulator fixture with a paused partial job and completed library entry, then check both after display replacement and wake."
+      ]
+    },
+    "7": {
+      "reviewer": 7,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Inspected independent EGL swap paths, one session Audio instance, Panel::any_audible, art.rs in-flight sharing and one texture insert per pass, and visible list formatting. Reran integrator-display (12/12) and Rust simulation stress-check (30/30), including failure recovery and 256 alternating reconnects. Both shell syntax checks and git diff --check passed. No device or physical frame timing measurements.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs filters obsolete Java results before Retry updates and releases the session lock before render and swap. Reran lost-frame route switching, failed-swap audio recovery, stale launches and first-swap fallback tests.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs invalidates swapped hit layouts and requires a previous row-zero target with matching serial. Inspected torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display, covering hero-only frames, faded controls and the shared 200 ms delay.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs deduplicates pending lookups, keys metadata by title and retains a prior cover on failed refresh. Reviewed mismatched-results and refresh tests plus backend/torbox.rs check_member and match_by_path_and_size_or_fail_closed for ambiguous item selection.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/backend/account.rs keeps vault cleanup off the UI path, clears the in-memory key before disconnect and polls via try_recv. Inspected failed cleanup retry and separate credential tests in account.rs and vault.rs, plus masked key editor tests.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend.rs rejects obsolete page generations and reloads the previous page after a failed catalog refresh. Inspected backend/tests.rs failed_refresh_preserves_catalog_and_literal_search_is_safe and model.rs five-row window over 4096 entries for work per redraw.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/export.rs launches a worker and android.rs checks completion without blocking a draw. Inspected backend/queue.rs simulated occupied slots on disconnect and capture.rs stale download tap after a queue reorder, including the subsequent valid tap.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh baselines prior frame counts before portrait launch and wake and requires the same Presentation window after wake. Reviewed covered Settings checks and src/capture.rs transition pixel assertions. Reran synthetic orientation and sleep route checks. No emulator run by this reviewer.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "scripts/build-android.sh retains fully qualified Companion, separate lower task and GLES 3 while changing CI development identity. Reviewed aapt2 guard, 16 KiB zipalign and release.yml PanelPresentation DEX check. Syntax passed. Signing remains a separate release gate.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md distinguishes successful swaps from an unobscured panel and describes refresh rate as a request. Cross-checked docs/build.md manual versus automatic retry guidance against the rerun lost-frame test and portrait capture names against test-device.sh.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Collect per-display frame intervals and swap durations in a future profiling run with cover churn. First-frame logs and simulated 120 Hz animation steps cannot establish real frame pacing."
+      ]
+    },
+    "8": {
+      "reviewer": 8,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Added 1080x1240 cold start, sleep and wake checks with fresh frame counter baselines, visible Presentation, same display and host activity assertions. bash -n passed. Verified 52591482144 checked out this SHA and passed formatting, Clippy, 98 Rust tests (one optional full local catalog fixture ignored), dual EGL and development ARM64 packaging. Emulator 52591482158 passed overlay restoration and tap on display 2, controller handoff and return on 4, portrait cold launch and wake on 5. Wake produced a fresh host frame at 19:05:51.462 and visible Presentation on the same display at 19:05:53.572 with the same process. No physical Thor measurements.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs now rejects late launch replies by generation before updating retry status. Verified both directions in src/display.rs reconnect_after_lost_frame_switches_once_while_auto_retries_last_success and stale owner rejection in queued_display_actions_require_the_current_owner_and_generation, both green in 52591482144.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs requires the current control row and matching serial and drops activation on a changed PanelLayout. src/torbox_ui.rs starts a one-shot 200 ms guard. CI passed the 2.1 s rejection, 2.25 s confirmation, back/reopen tap and stale swap-hit tests.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/backend/torbox.rs counts IDs before unsafe members are filtered and mock checks add_only_if_cached. CI passed ambiguous IDs with an unsafe copy. src/grid_ui.rs applies metadata by title and rejects path-like titles. CI passed stale lookup and cache revalidation tests.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/vault.rs separates service and smoke aliases, destinations and temporary files. src/backend/account.rs checks owner under lock before storage operations. CI passed independent disconnect, retired-session write rejection and unreadable-key removal retry.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/catalog_ui.rs checks confirmed private copies and replaces stale filters. src/backend/catalog.rs installs by rename. CI passed synthetic v4 packs, interrupted cleanup, failed refresh preservation, offline switch and missing active copy fallback.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "issue",
+          "evidence": "src/backend/queue.rs restores known catalog sizes and bounded ledgers correctly in CI. src/model.rs Export forwards only the path and src/export.rs uses the current file length as expected. In-memory Linux file simulation of the guards accepted 5 bytes from a completed 6-byte job.",
+          "issues": [
+            "D8-1"
+          ],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/android.rs holds a single Audio per session and recalculates audibility after failed swaps. src/art.rs shares in-flight work, not renderer handles. CI passed shared decode, reversible stereo gain, audio recovery on failed swaps and examples/dual_test.rs swap and fallback.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Ran the actual scripts/test-device.sh selector in all four CI and signed-mode combinations. Only CI development selected .preview with the regular fully qualified Companion. scripts/build-android.sh uses the same predicate. Run 52591482144 badging verified Romgi3Ds Test 0.5.2 code 8. Manifest, Cargo and lock agree. Official signing remains separately gated.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README badges point to the frozen review branch and preserve the 0.4.1 release. docs/build.md uses the exact thor-portrait and thor-wake capture names, correctly distinguishes both packages and explains the changed reconnect behavior. Release notes mark Thor experimental.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [
+        {
+          "id": "D8-1",
+          "reporter": 8,
+          "owner": 6,
+          "path": "src/model.rs Export, src/export.rs export and write_and_publish",
+          "repro": "Restore a 6-byte completed fixture, truncate it to 5 bytes without restarting, then export. Mirrored the actual size guards with a regular memfd and ftruncate, not Android MediaStore.",
+          "expected": "Reject the mismatch against job.total before MediaStore insertion. Preserve the source and queue.",
+          "actual": "The path-only handoff discards the ledger size and 5 bytes satisfy both the nonempty and copied-size tests.",
+          "priority": "P2",
+          "regression_risk": "Silent incomplete backup. Preserve valid completed exports and byte-count checks during copy."
+        }
+      ],
+      "suggestions": []
+    },
+    "9": {
+      "reviewer": 9,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "C9 confirmed fixed. Reproduced main and unrelated PR selecting regular ID before fix. Changed build and emulator selection together. Simulated generated manifests and reran selectors on frozen SHA for main, chatgpt branch and other PR (preview, fully qualified Companion), signed mode and local (regular, .Companion). bash -n passed both scripts. Manifest code 8 and version 0.5.2 agree with Cargo.toml and romgi lock entry. Release workflow retains signer pin and adds PanelPresentation DEX check. Official signing and final CI/package verification remain separate release gates.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs rejects obsolete launch IDs before updating Retry. src/display.rs tests both route directions after loss and queued generation ownership. The unchanged Android bridge names in src/android/presentation.rs agree with the three JNI exports checked by build-android.sh and the regular class namespace retained in both APKs.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs derives Settings version from CARGO_PKG_VERSION in agreement with the 0.5.2 preview manifest. src/torbox_ui.rs rapid_confirmation and back_and_reopen tests reject first-batch presses and require a fresh guard after Back. src/model.rs covers stale hit maps after swap.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs deduplicates_lookups test verifies disconnected and stale-title behavior using channels. src/grid_cache.rs validates reads and writes. src/backend/torbox.rs cloud_list_hides_ambiguous_ids uses mock responses including an unsafe duplicate, so the library CI job needs no live credentials for these checks.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/vault.rs separates service and smoke aliases and checks them in production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files. src/backend/account.rs tests failed removal and retry. The device-smoke feature is restricted to the x86_64 build path, and manifest backup remains disabled.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "The manifest diff changes only version fields, preserving content URI filters used by src/import.rs. Its stale_copy_cleanup test excludes unrelated files. src/catalog_ui.rs reissues a filtered search after same-slot refresh and retries eligible favorite details, consistent with backend/tests.rs offline upgrade and failed-refresh fixtures.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/backend/queue.rs reconstructs paths under the active root, rejects duplicate IDs and bounds serialized ledgers. invalid_queue_does_not_replace_or_delete_saved_data and restore_keeps_paused_data_and_reconciles_library cover restart integrity. src/export.rs copies explicitly to MediaStore Downloads using a pending item, independent of application ID.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/art.rs shares decoded pixels while keeping per-renderer textures and one upload per pass, with queue pressure tests. src/graphics.rs swap and dual_test exercise separate contexts. src/audio.rs embeds the Vorbis track and tests exact stereo looping. No new runtime asset path or package-ID dependency.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "bash -n passed scripts/test-device.sh. device.yml builds the x86_64 smoke package with src/** triggers. The script uses the same preview ID and fully qualified Companion as packaging, verifies the covered display's foreground owner, requires a new 1080x1240 Presentation and checks fresh frames on both screens after wake. Emulator execution remains a separate CI check.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md labels 0.5.2 unreleased, badges point to review-052 and regular downloads remain 0.4.1. docs/build.md lists the correct Test identifier, version, code, certificate caveat and signed mode. release.yml notes describe the separate Test storage and 0.4.1 upgrade path.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "10": {
+      "reviewer": 10,
+      "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+      "own": "Updated README and docs/build.md for unreleased 0.5.2, separate Actions identity and reconnect, portrait and wake checks. Preserved signed 0.4.1 links and checked seven screenshot references against GitHub. git diff --check and bash -n scripts/test-device.sh passed. Source and test review only, no physical measurements.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs checks owns_launch before accepting a reply. src/display.rs reconnect_after_lost_frame_switches_once_while_auto_retries_last_success covers both paths after losing a visible frame. The guide correctly distinguishes explicit reconnect from automatic retry. queued_display_actions_require_the_current_owner_and_generation excludes stale requests.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/model.rs exposes Swap and Reconnect and src/view.rs labels Swap screens. src/torbox_ui.rs guards shown_serial and confirm_after. rapid_confirmation_waits_for_the_controls_frame_on_either_display and back_and_reopen_require_a_fresh_review_even_for_the_same_file support the described confirmation flow.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_api.rs exact_match_does_not_guess_at_editions_or_ambiguous_names and src/grid_cache.rs round_trip_revalidates_modified_records_and_clears_temporary_file support conservative metadata matching. src/backend/torbox.rs match_by_path_and_size_or_fail_closed and cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe back the transfer restrictions.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/vault.rs production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files and grid_and_torbox_disconnect_independently_without_disk_storage support separation of services and test credentials. src/backend/account.rs unreadable_key_can_be_removed_after_a_failed_cleanup supports the documented retry.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/catalog_ui.rs only_a_confirmed_private_copy_can_be_installed supports the import instructions. src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and failed_refresh_preserves_catalog_and_literal_search_is_safe cover the active copy during recovery and refresh.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 6,
+          "verdict": "issue",
+          "evidence": "src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library protects the saved ledger. Frozen src/model.rs forwards only j.path to src/export.rs which checks nonzero length and passes current meta.len() for copy verification. Truncating a completed six-byte file to five bytes after restore can still yield a misleading successful export.",
+          "issues": [
+            "D8-1"
+          ],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/art.rs both_panels_share_only_the_in_flight_decode and visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass cover shared decoding and visible row work. The single session Audio in src/android.rs and 48000 Hz rate in src/audio.rs are consistent with the guide, which avoids hardware performance claims.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh covers the lower activity with Settings while attached and checks return and tap, then tests a 1080x1240 cold start and sleep/wake. Fresh frame counts and visible presentation on the same display support thor-portrait.png and thor-wake.png in the build guide.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Manifest code 8 and 0.5.2 agree with Cargo.toml and lock. scripts/build-android.sh and scripts/test-device.sh share the Actions development .preview selector and package badging checks. release.yml retains the certificate pin and checks both companion classes. Official signing and asset verification remain pending.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    }
+  },
+  "departments": [
+    "Thor lifecycle",
+    "Interface and input",
+    "SteamGridDB and TorBox",
+    "Security and storage",
+    "Catalogs and migration",
+    "Queue and exports",
+    "Graphics and audio",
+    "QA and emulator",
+    "Build and release",
+    "GitHub and documentation"
+  ],
+  "ci": {
+    "rust": 52591482144,
+    "emulator": 52591482158,
+    "rustResult": "98 passed, 1 optional offline fixture ignored",
+    "emulatorResult": "passed, including portrait wake on display 5",
+    "previewApkSha256": "306d69de10e4ca4f42b00cf625ac8c9d2276324746a878d2377a5b8fb1d10fc8"
+  },
+  "followup": [
+    {
+      "id": "C1",
+      "priority": "P1",
+      "reporter": "Integrator",
+      "owner": 1,
+      "path": "src/display.rs and src/android.rs",
+      "repro": "After a lower activity has rendered, lose its frame. Manually request Reconnect, then repeat with Presentation as the last working route.",
+      "expected": "A manual attempt switches route. Automatic recovery retries the last good route. Stale Java replies cannot alter a newer attempt.",
+      "actual": "The old route-selection branch returned Activity again on manual retry after frame loss. Untagged launch results could overwrite a later choice.",
+      "risk": "Repeated blank panel or Android remaining on screen.",
+      "resolution": "Retry tracks working and attempted routes separately. Launch responses carry the generation and must match the owner.",
+      "ownerRetest": "D1 reproduced the old conditional and ran rustc --edition 2021 --test src/display.rs. 12 passed including both manual directions and queued ownership.",
+      "confirmation": "Integrator independently recompiled and reran all 12. Host simulation passed 30 checks including stale callbacks. Replayed stale process launches rejected 100/100 vs 0/100 on historical 0.5. Physical Thor pending.",
+      "status": "fixed"
+    },
+    {
+      "id": "C9",
+      "priority": "P1",
+      "reporter": 9,
+      "owner": 9,
+      "path": "scripts/build-android.sh and scripts/test-device.sh",
+      "repro": "Simulate GitHub Actions on main or a PR with release signing off.",
+      "expected": "Development CI builds use the isolated Test package, its companion and affinity.",
+      "actual": "Branch-specific selection allowed a development build to claim the official package.",
+      "risk": "Incompatible upgrade and conflicting identity.",
+      "resolution": "Select Test for Actions development builds, validate the built manifest and match the smoke harness.",
+      "ownerRetest": "D9 verified five modes. bash -n passed.",
+      "confirmation": "Integrator exercised nine branch and mode combinations including the manifest transform. D8 independently checked four modes. Inspected packaged preview manifest and lower affinity. This is separate from signing authorization.",
+      "status": "fixed"
+    },
+    {
+      "id": "D8-1",
+      "priority": "P2",
+      "reporter": 8,
+      "alsoReportedBy": 10,
+      "owner": 6,
+      "path": "src/model.rs and src/export.rs",
+      "repro": "Truncate a completed six-byte library file to five bytes without restarting, then request Save to Downloads.",
+      "expected": "Refuse before inserting a MediaStore row. Preserve source, ledger and valid exports.",
+      "actual": "The worker trusted the current nonzero size and could publish five bytes.",
+      "risk": "Silent incomplete backup.",
+      "resolution": "Carry job.total through to the worker. Validate the opened handle before JNI and require the copied length to equal the recorded size.",
+      "ownerRetest": "D6 reproduced acceptance of five bytes from the original guard. rustfmt --check and git diff --check passed. rustc --edition 2021 --test on extracted handoff, check and copy logic passed 2/2. Added export_checks_completed_length_again_when_worker_opens_file.",
+      "confirmation": "D8 independently compiled the patched guard and copy check with rustc --test. Three tests passed covering set_len(5) before and after open, valid copy, missing, oversized, empty and directory inputs. D10 separately exercised the old and new guards in a temporary directory. Only the exact six-byte input succeeded on the patch. Both agreed. Host file tests plus Android source inspection, no live MediaStore export.",
+      "status": "fixed in 52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+    }
+  ],
+  "supersededBy": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+}
