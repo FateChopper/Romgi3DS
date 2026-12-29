@@ -506,11 +506,14 @@ fn android_main(app: AndroidApp) {
             let PollEvent::Main(main) = event else { return };
             match main {
                 MainEvent::InitWindow { .. } => {
-                    // Drop the previous context before making its replacement current.
+                    // Drop buffered events with the old EGL context. They may
+                    // target stale TorBox review hit areas after recreation.
+                    input = Input::default();
                     renderer = None;
                     retry_surface = Instant::now();
                 }
                 MainEvent::TerminateWindow { .. } => {
+                    input = Input::default();
                     renderer = None;
                 }
                 MainEvent::InputAvailable => drain = true,
