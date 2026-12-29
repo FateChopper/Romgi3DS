@@ -1,6 +1,6 @@
 //! One metadata worker per session. The renderer never waits on the network,
 //! key store or cache. Only a game opened by the user can trigger a lookup.
-use super::{Action, Game, Model, Route, Row};
+use super::{Action, ApiProvider, Game, Model, Route, Row};
 use crate::{
     grid_api::{self, lookup_allowed, Metadata},
     grid_cache::{self, Cache},
@@ -317,6 +317,12 @@ impl Model {
             ));
         }
         rows.push(Row::new("Back", "Return to Romgi3Ds", 21, Back));
+        rows.push(Row::new(
+            "Get API keys",
+            "Open SteamGridDB in your browser",
+            17,
+            Action::GetKeys(ApiProvider::SteamGridDB),
+        ));
         rows
     }
 }
@@ -325,6 +331,38 @@ impl Model {
 mod tests {
     use super::*;
     use crate::model::Key;
+
+    #[test]
+    fn grid_settings_offer_the_provider_link_without_moving_existing_actions() {
+        let mut m = super::super::tests::fixture();
+        m.go(Route::GridSettings);
+        m.grid.busy = false;
+        for connected in [false, true] {
+            m.grid.connected = connected;
+            m.grid.status = if connected { ON } else { OFF };
+            let rows = m.rows();
+            assert_eq!(rows[0].action, Action::Go(Route::GridKey));
+            if connected {
+                assert_eq!(rows[1].action, Action::Go(Route::GridDisconnect));
+            }
+            let back = 1 + usize::from(connected);
+            assert_eq!(rows[back].action, Action::Back);
+            assert_eq!(rows[back + 1].label, "Get API keys");
+            assert_eq!(
+                rows[back + 1].action,
+                Action::GetKeys(ApiProvider::SteamGridDB)
+            );
+            m.act(rows[back + 1].action);
+            assert_eq!(m.key_page.take(), Some(ApiProvider::SteamGridDB));
+            assert_eq!(m.route, Route::GridSettings);
+        }
+        m.go(Route::GridDisconnect);
+        let rows = m.rows();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].action, Action::Back);
+        assert_eq!(rows[1].action, Action::GridForget);
+    }
+
     #[test]
     fn masked_grid_key_never_reaches_history_or_search() {
         let mut m = super::super::tests::fixture();

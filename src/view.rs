@@ -292,6 +292,14 @@ impl View {
         {
             m.mark_torbox_review_shown();
         }
+        if m.route == Route::Updates && self.serial == m.serial {
+            if let Some(revision) = self.hits.iter().find_map(|(_, target)| match target {
+                TapTarget::Row(1, Action::ApplyUpdate(revision)) => Some(*revision),
+                _ => None,
+            }) {
+                m.mark_update_shown(revision);
+            }
+        }
         for &k in keys {
             // A second queued activation must not undo the swap before
             // either screen has had a chance to draw the new controls.
@@ -420,6 +428,20 @@ impl View {
         );
         if !home {
             label(p, pos2(w * 0.5, 33.), MIDDLE, m.title(), 25., INK, w - 350.);
+        } else if let Some(notice) = m.update_notice() {
+            let update = box_at(w * 0.5, 31., (w - 358.).min(303.), 45.);
+            panel(p, update, 14, WHITE);
+            symbol(p, 2, box_at(update.left() + 26., 31., 26., 26.), TEAL);
+            label(
+                p,
+                update.center() + vec2(17., 0.),
+                MIDDLE,
+                notice,
+                19.,
+                TEAL,
+                update.width() - 63.,
+            );
+            self.hit(update, Action::Go(Route::Updates));
         } else if role == Role::Solo {
             label(
                 p,
@@ -902,6 +924,7 @@ impl View {
         let has_info = matches!(
             m.route,
             Route::Game
+                | Route::Updates
                 | Route::GridSettings
                 | Route::GridDisconnect
                 | Route::TorBox
@@ -926,6 +949,7 @@ impl View {
                     .metadata(&m.game)
                     .map_or(m.game.title.as_str(), |data| data.name.as_str()),
                 Route::GridSettings | Route::GridDisconnect => m.grid_status(),
+                Route::Updates => m.update_status(),
                 Route::TorBox
                 | Route::TorBoxFiles
                 | Route::TorBoxReview
@@ -1032,12 +1056,14 @@ impl View {
                     );
                 }
             }
-            arrow(
-                p,
-                q.right_center() - vec2(26., 0.),
-                1.,
-                if focused { ORANGE } else { dark(110) },
-            );
+            if m.route != Route::Updates || row.action != Action::Nothing {
+                arrow(
+                    p,
+                    q.right_center() - vec2(26., 0.),
+                    1.,
+                    if focused { ORANGE } else { dark(110) },
+                );
+            }
             self.hits.push((q, TapTarget::Row(i, row.action)));
         }
         if rows.total > count {
@@ -1086,11 +1112,17 @@ impl View {
             "Status comes from the saved catalog.".into()
         } else if m.route == Route::ReviewCatalog {
             "The previous copy stays until checks pass.".into()
-        } else if m.route == Route::Settings {
+        } else if matches!(m.route, Route::Settings | Route::Updates) {
             let version = env!("CARGO_PKG_VERSION")
                 .strip_suffix(".0")
                 .unwrap_or(env!("CARGO_PKG_VERSION"));
-            format!("Romgi3Ds   •   Beta {version}")
+            if m.route == Route::Updates {
+                format!("Installed   •   Beta {version}")
+            } else if let Some(notice) = m.update_notice() {
+                format!("Beta {version}   •   {notice}")
+            } else {
+                format!("Romgi3Ds   •   Beta {version}")
+            }
         } else if m.route == Route::GridSettings {
             "Sends opened game titles for matching.".into()
         } else if m.route == Route::TorBox {
@@ -1126,7 +1158,38 @@ impl View {
     fn keyboard(&mut self, p: &Painter, m: &Model, r: Rect) {
         let w = (r.width() - 55.).min(910.);
         let x = r.center().x;
-        let field = box_at(x, 121., w, 66.);
+        let mut field = box_at(x, 121., w, 66.);
+        if let Some(provider) = m.key_provider() {
+            let button = box_at(field.right() - 96., 121., 192., 66.);
+            field.max.x = button.left() - 14.;
+            panel(p, button, 13, WHITE);
+            if m.key_button_focused {
+                focus(p, button, 13);
+            }
+            label(
+                p,
+                button.center() - vec2(0., 11.),
+                MIDDLE,
+                "Get API keys",
+                21.,
+                TEAL,
+                button.width() - 16.,
+            );
+            label(
+                p,
+                button.center() + vec2(0., 14.),
+                MIDDLE,
+                if m.key_button_focused {
+                    "A to open browser"
+                } else {
+                    "L to focus"
+                },
+                16.,
+                SOFT,
+                button.width() - 16.,
+            );
+            self.hit(button, Action::GetKeys(provider));
+        }
         panel(p, field, 13, WHITE);
         if m.private_input() {
             symbol(
@@ -1176,7 +1239,7 @@ impl View {
             } else {
                 panel(p, q, 10, WHITE);
             }
-            if m.cursor == i {
+            if !m.key_button_focused && m.cursor == i {
                 focus(p, q, 10)
             }
             label(

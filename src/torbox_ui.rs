@@ -1,5 +1,5 @@
 //! Cloud operations are opt-in. Browsing a catalog never submits its hashes.
-use super::{bytes, Action, Game, Model, Route, Row, PAGE};
+use super::{bytes, Action, ApiProvider, Game, Model, Route, Row, PAGE};
 use crate::backend::{Link, Target};
 
 // Measured from the first visible controls frame, even after a slow swap.
@@ -60,6 +60,14 @@ impl Model {
         use Route::*;
         use TorBoxAction::*;
         let a = &self.backend.account;
+        let get_keys = || {
+            Row::new(
+                "Get API keys",
+                "Open TorBox in your browser",
+                17,
+                Action::GetKeys(ApiProvider::TorBox),
+            )
+        };
         match self.route {
             TorBox | TorBoxFiles if a.busy => {
                 vec![Row::new("Please wait", "You can keep browsing", 26, Back)]
@@ -83,6 +91,7 @@ impl Model {
                     22,
                     Go(TorBoxDisconnect),
                 ),
+                get_keys(),
             ],
             TorBox => {
                 let mut rows = vec![Row::new(
@@ -100,6 +109,7 @@ impl Model {
                     ));
                 }
                 rows.push(Row::new("Back", "Keep using direct downloads", 21, Back));
+                rows.push(get_keys());
                 rows
             }
             TorBoxDisconnect => vec![
@@ -391,6 +401,39 @@ mod tests {
         assert_eq!(m.route, Route::TorBoxReview);
         view.input(&mut m, &[tap_download], 1., 4.25);
         assert_eq!(m.route, Route::Downloads);
+    }
+
+    #[test]
+    fn torbox_settings_offer_the_provider_link_without_moving_existing_actions() {
+        let (mut m, _) = session(false);
+        m.go(Route::TorBox);
+        for (connected, cleanup) in [(false, false), (false, true), (true, false)] {
+            m.backend.account.connected = connected;
+            m.backend.account.cleanup_needed = cleanup;
+            let rows = m.rows();
+            if connected {
+                assert_eq!(rows[0].action, Action::Cloud(TorBoxAction::Files));
+                assert_eq!(rows[1].action, Action::Cloud(TorBoxAction::Check));
+                assert_eq!(rows[2].action, Action::Go(Route::TorBoxDisconnect));
+            } else {
+                assert_eq!(rows[0].action, Action::Go(Route::TorBoxKey));
+                if cleanup {
+                    assert_eq!(rows[1].action, Action::Go(Route::TorBoxDisconnect));
+                }
+                assert_eq!(rows[1 + usize::from(cleanup)].action, Action::Back);
+            }
+            let link = rows.last().unwrap();
+            assert_eq!(link.label, "Get API keys");
+            assert_eq!(link.action, Action::GetKeys(ApiProvider::TorBox));
+            m.act(link.action);
+            assert_eq!(m.key_page.take(), Some(ApiProvider::TorBox));
+            assert_eq!(m.route, Route::TorBox);
+        }
+        m.go(Route::TorBoxDisconnect);
+        let rows = m.rows();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].action, Action::Back);
+        assert_eq!(rows[1].action, Action::Cloud(TorBoxAction::Disconnect));
     }
 
     #[test]

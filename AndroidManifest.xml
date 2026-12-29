@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.fatechopper.romgi"
-    android:versionCode="8"
-    android:versionName="0.5.2">
+    android:versionCode="9"
+    android:versionName="0.5.3">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
@@ -19,6 +20,9 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:resizeableActivity="true">
+        <!-- Only PackageInstaller receives a token for this private callback. -->
+        <receiver android:name="dev.fatechopper.romgi.AppUpdate$Result"
+            android:exported="false" />
         <!-- Separate display tasks must be able to own distinct native windows. -->
         <activity
             android:name="android.app.NativeActivity"

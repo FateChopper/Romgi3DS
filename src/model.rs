@@ -7,9 +7,12 @@ mod grid_ui;
 use grid_ui::GridUi;
 #[path = "torbox_ui.rs"]
 mod torbox_ui;
+#[path = "update_ui.rs"]
+mod update_ui;
 use catalog_ui::{CatalogAction, CatalogUi};
 use std::{fs, path::PathBuf};
 use torbox_ui::{TorBoxAction, TorBoxUi};
+use update_ui::UpdateUi;
 
 pub const HOME: [(&str, &str); 8] = [
     ("Browse", "Find games by system and region"),
@@ -29,6 +32,11 @@ pub enum Role {
     Solo,
     Controls,
     Hero,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApiProvider {
+    TorBox,
+    SteamGridDB,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
@@ -61,6 +69,7 @@ pub enum Route {
     Platform,
     Region,
     Confirm,
+    Updates,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -90,6 +99,7 @@ pub struct Prefs {
     pub volume: u8,
     pub muted: bool,
     pub high: bool,
+    pub auto_updates: bool,
     pub stars: Vec<Game>,
 }
 impl Default for Prefs {
@@ -101,6 +111,7 @@ impl Default for Prefs {
             volume: 40,
             muted: false,
             high: true,
+            auto_updates: true,
             stars: vec![],
         }
     }
@@ -138,6 +149,10 @@ pub enum Action {
     Select(usize),
     Focus(usize),
     Export,
+    CheckUpdates,
+    ApplyUpdate(u64),
+    AutoUpdates,
+    GetKeys(ApiProvider),
     Nothing,
 }
 pub struct Row {
@@ -198,6 +213,7 @@ pub struct Model {
     catalog: CatalogUi,
     cloud: TorBoxUi,
     grid: GridUi,
+    updates: UpdateUi,
     pub game: Game,
     pub job: u64,
     pub exit: bool,
@@ -208,6 +224,8 @@ pub struct Model {
     pub symbols: bool,
     pub keys: Vec<String>,
     pub clipboard: bool,
+    pub(crate) key_page: Option<ApiProvider>,
+    pub(crate) key_button_focused: bool,
     pub picked: f64,
     pub direction: f32,
     pub ticks: f64,
@@ -226,6 +244,7 @@ impl Model {
         backend.search(String::new(), String::new(), String::new(), 0, PAGE);
         Self {
             grid: GridUi::new(root.clone()),
+            updates: UpdateUi::new(prefs.auto_updates),
             backend,
             prefs,
             root,
@@ -251,6 +270,8 @@ impl Model {
             symbols: false,
             keys: vec![],
             clipboard: false,
+            key_page: None,
+            key_button_focused: false,
             picked: -2.,
             direction: 0.,
             ticks: 0.,
@@ -305,7 +326,11 @@ impl Model {
             | Route::LocalGuide => 5,
             Route::Music => 6,
             Route::GridSettings | Route::GridKey | Route::GridDisconnect => 7,
-            Route::Settings | Route::TorBox | Route::TorBoxKey | Route::TorBoxDisconnect => 7,
+            Route::Settings
+            | Route::Updates
+            | Route::TorBox
+            | Route::TorBoxKey
+            | Route::TorBoxDisconnect => 7,
             Route::TorBoxReview | Route::TorBoxFiles => 2,
             _ => 0,
         }
@@ -321,6 +346,7 @@ impl Model {
             Route::RemoveCatalog => "Remove catalog?",
             Route::LocalGuide => "Local files",
             Route::GridSettings => "SteamGridDB",
+            Route::Updates => "App updates",
             Route::GridKey => "SteamGridDB API key",
             Route::GridDisconnect => "Disconnect SteamGridDB?",
             Route::TorBox => "TorBox",
@@ -344,6 +370,13 @@ impl Model {
             self.route,
             Route::Search | Route::EditSource | Route::TorBoxKey | Route::GridKey
         )
+    }
+    pub(crate) fn key_provider(&self) -> Option<ApiProvider> {
+        match self.route {
+            Route::TorBox | Route::TorBoxKey => Some(ApiProvider::TorBox),
+            Route::GridSettings | Route::GridKey => Some(ApiProvider::SteamGridDB),
+            _ => None,
+        }
     }
     pub fn window(&self, first: usize, cursor: usize, count: usize) -> RowWindow {
         self.large_window(first, cursor, count).unwrap_or_else(|| {
@@ -744,7 +777,14 @@ impl Model {
                     Go(Music),
                 ));
                 rows.push(Row::new("Catalog", &b.status, 5, Go(Source)));
+                rows.push(Row::new(
+                    "App updates",
+                    self.update_status(),
+                    2,
+                    Go(Updates),
+                ));
             }
+            Updates => return self.update_rows(),
             TorBox | TorBoxFiles | TorBoxReview | TorBoxDisconnect => return self.torbox_rows(),
             GridSettings | GridDisconnect => return self.grid_rows(),
             Search | EditSource | TorBoxKey | GridKey => {}
@@ -752,6 +792,8 @@ impl Model {
         rows
     }
     fn change(&mut self, route: Route, cursor: usize, back: bool) {
+        self.key_page = None;
+        self.key_button_focused = false;
         if self.route == Route::ReviewCatalog && route != Route::ReviewCatalog {
             self.close_review();
             self.history.retain(|(r, _)| *r != Route::ReviewCatalog);
@@ -872,6 +914,25 @@ impl Model {
         }
         if self.editing() {
             let n = self.keys.len();
+            // This control sits above the keypad. Keep the original cursor
+            // so returning to the keys restores the same letter or command.
+            if let Some(provider) = self.key_provider() {
+                if k == Prev || (k == Up && self.cursor < 10) {
+                    self.key_button_focused = true;
+                    return;
+                }
+                if self.key_button_focused {
+                    match k {
+                        Ok | Submit => self.act(Action::GetKeys(provider)),
+                        Left | Right | Down | Next => self.key_button_focused = false,
+                        _ => {}
+                    }
+                    if !matches!(k, Delete | Char(_)) {
+                        return;
+                    }
+                    self.key_button_focused = false;
+                }
+            }
             match k {
                 Left => self.cursor = (self.cursor + n - 1) % n,
                 Right => self.cursor = (self.cursor + 1) % n,
@@ -963,6 +1024,13 @@ impl Model {
             Edit => self.go(Route::EditSource),
             Catalog(action) => self.catalog_action(action),
             Cloud(action) => self.torbox_action(action),
+            CheckUpdates | ApplyUpdate(_) | AutoUpdates => self.update_action(a),
+            GetKeys(provider) => {
+                if self.key_provider() == Some(provider) && self.key_page.is_none() {
+                    self.key_button_focused = self.private_input();
+                    self.key_page = Some(provider);
+                }
+            }
             Platform(i) | Region(i) => {
                 if matches!(a, Platform(_)) {
                     self.platform = i
@@ -1077,6 +1145,7 @@ impl Model {
                 self.persist()
             }
             Key(i) => {
+                self.key_button_focused = false;
                 self.cursor = i;
                 if let Some(s) = self.keys.get(i) {
                     match s.as_str() {
@@ -1313,6 +1382,69 @@ mod tests {
         m.input(Key::Back);
         assert_eq!(m.query, "λ");
     }
+    #[test]
+    fn provider_links_use_the_correct_editor_and_keep_keyboard_focus() {
+        use crate::view::View;
+        let mut m = fixture();
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        for (settings, editor, provider, other) in [
+            (
+                Route::TorBox,
+                Route::TorBoxKey,
+                ApiProvider::TorBox,
+                ApiProvider::SteamGridDB,
+            ),
+            (
+                Route::GridSettings,
+                Route::GridKey,
+                ApiProvider::SteamGridDB,
+                ApiProvider::TorBox,
+            ),
+        ] {
+            m.act(Action::GetKeys(provider));
+            assert!(m.key_page.is_none());
+            m.go(settings);
+            m.act(Action::GetKeys(other));
+            assert!(m.key_page.is_none());
+            m.act(Action::GetKeys(provider));
+            assert_eq!(m.key_page.take(), Some(provider));
+            m.go(editor);
+            assert_eq!((m.keys.len(), m.cursor), (47, 0));
+            m.input(Key::Ok);
+            assert_eq!(m.edit, "1");
+            m.act(Action::GetKeys(other));
+            assert!(m.key_page.is_none());
+            for key in [Key::Right, Key::Up, Key::Ok] {
+                m.input(key);
+            }
+            assert!(m.key_button_focused);
+            assert_eq!(m.key_page.take(), Some(provider));
+            assert_eq!(m.masked_key(), "•");
+            m.input(Key::Down);
+            m.input(Key::Ok);
+            assert_eq!(m.edit, "12");
+            m.input(Key::Down);
+            m.input(Key::Prev);
+            assert!(m.key_button_focused);
+            m.input(Key::Down);
+            assert_eq!(m.cursor, 11);
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, &mut m, Role::Controls, rect, 1.);
+            });
+            let tap = Key::Tap(770., 121.);
+            view.input(&mut m, &[tap, tap], 1., 1.);
+            assert_eq!((m.route, m.key_page), (editor, Some(provider)));
+            assert_eq!(m.masked_key(), "••");
+            m.input(Key::Back);
+            view.input(&mut m, &[tap], 1., 1.1);
+            assert_eq!(m.route, settings);
+            assert!(m.edit.is_empty() && m.key_page.is_none() && !m.key_button_focused);
+            m.input(Key::Home);
+        }
+    }
+
     #[test]
     fn swapping_retires_both_panels_old_tap_targets() {
         use crate::view::View;

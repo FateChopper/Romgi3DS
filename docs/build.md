@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. Local builds default to the regular package, `dev.fatechopper.romgi`. All GitHub Actions development builds of this source use **Romgi3Ds Test** (`dev.fatechopper.romgi.preview`), including emulator tests. The `chatgpt/review-052` branch targets **0.5.2**, Android version code **8**, pending review.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-053` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-053) targets **Beta 0.5.3** (Android version code **9**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
 
 ## Host checks
 
@@ -32,22 +32,26 @@ The [build script](../scripts/build-android.sh) compiles [Companion.java](../and
 
 The script checks the NativeActivity entry point, ELF segment alignment, APK alignment for 16 KiB pages and the Android signature. The default output is `target/android/Romgi3Ds-arm64.apk`. If you set `CARGO_TARGET_DIR`, look under its `android/` directory instead.
 
-The script creates a local development keystore outside the checkout. Keep it private and reuse it for your own upgrades. Use a fresh device or emulator if you have the regular release installed. The default local build uses the same package and typically a different signer.
+The default build creates or reuses a development keystore outside the checkout. Use development builds only on a fresh test device or emulator. Keep the official installation intact. Maintainers use `ROMGI_SIGNED_BETA=1 bash scripts/build-android.sh` to require the original certificate and prevent replacement key generation.
 
 ## Verify a downloaded APK
 
-Both channels use the filename `Romgi3Ds-arm64.apk`. Keep them in separate folders. Run these commands in the folder containing the APK with Android Build Tools installed.
+Download `Romgi3Ds-arm64.apk` and its matching `.sha256` file from the same [official release](https://github.com/FateChopper/romgi/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
 
 ```sh
+sha256sum -c Romgi3Ds-arm64.apk.sha256
 tools="$ANDROID_HOME/build-tools/36.0.0"
 "$tools/apksigner" verify --print-certs Romgi3Ds-arm64.apk
 "$tools/aapt2" dump badging Romgi3Ds-arm64.apk
 ```
 
-- **Romgi3Ds Test candidate** — Reviewers should verify the exact commit, `dev.fatechopper.romgi.preview`, `Beta 0.5.2`, code `8` and `arm64-v8a`. Each development job can use a fresh certificate. A valid signature checks the APK’s integrity but does not establish release provenance. The release fingerprint and checksum apply only to regular releases.
-- **[Regular 0.4.1 release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1)** — Expect `dev.fatechopper.romgi`, `0.4.1` and `arm64-v8a`. Compare the signer's certificate SHA-256 digest with the pin in [release.yml](../.github/workflows/release.yml). Download the matching `.sha256` release asset alongside the APK and run `sha256sum -c Romgi3Ds-arm64.apk.sha256` on Linux.
+Check the certificate SHA-256 digest against the pin in [release.yml](../.github/workflows/release.yml). Expect `dev.fatechopper.romgi`, `arm64-v8a` and a version matching the release tag. Only install a newer release signed by the original publisher. If verification fails, keep the current installation.
 
-Maintainers use `ROMGI_SIGNED_BETA=1 bash scripts/build-android.sh` to require the original signing certificate before compilation. This mode refuses to generate a replacement key.
+## In-app updates in Beta 0.5.3
+
+On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
+
+**Download update** starts the transfer. The app checks the APK size, SHA-256 digest, package, signer, advertised version and higher Android version code. If Android requests install permission, return to **Continue installation** after granting it. Android asks you to confirm the in-place update.
 
 ## Offscreen rendering
 
@@ -58,7 +62,7 @@ cargo run --locked --example dual_test
 cargo run --locked --example capture
 ```
 
-The dual test checks two EGL contexts, navigation, rapid reversals, swapped roles, resizing and single-screen fallback. It also checks transition and settled frames for **29 routes** in preview, controls and single-screen layouts. The capture example writes images under `captures/` using the app renderer and sample data, including a 3840 × 2160 upper-screen capture.
+The dual test checks two EGL contexts, navigation, rapid reversals, swapped roles, resizing and single-screen fallback. It also checks transition and settled frames for **30 routes** in preview, controls and single-screen layouts. The capture example writes images under `captures/` using the app renderer and sample data, including a 3840 × 2160 upper-screen capture.
 
 ## Android emulator
 
@@ -93,7 +97,7 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
-The table describes the 0.5.2 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
+The table describes the 0.5.3 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
 
 <p align="center">
   <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">

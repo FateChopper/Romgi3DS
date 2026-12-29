@@ -61,8 +61,12 @@ done
   END { if (!seen || bad) { print "ELF segments must support 16 KiB pages"; exit 1 } }'
 
 # Package the NativeActivity and Presentation bridges, including nested classes.
+sources=(android/*.java)
+if [[ "${ROMGI_DEVICE_SMOKE:-0}" == 1 ]]; then
+  sources+=(tests/ReleaseFeedTest.java)
+fi
 java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-options -proc:none \
-  -classpath "$platform" -d "$stage" android/*.java
+  -classpath "$platform" -d "$stage" "${sources[@]}"
 "$tools/d8" --min-api 30 --lib "$platform" --output "$stage" \
   "$stage"/dev/fatechopper/romgi/*.class
 "$tools/aapt2" compile --dir res -o "$stage/res.zip"

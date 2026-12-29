@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Freview-052"><img src="https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=chatgpt%2Freview-052" alt="Rust and Android build status"></a>
-  <a href="https://github.com/FateChopper/romgi/actions/workflows/device.yml?query=branch%3Achatgpt%2Freview-052"><img src="https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=chatgpt%2Freview-052" alt="Android emulator display test status"></a>
+  <a href="https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Freview-053"><img src="https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=chatgpt%2Freview-053" alt="Rust and Android build status"></a>
+  <a href="https://github.com/FateChopper/romgi/actions/workflows/device.yml?query=branch%3Achatgpt%2Freview-053"><img src="https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=chatgpt%2Freview-053" alt="Android emulator display test status"></a>
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk">Download the regular Romgi3Ds 0.4.1 beta · ARM64 APK</a></strong><br>
+  <strong><a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk">Download the official Romgi3Ds 0.4.1 beta · ARM64 APK</a></strong><br>
   <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk.sha256">SHA-256 checksum</a> ·
   <a href="https://github.com/FateChopper/romgi/releases/tag/v0.4.1">Release notes</a> ·
   <a href="docs/build.md">Build and test</a><br>
@@ -23,24 +23,32 @@
 </p>
 
 > [!IMPORTANT]
-> **0.5.2 is an unreleased candidate.** The status badges track [the review branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-052). Its development builds use **Romgi3Ds Test**, which stores data separately from the signed 0.4.1 release. A passing build still needs peer review and package verification.
->
-> Test builds can have different signing certificates. If Android rejects an update, keep the installed app until you have backed up any files you need. Uninstalling erases local data.
+> **Beta 0.5.3 is under review.** The badges track [the review branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-053). The official release is still **0.4.1**. Wait for a signed GitHub release to update your existing app in place.
 >
 > **Dual screen is experimental on the AYN Thor.** If the lower panel stays blank or shows Android, [check the display status or switch to one screen](#using-two-screens). Physical Thor verification is still needed.
 
-**Upgrading the regular app from 0.4.0 or 0.3.0?** Install the signed 0.4.1 release above over your existing GitHub build to keep your data. If Android reports a signature conflict, check the installed build before uninstalling.
+## Update the original app
+
+Install the [signed release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) over an older official build to keep your catalogs, favorites and downloads. If Android reports a signature conflict, **keep the installed app** and [verify the APK](docs/build.md#verify-a-downloaded-apk). Uninstalling erases local data.
+
+**In the 0.5.3 candidate**, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
+
+When a newer release is available, choose **Download update**. If Android asks for permission to install apps from Romgi3Ds, allow it, return and choose **Continue installation**. Confirm the update in Android. The app only downloads an APK when you request it.
 
 ## Get started
 
-1. Open **Catalog → Romgi catalog**, review the size and title count, then choose **Import catalog**. For your own v4 database, use **Add by address** or open a local `.db` or `.db.gz` file with **Romgi3Ds Test** in Android Files if you are testing this branch.
+1. Open **Catalog → Romgi catalog**, review the size and title count, then choose **Import catalog**. For your own v4 database, use **Add by address** or open a local `.db` or `.db.gz` file with **Romgi3Ds** in Android Files.
 2. In **Browse**, filter by system and region. Use **Catalog → Sources** to narrow results to one provider. Open a title and press **Y** to save it to Favorites.
 3. Choose a file. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
 
 Read the [catalog and storage guide](upstream.md) for offline switching, updates, file limits and recovery.
 
-## SteamGridDB on the test branch
+## Get API keys in Beta 0.5.3
+
+Open **Settings → TorBox** or **Settings → SteamGridDB**. Choose **Get API keys** in either menu or above the key-entry keyboard to open that provider’s page in your browser. On a controller, press **Up** from the top row of keys, then **A**. Copy your key and return to the app to paste it.
+
+## SteamGridDB in Beta 0.5.3
 
 Use **Settings → SteamGridDB → Enter API key** to paste your [own SteamGridDB key](https://www.steamgriddb.com/profile/preferences/api). The app checks it with a fixed search for “Portal”. It saves each provider’s API key in an encrypted private file. Android Keystore holds separate encryption keys for SteamGridDB and TorBox. **Disconnect** removes the saved key and cached matches.
 
@@ -61,7 +69,7 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | **Browse → Title → TorBox** | Confirming adds the torrent to your account only if TorBox already has it cached. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
-On the test branch, if TorBox reports an unreadable key or removal fails, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
+If Beta 0.5.3 cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](upstream.md#torbox-transfers).
 
@@ -70,7 +78,7 @@ Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfe
 Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
 
 - Turn on **Dual screen**. If the lower panel still shows Android, dismiss the Thor dashboard, choose **Reconnect screen**, wait ten seconds and [check the display status](docs/build.md#lower-screen-troubleshooting). Even if both displays report frames, Android may still cover the lower window.
-- In **Romgi3Ds Test**, tap **Swap screens** on the preview to bring hidden controls back. On supported panels, pressing **A** on **Reconnect screen** switches between a touchable window (Presentation) and a separate task (Activity). The 0.5.2 candidate also tries the alternate method if the last working window has stopped drawing.
+- In the 0.5.3 candidate, tap **Swap screens** on the preview to bring hidden controls back. On supported panels, pressing **A** on **Reconnect screen** switches between a touchable window (Presentation) and a separate task (Activity). The app also tries the alternate method if the last working window has stopped drawing.
 - Turn **Dual screen** off to keep everything on the main display. This also lets you run a different app on the lower panel without Romgi3Ds trying to bring its controls back.
 - Once connected, choose **Swap screens** to exchange the preview and controls. **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 

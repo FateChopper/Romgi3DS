@@ -114,10 +114,27 @@ jobs:
           grep -Fq "application-label:'Romgi3Ds'" <<< "$metadata"
           grep -Fxq "native-code: 'arm64-v8a'" <<< "$metadata"
           unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libromgi.so'
+          # Check the shipped manifest, including the receiver that accepts
+          # PackageInstaller results only through our explicit PendingIntent.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > manifest.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          manifest = ET.parse("manifest.xml").getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          permissions = {p.get(android + "name") for p in manifest.findall("uses-permission")}
+          if "android.permission.REQUEST_INSTALL_PACKAGES" not in permissions:
+              raise SystemExit("Missing permission to request Android updates")
+          receivers = [r for r in manifest.findall("application/receiver")
+                       if r.get(android + "name") == "dev.fatechopper.romgi.AppUpdate$Result"]
+          if len(receivers) != 1 or receivers[0].get(android + "exported") != "false":
+              raise SystemExit("Expected one private AppUpdate installer receiver")
+          PY
           unzip -p "$apk" classes.dex > classes.dex
-          "$tools/dexdump" classes.dex | grep -F "Class descriptor  : 'Ldev/fatechopper/romgi/Companion;'"
-          "$tools/dexdump" classes.dex | grep -F "Class descriptor  : 'Ldev/fatechopper/romgi/PanelPresentation;'"
-          rm classes.dex
+          "$tools/dexdump" classes.dex > classes.txt
+          for bridge in Companion PanelPresentation AppUpdate 'AppUpdate$Result' ReleaseFeed 'ReleaseFeed$Release'; do
+            grep -F "Class descriptor  : 'Ldev/fatechopper/romgi/$bridge;'" classes.txt
+          done
+          rm classes.dex classes.txt manifest.xml
           sha256sum "$apk" > "$apk.sha256"
           echo "digest=$(cut -d' ' -f1 "$apk.sha256")" >> "$GITHUB_OUTPUT"
 
@@ -175,7 +192,13 @@ jobs:
 
           Install over the signed 0.4.1 beta to keep your catalogs, favorites and download queue. Romgi3Ds Test uses separate storage.
 
-          **AYN Thor** — 0.5.2 tries a touchable window on Thor-sized displays. Reconnect switches between this window and a companion activity. Use Swap screens on the preview to bring controls back if Android covers the lower panel.
+          **New in 0.5.3 (Android version code 9)**
+
+          - **Settings → App updates** checks GitHub for newer Romgi3Ds releases. Automatic checks run at startup at most once every 12 hours. Turn them off here or choose **Check now** anytime.
+          - Choose **Download update** to start a download. Romgi3Ds checks the file checksum, app ID, version and signing certificate. Android asks you to confirm installation. If Android asks for permission, return to **App updates** and choose **Continue installation** after granting it.
+          - In **Settings → SteamGridDB** or **Settings → TorBox**, select **Get API keys** to open that service in your browser. Copy your key and return to Romgi3Ds to paste it.
+
+          **AYN Thor** — Romgi3Ds tries a touchable window on Thor-sized displays. Reconnect switches between this window and a companion activity. Use Swap screens on the preview to bring controls back if Android covers the lower panel.
 
           Dual screen remains experimental on physical hardware. If Android still covers the lower panel, select **Settings → Reconnect screen**. After ten seconds, note the status under that row, including any display IDs.
 

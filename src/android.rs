@@ -4,7 +4,7 @@ use crate::{
     audio::Audio,
     display::{destinations, Display, Panel, Retry, Route, GRACE},
     graphics::Surface,
-    model::{Key, Model, Role},
+    model::{ApiProvider, Key, Model, Role},
 };
 use android_activity::{
     input::{Axis, InputEvent, KeyAction, KeyMapChar, Keycode as K, MotionAction as M, Source},
@@ -12,7 +12,7 @@ use android_activity::{
 };
 use jni::{
     errors::Result as JavaResult,
-    objects::{JObject, JObjectArray, JString, JValue},
+    objects::{JClass, JObject, JObjectArray, JString, JValue},
     JNIEnv, JavaVM,
 };
 use ndk::native_window::FrameRateCompatibility;
@@ -103,6 +103,91 @@ fn with_activity<T>(
             .ok()
     }
 }
+// NativeActivity is a framework class. Use the application's class loader
+// on this native thread, and never hold the shared panel lock across JNI.
+fn app_update(app: &AndroidApp, op: i32) -> String {
+    with_activity(app, |env, host| {
+        let loader = env
+            .call_method(host, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
+            .l()?;
+        let name = env.new_string("dev.fatechopper.romgi.AppUpdate")?;
+        let class = env
+            .call_method(
+                loader,
+                "loadClass",
+                "(Ljava/lang/String;)Ljava/lang/Class;",
+                &[(&name).into()],
+            )?
+            .l()?;
+        let result = env
+            .call_static_method(
+                JClass::from(class),
+                "action",
+                "(Landroid/app/Activity;I)Ljava/lang/String;",
+                &[host.into(), op.into()],
+            )?
+            .l()?;
+        let text = JString::from(result);
+        let result = String::from(env.get_string(&text)?);
+        Ok(result)
+    })
+    .unwrap_or_else(|| "error|Update service unavailable".into())
+}
+
+// Only the provider ID crosses over from the model. Never append a key,
+// an editor value, or a catalog URL to the browser request.
+fn key_page(app: &AndroidApp, provider: ApiProvider) -> bool {
+    let url = match provider {
+        ApiProvider::TorBox => "https://torbox.app/settings",
+        ApiProvider::SteamGridDB => "https://www.steamgriddb.com/profile/preferences/api",
+    };
+    with_activity(app, |env, activity| {
+        let text = env.new_string(url)?;
+        let uri = env
+            .call_static_method(
+                "android/net/Uri",
+                "parse",
+                "(Ljava/lang/String;)Landroid/net/Uri;",
+                &[(&text).into()],
+            )?
+            .l()?;
+        let action = env.new_string("android.intent.action.VIEW")?;
+        let intent = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;Landroid/net/Uri;)V",
+            &[(&action).into(), (&uri).into()],
+        )?;
+        let category = env.new_string("android.intent.category.BROWSABLE")?;
+        env.call_method(
+            &intent,
+            "addCategory",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[(&category).into()],
+        )?;
+        #[cfg(feature = "device-smoke")]
+        {
+            let _ = activity;
+            let data = JString::from(
+                env.call_method(&intent, "getDataString", "()Ljava/lang/String;", &[])?
+                    .l()?,
+            );
+            if String::from(env.get_string(&data)?) != url {
+                return Ok(false);
+            }
+            log::info!("API key page requested: {provider:?}");
+        }
+        #[cfg(not(feature = "device-smoke"))]
+        env.call_method(
+            activity,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[(&intent).into()],
+        )?;
+        Ok(true)
+    })
+    .unwrap_or(false)
+}
+
 fn display_info(app: &AndroidApp) -> (i32, Option<usize>) {
     with_activity(app, |e, a| {
         let d = e
@@ -564,7 +649,12 @@ fn android_main(app: AndroidApp) {
         data.audio();
         managed
     };
+    #[cfg(feature = "device-smoke")]
+    if !companion && app_update(&app, 5) == "tested|OK" {
+        log::info!("Update self-test passed");
+    }
     let mut running = true;
+    let mut update_poll = Some(Instant::now());
     let mut finishing = false;
     let mut input = Input::default();
     let mut renderer: Option<Surface> = None;
@@ -800,9 +890,42 @@ fn android_main(app: AndroidApp) {
                 }
             }
         }
+        // The lower screen can request either action. Have only the host
+        // launch external UI and poll only while the updater is active.
+        let mut op = None;
+        let mut provider = None;
+        if !companion {
+            op = data
+                .model
+                .take_update_op()
+                .or_else(|| update_poll.filter(|t| Instant::now() >= *t).map(|_| 0));
+            provider = data.model.key_page.take();
+        }
         let token = data.panels[&id].request;
         let launch_id = data.panels[&id].activity_launch;
         drop(lock);
+        if let Some(op) = op {
+            let status = app_update(&app, op);
+            #[cfg(feature = "device-smoke")]
+            if op == 2 && status == "error|ARM64 updates only" {
+                log::info!("Manual update check passed");
+            }
+            update_poll = (status.starts_with("busy|") || status.starts_with("install|"))
+                .then(|| Instant::now() + Duration::from_millis(500));
+            mutex
+                .lock()
+                .unwrap()
+                .as_mut()
+                .unwrap()
+                .model
+                .set_update_status(&status);
+        }
+        if let Some(provider) = provider {
+            if !key_page(&app, provider) {
+                mutex.lock().unwrap().as_mut().unwrap().model.hint =
+                    "No browser available. Open the provider's settings on another device.".into();
+            }
+        }
         if launch {
             open_other(
                 &app,

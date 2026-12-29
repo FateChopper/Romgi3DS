@@ -103,9 +103,31 @@ function wait_for_presentation_window() {
   echo "No visible $package Presentation on display $1" >&2
   return 1
 }
+# Controller events can be processed on the next rendered frame. Wait for
+# the smoke bridge to acknowledge the action before changing focus.
+function wait_for_smoke_log() {
+  local lines
+  for i in {1..30}; do
+    lines=$(device_adb logcat -d -s Romgi:I)
+    if grep -F "$1" <<< "$lines"; then
+      return 0
+    fi
+    sleep 0.25
+  done
+  echo "Missing smoke log: $1" >&2
+  return 1
+}
+function exercise_key_page() {
+  # In smoke builds the button reports its destination without opening a browser.
+  device_adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_BUTTON_A
+  wait_for_smoke_log "API key page requested: $1"
+  wait_for_display_top 0 "$package" android.app.NativeActivity
+  device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
+}
 wait_for_frame 0
 capture_display home
-device_adb logcat -d -s Romgi:I | grep -F 'Keystore round trip passed'
+wait_for_smoke_log 'Keystore round trip passed'
+wait_for_smoke_log 'Update self-test passed'
 # Navigate with a controller, type three synthetic digits and discard them.
 device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
@@ -114,7 +136,7 @@ sleep 1
 capture_display torbox
 device_adb shell input keyevent KEYCODE_BUTTON_A
 sleep 1
-device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
+exercise_key_page TorBox
 sleep 1
 capture_display masked
 # The two providers must have separate masked keyboards and independent keys.
@@ -123,10 +145,18 @@ sleep 1
 capture_display steamgriddb
 device_adb shell input keyevent KEYCODE_BUTTON_A
 sleep 1
-device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
+exercise_key_page SteamGridDB
 sleep 1
 capture_display grid-masked
-device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
+# Return to SteamGridDB in Settings, then move four rows to App updates.
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK
+device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+sleep 1
+capture_display updates
+# Check now rejects x86_64 before any network request or installation.
+device_adb shell input keyevent KEYCODE_BUTTON_A
+wait_for_smoke_log 'Manual update check passed'
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_X
 sleep 2

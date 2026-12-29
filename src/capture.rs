@@ -8,6 +8,7 @@ pub fn render(folder: &Path) -> Result<(), String> {
     std::env::set_var("EGL_PLATFORM", "surfaceless");
     fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let mut model = Model::new(folder.join("fixture"));
+    model.set_update_status("current|Up to date");
     for (role, size) in [
         (Role::Controls, [1240, 1080]),
         (Role::Hero, [1920, 1080]),
@@ -22,6 +23,7 @@ pub fn render(folder: &Path) -> Result<(), String> {
             ("home", vec![]),
             ("options", vec![Key::Left]),
             ("settings", vec![Key::Ok]),
+            ("updates", vec![Key::Next, Key::Next, Key::Down, Key::Ok]),
             ("music", vec![Key::Home, Key::Left, Key::Ok]),
             ("catalog", vec![Key::Home, Key::Left, Key::Ok]),
             ("search", vec![Key::Search]),
@@ -208,6 +210,9 @@ pub fn check_routes(captures: Option<&Path>) {
     let root = std::env::temp_dir().join(format!("romgi-routes-{}", std::process::id()));
     let mut m = Model::new(root.clone());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    // Host rendering never contacts a release feed.
+    let _ = m.take_update_op();
+    m.set_update_status("current|Up to date");
     // The catalog and download queue initialize independently. Wait for both
     // before replacing their snapshots with the deterministic fixture.
     while m.backend.loading || m.backend.busy || !m.backend.queue_loaded {
@@ -294,6 +299,7 @@ pub fn check_routes(captures: Option<&Path>) {
             Library,
             Search,
             Settings,
+            Updates,
             Music,
             Catalogs,
             CatalogOptions,
