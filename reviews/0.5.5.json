@@ -955,11 +955,15 @@
     "device": {
       "id": 52622878169,
       "job": 162841623790,
-      "conclusion": null
+      "conclusion": "success"
     },
     "buildArchive": {
       "archive": "sha256:a74c078620cd08a0f66fc9ce09abd4267e66538f2b97fe1f6cd1d76a47bb63bd",
       "id": 18187937580
+    },
+    "deviceArchive": {
+      "archive": "sha256:9e1357255a382721de2b8209aa2cd093197cee817fbba12013a9838f7c70aeaa",
+      "id": 18188793710
     },
     "rust": [
       "test display::tests::independent_activity_cancels_pending_launch_even_after_it_leaves ... ok",
@@ -971,9 +975,194 @@
       "package: name='dev.fatechopper.romgi' versionCode='11' versionName='0.5.5' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
       "35b97a9198c70ad3994316c5e81a29d095238179f78c0c69a7a04ff850e45f9f  Romgi3Ds-arm64.unsigned"
     ],
+    "display": {
+      "platform": "Android 13 x86_64 emulator with SwiftShader",
+      "timings": [
+        {
+          "time": "22:16:23.729",
+          "role": "Controls",
+          "size": "744x648",
+          "frames": 20,
+          "layout_us": 696,
+          "render_us": 25154,
+          "swap_us": 45689
+        },
+        {
+          "time": "22:16:23.797",
+          "role": "Hero",
+          "size": "640x320",
+          "frames": 20,
+          "layout_us": 740,
+          "render_us": 39746,
+          "swap_us": 32215
+        },
+        {
+          "time": "22:16:30.875",
+          "role": "Controls",
+          "size": "744x648",
+          "frames": 20,
+          "layout_us": 1248,
+          "render_us": 29037,
+          "swap_us": 48476
+        },
+        {
+          "time": "22:16:44.228",
+          "role": "Controls",
+          "size": "744x648",
+          "frames": 20,
+          "layout_us": 866,
+          "render_us": 27153,
+          "swap_us": 60558
+        },
+        {
+          "time": "22:16:54.396",
+          "role": "Controls",
+          "size": "744x648",
+          "frames": 20,
+          "layout_us": 156,
+          "render_us": 27142,
+          "swap_us": 47375
+        },
+        {
+          "time": "22:16:59.095",
+          "role": "Controls",
+          "size": "744x648",
+          "frames": 20,
+          "layout_us": 808,
+          "render_us": 16142,
+          "swap_us": 44628
+        },
+        {
+          "time": "22:17:19.483",
+          "role": "Controls",
+          "size": "744x648",
+          "frames": 20,
+          "layout_us": 1213,
+          "render_us": 25036,
+          "swap_us": 60269
+        },
+        {
+          "time": "22:17:38.035",
+          "role": "Hero",
+          "size": "640x320",
+          "frames": 20,
+          "layout_us": 397,
+          "render_us": 65310,
+          "swap_us": 43714
+        },
+        {
+          "time": "22:17:38.517",
+          "role": "Controls",
+          "size": "1240x1080",
+          "frames": 20,
+          "layout_us": 784,
+          "render_us": 33070,
+          "swap_us": 101665
+        },
+        {
+          "time": "22:17:53.222",
+          "role": "Controls",
+          "size": "1240x1080",
+          "frames": 20,
+          "layout_us": 572,
+          "render_us": 30331,
+          "swap_us": 90514
+        },
+        {
+          "time": "22:18:00.961",
+          "role": "Controls",
+          "size": "1240x1080",
+          "frames": 20,
+          "layout_us": 235,
+          "render_us": 27063,
+          "swap_us": 77344
+        },
+        {
+          "time": "22:18:09.741",
+          "role": "Controls",
+          "size": "1240x1080",
+          "frames": 20,
+          "layout_us": 314,
+          "render_us": 38681,
+          "swap_us": 84954
+        },
+        {
+          "time": "22:18:32.480",
+          "role": "Hero",
+          "size": "640x320",
+          "frames": 20,
+          "layout_us": 273,
+          "render_us": 53675,
+          "swap_us": 32504
+        },
+        {
+          "time": "22:18:32.894",
+          "role": "Controls",
+          "size": "1080x1240",
+          "frames": 20,
+          "layout_us": 1337,
+          "render_us": 22235,
+          "swap_us": 87384
+        },
+        {
+          "time": "22:18:46.952",
+          "role": "Hero",
+          "size": "640x320",
+          "frames": 20,
+          "layout_us": 504,
+          "render_us": 58081,
+          "swap_us": 34659
+        },
+        {
+          "time": "22:18:47.396",
+          "role": "Controls",
+          "size": "1080x1240",
+          "frames": 20,
+          "layout_us": 386,
+          "render_us": 30727,
+          "swap_us": 84498
+        },
+        {
+          "time": "22:18:54.616",
+          "role": "Controls",
+          "size": "1080x1240",
+          "frames": 20,
+          "layout_us": 338,
+          "render_us": 33611,
+          "swap_us": 77568
+        }
+      ],
+      "observations": "D8 verified the lower activity on display 4 stayed in front while the host remained on 0. Integrator inspected covered, restored, thor-independent and thor-host-reconnect captures. Physical AYN Thor output unverified.",
+      "steps": [
+        "home",
+        "torbox",
+        "masked",
+        "steamgriddb",
+        "grid-masked",
+        "updates",
+        "search",
+        "dual",
+        "independent",
+        "covered",
+        "restored",
+        "presentation",
+        "retry",
+        "selection",
+        "disconnected",
+        "reconnected",
+        "resumed",
+        "thor-cold-start",
+        "thor-controller",
+        "thor-presentation-return",
+        "thor-independent",
+        "thor-portrait",
+        "thor-wake",
+        "thor-host-reconnect"
+      ]
+    },
     "buildReport": "Formatting, strict Clippy and 111 Rust tests passed with no skips. Dual EGL passed all 30 routes in three layouts with resizing, screen swap and fallback. The ARM64 build succeeded.",
-    "deviceReport": "Queued on GitHub. The emulator test and timing results are pending.",
-    "perfReport": "Frame timing results pending."
+    "deviceReport": "Passed. D8 verified recovery after Android Settings covered display 2. On display 4, the independently opened activity remained on top through a six-second retry interval with no old Presentation or duplicate launch. Cold launch, touch, controller switching, portrait wake, host reconnect, Keystore, provider shortcuts and manual update checks passed in isolated CI.",
+    "perfReport": "The emulator reported 17 samples of 20 linked frames across both panel roles. After wake, mean layout, rendering and swap times were 0.50, 58.08 and 34.66 ms on the 640 × 320 hero panel and 0.39, 30.73 and 84.50 ms on the 1080 × 1240 controls panel. These elapsed times include software rendering and synchronization. They cannot establish GPU completion time or Thor frame rate."
   },
   "ownerRetests": [
     {
