@@ -172,7 +172,7 @@ fn open_other(
                 let object = e.get_object_array_element(&screens, i)?;
                 let display = e.auto_local(object);
                 let dest = e.call_method(&display, "getDisplayId", "()I", &[])?.i()?;
-                if dest == here || (here != 0 && dest != 0) {
+                if dest == here {
                     continue;
                 }
                 // Some panels initially report STATE_UNKNOWN. Let the launch
