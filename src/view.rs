@@ -1,19 +1,23 @@
 use crate::model::Key;
-use crate::{art::Art, model::*};
+use crate::{art::Art, model::*, symbols};
 use egui::{
     epaint::{RectShape, Vertex},
     *,
 };
 use std::f32::consts::TAU;
 
-const INK: Color32 = Color32::from_rgb(27, 65, 84);
-const SOFT: Color32 = Color32::from_rgb(67, 100, 119);
-const TEAL: Color32 = Color32::from_rgb(0, 131, 160);
-const ORANGE: Color32 = Color32::from_rgb(255, 131, 27);
+const INK: Color32 = Color32::from_rgb(73, 57, 42);
+const SOFT: Color32 = Color32::from_rgb(104, 92, 72);
+const TEAL: Color32 = Color32::from_rgb(16, 123, 150);
+const ORANGE: Color32 = Color32::from_rgb(249, 125, 18);
+const PRINT: Color32 = Color32::from_rgb(231, 100, 23);
 const WHITE: Color32 = Color32::WHITE;
 const MIDDLE: Align2 = Align2::CENTER_CENTER;
 const LEFT: Align2 = Align2::LEFT_CENTER;
 const RIGHT: Align2 = Align2::RIGHT_CENTER;
+fn rgb(r: u8, g: u8, b: u8) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
 fn box_at(x: f32, y: f32, w: f32, h: f32) -> Rect {
     Rect::from_center_size(pos2(x, y), vec2(w, h))
 }
@@ -21,7 +25,153 @@ fn wash(a: u8) -> Color32 {
     Color32::from_white_alpha(a)
 }
 fn dark(a: u8) -> Color32 {
-    Color32::from_rgba_unmultiplied(14, 79, 107, a)
+    Color32::from_rgba_unmultiplied(85, 59, 28, a)
+}
+fn amber(alpha: u8) -> Color32 {
+    Color32::from_rgba_unmultiplied(255, 136, 9, alpha)
+}
+
+// Rounded vertical gradient, tessellated only at the two curved ends.
+// The straight middle stays two triangles even on a 4K framebuffer.
+fn enamel(p: &Painter, r: Rect, rad: f32, top: Color32, bottom: Color32) {
+    let radius = rad.min(r.width() * 0.5).min(r.height() * 0.5);
+    let steps = if radius == 0. { 0 } else { 10 };
+    let mut mesh = Mesh::default();
+    let mut row = |inset: f32, y: f32| {
+        let color = top.lerp_to_gamma(bottom, (y - r.top()) / r.height());
+        let index = mesh.vertices.len() as u32;
+        mesh.colored_vertex(pos2(r.left() + inset, y), color);
+        mesh.colored_vertex(pos2(r.right() - inset, y), color);
+        if index > 0 {
+            mesh.add_triangle(index - 2, index - 1, index);
+            mesh.add_triangle(index - 1, index + 1, index);
+        }
+    };
+    if steps == 0 {
+        row(0., r.top());
+        row(0., r.bottom());
+    } else {
+        for sign in [-1., 1.] {
+            for n in 0..=steps {
+                let frac = if sign < 0. { steps - n } else { n } as f32 / steps as f32;
+                let (s, c) = (frac * TAU * 0.25).sin_cos();
+                row(
+                    radius * (1. - c),
+                    r.center().y + sign * (r.height() * 0.5 - radius + radius * s),
+                );
+            }
+        }
+    }
+    p.add(Shape::mesh(mesh));
+}
+fn rim(p: &Painter, r: Rect, rad: u8, width: f32, c: Color32) {
+    p.rect_stroke(r, rad, Stroke::new(width, c), StrokeKind::Inside);
+}
+fn shadow(p: &Painter, r: Rect, rad: u8, dy: f32, blur: f32, color: Color32) {
+    let mut shape = RectShape::filled(r.translate(vec2(0., dy)), rad, color);
+    shape.blur_width = blur;
+    p.add(shape);
+}
+fn panel(p: &Painter, r: Rect, rad: u8, color: Color32) {
+    shadow(p, r, rad, 3., 6., dark(50));
+    p.rect_filled(r.translate(vec2(0., 2.)), rad, rgb(184, 167, 136));
+    enamel(
+        p,
+        r,
+        rad as f32,
+        color,
+        color.lerp_to_gamma(rgb(227, 222, 210), 0.47),
+    );
+    rim(p, r, rad, 1., dark(58));
+    rim(p, r.shrink(1.2), rad.saturating_sub(1), 1.2, wash(230));
+}
+fn focus(p: &Painter, r: Rect, rad: u8) {
+    rim(p, r.expand(4.), rad + 4, 3.8, ORANGE);
+    rim(p, r.expand(5.), rad + 5, 1.3, wash(220));
+}
+fn symbol(p: &Painter, index: usize, rect: Rect, ink: Color32) {
+    symbols::draw(p, index, rect, ink)
+}
+fn tab(p: &Painter, r: Rect) {
+    shadow(p, r, 20, 3., 8., dark(82));
+    enamel(p, r, 20., rgb(255, 171, 47), rgb(235, 90, 11));
+    rim(p, r, 20, 1.1, rgb(205, 83, 10));
+    rim(p, r.shrink(1.4), 19, 1.2, wash(130));
+    enamel(
+        &p.with_clip_rect(Rect::from_min_max(
+            r.min,
+            r.center_top() + vec2(r.width() * 0.5, r.height() * 0.48),
+        )),
+        r,
+        20.,
+        wash(85),
+        wash(0),
+    );
+}
+fn band(p: &Painter, rect: Rect, top: Color32, bottom: Color32) {
+    enamel(p, rect, 0., top, bottom);
+    p.hline(
+        rect.x_range(),
+        rect.top() + 1.,
+        Stroke::new(1.5_f32, wash(210)),
+    );
+    p.hline(
+        rect.x_range(),
+        rect.bottom() - 0.7,
+        Stroke::new(1.0_f32, dark(80)),
+    );
+}
+
+// The raised key and the orange selector are separate. Moving the row never
+// displaces the frame itself, including when wrapping past the last tile.
+fn keycap(p: &Painter, r: Rect, index: usize, power: f32) {
+    let radius = (r.height() * 0.134) as u8;
+    shadow(p, r, radius, 6., 15., dark(87));
+    enamel(
+        p,
+        r.translate(vec2(0., 3.)),
+        radius as f32,
+        rgb(235, 229, 207),
+        rgb(175, 154, 117),
+    );
+    enamel(p, r, radius as f32, rgb(254, 253, 247), rgb(206, 200, 182));
+    rim(p, r, radius, 1., dark(53));
+    let face = r.shrink(5.);
+    enamel(
+        p,
+        face,
+        (radius - 4) as f32,
+        rgb(255, 255, 252),
+        rgb(238, 237, 226),
+    );
+    rim(p, face, radius - 4, 2., wash(230));
+    let sz = r.height() * 0.655;
+    let art = Rect::from_center_size(r.center(), vec2(sz, sz));
+    symbol(p, index, art.translate(vec2(0., 2.1)), wash(240));
+    symbol(p, index, art, rgb(232, 122, 66).lerp_to_gamma(PRINT, power));
+}
+fn embossed(p: &Painter, i: usize, r: Rect, c: Color32) {
+    let edge = c.lerp_to_gamma(rgb(170, 71, 7), 0.38);
+    symbol(p, i, r.translate(vec2(0., 5.)), wash(235));
+    symbol(p, i, r.translate(vec2(0., 2.6)), edge);
+    symbol(
+        p,
+        i,
+        r.translate(vec2(0., -1.6)),
+        c.lerp_to_gamma(WHITE, 0.53),
+    );
+    symbol(p, i, r, c);
+}
+fn shine(p: &Painter, c: Pos2, s: f32) {
+    for i in 0..4 {
+        let u = Vec2::angled(i as f32 * TAU / 4.);
+        let v = u.rot90();
+        p.add(Shape::convex_polygon(
+            vec![c, c + u * s, c + (u + v) * s * 0.27, c + v * s],
+            rgb(255, 200, 76),
+            Stroke::NONE,
+        ));
+    }
 }
 fn label(p: &Painter, c: Pos2, align: Align2, value: &str, size: f32, color: Color32, max: f32) {
     let text = p.layout_no_wrap(value.to_owned(), FontId::proportional(size), color);
@@ -39,46 +189,6 @@ fn label(p: &Painter, c: Pos2, align: Align2, value: &str, size: f32, color: Col
         job.wrap.break_anywhere = true;
         let galley = p.layout_job(job);
         p.galley(align.anchor_size(c, galley.size()).min, galley, color);
-    }
-}
-fn panel(p: &Painter, r: Rect, rad: u8, color: Color32) {
-    let mut shadow = RectShape::filled(r.translate(vec2(0., 4.)), rad, dark(38));
-    shadow.blur_width = 10.;
-    p.add(shadow);
-    p.rect_filled(r, rad, color);
-    p.rect_stroke(r, rad, Stroke::new(1.6_f32, wash(220)), StrokeKind::Inside);
-}
-fn focus(p: &Painter, r: Rect, rad: u8) {
-    p.rect_stroke(
-        r.expand(1.),
-        rad,
-        Stroke::new(3.0_f32, ORANGE),
-        StrokeKind::Outside,
-    );
-    p.rect_stroke(
-        r.expand(4.),
-        rad + 3,
-        Stroke::new(1.4_f32, wash(240)),
-        StrokeKind::Outside,
-    );
-}
-fn uv(i: usize) -> Rect {
-    let origin = pos2((i % 3) as f32 / 3., (i / 3) as f32 / 3.);
-    Rect::from_min_size(origin, vec2(1. / 3., 1. / 3.)).shrink(0.0036)
-}
-fn icon(p: &Painter, atlas: TextureId, i: usize, r: Rect, radius: u8) {
-    p.add(RectShape::filled(r, radius, WHITE).with_texture(atlas, uv(i)));
-}
-fn sparkle(p: &Painter, x: f32, y: f32, s: f32, alpha: u8) {
-    for i in 0..4 {
-        let u = Vec2::angled(i as f32 * TAU / 4.);
-        let v = u.rot90();
-        let c = pos2(x, y);
-        p.add(Shape::convex_polygon(
-            vec![c, c + u * s, c + (u + v) * s * 0.26, c + v * s],
-            wash(alpha),
-            Stroke::NONE,
-        ));
     }
 }
 fn arrow(p: &Painter, c: Pos2, dir: f32, color: Color32) {
@@ -104,9 +214,9 @@ fn badge(p: &Painter, c: Pos2, s: &str) {
 }
 
 pub struct View {
-    atlas: TextureHandle,
     art: Art,
-    hits: Vec<(Rect, Action)>,
+    hits: Vec<(Rect, Action, Option<usize>)>,
+    first_row: usize,
     serial: u64,
 }
 impl View {
@@ -122,24 +232,10 @@ impl View {
             .unwrap()
             .insert(0, "Nunito".into());
         ctx.set_fonts(fonts);
-        let img = image::load_from_memory(include_bytes!("../assets/icons.webp"))
-            .unwrap()
-            .into_rgba8();
-        let atlas = ctx.load_texture(
-            "Island",
-            ColorImage::from_rgba_unmultiplied(
-                [img.width() as usize, img.height() as usize],
-                img.as_raw(),
-            ),
-            TextureOptions {
-                mipmap_mode: Some(TextureFilter::Linear),
-                ..TextureOptions::LINEAR
-            },
-        );
         Self {
-            atlas,
             art: Art::new(),
             hits: vec![],
+            first_row: 0,
             serial: 0,
         }
     }
@@ -148,12 +244,21 @@ impl View {
         for &k in keys {
             if let Key::Tap(x, y) = k {
                 if self.serial == m.serial {
-                    if let Some((_, a)) = self
+                    if let Some((_, a, row)) = self
                         .hits
                         .iter()
                         .rev()
-                        .find(|(r, _)| r.contains(pos2(x / ppp, y / ppp)))
+                        .find(|(r, _, _)| r.contains(pos2(x / ppp, y / ppp)))
                     {
+                        if let Some(i) = *row {
+                            // Dispatch only if the asynchronous list still matches
+                            // the frame tapped. Focus, history and preview agree.
+                            if !m.rows().get(i).is_some_and(|r| r.action == *a) {
+                                continue;
+                            }
+                            m.cursor = i;
+                            m.direction = 0.;
+                        }
                         m.act(*a)
                     }
                 }
@@ -163,10 +268,22 @@ impl View {
         }
     }
     fn hit(&mut self, r: Rect, a: Action) {
-        self.hits.push((r, a))
+        self.hits.push((r, a, None))
+    }
+    pub fn move_targets(&mut self, offset: f32, opacity: f32) {
+        if opacity < 0.3 {
+            self.hits.clear();
+        } else {
+            for (r, _, _) in &mut self.hits {
+                *r = r.translate(vec2(offset, 0.));
+            }
+        }
     }
     pub fn draw(&mut self, ctx: &Context, m: &mut Model, role: Role, r: Rect, t: f64) {
         self.hits.clear();
+        if self.serial != m.serial {
+            self.first_row = 0;
+        }
         self.serial = m.serial;
         let p = ctx.layer_painter(LayerId::background());
         let rows = m.rows();
@@ -184,7 +301,7 @@ impl View {
         } else {
             self.header(&p, m, r, role);
             if m.route == Route::Home {
-                self.carousel(&p, m, r, time, slide);
+                self.carousel(&p, m, &rows, r, time, slide);
             } else if m.editing() {
                 self.keyboard(&p, m, r);
             } else {
@@ -194,220 +311,270 @@ impl View {
     }
     fn header(&mut self, p: &Painter, m: &Model, r: Rect, role: Role) {
         let w = r.width();
-        let title = if m.route == Route::Home {
-            "Menu"
+        let home = m.route == Route::Home;
+        if !home {
+            band(
+                p,
+                Rect::from_min_max(r.min, pos2(w, 69.)),
+                rgb(255, 253, 242),
+                rgb(241, 225, 182),
+            );
+        }
+        let menu = Rect::from_min_max(pos2(-23., -21.), pos2(162., 60.));
+        tab(p, menu);
+        if home {
+            symbol(p, 7, box_at(35., 29., 39., 39.), WHITE);
         } else {
-            "Back"
-        };
-        let a = box_at(81., 42., 126., 47.);
-        panel(p, a, 23, if m.route == Route::Home { TEAL } else { WHITE });
-        if m.route == Route::Home {
-            for j in -1..=1 {
-                p.line_segment(
-                    [
-                        pos2(40., 42. + j as f32 * 6.),
-                        pos2(58., 42. + j as f32 * 6.),
-                    ],
-                    Stroke::new(2.7_f32, WHITE),
-                );
-            }
-        } else {
-            arrow(p, pos2(48., 42.), -1., INK)
+            arrow(p, pos2(37., 30.), -1., WHITE);
         }
         label(
             p,
-            pos2(94., 42.),
+            pos2(98., 29.),
             MIDDLE,
-            title,
-            21.,
-            if m.route == Route::Home { WHITE } else { INK },
-            70.,
+            if home { "Menu" } else { "Back" },
+            24.,
+            WHITE,
+            94.,
         );
         self.hit(
-            a,
-            if m.route == Route::Home {
+            menu.expand(6.),
+            if home {
                 Action::Go(Route::Settings)
             } else {
                 Action::Back
             },
         );
-        let title = if m.route == Route::Home && role == Role::Solo {
-            "romgi"
-        } else {
-            m.title()
-        };
-        label(
-            p,
-            pos2(w / 2., 41.),
-            MIDDLE,
-            title,
-            if title == "romgi" { 37. } else { 25. },
-            INK,
-            w - 356.,
+        if !home {
+            label(p, pos2(w * 0.5, 33.), MIDDLE, m.title(), 25., INK, w - 350.);
+        } else if role == Role::Solo {
+            label(p, pos2(w * 0.5, 36.), MIDDLE, "romgi", 32., INK, w - 358.);
+        }
+        let tray = box_at(w - 78., 31., 126., 47.);
+        panel(p, tray, 14, WHITE);
+        p.vline(
+            tray.center().x,
+            tray.y_range().shrink(5.),
+            Stroke::new(1.2_f32, dark(57)),
         );
         for (i, (ic, action)) in [
             (
-                if m.route == Route::Home { 6 } else { 8 },
-                if m.route == Route::Home {
-                    Action::Toggle
-                } else {
-                    Action::Home
-                },
+                if home { 6 } else { 8 },
+                if home { Action::Toggle } else { Action::Home },
             ),
             (2, Action::Go(Route::Downloads)),
         ]
         .into_iter()
         .enumerate()
         {
-            let rect = box_at(w - 48. - i as f32 * 62., 42., 48., 48.);
-            panel(p, rect, 16, WHITE);
-            icon(p, self.atlas.id(), ic, rect.shrink(4.), 12);
+            let q = box_at(w - 46.5 - i as f32 * 63., 31., 31., 31.);
+            symbol(
+                p,
+                ic,
+                q,
+                if ic == 6 && m.prefs.muted {
+                    SOFT
+                } else {
+                    PRINT
+                },
+            );
             if ic == 6 && m.prefs.muted {
-                p.line_segment(
-                    [
-                        rect.left_bottom() + vec2(5., -5.),
-                        rect.right_top() + vec2(-5., 5.),
-                    ],
-                    Stroke::new(4.0_f32, INK),
-                );
+                p.line_segment([q.left_bottom(), q.right_top()], Stroke::new(3.0_f32, INK));
             }
-            self.hit(rect.expand(5.), action);
+            self.hit(q.expand2(vec2(15., 14.)), action);
         }
     }
-    fn carousel(&mut self, p: &Painter, m: &Model, r: Rect, time: f32, slide: f32) {
+    fn carousel(&mut self, p: &Painter, m: &Model, rows: &[Row], r: Rect, time: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());
-        let x = w / 2.;
-        let y = h * 0.398;
-        let step = (w * 0.293).clamp(198., 224.);
-        let bob = if m.prefs.reduce {
+        let x = w * 0.5;
+        let y = h * 0.376;
+        let step = (w * 0.39).min(333.);
+        let width = (w * 0.342).min(h * 0.468);
+        let height = width * 0.742;
+        let pulse = if m.prefs.reduce {
             0.
         } else {
-            (time * 2.7).sin() * 3.
+            (time * 3.1).sin()
         };
-        let atlas = self.atlas.id();
-        for j in -3i32..=3 {
-            let i = (m.cursor as i32 + j).rem_euclid(8) as usize;
+        let frame = box_at(x, y, width + 26., height + 26.);
+        shadow(
+            p,
+            frame.expand(6. + pulse * 1.5),
+            36,
+            2.,
+            19.,
+            amber((130. + pulse * 30.) as u8),
+        );
+        shadow(p, frame, 30, 4., 7., dark(100));
+        enamel(p, frame, 30., rgb(255, 180, 18), rgb(249, 106, 0));
+        rim(p, frame, 30, 2., rgb(255, 142, 8));
+        rim(p, frame.shrink(2.), 28, 1.5, wash(125));
+        let inner = frame.shrink(9.);
+        enamel(p, inner, 23., rgb(255, 215, 119), rgb(255, 188, 60));
+        rim(p, inner, 23, 4., rgb(230, 99, 5));
+        for j in -5i32..=5 {
+            let i = (m.cursor as i32 + j).rem_euclid(HOME.len() as i32) as usize;
             let d = j as f32 + slide;
             let power = (1. - d.abs()).max(0.);
-            let s = 142. + power * 39.;
-            let tile = box_at(x + step * d, y + power * bob, s, s);
+            let scale = 0.86 + power * 0.14;
+            let tile = box_at(x + step * d, y, width * scale, height * scale);
             if !tile.intersects(r) {
                 continue;
             }
-            let mut shadow = RectShape::filled(tile.translate(vec2(0., 10.)), 32, dark(58));
-            shadow.blur_width = 22.;
-            p.add(shadow);
-            p.rect_filled(
-                tile.translate(vec2(0., 5.)),
-                31,
-                Color32::from_rgb(187, 218, 224),
-            );
-            p.rect_filled(tile, 31, WHITE);
-            icon(p, atlas, i, tile.shrink(6.), 26);
-            p.rect_filled(tile.shrink(6.), 26, wash((12. * (1. - power)) as u8));
-            if j == 0 {
-                let b = tile.expand(8. + bob.abs() / 2.);
-                p.rect_stroke(b, 38, Stroke::new(7.0_f32, ORANGE), StrokeKind::Middle);
-                p.rect_stroke(
-                    b.expand(5.),
-                    42,
-                    Stroke::new(2.0_f32, WHITE),
-                    StrokeKind::Middle,
+            keycap(p, tile, i, power);
+            if power < 1. {
+                let f = (1. - power).min(1.);
+                let center = pos2(tile.center().x, h * 0.636);
+                let name = HOME[i].0;
+                label(
+                    p,
+                    center,
+                    MIDDLE,
+                    name,
+                    24.,
+                    dark((f * 148.) as u8),
+                    step - 33.,
                 );
-                for sign in [-1., 1.] {
-                    sparkle(
-                        p,
-                        b.center().x + sign * 86.,
-                        b.center().y + sign * 86.,
-                        10. + bob,
-                        250,
-                    );
-                }
             }
             self.hit(
-                tile.expand(7.),
+                tile.expand(10.),
                 if j == 0 {
-                    Action::Go(
-                        [
-                            Route::Browse,
-                            Route::Search,
-                            Route::Downloads,
-                            Route::Library,
-                            Route::Favorite,
-                            Route::Source,
-                            Route::Music,
-                            Route::Settings,
-                        ][i],
-                    )
+                    rows[i].action
                 } else {
                     Action::Select(i)
                 },
             );
         }
-        let name = HOME[m.cursor].0;
+        let cap_y = h * 0.636;
+        let caption = if m.cursor == 7 {
+            "Settings / Other"
+        } else {
+            HOME[m.cursor].0
+        };
         let cap = box_at(
             x,
-            y + 144.,
-            (name.chars().count() as f32 * 15. + 68.).max(156.),
-            46.,
+            cap_y,
+            (caption.chars().count() as f32 * 14.4 + 54.).max(156.),
+            48.,
         );
-        panel(p, cap, 21, WHITE);
-        label(p, cap.center(), MIDDLE, name, 25., INK, cap.width() - 20.);
-        self.hit(cap, m.rows()[m.cursor].action);
-        for i in 0..8 {
-            let c = pos2(x + (i as f32 - 3.5) * 21., y + 189.);
-            p.circle_filled(
-                c,
-                if i == m.cursor { 5.5 } else { 3.6 },
-                if i == m.cursor { ORANGE } else { dark(76) },
-            );
-            self.hit(Rect::from_center_size(c, vec2(21., 30.)), Action::Select(i));
-        }
-        let width = (w - 60.).min(820.);
-        let bar = box_at(x, h - 83., width, 55.);
-        panel(p, bar, 27, WHITE);
-        lens(p, bar.left_center() + vec2(30., 0.), TEAL);
+        let tip = frame.bottom() + 1.;
+        p.add(Shape::convex_polygon(
+            vec![
+                pos2(x - 12., tip - 2.),
+                pos2(x + 12., tip - 2.),
+                pos2(x, tip + 10. + pulse),
+            ],
+            rgb(249, 111, 3),
+            Stroke::NONE,
+        ));
+        panel(p, cap, 13, WHITE);
         label(
             p,
-            bar.left_center() + vec2(57., 0.),
+            cap.center(),
+            MIDDLE,
+            caption,
+            25.,
+            INK,
+            cap.width() - 17.,
+        );
+        self.hit(cap, rows[m.cursor].action);
+        let nav_y = (cap.bottom() + h - 137.) * 0.5;
+        if nav_y - cap.bottom() > 12. {
+            for i in 0..HOME.len() {
+                let c = pos2(x + (i as f32 - 3.5) * 25., nav_y);
+                let hit = Rect::from_center_size(c, vec2(25., (nav_y - cap.bottom()) * 1.9));
+                if i == m.cursor {
+                    p.rect_filled(box_at(c.x, c.y, 15., 7.), 4, ORANGE);
+                } else {
+                    p.circle_filled(c + vec2(0., 1.), 3.8, wash(200));
+                    p.circle_filled(c, 3.8, dark(87));
+                }
+                self.hit(hit, Action::Select(i));
+            }
+        }
+        let width = (w - 60.).min(854.);
+        let bar = box_at(x, h - 104., width, 54.);
+        let button = Rect::from_min_max(pos2(bar.right() - 155., bar.top()), bar.max);
+        let entry = Rect::from_min_max(bar.min, pos2(button.left() - 7., bar.bottom()));
+        p.rect_filled(entry.translate(vec2(0., 2.)), 9, wash(214));
+        enamel(p, entry, 9., rgb(173, 146, 101), rgb(220, 201, 156));
+        enamel(p, entry.shrink(2.5), 7., rgb(238, 235, 224), WHITE);
+        p.hline(
+            entry.x_range().shrink(6.),
+            entry.top() + 4.,
+            Stroke::new(2.0_f32, dark(36)),
+        );
+        label(
+            p,
+            entry.left_center() + vec2(18., 0.),
             LEFT,
             if m.query.is_empty() {
-                "Search games"
+                "Enter a title"
             } else {
                 &m.query
             },
             21.,
             SOFT,
-            width - 130.,
+            entry.width() - 34.,
         );
-        badge(p, bar.right_center() - vec2(30., 0.), "X");
-        self.hit(bar, Action::Go(Route::Search));
-        for (i, (s, a)) in [
-            ("Favorites", Route::Favorite),
-            ("Library", Route::Library),
-            ("Catalog", Route::Source),
+        panel(p, button, 13, WHITE);
+        lens(p, button.left_center() + vec2(23., 0.), PRINT);
+        label(
+            p,
+            button.center() - vec2(2., 0.),
+            MIDDLE,
+            "Search",
+            21.,
+            INK,
+            80.,
+        );
+        badge(p, button.right_center() - vec2(22., 0.), "X");
+        self.hit(bar.expand(4.), Action::Go(Route::Search));
+        let base = Rect::from_min_max(pos2(0., h - 62.), r.max);
+        enamel(p, base, 0., rgb(115, 111, 102), rgb(54, 52, 48));
+        p.hline(
+            base.x_range(),
+            base.top(),
+            Stroke::new(3.0_f32, rgb(243, 145, 38)),
+        );
+        p.hline(
+            base.x_range(),
+            base.top() + 2.3,
+            Stroke::new(1.5_f32, wash(170)),
+        );
+        let gap = (w * 0.313).min(260.);
+        for (i, (s, a, id)) in [
+            ("Favorites", Route::Favorite, 4),
+            ("Library", Route::Library, 3),
+            ("Catalog", Route::Source, 5),
         ]
         .into_iter()
         .enumerate()
         {
-            let q = box_at(x + (i as f32 - 1.) * width / 3., h - 26., width / 3., 45.);
-            label(p, q.center(), MIDDLE, s, 18.5, TEAL, q.width() - 12.);
-            self.hit(q, Action::Go(a));
-            if i < 2 {
-                p.line_segment(
-                    [
-                        q.right_center() - vec2(0., 9.),
-                        q.right_center() + vec2(0., 9.),
-                    ],
-                    Stroke::new(1.5_f32, dark(42)),
-                );
-            }
+            let q = box_at(x + (i as f32 - 1.) * gap, h - 30., gap - 13., 41.);
+            enamel(
+                p,
+                q.translate(vec2(0., 2.)),
+                20.,
+                rgb(102, 96, 79),
+                rgb(37, 34, 32),
+            );
+            enamel(p, q, 20., rgb(255, 255, 249), rgb(216, 212, 190));
+            rim(p, q, 20, 1., wash(180));
+            let sz = 21.;
+            let text = p.layout_no_wrap(s.to_owned(), FontId::proportional(sz), INK);
+            let start = q.center().x - (text.size().x + 33.) * 0.5;
+            symbol(p, id, box_at(start + 12., q.center().y, 24., 24.), INK);
+            p.galley(
+                pos2(start + 33., q.center().y - text.size().y * 0.5),
+                text,
+                INK,
+            );
+            self.hit(q.expand2(vec2(4., 8.)), Action::Go(a));
         }
     }
     fn hero(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
         let w = r.width();
         let h = r.height();
-        let center = r.center();
         let row = rows.get(m.cursor);
         let mut title = row.map(|i| i.label.as_str()).unwrap_or(m.title());
         let mut subtitle = row
@@ -419,7 +586,7 @@ impl View {
             title = &m.game.title;
             subtitle = &m.game.platform;
             art = &m.game.art;
-            i = 3
+            i = 20;
         }
         if m.route == Route::Music {
             title = "Tide Pool";
@@ -431,74 +598,152 @@ impl View {
             i = 6;
         }
         let screen = self.art.get(p.ctx(), art);
-        let tint = m.tint();
-        let backdrop = Color32::from_rgb(
-            (tint[0] * 74.) as u8,
-            (tint[1] * 87.) as u8,
-            (tint[2] * 98.) as u8,
-        );
-        let side = (w * 0.324).min(286.);
-        let c = pos2(w * 0.714 + slide * 44., center.y + (t * 1.6).sin() * 7.);
-        p.add(Shape::ellipse_filled(
-            pos2(w * 0.714, center.y + side * 0.605),
-            vec2(side * 0.42, side * 0.041),
-            dark(42),
-        ));
-        for (dx, dy, s) in [
-            (-0.56, -0.43, 18.),
-            (0.52, 0.44, 11.),
-            (0.61, 0.31, 7.),
-            (-0.61, -0.31, 8.),
-        ] {
-            sparkle(
-                p,
-                c.x + side * dx,
-                c.y + side * dy,
-                s + (t * 2.5 + dy).sin() * 2.5,
-                230,
+        let tools = m.route == Route::Home && m.cursor == 7;
+        let slide = slide.clamp(-1., 1.);
+        let x = w * 0.066 + slide * 12.;
+        let col = w * 0.48;
+        let center = r.center();
+        let float = (t * 1.52).sin();
+        let drift = (t * 0.79).sin();
+        let hero_size = (w * 0.34).min(h * 0.585);
+        let stage = p.with_clip_rect(Rect::from_min_max(pos2(0., 60.), pos2(w, h - 52.)));
+        // A separate composition for Settings / Other, like a shop banner.
+        // Each spanner floats on its own phase and the counter remains open.
+        if tools {
+            let size = hero_size * 1.045;
+            let bag = box_at(w * 0.81 + slide * 33., h * 0.576 + float * 5., size, size);
+            let front = box_at(
+                w * 0.535 + drift * 9.,
+                h * 0.641 + (t * 1.9).cos() * 8.,
+                size * 0.69,
+                size * 0.69,
+            );
+            let far = box_at(
+                w * 0.128 + drift * 11.,
+                h * 0.40 + (t * 1.12).sin() * 13.,
+                size * 0.56,
+                size * 0.56,
+            );
+            embossed(&stage, 10, bag, rgb(255, 182, 68));
+            embossed(&stage, 9, front, rgb(255, 184, 68));
+            symbol(&stage, 12, far, rgb(255, 220, 157));
+        } else {
+            let c = pos2(w * 0.758 + slide * 36., center.y + float * 6.);
+            let side = hero_size * (0.94 - slide.abs().min(1.) * 0.08);
+            if let Some(texture) = screen {
+                stage.add(Shape::ellipse_filled(
+                    pos2(w * 0.76, center.y + side * 0.602),
+                    vec2(side * 0.41, side * 0.033),
+                    dark(36),
+                ));
+                floating_tile(
+                    &stage,
+                    c,
+                    side,
+                    t,
+                    texture,
+                    Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
+                );
+            } else {
+                let decoration = match i {
+                    0 => 11,
+                    1 => 4,
+                    2 => 0,
+                    3 => 11,
+                    4 => 0,
+                    5 => 2,
+                    6 => 6,
+                    7 => 9,
+                    _ => 0,
+                };
+                let paper = rgb(255, 218, 156);
+                if m.route == Route::Home {
+                    let a = hero_size * 0.23;
+                    symbol(
+                        &stage,
+                        decoration,
+                        box_at(w * 0.534 + drift * 9., h * 0.256 + float * 5., a, a),
+                        paper,
+                    );
+                    let a = a * 0.80;
+                    symbol(
+                        &stage,
+                        if i == 6 { 6 } else { 4 },
+                        box_at(w * 0.94 - drift * 4., h * 0.678 - float * 10., a, a),
+                        paper,
+                    );
+                }
+                let art = Rect::from_center_size(c, Vec2::splat(side));
+                embossed(&stage, i, art, rgb(255, 165, 48));
+                for (j, (u, v)) in [(-0.49, 0.22), (0.46, -0.39), (-0.55, 0.32)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let size = if j == 2 { 7. } else { 13. };
+                    let pt = c + vec2(u * side, v * side);
+                    shine(&stage, pt, size + (t * 2.7 + j as f32 * 1.8).sin() * 3.);
+                }
+            }
+            let font = (col * 1.9 / title.chars().count().max(1) as f32).clamp(34., 82.);
+            let title_color = if m.route == Route::Home {
+                rgb(203, 85, 12)
+            } else {
+                INK
+            };
+            label(
+                &stage,
+                pos2(x, center.y - 22.),
+                LEFT,
+                title,
+                font,
+                WHITE,
+                col,
+            );
+            label(
+                &stage,
+                pos2(x, center.y - 25.),
+                LEFT,
+                title,
+                font,
+                title_color,
+                col,
+            );
+            let mut job = text::LayoutJob::simple_singleline(
+                subtitle.to_owned(),
+                FontId::proportional(24.),
+                SOFT,
+            );
+            job.wrap.max_width = col;
+            job.wrap.max_rows = 3;
+            job.wrap.break_anywhere = false;
+            let g = stage.layout_job(job);
+            stage.galley(pos2(x + 2., center.y + 33.), g, SOFT);
+        }
+        // Thin rails reserve the centre for the artwork, even when swapped.
+        let rail = Rect::from_min_max(r.min, pos2(w, 60.));
+        band(p, rail, rgb(255, 255, 255), rgb(235, 232, 218));
+        symbol(p, 0, box_at(35., 29., 35., 35.), PRINT);
+        label(p, pos2(61., 29.), LEFT, "romgi", 29., PRINT, 120.);
+        p.vline(154., 14.0..=45.0, Stroke::new(1.3_f32, dark(79)));
+        label(p, pos2(176., 30.), LEFT, m.title(), 22.5, INK, w - 388.);
+        let audio = if m.prefs.muted { "Muted" } else { "Tide Pool" };
+        let bars = pos2(w - 145., 30.);
+        for j in 0..4 {
+            let height = if m.prefs.muted {
+                4.
+            } else {
+                14. + (t * 4. + j as f32 * 1.7).sin() * 8.
+            };
+            p.rect_filled(
+                box_at(bars.x + j as f32 * 5.8, bars.y, 3.8, height),
+                2,
+                TEAL,
             );
         }
-        floating_tile(
-            p,
-            c,
-            side,
-            t,
-            screen.unwrap_or((self.atlas.id(), 1.)),
-            if screen.is_some() {
-                Rect::from_min_max(Pos2::ZERO, pos2(1., 1.))
-            } else {
-                uv(i)
-            },
-        );
-        let x = w * 0.073 + slide * 26.;
-        let col = w * 0.436;
-        let font = (col * 1.9 / title.chars().count().max(1) as f32).clamp(32., 75.);
-        label(p, pos2(x, center.y - 22.), LEFT, title, font, backdrop, col);
-        let g = p.layout(
-            subtitle.to_owned(),
-            FontId::proportional(24.),
-            backdrop,
-            col - 12.,
-        );
-        p.with_clip_rect(Rect::from_min_size(pos2(x, center.y + 32.), vec2(col, 86.)))
-            .galley(pos2(x, center.y + 33.), g, backdrop);
-        p.rect_filled(Rect::from_min_max(r.min, pos2(w, 66.)), 0, wash(222));
-        label(p, pos2(31., 31.), LEFT, "romgi", 35., TEAL, 145.);
-        label(p, pos2(w / 2., 33.), MIDDLE, m.title(), 23., INK, w - 410.);
-        let audio = if m.prefs.muted { "Muted" } else { "Tide Pool" };
-        let bars = pos2(w - 140., 33.);
-        for j in 0..4 {
-            let h = if m.prefs.muted {
-                3.
-            } else {
-                13. + (t * 4. + j as f32 * 1.7).sin() * 7.
-            };
-            p.rect_filled(box_at(bars.x + j as f32 * 5., bars.y, 3., h), 2, TEAL);
-        }
-        label(p, pos2(w - 28., 33.), RIGHT, audio, 19., TEAL, 104.);
-        self.hit(box_at(w - 86., 33., 150., 60.), Action::Toggle);
-        let b = Rect::from_min_max(pos2(0., h - 56.), r.max);
-        p.rect_filled(b, 0, wash(213));
+        label(p, pos2(w - 25., 30.), RIGHT, audio, 20., TEAL, 99.);
+        self.hit(box_at(w - 87., 30., 170., 60.), Action::Toggle);
+        let b = Rect::from_min_max(pos2(0., h - 52.), r.max);
+        band(p, b, rgb(255, 254, 242), rgb(233, 226, 205));
         let status = if m.backend.loading {
             m.backend.status.clone()
         } else if m.backend.available {
@@ -510,7 +755,8 @@ impl View {
         } else {
             "Connect a catalog to browse games".into()
         };
-        label(p, b.center(), MIDDLE, &status, 20., INK, w - 60.);
+        label(p, b.center(), MIDDLE, &status, 21., INK, w - 100.);
+        arrow(p, b.right_center() - vec2(23., 0.), 1., PRINT);
         self.hit(b, Action::Go(Route::Source));
     }
     fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
@@ -522,7 +768,7 @@ impl View {
             Route::Game | Route::Transfer | Route::Source | Route::Music | Route::Confirm
         );
         let y = if has_info { 185. } else { 125. };
-        let count = if has_info { 4 } else { 5 };
+        let count: usize = if has_info { 4 } else { 5 };
         if has_info {
             let job = m.backend.jobs.iter().find(|j| j.id == m.job);
             let detail = match m.route {
@@ -536,11 +782,14 @@ impl View {
             };
             label(p, pos2(x, 111.), MIDDLE, detail, 23., TEAL, width);
         }
-        let start = if rows.len() > count {
-            m.cursor.saturating_sub(count / 2).min(rows.len() - count)
-        } else {
-            0
-        };
+        // Preserve the touched row's position when toggling a setting.
+        // Scroll on crossing the edge or tapping the rail.
+        let start = self
+            .first_row
+            .min(m.cursor)
+            .max((m.cursor + 1).saturating_sub(count))
+            .min(rows.len().saturating_sub(count));
+        self.first_row = start;
         let offset = if rows.len() < count {
             (count - rows.len()) as f32 * 25.
         } else {
@@ -550,9 +799,9 @@ impl View {
             let focused = i == m.cursor;
             let y = y + (i - start) as f32 * 80. + offset + slide * 8.;
             let q = box_at(x, y, width - if focused { 0. } else { 14. }, 66.);
-            panel(p, q, 19, if focused { WHITE } else { wash(210) });
+            panel(p, q, 13, if focused { WHITE } else { rgb(255, 253, 244) });
             if focused {
-                focus(p, q, 19)
+                focus(p, q, 13)
             }
             let cover = box_at(q.left() + 36., y, 50., 50.);
             if let Some((id, aspect)) = self.art.get(p.ctx(), &row.art) {
@@ -565,7 +814,12 @@ impl View {
                         .with_texture(id, Rect::from_min_max(Pos2::ZERO, pos2(1., 1.))),
                 );
             } else {
-                icon(p, self.atlas.id(), row.icon, cover, 12);
+                symbol(
+                    p,
+                    row.icon,
+                    cover.shrink(5.),
+                    if focused { PRINT } else { rgb(182, 109, 45) },
+                );
             }
             let left = q.left() + 78.;
             let line = q.width() - 145.;
@@ -612,7 +866,7 @@ impl View {
                 1.,
                 if focused { ORANGE } else { dark(110) },
             );
-            self.hit(q, row.action);
+            self.hits.push((q, row.action, Some(i)));
         }
         if rows.len() > count {
             let track = box_at(
@@ -623,6 +877,15 @@ impl View {
             );
             p.rect_filled(track, 3, dark(22));
             let dy = track.height() / rows.len() as f32;
+            for index in 0..rows.len() {
+                let r = box_at(
+                    track.center().x,
+                    track.top() + dy * (index as f32 + 0.5),
+                    36.,
+                    dy,
+                );
+                self.hit(r, Action::Focus(index));
+            }
             p.rect_filled(
                 Rect::from_min_size(
                     track.min + vec2(0., start as f32 * dy),
@@ -671,8 +934,8 @@ impl View {
         let w = (r.width() - 55.).min(910.);
         let x = r.center().x;
         let field = box_at(x, 121., w, 66.);
-        panel(p, field, 22, WHITE);
-        lens(p, field.left_center() + vec2(32., 0.), TEAL);
+        panel(p, field, 13, WHITE);
+        lens(p, field.left_center() + vec2(32., 0.), PRINT);
         let text = if m.edit.is_empty() {
             if m.route == Route::Search {
                 "Enter a title".into()
@@ -704,9 +967,13 @@ impl View {
                 51.,
             );
             let done = name == "Done";
-            panel(p, q, 14, if done { TEAL } else { WHITE });
+            if done {
+                tab(p, q);
+            } else {
+                panel(p, q, 10, WHITE);
+            }
             if m.cursor == i {
-                focus(p, q, 14)
+                focus(p, q, 10)
             }
             label(
                 p,

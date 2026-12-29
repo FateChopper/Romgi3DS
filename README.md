@@ -1,13 +1,23 @@
 # Romgi for dual-screen handhelds
 
-A native Rust preview of [Christian Prado’s Romgi](https://github.com/caprado/romgi) for Android 11 and newer. Browse a compatible catalog, save favorites and manage direct downloads with a controller or the touch screen. The APK includes an original menu soundtrack and no games.
+**Version 0.2.0** is a native Rust preview of [Christian Prado’s Romgi](https://github.com/caprado/romgi) for Android 11 and newer. Browse a compatible catalog, save favorites and manage direct downloads with a controller or the touch screen. The APK includes an original menu soundtrack and no games.
 
 <p align="center">
-  <img src="docs/Hero-1920-home.webp" alt="Romgi preview display with an island tile" width="720"><br>
-  <img src="docs/Controls-1240-home.webp" alt="Romgi touch display with the Browse carousel and search field" width="465">
+  <img src="docs/Hero-1920-options.webp" alt="Two floating spanners and a shopping bag on the upper display" width="720"><br>
+  <img src="docs/Controls-1240-options.webp" alt="Settings / Other selected in the amber carousel" width="465">
 </p>
 
 The images above are offscreen captures from the app. A highlighted tile on the lower panel drives the banner on the upper panel. **Settings → Swap screens** switches their roles. With one available display, the app keeps navigation and all actions together.
+
+The bag, tools, controller, cartridges and other menu symbols are drawn from vector paths in [Rust](src/symbols.rs). The orange frame stays in place while the carousel moves. Touching a setting also moves controller focus and updates the upper panel. Tap the scroll track to jump to a row.
+
+<details>
+<summary>Browse on both displays</summary>
+<p align="center">
+  <img src="docs/Hero-1920-home.webp" alt="Browse banner with the smiling bag" width="720"><br>
+  <img src="docs/Controls-1240-home.webp" alt="Browse, search field and shortcut strip" width="465">
+</p>
+</details>
 
 ## Getting started
 
@@ -61,4 +71,4 @@ The app code in this branch is Rust. It uses Android platform APIs, SQLite, embe
 
 ## Credits
 
-The original Romgi code is distributed under the [MIT license](LICENSE). Nunito is distributed under the [SIL Open Font License](assets/OFL.txt). The tile art, wallpaper and instrumental theme were created for this fork.
+The original Romgi code is distributed under the [MIT license](LICENSE). Nunito is distributed under the [SIL Open Font License](assets/OFL.txt). The vector symbols, wallpaper and instrumental theme were created for this fork.

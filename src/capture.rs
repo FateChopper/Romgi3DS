@@ -20,7 +20,8 @@ pub fn render(folder: &Path) -> Result<(), String> {
         model.cursor = 0;
         for (name, keys) in [
             ("home", vec![]),
-            ("settings", vec![Key::Left, Key::Ok]),
+            ("options", vec![Key::Left]),
+            ("settings", vec![Key::Ok]),
             ("music", vec![Key::Home, Key::Left, Key::Ok]),
             ("catalog", vec![Key::Home, Key::Left, Key::Ok]),
             ("search", vec![Key::Search]),
@@ -54,13 +55,21 @@ pub fn reel(upper: bool) -> Result<(), String> {
     let root = std::env::temp_dir().join(format!("romgi-capture-{}", std::process::id()));
     let mut m = Model::new(root.clone());
     m.linked = true;
+    // Open with the actual Settings / Other art on both displays.
+    m.cursor = 7;
+    let warmup = surface.layout(&mut m, role, 0.2, &[]);
+    surface.render(warmup);
     let mut output = std::io::BufWriter::with_capacity(2_500_000, std::io::stdout().lock());
     for id in 0..900 {
         let keys: &[Key] = match id {
-            75 | 210 | 248 | 285 | 323 | 360 | 548 | 752 => &[Right],
-            112 | 400 | 586 => &[Ok],
-            180 | 504 | 715 => &[Back],
-            625 | 663 => &[Down],
+            140 | 220 => &[Right],
+            282 | 635 => &[Ok],
+            345 => &[Char('S')],
+            367 => &[Char('k')],
+            391 => &[Char('y')],
+            452 | 818 => &[Back],
+            506 | 562 => &[Left],
+            709 | 751 => &[Down],
             _ => &[],
         };
         let frame = surface.layout(&mut m, role, 1. + id as f64 / 60., keys);
@@ -295,6 +304,26 @@ pub fn check_routes(captures: Option<&Path>) {
                         img.save(dir.join(format!("{role:?}-{route:?}.png")))
                             .unwrap();
                     }
+                }
+            }
+            if route == Settings && role != Role::Hero {
+                let scale = crate::graphics::scale(size);
+                let x = size[0] as f32 * 0.5;
+                let high = m.prefs.high;
+                let rail = x + ((x / scale - 40.).min(446.) + 18.) * scale;
+                for (n, (xx, yy, cursor)) in [(x, 285., 2), (x, 285., 2), (rail, 450., 5)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let frame = s.layout(
+                        &mut m,
+                        role,
+                        time + 0.45 + n as f64 * 0.15,
+                        &[Key::Tap(xx, yy * scale)],
+                    );
+                    s.render(frame);
+                    assert_eq!((m.route, m.cursor), (Settings, cursor));
+                    assert_eq!(m.prefs.high, if n == 0 { !high } else { high });
                 }
             }
             time += 1.;

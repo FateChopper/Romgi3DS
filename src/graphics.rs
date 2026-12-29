@@ -24,8 +24,9 @@ pub struct Surface {
     view: View,
     last: Vec<ClippedShape>,
     outgoing: Vec<ClippedShape>,
-    stamp: (u64, Role),
+    stamp: (u64, Role, usize),
     start: f64,
+    banner_change: bool,
     layout_size: [u32; 2],
     pub size: [u32; 2],
 }
@@ -191,8 +192,9 @@ impl Surface {
             view,
             last: vec![],
             outgoing: vec![],
-            stamp: (0, Role::Solo),
+            stamp: (0, Role::Solo, 0),
             start: 0.,
+            banner_change: false,
             layout_size: size,
             size,
         })
@@ -217,7 +219,12 @@ impl Surface {
         model.poll();
         self.view.input(model, keys, ppp, t);
         let animate = !model.prefs.reduce;
-        let stamp = (model.serial, role);
+        let selection = if role == Role::Hero && !model.editing() {
+            model.cursor
+        } else {
+            0
+        };
+        let stamp = (model.serial, role, selection);
         if self.layout_size != self.size {
             // Text in a cached page references the previous DPI's glyph atlas.
             // Resizing also invalidates the old clip rectangles. Draw the new
@@ -228,28 +235,37 @@ impl Surface {
             self.stamp = stamp;
             self.start = t - 1.;
         } else if stamp != self.stamp {
+            let banner_change = self.stamp.0 == model.serial && self.stamp.1 == role;
             self.outgoing = std::mem::take(&mut self.last);
+            self.banner_change = banner_change;
             self.stamp = stamp;
             self.start = t;
         }
         let mut out = self
             .ctx
             .run(input, |ctx| self.view.draw(ctx, model, role, rect, t));
+        let duration = if self.banner_change { 0.20 } else { 0.285 };
         let p = if animate {
-            ((t - self.start) as f32 / 0.285).clamp(0., 1.)
+            ((t - self.start) as f32 / duration).clamp(0., 1.)
         } else {
             1.
         };
         if p < 1. {
             let ease = 1. - (1. - p).powi(3);
-            let dir = if model.reverse { -1. } else { 1. };
+            // Fade the upper picture in place while the lower carousel
+            // scrolls. Keep both of the status rails still.
+            let dir = if self.banner_change {
+                0.
+            } else if model.reverse {
+                -1.
+            } else {
+                1.
+            };
             let mut older = self.outgoing.clone();
             transform(&mut older, -dir * rect.width() * 0.10 * ease, 1. - ease);
-            transform(
-                &mut out.shapes,
-                dir * rect.width() * 0.15 * (1. - ease),
-                ease,
-            );
+            let offset = dir * rect.width() * 0.15 * (1. - ease);
+            self.view.move_targets(offset, ease);
+            transform(&mut out.shapes, offset, ease);
             older.append(&mut out.shapes);
             out.shapes = older;
         } else {
@@ -391,19 +407,29 @@ uniform vec3 accent;
 uniform sampler2D wallpaper;
 void main(){
     vec2 uv=gl_FragCoord.xy/frame.xy;
-    vec2 pos=gl_FragCoord.xy/frame.y;
-    float t=frame.z*0.32;
-    vec3 pearl=vec3(1.,0.965,0.843);
-    float y=uv.y+0.08*sin(4.0*pos.x+t)+0.036*cos(7.0*pos.x-t);
-    vec3 c=mix(pearl,vec3(1.,0.885,0.635),smoothstep(0.3,1.3,uv.y));
-    c=mix(c,mix(accent,vec3(0.97,0.997,1.),0.07+0.65*uv.y),frame.w);
-    vec2 cell=fract(pos*54.)-0.5;
-    float dotAlpha=1.-smoothstep(.056,.118,length(cell));
-    c=mix(c,vec3(1.),.21*dotAlpha);
-    float detail=texture(wallpaper,vec2(pos.x*0.5625+t*0.013,1.-pos.y)).r;
-    c=mix(c,vec3(1.),detail*mix(0.29,0.26,frame.w));
-    c=mix(c,vec3(1.),.22*(1.-smoothstep(.27,.274,y)));
-    c=mix(c,vec3(1.),.36*(1.-smoothstep(.15,.154,y+.09*sin(pos.x*5.-t))));
-    c+=.035*exp(-abs(y-.30)*70.);
+    float x=gl_FragCoord.x/frame.y;
+    float t=frame.z*0.18;
+    // Keep the fine print still. The R8 mip chain filters it on smaller panels.
+    float dots=texture(wallpaper,vec2(x*0.5625,uv.y)).r;
+    vec2 p=uv-vec2(0.48,0.54);
+    float light=max(0.0,1.0-dot(p,p)*2.65);
+    vec3 c;
+    if(frame.w>0.5){
+        // The upper display opens into white, with a warm reflection at its base.
+        c=mix(vec3(1.,0.921,0.778),vec3(1.,1.,0.997),smoothstep(-0.15,0.77,uv.y));
+        c=mix(c,accent,0.009*(1.0-uv.y));
+        c-=dots*vec3(0.004,0.012,0.022);
+    }else{
+        c=mix(vec3(1.,0.895,0.545),vec3(1.,0.966,0.822),uv.y);
+        c+=light*light*vec3(0.,0.024,0.077);
+        c+=dots*vec3(0.,0.017,0.036);
+    }
+    // Slightly offset translucent bands, with one narrow pearl edge.
+    float front=uv.y-0.20-0.058*sin(x*3.35+t);
+    float back=uv.y-0.27-0.064*cos(x*2.9-t*0.76);
+    float ribbon=0.105*(1.-smoothstep(-0.018,0.026,front))
+                +0.084*(1.-smoothstep(-0.043,0.015,back))
+                +0.108*(1.-smoothstep(0.,0.009,abs(front)));
+    c=mix(c,vec3(1.,0.996,0.955),ribbon);
     color=vec4(c,1.);
 }"#;

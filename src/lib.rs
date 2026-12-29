@@ -12,4 +12,5 @@ pub mod capture;
 mod export;
 mod graphics;
 mod model;
+mod symbols;
 mod view;

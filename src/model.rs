@@ -109,6 +109,7 @@ pub enum Action {
     Page(i32),
     Key(usize),
     Select(usize),
+    Focus(usize),
     Export,
     Nothing,
 }
@@ -133,7 +134,7 @@ impl Row {
         let mut r = Self::new(
             &g.title,
             format!("{}   {}", g.platform.to_uppercase(), g.region),
-            3,
+            20,
             a,
         );
         r.art.clone_from(&g.art);
@@ -302,13 +303,13 @@ impl Model {
                     rows.push(Row::new(
                         "System",
                         or(&self.platform, "All systems"),
-                        0,
+                        11,
                         Go(Route::Platform),
                     ));
                     rows.push(Row::new(
                         "Region",
                         or(&self.region, "All regions"),
-                        8,
+                        17,
                         Go(Route::Region),
                     ));
                     for (i, g) in b.games.iter().enumerate() {
@@ -335,7 +336,7 @@ impl Model {
                     rows.push(Row::new(
                         s,
                         "",
-                        0,
+                        if platform { 11 } else { 17 },
                         if platform {
                             Action::Platform(i)
                         } else {
@@ -420,19 +421,19 @@ impl Model {
                         State::Paused | State::Failed => rows.push(Row::new(
                             "Resume",
                             or(&j.error, "Continue this download"),
-                            2,
+                            23,
                             Resume,
                         )),
                         State::Queued | State::Downloading => rows.push(Row::new(
                             "Pause",
                             format!("{} of {}", bytes(j.done), bytes(j.total)),
-                            2,
+                            24,
                             Pause,
                         )),
                         State::Complete => rows.push(Row::new(
                             "Save to Downloads",
                             j.path.display().to_string(),
-                            3,
+                            25,
                             Export,
                         )),
                     }
@@ -440,7 +441,7 @@ impl Model {
                         rows.push(Row::new(
                             "Cancel download",
                             "Remove the partial file",
-                            7,
+                            22,
                             Cancel,
                         ))
                     }
@@ -448,17 +449,22 @@ impl Model {
                     rows.push(Row::new(
                         "Back to queue",
                         "This job is no longer available",
-                        2,
+                        21,
                         Back,
                     ));
                 }
             }
             Route::Confirm => {
-                rows.push(Row::new("Keep download", "Return to file details", 2, Back));
+                rows.push(Row::new(
+                    "Keep download",
+                    "Return to file details",
+                    21,
+                    Back,
+                ));
                 rows.push(Row::new(
                     "Cancel download",
                     "Delete the partial file",
-                    7,
+                    22,
                     Action::Confirm,
                 ))
             }
@@ -475,7 +481,7 @@ impl Model {
                     5,
                     Refresh,
                 ));
-                rows.push(Row::new("Edit address", &self.source, 1, Edit));
+                rows.push(Row::new("Edit address", &self.source, 19, Edit));
                 if b.available {
                     rows.push(Row::new(
                         "Browse",
@@ -499,10 +505,10 @@ impl Model {
                 rows.push(Row::new(
                     "Volume",
                     format!("{}%   •   Left / Right", self.prefs.volume),
-                    6,
+                    18,
                     Volume(5),
                 ));
-                rows.push(Row::new("Quieter", "−5%", 6, Volume(-5)));
+                rows.push(Row::new("Quieter", "−5%", 18, Volume(-5)));
             }
             Settings => {
                 rows.push(Row::new(
@@ -514,7 +520,7 @@ impl Model {
                     } else {
                         "Auto • one screen active"
                     },
-                    8,
+                    13,
                     Dual,
                 ));
                 rows.push(Row::new(
@@ -524,7 +530,7 @@ impl Model {
                     } else {
                         "Preview on main"
                     },
-                    0,
+                    14,
                     Swap,
                 ));
                 rows.push(Row::new(
@@ -534,13 +540,13 @@ impl Model {
                     } else {
                         "Prefer 60 Hz"
                     },
-                    7,
+                    15,
                     Rate,
                 ));
                 rows.push(Row::new(
                     "Reduce motion",
                     if self.prefs.reduce { "On" } else { "Off" },
-                    7,
+                    16,
                     Motion,
                 ));
                 rows.push(Row::new(
@@ -725,6 +731,10 @@ impl Model {
     pub fn act(&mut self, a: Action) {
         use Action::*;
         match a {
+            Focus(i) => {
+                let index = i.min(self.rows().len().saturating_sub(1));
+                self.pick(index, if index > self.cursor { 1. } else { -1. });
+            }
             Select(i) => {
                 let move_by = (i + 8 - self.cursor) % 8;
                 self.pick(
