@@ -79,6 +79,23 @@ ROMGI_TEST_MANIFEST=/path/to/version.json \
 
 The test imports into temporary storage, verifies title counts and each source filter, searches for a title and reopens the saved copy offline. It requests no game files. Set `ROMGI_TEST_CAPTURE=1` for screenshots of the source list on a host with EGL.
 
+## Lower screen troubleshooting
+
+Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
+
+<p align="center">
+  <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">
+</p>
+
+| Message | What to check |
+| --- | --- |
+| No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
+| Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
+| Lower task or Fallback waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
+| Frames on displays | Both windows presented a frame. Try **Swap screens** if the controls are on the wrong panel. If Android remains visible, record which panel and which display IDs appear in the status. |
+
+The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
+
 ## Display behavior and hardware checks
 
 The two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. When the main window looks for a companion, it prefers the Thor’s 1240 × 1080 panel in either orientation. Android must allow the second activity to launch. The app waits for a successful frame before treating a display as connected.

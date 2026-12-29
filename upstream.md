@@ -48,7 +48,8 @@ The app encrypts the saved API key in private storage using Android Keystore. It
 
 Up to **two files** can transfer at once. The limit is **128 GiB per file**. Catalog addresses and direct HTTPS URLs are stored on the device, so keep credentials and tokens out of these addresses.
 
-- A partial download can resume if the server supports ranges and supplies a usable strong ETag or Last-Modified date. Otherwise a retry starts from the beginning. TorBox links are requested again for each attempt.
+- A partial download can resume if the server supports ranges and supplies a usable strong ETag or Last-Modified date. TorBox links are requested again for each attempt. If the server can no longer verify a partial file, choose **Resume** again to restart from the beginning.
+- A TorBox file that changed name, size or readiness, or has an ambiguous file ID, cannot resume. Refresh **My files** and review the current entry. Pausing or disconnecting prevents follow-up requests. A request already in progress may finish.
 - Interrupted transfers requeue on launch. Paused downloads stay paused. Android can suspend the app in the background because this preview has no persistent foreground download service.
 - Completed files live under `Roms/<platform>/<job-id>/` in the app’s files directory. Android may restrict other apps’ access and remove these files on uninstall. Select **Library → File details → Save to Downloads** to keep a separate copy in `Downloads/Romgi`.
 

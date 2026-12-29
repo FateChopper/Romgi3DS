@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/FateChopper/romgi/releases/download/v0.4.0/Romgi3Ds-arm64.apk">Download Romgi3Ds 0.4.0 · ARM64 APK</a></strong><br>
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.0/Romgi3Ds-arm64.apk.sha256">SHA-256 checksum</a> ·
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.4.0">Release notes</a> ·
+  <strong><a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk">Download Romgi3Ds 0.4.1 beta · ARM64 APK</a></strong><br>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk.sha256">SHA-256 checksum</a> ·
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.4.1">Release notes</a> ·
   <a href="docs/build.md">Build and test</a><br>
   <sub>Requires Android 11 or newer, ARM64 and OpenGL ES 3</sub>
 </p>
@@ -22,7 +22,7 @@
   <img src="docs/Controls-1240-options.webp" width="38.75%" alt="Settings / Other selected in the touchscreen carousel">
 </p>
 
-**Upgrading from Romgi 0.3.0?** Install this signed preview over the previous one. The launcher name changes to Romgi3Ds, while the package and signing certificate stay the same. If Android reports a signature conflict, check which build you installed. Uninstalling can erase your catalogs, favorites and files.
+**Upgrading from 0.4.0 or 0.3.0?** Install the signed beta over your existing GitHub build to keep your catalogs, favorites and files. If Android reports a signature conflict, check which build you installed before uninstalling. Removing the app can erase local data.
 
 > [!IMPORTANT]
 > **Dual screen is experimental on the AYN Thor.** If the lower panel stays blank or shows Android, [check the display status or switch to one screen](#using-two-screens). Physical Thor verification is still needed.
@@ -58,7 +58,7 @@ Romgi3Ds encrypts your API key using Android Keystore. It sends a catalog torren
 Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
 
 - Turn on **Dual screen**. The app looks for a companion display and retries automatically. It waits for the companion to draw its first frame before moving controls there.
-- If the lower screen stays blank or shows Android, choose **Reconnect screen**. On 0.4.1 and later, wait ten seconds and read the status under that row. It identifies the display Android detected, any launch refusal, or which panels drew a frame. Include that message and your firmware version in a [bug report](https://github.com/FateChopper/romgi/issues) if the problem persists.
+- If the lower screen stays blank or shows Android, choose **Reconnect screen**. Wait ten seconds, then [check the message under that row](docs/build.md#lower-screen-troubleshooting).
 - Turn **Dual screen** off to keep everything on the main display. This also lets you run a different app on the lower panel without Romgi3Ds trying to bring its controls back.
 - Once connected, choose **Swap screens** to exchange the preview and controls. **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 
