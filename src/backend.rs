@@ -1,0 +1,331 @@
+//! Asynchronous Romgi v4 catalog and durable direct-download queue.
+//! Keep one instance for both displays. No networking or SQLite on the render thread.
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::{self, File},
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc::{self, Receiver, Sender},
+        Arc,
+    },
+    thread,
+    time::Duration,
+};
+use url::Url;
+
+mod catalog;
+mod queue;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Game {
+    pub slug: String,
+    pub title: String,
+    pub platform: String,
+    pub region: String,
+    pub art: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
+    pub name: String,
+    pub url: String,
+    pub filename: String,
+    pub size: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum State {
+    Queued,
+    Downloading,
+    Paused,
+    Failed,
+    Complete,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Job {
+    pub id: u64,
+    pub game: Game,
+    pub link: Link,
+    pub done: u64,
+    pub total: u64,
+    pub state: State,
+    pub error: String,
+    #[serde(skip)]
+    pub path: PathBuf,
+}
+
+pub struct Backend {
+    pub games: Vec<Game>,
+    pub platforms: Vec<String>,
+    pub regions: Vec<String>,
+    pub more: bool,
+    pub busy: bool,
+    pub loading: bool,
+    pub details_busy: bool,
+    pub status: String,
+    pub source: String,
+    pub jobs: Vec<Job>,
+    pub links: Vec<Link>,
+    pub available: bool,
+    pub total: usize,
+    catalog: Sender<Request>,
+    queue: Sender<Action>,
+    inbox: Receiver<Notice>,
+    query: Query,
+    generation: Arc<AtomicU64>,
+    selection: u64,
+    pending: Option<String>,
+}
+
+#[derive(Clone)]
+struct Query {
+    text: String,
+    platform: String,
+    region: String,
+    offset: usize,
+    limit: usize,
+}
+
+enum Request {
+    Import(String),
+    Search(u64, Query),
+    Details(u64, String),
+}
+
+enum Action {
+    Add(Game, Link),
+    Pause(u64),
+    Resume(u64),
+    Cancel(u64),
+    Progress(u64, u64, u64),
+    Finished(u64, Result<u64, &'static str>),
+    Stop,
+}
+
+struct Metadata {
+    total: usize,
+    platforms: Vec<String>,
+    regions: Vec<String>,
+    source: String,
+}
+
+enum Notice {
+    Catalog(Result<Metadata, String>),
+    Results(u64, Result<Vec<Game>, String>),
+    Details(u64, Result<Vec<Link>, String>),
+    Jobs(Vec<Job>),
+    Progress(u64, u64, u64),
+    Status(String),
+}
+
+impl Drop for Backend {
+    fn drop(&mut self) {
+        let _ = self.queue.send(Action::Stop);
+    }
+}
+
+impl Backend {
+    pub fn new(root: PathBuf) -> Self {
+        // The ring backend cross-compiles with the NDK, without a CMake toolchain.
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (deliver, inbox) = mpsc::channel();
+        let (catalog, requests) = mpsc::channel();
+        let (queue, actions) = mpsc::channel();
+        let generation = Arc::new(AtomicU64::new(0));
+        {
+            let tx = deliver.clone();
+            let folder = root.clone();
+            let current = generation.clone();
+            thread::spawn(move || catalog::run(folder, requests, tx, current));
+        }
+        let replies = queue.clone();
+        thread::spawn(move || queue::run(root, actions, deliver, replies));
+        Self {
+            games: Vec::new(),
+            platforms: Vec::new(),
+            regions: Vec::new(),
+            busy: true,
+            loading: true,
+            more: false,
+            status: "Opening catalog…".into(),
+            source: String::new(),
+            jobs: Vec::new(),
+            links: Vec::new(),
+            details_busy: false,
+            available: false,
+            total: 0,
+            query: Query {
+                text: String::new(),
+                platform: String::new(),
+                region: String::new(),
+                offset: 0,
+                limit: 24,
+            },
+            selection: 0,
+            pending: None,
+            catalog,
+            queue,
+            inbox,
+            generation,
+        }
+    }
+
+    pub fn poll(&mut self) {
+        while let Ok(message) = self.inbox.try_recv() {
+            match message {
+                Notice::Catalog(result) => {
+                    self.loading = false;
+                    self.busy = false;
+                    match result {
+                        Ok(data) => {
+                            self.total = data.total;
+                            self.source = data.source;
+                            self.platforms = data.platforms;
+                            self.regions = data.regions;
+                            self.status = format!("{} titles in catalog", self.total);
+                            self.available = true;
+                            self.games.clear();
+                            self.query.offset = 0;
+                            self.request_page();
+                        }
+                        Err(e) => self.status = e,
+                    }
+                    if let Some(source) = self.pending.take() {
+                        self.refresh(source);
+                    }
+                }
+                Notice::Results(id, result) if id == self.generation.load(Ordering::Relaxed) => {
+                    self.busy = false;
+                    match result {
+                        Ok(mut games) => {
+                            self.more = games.len() > self.query.limit;
+                            games.truncate(self.query.limit);
+                            self.games = games;
+                        }
+                        Err(e) => self.status = e,
+                    }
+                }
+                Notice::Details(id, result) if id == self.selection => {
+                    self.details_busy = false;
+                    match result {
+                        Ok(links) => self.links = links,
+                        Err(e) => self.status = e,
+                    }
+                }
+                Notice::Jobs(jobs) => self.jobs = jobs,
+                Notice::Progress(id, done, total) => {
+                    if let Some(job) = self.jobs.iter_mut().find(|job| job.id == id) {
+                        job.done = done;
+                        job.total = total;
+                    }
+                }
+                Notice::Status(text) => self.status = text,
+                _ => {} // A newer page or detail selection has superseded this result.
+            }
+        }
+    }
+
+    /// Accept a local path or HTTPS URL to a v4 SQLite database, optionally gzipped.
+    /// No background fetches until explicitly requested, even on restart.
+    pub fn refresh(&mut self, source: String) {
+        if self.loading {
+            self.pending = Some(source);
+            return;
+        }
+        self.generation.fetch_add(1, Ordering::Relaxed);
+        self.selection += 1;
+        self.details_busy = false;
+        self.links.clear();
+        self.status = "Importing catalog…".into();
+        self.loading = true;
+        self.busy = true;
+        let _ = self.catalog.send(Request::Import(source.trim().to_owned()));
+    }
+
+    pub fn search(
+        &mut self,
+        query: String,
+        platform: String,
+        region: String,
+        offset: usize,
+        limit: usize,
+    ) {
+        self.query = Query {
+            text: query.trim().chars().take(128).collect(),
+            platform,
+            region,
+            offset: offset.min(i32::MAX as usize),
+            limit: limit.clamp(1, 200),
+        };
+        if self.available && !self.loading {
+            self.request_page();
+        }
+    }
+
+    fn request_page(&mut self) {
+        let id = self.generation.fetch_add(1, Ordering::Relaxed) + 1;
+        self.busy = true;
+        let _ = self.catalog.send(Request::Search(id, self.query.clone()));
+    }
+
+    pub fn details(&mut self, slug: String) {
+        self.selection += 1;
+        self.links.clear();
+        self.details_busy = self.available && !self.loading;
+        if self.details_busy {
+            let _ = self.catalog.send(Request::Details(self.selection, slug));
+        }
+    }
+
+    pub fn enqueue(&mut self, game: Game, link: Link) {
+        let _ = self.queue.send(Action::Add(game, link));
+    }
+    pub fn pause(&mut self, id: u64) {
+        let _ = self.queue.send(Action::Pause(id));
+    }
+    pub fn resume(&mut self, id: u64) {
+        let _ = self.queue.send(Action::Resume(id));
+    }
+    pub fn cancel(&mut self, id: u64) {
+        let _ = self.queue.send(Action::Cancel(id));
+    }
+}
+
+/// Shared transport policy, including every redirect. No unbounded server waits.
+pub fn http() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .https_only(true)
+        .max_redirects(5)
+        .timeout_connect(Some(Duration::from_secs(12)))
+        .timeout_recv_response(Some(Duration::from_secs(25)))
+        .timeout_per_read(Some(Duration::from_secs(20)))
+        .build()
+        .into()
+}
+
+fn https(input: &str) -> Option<Url> {
+    if input.len() > 8192 || input.chars().any(char::is_control) {
+        return None;
+    }
+    let url = Url::parse(input).ok()?;
+    (url.scheme() == "https"
+        && url.has_host()
+        && url.username().is_empty()
+        && url.password().is_none())
+    .then_some(url)
+}
+
+fn save(path: &Path, data: &[u8]) -> io::Result<()> {
+    let tmp = path.with_added_extension("new");
+    let mut out = File::create(&tmp)?;
+    out.write_all(data)?;
+    out.sync_all()?;
+    fs::rename(tmp, path)
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,48 @@
+name: Rust and Android
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'res/**'
+      - 'tests/**'
+      - 'Cargo.*'
+      - 'AndroidManifest.xml'
+      - 'scripts/build-android.sh'
+      - '.github/workflows/android.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Android tools
+        run: |
+          rustup target add aarch64-linux-android
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+      - name: Run Rust tests
+        run: cargo test --locked --lib
+      - name: Test dual EGL contexts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+          cargo run --locked --example dual_test
+      - name: Package a development APK
+        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash scripts/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Romgi-arm64-preview
+          path: target/android/Romgi-arm64.apk
+          if-no-files-found: error

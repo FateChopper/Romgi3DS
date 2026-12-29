@@ -1,163 +1,62 @@
-# romgi
+# Romgi for dual-screen handhelds
 
-**Easy-to-use ROM downloader for Android devices**
+A native Rust preview of [Christian Prado’s Romgi](https://github.com/caprado/romgi) for Android 11 and newer. Browse a compatible catalog, save favorites and manage direct downloads with a controller or the touch screen. The APK includes an original menu soundtrack and no games.
 
 <p align="center">
-  <img src="screenshots/showcase.png" alt="Romgi Screenshots">
+  <img src="docs/Hero-1920-home.webp" alt="Romgi preview display with an island tile" width="720"><br>
+  <img src="docs/Controls-1240-home.webp" alt="Romgi touch display with the Browse carousel and search field" width="465">
 </p>
 
-A standalone Android application for browsing, downloading, and managing ROMs on Android devices. Perfect for emulation handhelds like Retroid Pocket, Anbernic, AYN Odin, and more.
+The images above are offscreen captures from the app. A highlighted tile on the lower panel drives the banner on the upper panel. **Settings → Swap screens** switches their roles. With one available display, the app keeps navigation and all actions together.
 
-Concept inspired by [pkgi-psp](https://github.com/bucanero/pkgi-psp), [Kekatsu-DS](https://github.com/cavv-dev/Kekatsu-DS), and similar tools.
+## Getting started
 
-## Features
+Install the ARM64 preview on an Android 11+ device with OpenGL ES 3. Open **Catalog → Edit address** to check the source, then choose **Import catalog**. The first import takes time to download, validate and index the database. The default address points to the original project’s public v4 database. That project does not support forks, so the address and schema may change. You can substitute your own compatible HTTPS URL or accessible local file.
 
-- **Browse & Search** - Search through thousands of ROMs across multiple platforms
-- **Platform & Region Filtering** - Filter by brand, platform, and region (US, EU, JP, ...)
-- **Box Art Display** - Visual browsing with cached cover art thumbnails
-- **Download Queue** - Queue multiple downloads with concurrent download support
-- **HTTP + Torrent transports** - Direct HTTP downloads and BitTorrent (selective per-file) in the same queue
-- **Background Downloads** - Downloads continue when the app is in the background
-- **Pause & Resume** - Resume downloads after app restart, including torrents
-- **Archive Extraction** - Automatic extraction of downloaded ZIP and 7z archives, configurable per-platform
-- **Library Management** - Track all your downloaded ROMs in one place
-- **Custom Download Paths** - Set default or per-platform download locations
-- **Internet Archive Support** - Persistent login for protected Internet Archive items
-- **Source Status** - See per-catalog health (online / down / unknown) in Settings
+Choose **Browse** to filter by system and region. Open a title, then choose an authorized direct download. **Library → File details → Save to Downloads** copies a completed file to the shared Downloads/Romgi folder. The original stays in app storage and may be removed on uninstall.
 
-## Quick Setup
+| Control | Action |
+| --- | --- |
+| D-pad, stick, swipe | Move through the carousel or list |
+| A, tap | Select the focused tile or activate a row |
+| B, Android Back | Return to the previous screen |
+| X / Y | Open search / toggle a favorite in game details |
+| L / R | Page through results |
+| Select | Return to the main menu |
+| Start, Enter or Done | Submit text |
+| Left / right on volume | Adjust the music level |
 
-1. Download the latest APK from the [Releases](https://github.com/caprado/romgi/releases) page.
+Tap the music icon to mute. The Music tile opens the volume controls. The 80-second original track **Tide Pool** streams from a local 48 kHz stereo Vorbis file. Playback fades when both windows lose focus.
 
-2. Install the APK on your Android device.
-   - You may need to enable "Install from unknown sources" in your device settings.
+## Build and test
 
-3. Launch romgi and grant storage permissions when prompted.
+Use current stable Rust, a JDK, zip, Android SDK 36, Build Tools 36.0.0 and NDK 28.2.13676358 on Linux or macOS. Set ANDROID_HOME to the SDK root. The script accepts ANDROID_NDK_HOME for a separate NDK installation.
 
-4. Start browsing! Use the search bar and filters to find ROMs.
-
-5. Tap on any ROM to view details and available download links.
-
-6. Tap "Download" to add to your queue. Downloads will start automatically.
-
-## Navigation
-
-romgi uses a bottom navigation bar with four main sections:
-
-| Tab           | Description                                    |
-| ------------- | ---------------------------------------------- |
-| **Browse**    | Search and filter ROMs from the database       |
-| **Downloads** | View active, queued, and completed downloads   |
-| **Library**   | Browse your downloaded ROM collection          |
-| **Settings**  | Configure download paths, themes, and accounts |
-
-## Download Locations
-
-By default, romgi saves downloads to a public folder accessible by any file manager and emulator:
-
-```
-/storage/emulated/0/Download/Roms/
-├── snes/
-├── n64/
-├── psx/
-└── ...
+```sh
+rustup target add aarch64-linux-android
+cargo test --locked --lib
+bash scripts/build-android.sh
 ```
 
-On first launch, you'll be prompted to grant storage permission ("Allow access to manage all files") to enable saving to this location.
+The script verifies NativeActivity linkage, APK signing and 16 KiB alignment. It produces `target/android/Romgi-arm64.apk`. Keep your local development keystore for subsequent updates. Builds from other machines or ephemeral CI runners may have a different signing key.
 
-You can customize this in **Settings > Download Locations**:
+On Linux with Mesa, EGL and OpenGL ES installed, run the offscreen checks and create captures with these commands.
 
-- Set a custom default download path
-- Override paths for specific platforms (e.g., save PS1 games to a different SD card folder)
-
-## Internet Archive Login
-
-Some ROMs hosted on Internet Archive require authentication. To access them:
-
-1. Go to **Settings > Accounts > Internet Archive > Log in**.
-2. Sign in to archive.org in the embedded browser.
-3. romgi captures the session and exchanges it for a long-lived API key — protected downloads work automatically from then on.
-
-The session is stored encrypted on the device and persists across app restarts. romgi re-validates it in the background; if the key is ever revoked, you'll be prompted to log in again. Links requiring login are marked with a "Login Required" badge.
-
-## Torrent Sources
-
-Some catalogs (notably MiNERVA) distribute ROMs as BitTorrent torrents — often as multi-ROM packs containing thousands of files. romgi handles these natively:
-
-- The download queue treats torrent links the same as HTTP links — pick a ROM, tap **Download**.
-- Only the file you ask for is downloaded from the torrent (selective download via libtorrent file priorities). You don't grab the whole pack.
-- romgi does not seed. Once your file is downloaded, the torrent is removed and no upload occurs.
-- Torrents can be disabled entirely in **Settings > Downloads > Disable Torrents** if you prefer direct downloads only.
-
-## Supported Platforms
-
-romgi supports a wide range of retro gaming platforms, including:
-
-- **Nintendo**: NES, SNES, N64, GameCube, Wii, Game Boy, GBA, DS, 3DS, and more
-- **Sony**: PlayStation, PS2, PSP, PS Vita
-- **Sega**: Master System, Genesis/Mega Drive, Saturn, Dreamcast, Game Gear
-- **And many more**: Atari, Neo Geo, TurboGrafx, and other retro platforms
-
-## Building from Source
-
-### Requirements
-
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.10 or higher)
-- Android SDK with API level 24+ (Android 7.0+)
-- Git
-
-### Build the app
-
-```bash
-git clone https://github.com/caprado/romgi.git
-cd romgi
-flutter pub get
-
-flutter build apk --debug      # debug APK
-flutter build apk --release    # release APK (arm64 only)
+```sh
+cargo run --locked --example dual_test
+cargo run --locked --example capture
 ```
 
-The built APK will be located at `build/app/outputs/flutter-apk/app-release.apk`.
+## Display and performance
 
-Release builds are filtered to **arm64-v8a** to keep the APK size sane after bundling the BitTorrent runtime. Every modern Android phone and retro handheld is arm64. To produce a 4-ABI build, edit `abiFilters` in `android/app/build.gradle.kts`.
+Two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. Android must allow launching the second activity on the selected panel. A display can also reject a refresh-rate request. On supported panels the app requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Each frame uses elapsed time for motion. **Reduce motion** disables the moving wallpaper, carousel easing and page transitions.
 
-### The catalog database
+The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern. Text and geometry render at surface resolution. The icon atlas and downloaded covers retain separate size limits. A 4K framebuffer capture verifies resolution. Sustained frame rate requires a hardware test. Verify timing, panel routing, audio interruptions and suspend/resume on the target hardware before treating this as a release.
 
-The app pulls a pre-built SQLite catalog from this repo, updated weekly. `db/CATALOG.md` documents the artifact format. The catalog is provided for use in romgi; forks and derivative tools are not supported.
+## Scope of this port
 
-## Technical Details
-
-- **Minimum Android Version**: Android 7.0 (API 24)
-- **Target Android Version**: Latest stable
-- **Framework**: Flutter/Dart
-- **Data Source**: Built-in ROM Database
-
-### Key Dependencies
-
-| Package                       | Purpose                                 |
-| ----------------------------- | --------------------------------------- |
-| `dio`                         | HTTP client with download progress      |
-| `sqflite`                     | Local SQLite (downloads, library)       |
-| `flutter_riverpod`            | State management                        |
-| `cached_network_image`        | Box art caching                         |
-| `commons-compress` (Android)  | ZIP and 7z extraction via Pigeon bridge |
-| `flutter_local_notifications` | Download notifications                  |
-| `flutter_foreground_task`     | Background HTTP + torrent downloads     |
-| `flutter_secure_storage`      | Encrypted IA session storage            |
-| `webview_flutter`             | IA login flow                           |
-| `pigeon`                      | Type-safe Dart ↔ Kotlin bridge (torrent + extraction) |
-| `libtorrent4j` (Android)      | BitTorrent runtime with file priorities |
-
-## Disclaimer
-
-romgi is a tool for downloading content; it does not host any ROMs or copyrighted material. Users are responsible for ensuring they have the legal right to download any content. Similar to how torrent clients operate, the application itself is neutral regarding the content being downloaded.
+The app code in this branch is Rust. It uses Android platform APIs, SQLite, embedded GLSL and native dependencies. The [preserved Flutter branch](https://github.com/FateChopper/romgi/tree/upstream-flutter) contains the original client. This preview covers v4 catalog import and search, public HTTPS files, two concurrent downloads, pause and resume, favorites, export and local library tracking. Torrent transport, account login, automatic archive extraction, per-system public destinations and a persistent Android foreground service remain outside this build. See [catalog compatibility and storage](upstream.md).
 
 ## Credits
 
-- **Data Sources**: MiNERVA Archive, Internet Archive, NoPayStation, MarioCube
-- **Inspiration**: [pkgi-psp](https://github.com/bucanero/pkgi-psp), [Kekatsu-DS](https://github.com/cavv-dev/Kekatsu-DS)
-- **Framework**: [Flutter](https://flutter.dev/)
-
-## License
-
-This project is open source. See the [LICENSE](LICENSE) file for details.
+The original Romgi code is distributed under the [MIT license](LICENSE). Nunito is distributed under the [SIL Open Font License](assets/OFL.txt). The tile art, wallpaper and instrumental theme were created for this fork.

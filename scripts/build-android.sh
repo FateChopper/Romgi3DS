@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Build the arm64 preview with a local development certificate.
+# For an x86_64 Android emulator use: bash scripts/build-android.sh x86_64
+# Requires a JDK, zip, Android SDK 36, Build Tools 36.0.0 and NDK r28c.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK directory}"
+ndk="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/28.2.13676358}"
+tools="$ANDROID_HOME/build-tools/36.0.0"
+platform="$ANDROID_HOME/platforms/android-36/android.jar"
+case "$(uname -s)" in
+  Linux) host=linux-x86_64 ;;
+  Darwin) host=darwin-x86_64 ;;
+  *) echo "Use a Linux or macOS build host" >&2; exit 1 ;;
+esac
+bin="$ndk/toolchains/llvm/prebuilt/$host/bin"
+case "${1:-arm64}" in
+  arm64) arch=arm64; abi=arm64-v8a; target=aarch64-linux-android ;;
+  x86_64) arch=x86_64; abi=x86_64; target=x86_64-linux-android ;;
+  *) echo "Usage: bash scripts/build-android.sh [arm64|x86_64]" >&2; exit 1 ;;
+esac
+triplet="${target//-/_}"
+clang="$bin/${target}30-clang"
+export "CC_$triplet=$clang"
+export "CXX_$triplet=$clang++"
+export "AR_$triplet=$bin/llvm-ar"
+export "CARGO_TARGET_$(echo "$triplet" | tr '[:lower:]' '[:upper:]')_LINKER=$clang"
+for path in "$clang" "$tools"/{aapt2,zipalign,apksigner} "$platform"; do
+  [[ -f "$path" ]] || { echo "Missing $path" >&2; exit 1; }
+done
+
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+cargo build --locked --release --lib --target "$target"
+out="$(cd "$CARGO_TARGET_DIR" && pwd)/android"
+mkdir -p "$out"
+stage=$(mktemp -d "$out/build.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+lib="lib/$abi/libromgi.so"
+mkdir -p "$stage/$(dirname "$lib")"
+"$bin/llvm-strip" --strip-unneeded "$CARGO_TARGET_DIR/$target/release/libromgi.so" -o "$stage/$lib"
+
+# Fail before distributing an APK that cannot be loaded by NativeActivity.
+"$bin/llvm-readelf" --dyn-syms -W "$stage/$lib" | grep -E 'GLOBAL +DEFAULT +[0-9]+ +ANativeActivity_onCreate$'
+"$bin/llvm-readelf" -lW "$stage/$lib" | awk '
+  $1 == "LOAD" { seen++; if ($NF !~ /^0x(4000|8000|10000)$/) bad++ }
+  END { if (!seen || bad) { print "ELF segments must support 16 KiB pages"; exit 1 } }'
+
+"$tools/aapt2" compile --dir res -o "$stage/res.zip"
+"$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$stage/base.apk" "$stage/res.zip"
+(cd "$stage" && zip -q -0 base.apk "$lib")
+"$tools/zipalign" -P 16 4 "$stage/base.apk" "$stage/aligned.apk"
+
+# Keep the development key outside the checkout. Never use this for a store release.
+keystore="${ANDROID_USER_HOME:-$HOME/.android}/romgi-debug.keystore"
+if [[ ! -f "$keystore" ]]; then
+  (
+    umask 077
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+      -alias androiddebugkey -keyalg RSA -keysize 3072 -validity 10000 \
+      -dname "CN=Romgi Development,O=Android,C=US"
+  )
+fi
+apk="$stage/Romgi-$arch.apk"
+"$tools/apksigner" sign --ks "$keystore" --ks-key-alias androiddebugkey \
+  --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false \
+  --out "$apk" "$stage/aligned.apk"
+"$tools/zipalign" -c -P 16 4 "$apk"
+"$tools/apksigner" verify --verbose "$apk"
+mv "$apk" "$out/Romgi-$arch.apk"
+echo "Verified $out/Romgi-$arch.apk"

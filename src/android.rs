@@ -1,0 +1,540 @@
+//! NativeActivity implementation for both physical panels. No app-specific JVM code.
+use crate::{
+    audio::Audio,
+    graphics::Surface,
+    model::{Key, Model, Role},
+};
+use android_activity::{
+    input::{Axis, InputEvent, KeyAction, KeyMapChar, Keycode as K, MotionAction as M, Source},
+    AndroidApp, InputStatus, MainEvent, PollEvent,
+};
+use jni::{
+    errors::Result as JavaResult,
+    objects::{JObject, JObjectArray, JString, JValue},
+    JNIEnv, JavaVM,
+};
+use ndk::native_window::FrameRateCompatibility;
+use std::{
+    collections::HashMap,
+    sync::{Mutex, OnceLock},
+    time::{Duration, Instant},
+};
+
+static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
+struct Session {
+    model: Model,
+    audio: Audio,
+    start: Instant,
+    panels: HashMap<usize, Panel>,
+    export: Option<std::sync::mpsc::Receiver<String>>,
+}
+#[derive(Default)]
+struct Panel {
+    display: i32,
+    visible: bool,
+    focused: bool,
+    resumed: bool,
+    companion: bool,
+}
+impl Session {
+    fn audio(&mut self) {
+        let enabled = self
+            .panels
+            .values()
+            .any(|p| p.visible && p.focused && p.resumed);
+        let pref = &self.model.prefs;
+        self.audio
+            .set(pref.volume as f32 / 100., enabled && !pref.muted);
+    }
+    fn role(&mut self, id: usize) -> Role {
+        let here = self.panels[&id].display;
+        let linked =
+            self.model.prefs.dual && self.panels.values().any(|p| p.visible && p.display != here);
+        self.model.linked = linked;
+        if !linked {
+            Role::Solo
+        } else if (here == 0) ^ self.model.prefs.swap {
+            Role::Hero
+        } else {
+            Role::Controls
+        }
+    }
+}
+// SAFETY: AndroidApp's activity is a borrowed global reference. All transient
+// JNI references live only for this call, including on an exception path.
+fn with_activity<T>(
+    app: &AndroidApp,
+    f: impl FnOnce(&mut JNIEnv, &JObject) -> JavaResult<T>,
+) -> Option<T> {
+    unsafe {
+        let vm = JavaVM::from_raw(app.vm_as_ptr().cast()).ok()?;
+        let mut env = vm.attach_current_thread().ok()?;
+        let activity = JObject::from_raw(app.activity_as_ptr().cast());
+        let res = env.with_local_frame(48, |env| f(env, &activity));
+        if env.exception_check().unwrap_or(false) {
+            let _ = env.exception_clear();
+        }
+        res.map_err(|e| log::warn!("Android request failed: {e:?}"))
+            .ok()
+    }
+}
+fn display_info(app: &AndroidApp) -> (i32, bool) {
+    with_activity(app, |e, a| {
+        let d = e
+            .call_method(a, "getDisplay", "()Landroid/view/Display;", &[])?
+            .l()?;
+        let id = e.call_method(&d, "getDisplayId", "()I", &[])?.i()?;
+        let intent = e
+            .call_method(a, "getIntent", "()Landroid/content/Intent;", &[])?
+            .l()?;
+        let key = e.new_string("romgi.control")?;
+        let other = e
+            .call_method(
+                intent,
+                "getBooleanExtra",
+                "(Ljava/lang/String;Z)Z",
+                &[(&key).into(), JValue::Bool(0)],
+            )?
+            .z()?;
+        Ok((id, other))
+    })
+    .unwrap_or((0, false))
+}
+// Request a mode at the panel's native resolution. In particular, never
+// request 120 from a 60 Hz companion just because the main panel supports it.
+fn panel_hz(app: &AndroidApp, high: bool) -> f32 {
+    with_activity(app, |e, a| {
+        let display = e
+            .call_method(a, "getDisplay", "()Landroid/view/Display;", &[])?
+            .l()?;
+        let current = e
+            .call_method(&display, "getMode", "()Landroid/view/Display$Mode;", &[])?
+            .l()?;
+        let wh = |e: &mut JNIEnv, m: &JObject| -> JavaResult<(i32, i32)> {
+            Ok((
+                e.call_method(m, "getPhysicalWidth", "()I", &[])?.i()?,
+                e.call_method(m, "getPhysicalHeight", "()I", &[])?.i()?,
+            ))
+        };
+        let size = wh(e, &current)?;
+        let modes = JObjectArray::from(
+            e.call_method(
+                &display,
+                "getSupportedModes",
+                "()[Landroid/view/Display$Mode;",
+                &[],
+            )?
+            .l()?,
+        );
+        let mut rates = Vec::new();
+        for i in 0..e.get_array_length(&modes)? {
+            let object = e.get_object_array_element(&modes, i)?;
+            let mode = e.auto_local(object);
+            if wh(e, &mode)? == size {
+                rates.push(e.call_method(&mode, "getRefreshRate", "()F", &[])?.f()?);
+            }
+        }
+        Ok(crate::model::preferred_rate(&rates, high))
+    })
+    .unwrap_or(0.)
+}
+fn open_other(app: &AndroidApp, here: i32) {
+    let cloned = app.clone();
+    app.run_on_java_main_thread(Box::new(move || {
+        with_activity(&cloned, |e, a| {
+            let service = e.new_string("display")?;
+            let manager = e
+                .call_method(
+                    a,
+                    "getSystemService",
+                    "(Ljava/lang/String;)Ljava/lang/Object;",
+                    &[(&service).into()],
+                )?
+                .l()?;
+            let screens = JObjectArray::from(
+                e.call_method(manager, "getDisplays", "()[Landroid/view/Display;", &[])?
+                    .l()?,
+            );
+            for i in 0..e.get_array_length(&screens)? {
+                let display = e.get_object_array_element(&screens, i)?;
+                let dest = e.call_method(&display, "getDisplayId", "()I", &[])?.i()?;
+                if dest == here
+                    || (here != 0 && dest != 0)
+                    || e.call_method(&display, "getState", "()I", &[])?.i()? != 2
+                {
+                    continue;
+                }
+                let class = e.get_object_class(a)?;
+                let intent = e.new_object(
+                    "android/content/Intent",
+                    "(Landroid/content/Context;Ljava/lang/Class;)V",
+                    &[a.into(), (&class).into()],
+                )?;
+                // NEW_TASK | MULTIPLE_TASK | EXCLUDE_FROM_RECENTS
+                e.call_method(
+                    &intent,
+                    "addFlags",
+                    "(I)Landroid/content/Intent;",
+                    &[JValue::Int(0x18800000)],
+                )?;
+                let key = e.new_string("romgi.control")?;
+                e.call_method(
+                    &intent,
+                    "putExtra",
+                    "(Ljava/lang/String;Z)Landroid/content/Intent;",
+                    &[(&key).into(), JValue::Bool(1)],
+                )?;
+                let allowed = e
+                    .call_static_method(
+                        "android/app/ActivityManager",
+                        "isActivityStartAllowedOnDisplay",
+                        "(Landroid/content/Context;ILandroid/content/Intent;)Z",
+                        &[a.into(), dest.into(), (&intent).into()],
+                    )?
+                    .z()?;
+                if !allowed {
+                    continue;
+                }
+                let options = e
+                    .call_static_method(
+                        "android/app/ActivityOptions",
+                        "makeBasic",
+                        "()Landroid/app/ActivityOptions;",
+                        &[],
+                    )?
+                    .l()?;
+                e.call_method(
+                    &options,
+                    "setLaunchDisplayId",
+                    "(I)Landroid/app/ActivityOptions;",
+                    &[dest.into()],
+                )?;
+                let bundle = e
+                    .call_method(&options, "toBundle", "()Landroid/os/Bundle;", &[])?
+                    .l()?;
+                e.call_method(
+                    a,
+                    "startActivity",
+                    "(Landroid/content/Intent;Landroid/os/Bundle;)V",
+                    &[(&intent).into(), (&bundle).into()],
+                )?;
+                break;
+            }
+            Ok(())
+        });
+    }));
+}
+fn paste(app: &AndroidApp) -> Option<String> {
+    with_activity(app, |e, a| {
+        let service = e.new_string("clipboard")?;
+        let mgr = e
+            .call_method(
+                a,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[(&service).into()],
+            )?
+            .l()?;
+        let clip = e
+            .call_method(&mgr, "getPrimaryClip", "()Landroid/content/ClipData;", &[])?
+            .l()?;
+        if clip.is_null() {
+            return Ok(String::new());
+        }
+        let item = e
+            .call_method(
+                clip,
+                "getItemAt",
+                "(I)Landroid/content/ClipData$Item;",
+                &[0.into()],
+            )?
+            .l()?;
+        let chars = e
+            .call_method(item, "getText", "()Ljava/lang/CharSequence;", &[])?
+            .l()?;
+        if chars.is_null() {
+            return Ok(String::new());
+        }
+        let text = JString::from(
+            e.call_method(chars, "toString", "()Ljava/lang/String;", &[])?
+                .l()?,
+        );
+        let result = String::from(e.get_string(&text)?);
+        Ok(result)
+    })
+}
+#[derive(Default)]
+struct Input {
+    keys: Vec<Key>,
+    touch: Option<(f32, f32)>,
+    axis: Option<Key>,
+}
+impl Input {
+    fn drain(&mut self, app: &AndroidApp) {
+        if let Ok(mut events) = app.input_events_iter() {
+            while events.next(|event| {
+                let mut key = None;
+                match event {
+                    InputEvent::KeyEvent(k) => {
+                        if k.action() != KeyAction::Down {
+                            return InputStatus::Unhandled;
+                        }
+                        key = match k.key_code() {
+                            K::DpadDown => Some(Key::Down),
+                            K::DpadUp => Some(Key::Up),
+                            K::DpadLeft => Some(Key::Left),
+                            K::DpadRight => Some(Key::Right),
+                            K::ButtonA | K::DpadCenter => Some(Key::Ok),
+                            K::Back | K::Escape | K::ButtonB => Some(Key::Back),
+                            K::ButtonL1 => Some(Key::Prev),
+                            K::ButtonR1 => Some(Key::Next),
+                            K::Enter | K::ButtonStart => Some(Key::Submit),
+                            K::ButtonX => Some(Key::Search),
+                            K::ButtonY => Some(Key::Star),
+                            K::ButtonSelect => Some(Key::Home),
+                            K::Del => Some(Key::Delete),
+                            _ => match app
+                                .device_key_character_map(k.device_id())
+                                .and_then(|m| m.get(k.key_code(), k.meta_state()))
+                            {
+                                Ok(KeyMapChar::Unicode(c)) => Some(Key::Char(c)),
+                                _ => None,
+                            },
+                        };
+                        if key.is_none() {
+                            return InputStatus::Unhandled;
+                        }
+                        if k.repeat_count() > 0 && matches!(key, Some(Key::Back | Key::Ok)) {
+                            return InputStatus::Handled;
+                        }
+                    }
+                    InputEvent::MotionEvent(m) if m.pointer_count() > 0 => {
+                        let p = m.pointer_at_index(0);
+                        if matches!(m.source(), Source::Joystick | Source::Gamepad) {
+                            let x = p.axis_value(Axis::HatX) + p.x();
+                            let y = p.axis_value(Axis::HatY) + p.y();
+                            let next = if x.abs() > y.abs() && x.abs() > 0.55 {
+                                Some(if x > 0. { Key::Right } else { Key::Left })
+                            } else if y.abs() > 0.55 {
+                                Some(if y > 0. { Key::Down } else { Key::Up })
+                            } else {
+                                None
+                            };
+                            if next != self.axis {
+                                key = next;
+                                self.axis = next;
+                            }
+                        } else {
+                            match m.action() {
+                                M::Down => self.touch = Some((p.x(), p.y())),
+                                M::Cancel => self.touch = None,
+                                M::Up => {
+                                    if let Some((x, y)) = self.touch.take() {
+                                        let (dx, dy) = (p.x() - x, p.y() - y);
+                                        key = Some(if dx.abs().max(dy.abs()) < 42. {
+                                            Key::Tap(p.x(), p.y())
+                                        } else if dx.abs() > dy.abs() {
+                                            if dx > 0. {
+                                                Key::Left
+                                            } else {
+                                                Key::Right
+                                            }
+                                        } else if dy > 0. {
+                                            Key::Up
+                                        } else {
+                                            Key::Down
+                                        })
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    _ => return InputStatus::Unhandled,
+                }
+                if let Some(k) = key {
+                    self.keys.push(k)
+                }
+                InputStatus::Handled
+            }) {}
+        }
+    }
+}
+
+#[no_mangle]
+fn android_main(app: AndroidApp) {
+    android_logger::init_once(
+        android_logger::Config::default()
+            .with_tag("Romgi")
+            .with_max_level(log::LevelFilter::Info),
+    );
+    let mutex = SESSION.get_or_init(|| Mutex::new(None));
+    let id = app.activity_as_ptr() as usize;
+    let (display, companion) = display_info(&app);
+    log::info!("Native window on display {display}, companion={companion}");
+    let duplicate = {
+        let mut lock = mutex.lock().unwrap();
+        let data = lock.get_or_insert_with(|| Session {
+            model: Model::new(
+                app.external_data_path()
+                    .or_else(|| app.internal_data_path())
+                    .expect("App files directory"),
+            ),
+            audio: Audio::new(),
+            start: Instant::now(),
+            panels: HashMap::new(),
+            export: None,
+        });
+        let dup = data.panels.values().any(|p| p.display == display);
+        data.panels.insert(
+            id,
+            Panel {
+                display,
+                companion,
+                ..Default::default()
+            },
+        );
+        dup
+    };
+    let mut running = true;
+    let mut finishing = false;
+    let mut input = Input::default();
+    let mut renderer: Option<Surface> = None;
+    let mut rate: Option<bool> = None;
+    let mut active = false;
+    let mut probe = Instant::now();
+    while running {
+        let timeout = if renderer.is_some() && active && !finishing {
+            Duration::ZERO
+        } else {
+            Duration::from_millis(100)
+        };
+        let mut drain = false;
+        app.poll_events(Some(timeout), |event| {
+            let PollEvent::Main(main) = event else { return };
+            match main {
+                MainEvent::InitWindow { .. } => {
+                    if let Some(w) = app.native_window() {
+                        rate = None;
+                        renderer = unsafe {
+                            Surface::new(
+                                w.ptr().as_ptr().cast(),
+                                [w.width() as u32, w.height() as u32],
+                            )
+                        }
+                        .map_err(|e| log::error!("EGL: {e}"))
+                        .ok();
+                    }
+                }
+                MainEvent::TerminateWindow { .. } => {
+                    renderer = None;
+                }
+                MainEvent::InputAvailable => drain = true,
+                MainEvent::Destroy => running = false,
+                MainEvent::Start => active = true,
+                MainEvent::Stop => active = false,
+                _ => {}
+            }
+            let mut lock = mutex.lock().unwrap();
+            let data = lock.as_mut().unwrap();
+            let panel = data.panels.get_mut(&id).unwrap();
+            panel.visible = active && renderer.is_some();
+            match main {
+                MainEvent::GainedFocus => panel.focused = true,
+                MainEvent::LostFocus => panel.focused = false,
+                MainEvent::Resume { .. } => panel.resumed = true,
+                MainEvent::Pause => panel.resumed = false,
+                _ => {}
+            }
+            data.audio();
+        });
+        if !running {
+            break;
+        }
+        if drain {
+            input.drain(&app);
+        }
+        let mut lock = mutex.lock().unwrap();
+        let data = lock.as_mut().unwrap();
+        let role = data.role(id);
+        if !finishing
+            && (duplicate
+                || data.model.exit
+                || companion
+                    && (!data.model.prefs.dual || !data.panels.values().any(|p| !p.companion)))
+        {
+            finishing = true;
+            drop(lock);
+            with_activity(&app, |e, a| {
+                e.call_method(a, "finish", "()V", &[]).map(|_| ())
+            });
+            continue;
+        }
+        if !active || finishing {
+            continue;
+        }
+        let Some(renderer) = renderer.as_mut() else {
+            continue;
+        };
+        let Some(w) = app.native_window() else {
+            continue;
+        };
+        let wh = [w.width().max(1) as u32, w.height().max(1) as u32];
+        renderer.size = wh;
+        let high = data.model.prefs.high;
+        if Some(high) != rate {
+            let hz = panel_hz(&app, high);
+            log::info!("Display {display} requesting {hz} Hz");
+            let _ = w.set_frame_rate(hz, FrameRateCompatibility::Default);
+            rate = Some(high);
+        }
+        let t = data.start.elapsed().as_secs_f64();
+        data.model.ticks = t;
+        let frame = renderer.layout(&mut data.model, role, t, &input.keys);
+        input.keys.clear();
+        if let Some(path) = data.model.export.take() {
+            if data.export.is_none() {
+                data.export = Some(crate::export::save(&app, path));
+                data.model.hint = "Saving a copy…".into();
+            }
+        }
+        if let Some(result) = data.export.as_ref().and_then(|e| e.try_recv().ok()) {
+            data.model.hint = result;
+            data.export = None;
+        }
+        let ask_paste = std::mem::take(&mut data.model.clipboard);
+        let launch = !companion
+            && data.model.prefs.dual
+            && data.panels.len() == 1
+            && Instant::now() >= probe
+            && data.panels[&id].resumed;
+        data.audio();
+        drop(lock);
+        if launch {
+            probe = Instant::now() + Duration::from_secs(5);
+            open_other(&app, display);
+        }
+        if ask_paste {
+            let text = paste(&app).unwrap_or_default();
+            let mut lock = mutex.lock().unwrap();
+            let model = &mut lock.as_mut().unwrap().model;
+            if model.editing() {
+                for c in text.trim().chars().take(2048) {
+                    model.input(Key::Char(c))
+                }
+            }
+        }
+        renderer.render(frame);
+        if let Err(e) = renderer.swap() {
+            log::warn!("Swap failed: {e}");
+            std::thread::sleep(Duration::from_millis(64));
+        }
+    }
+    let mut lock = mutex.lock().unwrap();
+    let data = lock.as_mut().unwrap();
+    data.panels.remove(&id);
+    data.audio();
+    if data.panels.is_empty() {
+        *lock = None;
+    }
+}

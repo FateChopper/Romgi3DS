@@ -1,0 +1,1030 @@
+use crate::backend::{Backend, Game, State};
+use serde::{Deserialize, Serialize};
+use std::{fs, path::PathBuf};
+
+pub const HOME: [(&str, &str); 8] = [
+    ("Browse", "Find games by system and region"),
+    ("Search", "Look up a title"),
+    ("Downloads", "Manage your queue"),
+    ("Library", "Your downloaded games"),
+    ("Favorites", "Games you saved for later"),
+    ("Catalog", "Add or refresh a source"),
+    ("Music", "Tide Pool"),
+    ("Settings", "Screens, motion and sound"),
+];
+pub const PAGE: usize = 16;
+pub const DEFAULT_CATALOG: &str =
+    "https://raw.githubusercontent.com/caprado/romgi/main/db/romdb.db.gz";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    Solo,
+    Controls,
+    Hero,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Route {
+    Home,
+    Browse,
+    Search,
+    Source,
+    EditSource,
+    Downloads,
+    Library,
+    Favorite,
+    Music,
+    Settings,
+    Game,
+    Transfer,
+    Platform,
+    Region,
+    Confirm,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub enum Key {
+    Left,
+    Right,
+    Up,
+    Down,
+    Ok,
+    Submit,
+    Back,
+    Prev,
+    Next,
+    Search,
+    Star,
+    Home,
+    Delete,
+    Char(char),
+    Tap(f32, f32),
+}
+#[derive(Serialize, Deserialize)]
+#[serde(default)]
+pub struct Prefs {
+    pub reduce: bool,
+    pub swap: bool,
+    pub dual: bool,
+    pub volume: u8,
+    pub muted: bool,
+    pub high: bool,
+    pub stars: Vec<Game>,
+}
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            reduce: false,
+            swap: false,
+            dual: true,
+            volume: 40,
+            muted: false,
+            high: true,
+            stars: vec![],
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Action {
+    Go(Route),
+    Back,
+    Home,
+    Edit,
+    Refresh,
+    Open(usize),
+    Link(usize),
+    Job(u64),
+    Pause,
+    Resume,
+    Cancel,
+    Confirm,
+    Save,
+    Platform(usize),
+    Region(usize),
+    Clear,
+    Toggle,
+    Swap,
+    Dual,
+    Motion,
+    Rate,
+    Volume(i8),
+    Page(i32),
+    Key(usize),
+    Select(usize),
+    Export,
+    Nothing,
+}
+pub struct Row {
+    pub label: String,
+    pub hint: String,
+    pub icon: usize,
+    pub art: String,
+    pub action: Action,
+}
+impl Row {
+    fn new(label: impl Into<String>, hint: impl Into<String>, icon: usize, action: Action) -> Self {
+        Self {
+            label: label.into(),
+            hint: hint.into(),
+            icon,
+            art: String::new(),
+            action,
+        }
+    }
+    fn game(g: &Game, a: Action) -> Self {
+        let mut r = Self::new(
+            &g.title,
+            format!("{}   {}", g.platform.to_uppercase(), g.region),
+            3,
+            a,
+        );
+        r.art.clone_from(&g.art);
+        r
+    }
+}
+pub struct Model {
+    pub backend: Backend,
+    pub prefs: Prefs,
+    pub root: PathBuf,
+    pub route: Route,
+    pub cursor: usize,
+    history: Vec<(Route, usize)>,
+    pub serial: u64,
+    pub reverse: bool,
+    pub offset: usize,
+    pub query: String,
+    pub platform: String,
+    pub region: String,
+    pub edit: String,
+    pub source: String,
+    pub game: Game,
+    pub job: u64,
+    pub exit: bool,
+    pub linked: bool,
+    pub shift: bool,
+    pub symbols: bool,
+    pub keys: Vec<String>,
+    pub clipboard: bool,
+    pub picked: f64,
+    pub direction: f32,
+    pub ticks: f64,
+    pub hint: String,
+    pub export: Option<PathBuf>,
+}
+impl Model {
+    pub fn new(root: PathBuf) -> Self {
+        let _ = fs::create_dir_all(&root);
+        let prefs = fs::read(root.join("preferences.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        let mut backend = Backend::new(root.clone());
+        backend.search(String::new(), String::new(), String::new(), 0, PAGE);
+        Self {
+            backend,
+            prefs,
+            root,
+            route: Route::Home,
+            cursor: 0,
+            history: vec![],
+            serial: 1,
+            reverse: false,
+            offset: 0,
+            query: String::new(),
+            platform: String::new(),
+            region: String::new(),
+            edit: String::new(),
+            source: String::new(),
+            game: Game::default(),
+            job: 0,
+            exit: false,
+            linked: false,
+            shift: false,
+            symbols: false,
+            keys: vec![],
+            clipboard: false,
+            picked: -2.,
+            direction: 0.,
+            ticks: 0.,
+            hint: String::new(),
+            export: None,
+        }
+    }
+    pub fn poll(&mut self) {
+        self.backend.poll();
+        if self.source.is_empty() && !self.backend.loading {
+            self.source = if self.backend.source.is_empty() {
+                DEFAULT_CATALOG.to_owned()
+            } else {
+                self.backend.source.clone()
+            };
+        }
+    }
+    fn persist(&mut self) {
+        let tmp = self.root.join("preferences.tmp");
+        if fs::write(&tmp, serde_json::to_vec(&self.prefs).unwrap())
+            .and_then(|_| fs::rename(tmp, self.root.join("preferences.json")))
+            .is_err()
+        {
+            self.hint = "Could not save your settings".into();
+        }
+    }
+    pub fn tint(&self) -> [f32; 3] {
+        let i = self.icon();
+        [
+            [0.10, 0.78, 0.94],
+            [1., 0.71, 0.13],
+            [0.37, 0.54, 0.95],
+            [0.19, 0.84, 0.62],
+            [0.99, 0.42, 0.63],
+            [0.05, 0.64, 0.99],
+            [0.61, 0.42, 0.95],
+            [0.45, 0.76, 0.95],
+        ][i]
+    }
+    pub fn icon(&self) -> usize {
+        match self.route {
+            Route::Home => self.cursor,
+            Route::Search => 1,
+            Route::Downloads | Route::Transfer | Route::Confirm => 2,
+            Route::Library | Route::Game => 3,
+            Route::Favorite => 4,
+            Route::Source | Route::EditSource => 5,
+            Route::Music => 6,
+            Route::Settings => 7,
+            _ => 0,
+        }
+    }
+    pub fn title(&self) -> &str {
+        match self.route {
+            Route::Home => "Main menu",
+            Route::EditSource => "Catalog address",
+            Route::Game => "Game details",
+            Route::Transfer => "File details",
+            Route::Confirm => "Cancel download?",
+            Route::Platform => "System",
+            Route::Region => "Region",
+            _ => HOME[self.icon()].0,
+        }
+    }
+    pub fn starred(&self) -> bool {
+        self.prefs.stars.iter().any(|g| g.slug == self.game.slug)
+    }
+    pub fn editing(&self) -> bool {
+        matches!(self.route, Route::Search | Route::EditSource)
+    }
+    pub fn rows(&self) -> Vec<Row> {
+        use Action::*;
+        use Route::*;
+        let b = &self.backend;
+        let mut rows = vec![];
+        match self.route {
+            Route::Home => {
+                for (i, (label, hint)) in HOME.iter().enumerate() {
+                    rows.push(Row::new(
+                        *label,
+                        *hint,
+                        i,
+                        Go([
+                            Browse, Search, Downloads, Library, Favorite, Source, Music, Settings,
+                        ][i]),
+                    ))
+                }
+            }
+            Browse => {
+                if !b.available {
+                    rows.push(Row::new("Connect a catalog", &b.status, 5, Go(Source)))
+                } else {
+                    rows.push(Row::new(
+                        "Search",
+                        or(&self.query, "All titles"),
+                        1,
+                        Go(Search),
+                    ));
+                    rows.push(Row::new(
+                        "System",
+                        or(&self.platform, "All systems"),
+                        0,
+                        Go(Route::Platform),
+                    ));
+                    rows.push(Row::new(
+                        "Region",
+                        or(&self.region, "All regions"),
+                        8,
+                        Go(Route::Region),
+                    ));
+                    for (i, g) in b.games.iter().enumerate() {
+                        rows.push(Row::game(g, Open(i)))
+                    }
+                    if !b.busy && b.games.is_empty() {
+                        rows.push(Row::new("No matches", "Clear search and filters", 1, Clear));
+                    }
+                    if self.offset > 0 {
+                        rows.push(Row::new("Previous page", "L", 0, Page(-1)))
+                    }
+                    if b.more {
+                        rows.push(Row::new("Next page", "R", 0, Page(1)))
+                    }
+                }
+            }
+            Route::Platform | Route::Region => {
+                let platform = self.route == Route::Platform;
+                let choices = if platform { &b.platforms } else { &b.regions };
+                for (i, s) in std::iter::once("All")
+                    .chain(choices.iter().map(String::as_str))
+                    .enumerate()
+                {
+                    rows.push(Row::new(
+                        s,
+                        "",
+                        0,
+                        if platform {
+                            Action::Platform(i)
+                        } else {
+                            Action::Region(i)
+                        },
+                    ))
+                }
+            }
+            Favorite => {
+                for (i, g) in self.prefs.stars.iter().enumerate() {
+                    rows.push(Row::game(g, Open(i)))
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new(
+                        "Browse games",
+                        "Save a favorite in game details",
+                        4,
+                        Go(Browse),
+                    ))
+                }
+            }
+            Downloads | Library => {
+                for job in b
+                    .jobs
+                    .iter()
+                    .rev()
+                    .filter(|j| self.route == Downloads || j.state == State::Complete)
+                {
+                    let mut r = Row::game(&job.game, Job(job.id));
+                    r.hint = format!(
+                        "{:?}   {} / {}",
+                        job.state,
+                        bytes(job.done),
+                        bytes(job.total)
+                    );
+                    rows.push(r)
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new(
+                        "Browse games",
+                        if self.route == Library {
+                            "No downloaded games yet"
+                        } else {
+                            "Your queue is empty"
+                        },
+                        0,
+                        Go(Browse),
+                    ))
+                }
+            }
+            Game => {
+                rows.push(Row::new(
+                    if self.starred() {
+                        "Remove from favorites"
+                    } else {
+                        "Add to favorites"
+                    },
+                    &self.game.platform,
+                    4,
+                    Save,
+                ));
+                for (i, link) in b.links.iter().enumerate() {
+                    rows.push(Row::new(
+                        &link.name,
+                        format!("Download   {}", bytes(link.size)),
+                        2,
+                        Link(i),
+                    ))
+                }
+                if !b.details_busy && b.links.is_empty() {
+                    rows.push(Row::new(
+                        "No direct links",
+                        "Only public HTTPS files are supported",
+                        5,
+                        Go(Source),
+                    ))
+                }
+            }
+            Transfer => {
+                if let Some(j) = b.jobs.iter().find(|j| j.id == self.job) {
+                    match j.state {
+                        State::Paused | State::Failed => rows.push(Row::new(
+                            "Resume",
+                            or(&j.error, "Continue this download"),
+                            2,
+                            Resume,
+                        )),
+                        State::Queued | State::Downloading => rows.push(Row::new(
+                            "Pause",
+                            format!("{} of {}", bytes(j.done), bytes(j.total)),
+                            2,
+                            Pause,
+                        )),
+                        State::Complete => rows.push(Row::new(
+                            "Save to Downloads",
+                            j.path.display().to_string(),
+                            3,
+                            Export,
+                        )),
+                    }
+                    if j.state != State::Complete {
+                        rows.push(Row::new(
+                            "Cancel download",
+                            "Remove the partial file",
+                            7,
+                            Cancel,
+                        ))
+                    }
+                } else {
+                    rows.push(Row::new(
+                        "Back to queue",
+                        "This job is no longer available",
+                        2,
+                        Back,
+                    ));
+                }
+            }
+            Route::Confirm => {
+                rows.push(Row::new("Keep download", "Return to file details", 2, Back));
+                rows.push(Row::new(
+                    "Cancel download",
+                    "Delete the partial file",
+                    7,
+                    Action::Confirm,
+                ))
+            }
+            Source => {
+                rows.push(Row::new(
+                    if b.loading {
+                        "Working…"
+                    } else if b.available {
+                        "Refresh catalog"
+                    } else {
+                        "Import catalog"
+                    },
+                    &b.status,
+                    5,
+                    Refresh,
+                ));
+                rows.push(Row::new("Edit address", &self.source, 1, Edit));
+                if b.available {
+                    rows.push(Row::new(
+                        "Browse",
+                        format!("{} games", b.total),
+                        0,
+                        Go(Browse),
+                    ))
+                }
+            }
+            Music => {
+                rows.push(Row::new(
+                    "Tide Pool",
+                    if self.prefs.muted {
+                        "Play music"
+                    } else {
+                        "Mute music"
+                    },
+                    6,
+                    Toggle,
+                ));
+                rows.push(Row::new(
+                    "Volume",
+                    format!("{}%   •   Left / Right", self.prefs.volume),
+                    6,
+                    Volume(5),
+                ));
+                rows.push(Row::new("Quieter", "−5%", 6, Volume(-5)));
+            }
+            Settings => {
+                rows.push(Row::new(
+                    "Dual screen",
+                    if !self.prefs.dual {
+                        "Off"
+                    } else if self.linked {
+                        "Connected"
+                    } else {
+                        "Auto • one screen active"
+                    },
+                    8,
+                    Dual,
+                ));
+                rows.push(Row::new(
+                    "Swap screens",
+                    if self.prefs.swap {
+                        "Controls on main"
+                    } else {
+                        "Preview on main"
+                    },
+                    0,
+                    Swap,
+                ));
+                rows.push(Row::new(
+                    "Refresh rate",
+                    if self.prefs.high {
+                        "Prefer 120 Hz"
+                    } else {
+                        "Prefer 60 Hz"
+                    },
+                    7,
+                    Rate,
+                ));
+                rows.push(Row::new(
+                    "Reduce motion",
+                    if self.prefs.reduce { "On" } else { "Off" },
+                    7,
+                    Motion,
+                ));
+                rows.push(Row::new(
+                    "Music",
+                    if self.prefs.muted {
+                        "Muted"
+                    } else {
+                        "Tide Pool"
+                    },
+                    6,
+                    Go(Music),
+                ));
+                rows.push(Row::new("Catalog", &b.status, 5, Go(Source)));
+            }
+            Search | EditSource => {}
+        }
+        rows
+    }
+    fn change(&mut self, route: Route, cursor: usize, back: bool) {
+        self.cursor = cursor;
+        self.route = route;
+        self.serial += 1;
+        self.reverse = back;
+        self.direction = 0.;
+        self.hint.clear();
+        if self.editing() {
+            self.shift = false;
+            self.symbols = false;
+            self.edit = if route == Route::Search {
+                self.query.clone()
+            } else {
+                self.source.clone()
+            };
+            self.make_keys();
+        }
+    }
+    fn go(&mut self, route: Route) {
+        if self.route == route {
+            return;
+        }
+        // Jumping between shortcuts should not build an unbounded back stack.
+        if let Some(i) = self.history.iter().rposition(|(r, _)| *r == route) {
+            let (_, index) = self.history[i];
+            self.history.truncate(i);
+            self.change(route, index, true);
+            return;
+        }
+        self.history.push((self.route, self.cursor));
+        self.change(route, 0, false);
+    }
+    fn back(&mut self) {
+        if let Some((r, i)) = self.history.pop() {
+            self.change(r, i, true)
+        } else {
+            self.exit = true;
+        }
+    }
+    fn search(&mut self) {
+        self.backend.search(
+            self.query.clone(),
+            self.platform.clone(),
+            self.region.clone(),
+            self.offset,
+            PAGE,
+        );
+    }
+    fn make_keys(&mut self) {
+        let s = if self.symbols {
+            "1234567890-/:;()$&@\".,?!'#%+=_~[]*^<>|{\\"
+        } else {
+            "1234567890qwertyuiopasdfghjkl-zxcvbnm./:"
+        };
+        self.keys = s
+            .chars()
+            .map(|c| {
+                if self.shift {
+                    c.to_ascii_uppercase().to_string()
+                } else {
+                    c.to_string()
+                }
+            })
+            .collect();
+        self.keys.extend(
+            [
+                "Shift", "Symbols", "Space", "Delete", "Clear", "Paste", "Done",
+            ]
+            .map(String::from),
+        );
+    }
+    fn submit(&mut self) {
+        let text = self.edit.trim().to_owned();
+        if self.route == Route::EditSource {
+            if !text.is_empty() {
+                self.source = text;
+                self.back();
+            }
+        } else {
+            self.query = text;
+            self.offset = 0;
+            self.search();
+            self.back();
+            if self.route != Route::Browse {
+                self.go(Route::Browse)
+            }
+            self.cursor = 0;
+        }
+    }
+    pub fn input(&mut self, k: Key) {
+        use Key::*;
+        if k == Back {
+            self.back();
+            return;
+        }
+        if k == Home {
+            self.act(Action::Home);
+            return;
+        }
+        if self.editing() {
+            let n = self.keys.len();
+            match k {
+                Left => self.cursor = (self.cursor + n - 1) % n,
+                Right => self.cursor = (self.cursor + 1) % n,
+                Up => self.cursor = self.cursor.saturating_sub(10),
+                Down => self.cursor = (self.cursor + 10).min(n - 1),
+                Ok => self.act(Action::Key(self.cursor)),
+                Next | Submit => self.submit(),
+                Delete => {
+                    self.edit.pop();
+                }
+                Char(c) if self.edit.len() < 2048 && !c.is_control() => self.edit.push(c),
+                _ => {}
+            }
+            return;
+        }
+        let rows = self.rows();
+        let len = rows.len();
+        if len == 0 {
+            return;
+        }
+        self.cursor = self.cursor.min(len - 1);
+        let current = rows[self.cursor].action;
+        match k {
+            Search => self.go(Route::Search),
+            Star if self.route == Route::Game => self.act(Action::Save),
+            Ok | Submit => self.act(current),
+            Left | Right if matches!(current, Action::Volume(_)) => {
+                self.act(Action::Volume(if k == Left { -5 } else { 5 }))
+            }
+            Prev | Next if self.route == Route::Browse => {
+                self.act(Action::Page(if k == Prev { -1 } else { 1 }))
+            }
+            Left | Up | Prev | Right | Down | Next => {
+                let plus = matches!(k, Right | Down | Next);
+                let delta = if matches!(k, Prev | Next) && self.route != Route::Home {
+                    4
+                } else {
+                    1
+                };
+                let index = if self.route == Route::Home {
+                    if plus {
+                        (self.cursor + 1) % len
+                    } else {
+                        (self.cursor + len - 1) % len
+                    }
+                } else if plus {
+                    (self.cursor + delta).min(len - 1)
+                } else {
+                    self.cursor.saturating_sub(delta)
+                };
+                self.pick(index, if plus { 1. } else { -1. });
+            }
+            _ => {}
+        }
+    }
+    fn pick(&mut self, index: usize, dir: f32) {
+        if self.cursor != index {
+            self.cursor = index;
+            self.direction = dir;
+            self.picked = self.ticks;
+        }
+    }
+    pub fn act(&mut self, a: Action) {
+        use Action::*;
+        match a {
+            Select(i) => {
+                let move_by = (i + 8 - self.cursor) % 8;
+                self.pick(
+                    i,
+                    if move_by > 4 {
+                        move_by as f32 - 8.
+                    } else {
+                        move_by as f32
+                    },
+                )
+            }
+            Go(r) => self.go(r),
+            Back => self.back(),
+            Home => {
+                self.history.clear();
+                self.change(Route::Home, self.icon(), true)
+            }
+            Edit => self.go(Route::EditSource),
+            Refresh => {
+                if !self.backend.loading {
+                    self.offset = 0;
+                    self.backend.refresh(self.source.clone());
+                }
+            }
+            Platform(i) | Region(i) => {
+                if matches!(a, Platform(_)) {
+                    self.platform = i
+                        .checked_sub(1)
+                        .and_then(|i| self.backend.platforms.get(i))
+                        .cloned()
+                        .unwrap_or_default()
+                } else {
+                    self.region = i
+                        .checked_sub(1)
+                        .and_then(|i| self.backend.regions.get(i))
+                        .cloned()
+                        .unwrap_or_default()
+                }
+                self.offset = 0;
+                self.search();
+                self.back()
+            }
+            Page(d) => {
+                if self.backend.busy || d > 0 && !self.backend.more || d < 0 && self.offset == 0 {
+                    return;
+                }
+                self.offset = self
+                    .offset
+                    .saturating_add_signed(d as isize * PAGE as isize);
+                self.search();
+                self.cursor = 0;
+                self.serial += 1;
+                self.reverse = d < 0;
+            }
+            Clear => {
+                self.offset = 0;
+                self.query.clear();
+                self.platform.clear();
+                self.region.clear();
+                self.cursor = 0;
+                self.search()
+            }
+            Open(i) => {
+                let games = if self.route == Route::Favorite {
+                    &self.prefs.stars
+                } else {
+                    &self.backend.games
+                };
+                if let Some(g) = games.get(i) {
+                    self.game = g.clone();
+                    self.backend.details(g.slug.clone());
+                    self.go(Route::Game)
+                }
+            }
+            Save => {
+                if self.starred() {
+                    self.prefs.stars.retain(|g| g.slug != self.game.slug)
+                } else {
+                    self.prefs.stars.push(self.game.clone())
+                }
+                self.persist()
+            }
+            Link(i) => {
+                if let Some(link) = self.backend.links.get(i).cloned() {
+                    self.backend.enqueue(self.game.clone(), link);
+                    self.go(Route::Downloads)
+                }
+            }
+            Job(id) => {
+                self.job = id;
+                self.go(Route::Transfer)
+            }
+            Pause => self.backend.pause(self.job),
+            Resume => self.backend.resume(self.job),
+            Cancel => self.go(Route::Confirm),
+            Confirm => {
+                self.backend.cancel(self.job);
+                self.back();
+                self.back()
+            }
+            Toggle | Swap | Dual | Motion | Rate | Volume(_) => {
+                let p = &mut self.prefs;
+                match a {
+                    Toggle => p.muted = !p.muted,
+                    Swap => p.swap = !p.swap,
+                    Dual => p.dual = !p.dual,
+                    Motion => p.reduce = !p.reduce,
+                    Rate => p.high = !p.high,
+                    Volume(d) => {
+                        p.volume = p.volume.saturating_add_signed(d).min(100);
+                        p.muted = false;
+                    }
+                    _ => {}
+                }
+                self.persist()
+            }
+            Key(i) => {
+                self.cursor = i;
+                if let Some(s) = self.keys.get(i) {
+                    match s.as_str() {
+                        "Shift" => {
+                            self.shift = !self.shift;
+                            self.make_keys()
+                        }
+                        "Symbols" => {
+                            self.symbols = !self.symbols;
+                            self.make_keys()
+                        }
+                        "Space" => self.input(crate::model::Key::Char(' ')),
+                        "Delete" => {
+                            self.edit.pop();
+                        }
+                        "Clear" => self.edit.clear(),
+                        "Paste" => self.clipboard = true,
+                        "Done" => self.submit(),
+                        _ => {
+                            if self.edit.len() < 2048 {
+                                self.edit.push_str(s)
+                            }
+                        }
+                    }
+                }
+            }
+            Export => {
+                if let Some(j) = self
+                    .backend
+                    .jobs
+                    .iter()
+                    .find(|j| j.id == self.job && j.state == State::Complete)
+                {
+                    self.export = Some(j.path.clone());
+                }
+            }
+            Nothing => {}
+        }
+    }
+}
+#[cfg(any(target_os = "android", test))]
+pub fn preferred_rate(rates: &[f32], high: bool) -> f32 {
+    let limit = if high { 120.5 } else { 60.5 };
+    rates
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite() && *v >= 24. && *v <= limit)
+        .fold(0., f32::max)
+}
+
+fn or<'a>(s: &'a str, fallback: &'a str) -> &'a str {
+    if s.is_empty() {
+        fallback
+    } else {
+        s
+    }
+}
+fn bytes(v: u64) -> String {
+    if v == 0 {
+        "—".into()
+    } else if v < 1048576 {
+        format!("{:.1} KiB", v as f64 / 1024.)
+    } else {
+        format!("{:.1} MiB", v as f64 / 1048576.)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    fn fixture() -> Model {
+        let dir = std::env::temp_dir().join(format!(
+            "romgi-nav-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let mut m = Model::new(dir);
+        for _ in 0..400 {
+            m.poll();
+            if !m.backend.loading {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(!m.backend.loading);
+        m
+    }
+    #[test]
+    fn panels_negotiate_independently() {
+        assert_eq!(preferred_rate(&[60., 90., 120., 144.], true), 120.);
+        assert_eq!(preferred_rate(&[59.94], true), 59.94);
+        assert_eq!(preferred_rate(&[60., 120.], false), 60.);
+        assert_eq!(preferred_rate(&[], true), 0.);
+    }
+    #[test]
+    fn every_tile_opens_and_returns_with_focus_and_a_new_transition() {
+        let mut m = fixture();
+        for expected in [
+            Route::Browse,
+            Route::Search,
+            Route::Downloads,
+            Route::Library,
+            Route::Favorite,
+            Route::Source,
+            Route::Music,
+            Route::Settings,
+        ] {
+            let cursor = m.cursor;
+            let old = m.serial;
+            m.input(Key::Ok);
+            assert_eq!(m.route, expected);
+            assert!(m.serial > old && !m.reverse);
+            m.input(Key::Back);
+            assert_eq!((m.route, m.cursor), (Route::Home, cursor));
+            assert!(m.serial >= old + 2 && m.reverse);
+            m.input(Key::Right);
+        }
+        assert_eq!(m.cursor, 0);
+        m.input(Key::Left);
+        assert_eq!(m.cursor, 7);
+    }
+    #[test]
+    fn subroutes_back_confirm_and_no_catalog() {
+        use Route::*;
+        let mut m = fixture();
+        m.input(Key::Ok);
+        m.input(Key::Ok);
+        assert_eq!(m.route, Source);
+        m.act(Action::Edit);
+        assert_eq!(m.route, EditSource);
+        m.input(Key::Back);
+        m.input(Key::Back);
+        assert_eq!(m.route, Browse);
+        for target in [Platform, Region, Game, Transfer, Confirm] {
+            let serial = m.serial;
+            m.act(Action::Go(target));
+            assert_eq!(m.route, target);
+            assert!(m.serial > serial && !m.reverse);
+            m.input(Key::Back);
+            assert!(m.reverse);
+            assert_eq!(m.route, Browse);
+        }
+        m.input(Key::Home);
+        assert_eq!(m.route, Home);
+        assert!(m.history.is_empty());
+    }
+    #[test]
+    fn edits_commit_only_on_submit() {
+        let mut m = fixture();
+        m.input(Key::Search);
+        assert_eq!(m.keys.len(), 47);
+        m.act(Action::Key(41));
+        assert_eq!(m.keys.len(), 47);
+        m.input(Key::Char('λ'));
+        m.input(Key::Char('y'));
+        m.input(Key::Delete);
+        m.input(Key::Submit);
+        assert_eq!(m.route, Route::Browse);
+        assert_eq!(m.query, "λ");
+        m.input(Key::Search);
+        m.input(Key::Char('t'));
+        m.input(Key::Back);
+        assert_eq!(m.query, "λ");
+    }
+    #[test]
+    fn persistence_and_saved_games() {
+        let mut m = fixture();
+        let root = m.root.clone();
+        m.game = Game {
+            title: "Island".into(),
+            slug: "island".into(),
+            ..Game::default()
+        };
+        m.act(Action::Save);
+        m.act(Action::Swap);
+        m.act(Action::Motion);
+        m.act(Action::Volume(-125));
+        drop(m);
+        let m = Model::new(root);
+        assert_eq!(m.prefs.stars[0].slug, "island");
+        assert!(m.prefs.swap && m.prefs.reduce);
+        assert_eq!(m.prefs.volume, 0);
+    }
+}
