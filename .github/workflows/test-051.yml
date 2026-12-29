@@ -1,0 +1,59 @@
+name: Publish reviewed Romgi3Ds Test 0.5.1
+on:
+  push:
+    branches: ['chatgpt/publish-test-051']
+    paths: ['.github/workflows/test-051.yml']
+permissions: {}
+concurrency: romgi-test-051
+jobs:
+  publish:
+    if: github.repository == 'FateChopper/romgi' && github.repository_owner_id == '136498979' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: FateChopper/romgi
+      SOURCE: 845b18a536ae27502325553eef22fd91b18e4f32
+      DIGEST: f77dc1df699fd715e3e12e1d5020cfe5694de625e349cb8856c843af2e46e49d
+      SIGNER: 7efaa658f7ef9187777ab632b52ae2f1d184acb939abe125aea9fa7299f7c6a9
+      TAG: test-v0.5.1
+    steps:
+      - name: Verify the reviewed artifact and publish it unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in 52588584944 52588584939; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE" '.head_sha == $sha and .conclusion == "success" and .event == "push"'
+          done
+          gh api "repos/$GH_REPO/actions/artifacts/18174135629/zip" > build.zip
+          echo "edc1044737761f77af369aaf712e6d1aca089f30cb0bf78f70c9049c7b03a8b5  build.zip" | sha256sum -c -
+          apk=Romgi3Ds-Test-arm64.apk
+          unzip -p build.zip Romgi3Ds-arm64.apk > "$apk"
+          echo "$DIGEST  $apk" > "$apk.sha256"
+          sha256sum -c "$apk.sha256"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/apksigner" verify --print-certs "$apk" > cert
+          grep -Fx "Signer #1 certificate SHA-256 digest: $SIGNER" cert
+          "$tools/aapt2" dump badging "$apk" > metadata
+          grep -F "package: name='dev.fatechopper.romgi.preview' versionCode='7' versionName='Beta 0.5.1'" metadata
+          grep -Fx "native-code: 'arm64-v8a'" metadata
+          cat > notes.md <<'END'
+          **Romgi3Ds Test** is a separate ARM64 app for Android 11+. This is the exact development-signed APK reviewed by all ten teams. Keep regular Romgi3Ds installed. If you already have Test 0.5.1, you have this build. Older Test builds use different keys. Export what you want to keep before removing an older Test installation, which erases local data.
+
+          - Improved lower-screen startup and reconnect handling, including stale windows after Android restarts the process. Touch, controller and recovery passed on a simulated display. Physical AYN Thor behavior remains unverified.
+          - Fixed SteamGridDB lookup and artwork caching, catalog refresh and favorites, rapid input during screen swaps, audio recovery and credential cleanup.
+          - 97 Rust tests and all 29 routes in three layouts passed. One optional large catalog test was skipped.
+
+          This Test build has no in-app updater. It does not update the regular 0.4.1 release. Future Test builds may require a fresh installation.
+
+          [Build checks](https://github.com/FateChopper/romgi/actions/runs/52588584944) · [Android emulator](https://github.com/FateChopper/romgi/actions/runs/52588584939)
+          END
+          printf '\nAPK SHA-256\n\n    %s\n' "$DIGEST" >> notes.md
+          [[ "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq 'length')" == 0 ]]
+          gh release create "$TAG" "$apk" "$apk.sha256" --target "$SOURCE" --prerelease --latest=false --title 'Romgi3Ds Test · Beta 0.5.1 · ARM64' --notes-file notes.md
+          gh release download "$TAG" -D verify
+          (cd verify && sha256sum -c "$apk.sha256" && cmp "$apk" "../$apk")
