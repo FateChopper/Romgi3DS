@@ -15,7 +15,12 @@ pub(crate) struct Display {
 }
 
 pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
-    screens.retain(|d| d.id != here && (here == 0 || d.id == 0));
+    // Android normally reserves display 0 for the primary panel. Some Thor
+    // firmware revisions assign nonzero IDs to both built-in panels, though,
+    // so only prefer display 0 when it is actually present. Otherwise keep
+    // every other live display and let the geometry preference choose.
+    let has_primary = screens.iter().any(|d| d.id == 0 && d.id != here);
+    screens.retain(|d| d.id != here && (!has_primary || d.id == 0));
     // Prefer the Thor panel over an attached TV or a virtual display. Other
     // handhelds retain Android's order. Orientation can change on wake.
     screens.sort_by_key(|d| !matches!((d.width, d.height), (1240, 1080) | (1080, 1240)));
@@ -167,6 +172,15 @@ mod tests {
             let mut screens = vec![hdmi, lower, main];
             destinations(9, &mut screens);
             assert_eq!(screens, [main]);
+
+            // A firmware that numbers both built-in panels nonzero must still
+            // expose the other panel instead of reporting no destination.
+            let mut screens = vec![
+                Display { id: 2, ..hdmi },
+                Display { id: 9, width, height },
+            ];
+            destinations(2, &mut screens);
+            assert_eq!(screens, [Display { id: 9, width, height }]);
         }
     }
 
