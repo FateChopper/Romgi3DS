@@ -2,10 +2,14 @@
 use super::{bytes, Action, Game, Model, Route, Row, PAGE};
 use crate::backend::{Link, Target};
 
+// Measured from the first visible controls frame, even after a slow swap.
+const REVIEW_GUARD_SECONDS: f64 = 0.2;
+
 #[derive(Default)]
 pub(super) struct TorBoxUi {
     pub(super) pending: Option<(Game, Link)>,
     shown_serial: Option<u64>,
+    confirm_after: f64,
     offset: usize,
 }
 
@@ -185,7 +189,12 @@ impl Model {
 
     // Both panels dispatch controller events into this shared model.
     pub(crate) fn mark_torbox_review_shown(&mut self) {
-        self.cloud.shown_serial = Some(self.serial);
+        // The first input batch can contain taps queued during the swap.
+        // Repeated frames on either panel must not extend the guard.
+        if self.cloud.shown_serial != Some(self.serial) {
+            self.cloud.shown_serial = Some(self.serial);
+            self.cloud.confirm_after = self.ticks + REVIEW_GUARD_SECONDS;
+        }
     }
 
     pub(super) fn torbox_action(&mut self, action: TorBoxAction) {
@@ -226,7 +235,8 @@ impl Model {
             }
             Download
                 if self.route == Route::TorBoxReview
-                    && self.cloud.shown_serial == Some(self.serial) =>
+                    && self.cloud.shown_serial == Some(self.serial)
+                    && self.ticks >= self.cloud.confirm_after =>
             {
                 if let Some((game, link)) = self.cloud.pending.take() {
                     self.backend.enqueue(game, link);
@@ -320,8 +330,12 @@ mod tests {
         assert_eq!(m.route, Route::TorBoxReview);
         assert!(m.cloud.pending.is_some());
         draw(&mut controls, &lower, &mut m, Role::Controls);
-        controls.input(&mut m, &[], 1., 2.);
-        hero.input(&mut m, &[Key::Submit], 1., 2.);
+        controls.input(&mut m, &[Key::Ok, Key::Submit], 1., 2.);
+        hero.input(&mut m, &[Key::Submit], 1., 2.1);
+        assert_eq!(m.route, Route::TorBoxReview);
+        assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+        controls.input(&mut m, &[], 1., 2.15);
+        hero.input(&mut m, &[Key::Submit], 1., 2.25);
         assert_eq!(m.route, Route::Downloads);
         assert!(m.cloud.pending.is_none());
     }
@@ -345,6 +359,8 @@ mod tests {
         assert_eq!(m.route, Route::TorBoxReview);
         draw(&mut view, &ctx, &mut m, Role::Solo);
         view.input(&mut m, &[tap_download], 1., 4.);
+        assert_eq!(m.route, Route::TorBoxReview);
+        view.input(&mut m, &[tap_download], 1., 4.25);
         assert_eq!(m.route, Route::Downloads);
     }
 
