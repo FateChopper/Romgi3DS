@@ -456,6 +456,21 @@ impl Model {
         }
     }
 
+    // Resolve the original catalog cover only when the preferred image failed.
+    // Avoid cloning another URL for every visible row on every display.
+    pub fn original_cover(&self, index: usize, action: Action) -> Option<&str> {
+        let game = match (self.route, action) {
+            (Route::Game, _) => &self.game,
+            (Route::Browse, Action::Open(i)) => self.backend.games.get(i)?,
+            (Route::Favorite, Action::Open(i)) => self.prefs.stars.get(i)?,
+            (Route::Library | Route::Downloads, Action::Job(id)) => {
+                &self.visible_job(index).filter(|job| job.id == id)?.game
+            }
+            _ => return None,
+        };
+        (!game.art.is_empty()).then_some(game.art.as_str())
+    }
+
     pub fn rows(&self) -> Vec<Row> {
         use Action::*;
         use Route::*;

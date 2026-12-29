@@ -89,6 +89,7 @@ pub struct Backend {
     pub catalog_error: bool,
     pub jobs: Vec<Job>,
     pub(crate) completed: Vec<usize>,
+    pub(crate) queue_loaded: bool,
     pub links: Vec<Link>,
     pub available: bool,
     pub total: usize,
@@ -197,6 +198,7 @@ impl Backend {
             catalog_error: false,
             jobs: Vec::new(),
             completed: Vec::new(),
+            queue_loaded: false,
             links: Vec::new(),
             details_busy: false,
             available: false,
@@ -297,6 +299,7 @@ impl Backend {
                     }
                 }
                 Notice::Jobs(jobs) => {
+                    self.queue_loaded = true;
                     self.jobs = jobs;
                     self.index_library();
                 }

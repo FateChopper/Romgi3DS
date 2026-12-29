@@ -154,6 +154,34 @@ capture_display reconnected
 device_adb shell input keyevent KEYCODE_DPAD_LEFT
 sleep 2
 capture_display resumed
+# Reopen with a Thor-sized panel already present. The first attempt should
+# use the touchable Presentation without requiring a trip to Settings.
+device_adb shell am force-stop "$package"
+device_adb shell settings delete global overlay_display_devices
+sleep 2
+device_adb shell settings put global overlay_display_devices 1240x1080/369
+sleep 3
+previous=$(frame_count '[1-9][0-9]*' "Presentation on display")
+primary=$(frame_count 0)
+function companion_attempts() {
+  device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
+}
+attempts=$(companion_attempts)
+device_adb shell am start -n "$package/android.app.NativeActivity"
+wait_for_frame 0 "$((primary + 1))"
+wait_for_frame '[1-9][0-9]*' "$((previous + 1))" "Presentation on display"
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-cold-start
+# Controller input should still reach the host with a Presentation showing.
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Presentation on display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+previous=$(frame_count "$secondary")
+device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_display_top "$secondary" "$package" .Companion
+capture_display thor-controller
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1
 fi

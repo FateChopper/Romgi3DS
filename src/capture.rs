@@ -208,7 +208,9 @@ pub fn check_routes(captures: Option<&Path>) {
     let root = std::env::temp_dir().join(format!("romgi-routes-{}", std::process::id()));
     let mut m = Model::new(root.clone());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
-    while m.backend.loading || m.backend.busy {
+    // The catalog and download queue initialize independently. Wait for both
+    // before replacing their snapshots with the deterministic fixture.
+    while m.backend.loading || m.backend.busy || !m.backend.queue_loaded {
         assert!(std::time::Instant::now() < deadline);
         std::thread::sleep(std::time::Duration::from_millis(5));
         m.poll();
@@ -346,6 +348,38 @@ pub fn check_routes(captures: Option<&Path>) {
                             .unwrap();
                     }
                 }
+            }
+            if route == Downloads && role != Role::Hero {
+                // A queue update can replace the selected job between a frame
+                // and a tap on its Select footer. No transfers run in this fixture.
+                let scale = crate::graphics::scale(size);
+                let x = size[0] as f32 * 0.5;
+                let select = Key::Tap(
+                    x + ((x / scale - 40.).min(446.) - 45.) * scale,
+                    size[1] as f32 - 31. * scale,
+                );
+                let serial = m.serial;
+                m.job = 0;
+                assert_eq!(m.rows()[0].action, Action::Job(3));
+                m.backend.jobs.swap(0, 1);
+                m.backend.index_library();
+                assert_eq!(m.rows()[0].action, Action::Job(1));
+                let frame = s.layout(&mut m, role, time + 0.45, &[select]);
+                s.render(frame);
+                s.swap().unwrap();
+                assert_eq!(
+                    (m.route, m.serial, m.cursor, m.job),
+                    (Downloads, serial, 0, 0)
+                );
+
+                // The same tap after the replacement frame opens the new job.
+                let frame = s.layout(&mut m, role, time + 0.65, &[select]);
+                s.render(frame);
+                s.swap().unwrap();
+                assert_eq!((m.route, m.job), (Transfer, 1));
+                m.act(Action::Back);
+                m.backend.jobs.swap(0, 1);
+                m.backend.index_library();
             }
             if route == Settings && role == Role::Hero {
                 // Reach the recovery button without any input from the lower panel.

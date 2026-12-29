@@ -160,6 +160,7 @@ fn open_other(
     app: &AndroidApp,
     here: i32,
     token: Option<usize>,
+    automatic: bool,
     replacing: bool,
     status: std::sync::mpsc::Sender<(String, Option<Route>)>,
 ) {
@@ -218,7 +219,10 @@ fn open_other(
                 );
                 // This path uses no activity launch at all. Android may
                 // expose a public presentation even if it blocks new tasks.
-                if let Some(token) = token {
+                // On Thor-sized panels try the focus-preserving window first,
+                // even if an activity could swap frames behind the dashboard.
+                // Unsupported firmware falls through immediately to the task.
+                if let Some(token) = token.filter(|_| !automatic || screen.is_thor_panel()) {
                     if presentation::open(e, a, dest, token)? {
                         attempted = Some(Route::Presentation);
                         return Ok(format!("Presentation • Waiting on display {dest}"));
@@ -520,7 +524,8 @@ fn android_main(app: AndroidApp) {
     let mut active = false;
     let mut probe = Instant::now();
     let mut retry_surface = Instant::now();
-    let mut next = Route::Activity;
+    // None chooses a route from the detected panel dimensions.
+    let mut next = None;
     let (result_tx, result_rx) = std::sync::mpsc::channel::<(String, Option<Route>)>();
     let mut verify_panel = Instant::now() + Duration::from_secs(1);
     while running {
@@ -695,9 +700,7 @@ fn android_main(app: AndroidApp) {
         let mut close = false;
         if !companion {
             for (message, attempted) in result_rx.try_iter() {
-                if let Some(route) = attempted {
-                    next = route.alternate();
-                }
+                next = attempted.map(Route::alternate);
                 if !data.model.linked {
                     data.model.display_status = message;
                 }
@@ -706,7 +709,7 @@ fn android_main(app: AndroidApp) {
             let manual = data.model.reconnect;
             if !data.model.prefs.dual {
                 close = data.panels.get_mut(&id).unwrap().request.take().is_some();
-                next = Route::Activity;
+                next = None;
             } else {
                 if let Some(route) = data
                     .panels
@@ -719,7 +722,7 @@ fn android_main(app: AndroidApp) {
                         .get_mut(&id)
                         .unwrap()
                         .replace_presentation(route);
-                    next = if manual { route.alternate() } else { route };
+                    next = Some(if manual { route.alternate() } else { route });
                 }
                 if data.panels[&id].resumed && (manual || now >= probe) {
                     replacing = data
@@ -731,7 +734,7 @@ fn android_main(app: AndroidApp) {
                     probe = now + GRACE;
                     if launch {
                         data.panels.get_mut(&id).unwrap().request =
-                            (next == Route::Presentation).then(next_id);
+                            (next != Some(Route::Activity)).then(next_id);
                     }
                     if manual {
                         data.model.display_status = "Reconnecting the second display…".into();
@@ -743,7 +746,14 @@ fn android_main(app: AndroidApp) {
         data.audio();
         drop(lock);
         if launch {
-            open_other(&app, display, token, replacing, result_tx.clone());
+            open_other(
+                &app,
+                display,
+                token,
+                next.is_none(),
+                replacing,
+                result_tx.clone(),
+            );
         } else if close {
             let host = app.clone();
             app.run_on_java_main_thread(Box::new(move || presentation::close(&host)));

@@ -25,6 +25,8 @@
 **Upgrading from 0.4.0 or 0.3.0?** Install the signed beta over your existing GitHub build to keep your catalogs, favorites and files. If Android reports a signature conflict, check which build you installed before uninstalling. Removing the app can erase local data.
 
 > [!IMPORTANT]
+> **This branch builds Romgi3Ds Test.** The release link above installs the regular beta. For this preview, get the ARM64 artifact from [the branch workflow](https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Fthor-presentation).
+>
 > **Dual screen is experimental on the AYN Thor.** If the lower panel stays blank or shows Android, [check the display status or switch to one screen](#using-two-screens). Physical Thor verification is still needed.
 
 ## Get started
@@ -40,7 +42,7 @@ Read the [catalog and storage guide](upstream.md) for offline switching, updates
 
 Use **Settings → SteamGridDB → Enter API key** to paste your [own SteamGridDB key](https://www.steamgriddb.com/profile/preferences/api). The app checks it using a fixed search for “Portal” before saving it separately in Android Keystore. **Disconnect** removes the saved key and cached matches.
 
-Opening a game sends its title to SteamGridDB when connected. A single exact match can supply a name, release year, verification status, game ID, and a portrait cover with artist credit. Browse, favorites and the queue reuse matching covers. The app keeps up to 256 matches on this device. The catalog and download identifiers stay unchanged. Choose the SteamGridDB row in game details to refresh a match.
+Opening a game sends its title to SteamGridDB when connected. The app skips common file paths and links. A single exact match can supply a name, release year, verification status, game ID, and a portrait cover with artist credit. Browse, favorites and the queue reuse matching covers. If the new image fails to load, the original catalog artwork is used when available. The app keeps up to 256 matches on this device. The catalog and download identifiers stay unchanged. Choose the SteamGridDB row in game details to refresh a match.
 
 The ARM64 GitHub Actions preview for this branch installs as **Romgi3Ds Test** with separate data. Keep your signed installation. To replace a preview with a different development certificate, remove only the test app, which also removes its test data.
 
@@ -65,7 +67,7 @@ Romgi3Ds encrypts your API key using Android Keystore. It sends a catalog torren
 
 Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
 
-- Turn on **Dual screen**. The app looks for a companion display and retries automatically. It waits for the companion to draw its first frame before moving controls there.
+- Turn on **Dual screen**. The app tries a touchable window first on a Thor-sized lower screen and falls back to a second activity if needed. It waits for the companion to draw its first frame before moving controls there.
 - On the test branch, tap **Swap screens** on the preview if the controls are hidden. Dismiss the Thor dashboard if visible. **Reconnect screen** switches between an activity and a Presentation when supported. Wait ten seconds, then [check the message under that row](docs/build.md#lower-screen-troubleshooting).
 - Turn **Dual screen** off to keep everything on the main display. This also lets you run a different app on the lower panel without Romgi3Ds trying to bring its controls back.
 - Once connected, choose **Swap screens** to exchange the preview and controls. **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.

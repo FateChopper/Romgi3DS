@@ -19,6 +19,36 @@ const OFF: &str = "Connect to look up games you open";
 const ON: &str = "Connected • Game details and covers";
 const BUSY: &str = "Contacting SteamGridDB…";
 const ERROR: &str = "Metadata unavailable. Reopen Romgi3Ds.";
+const SKIPPED: &str = "Skipped lookup to keep paths and links private.";
+
+// Imported catalogs sometimes use a path or a signed link as the title.
+// Check before sending either an automatic lookup or a manual refresh.
+fn lookup_allowed(title: &str) -> bool {
+    if title.len() > 512 || title.chars().any(char::is_control) {
+        return false;
+    }
+    let title = title.trim();
+    !title.is_empty()
+        && !title.starts_with('/')
+        && !title.starts_with("~/")
+        && !title.starts_with("./")
+        && !title.starts_with("../")
+        && !title.contains("/../")
+        && !title.contains('\\')
+        && !title.contains("://")
+        && !title.split_once(':').is_some_and(|(scheme, rest)| {
+            rest.starts_with('/')
+                || ["file", "content", "magnet", "mailto"]
+                    .iter()
+                    .any(|s| scheme.eq_ignore_ascii_case(s))
+        })
+        && !title.split_once('?').is_some_and(|(_, query)| {
+            query
+                .split_once('=')
+                .is_some_and(|(key, _)| !key.is_empty() && !key.contains(char::is_whitespace))
+        })
+}
+
 enum Command {
     Connect(String),
     Disconnect,
@@ -166,9 +196,7 @@ impl GridUi {
             || title.len() > 512
             || !refresh
                 && (self.attempted.as_deref() == Some(title) || self.cache.contains_key(title))
-            || title.trim().is_empty()
-            || title.contains("://")
-            || title.chars().any(char::is_control)
+            || !lookup_allowed(title)
         {
             return;
         }
@@ -185,6 +213,14 @@ impl GridUi {
         self.attempted = Some(title.to_owned());
         self.send(Command::Lookup(title.to_owned()));
     }
+    fn title_status(&self, title: &str) -> &'static str {
+        if self.attempted.as_deref().is_some_and(|last| last != title) {
+            "Waiting to look up this title…"
+        } else {
+            self.status
+        }
+    }
+
     pub(super) fn poll(&mut self, current: Option<&str>) {
         if self.busy {
             let update = match self.rx.try_recv() {
@@ -245,9 +281,12 @@ impl Model {
         if !self.grid.connected {
             return Row::new("SteamGridDB", OFF, 20, Action::Go(Route::GridSettings));
         }
+        if !lookup_allowed(&self.game.title) {
+            return Row::new("SteamGridDB", SKIPPED, 20, Action::Go(Route::GridSettings));
+        }
         let mut row = Row::new(
             "Refresh metadata",
-            self.grid.status,
+            self.grid.title_status(&self.game.title),
             20,
             Action::GridRefresh,
         );
@@ -293,7 +332,7 @@ impl Model {
             } else {
                 "Enter API key"
             },
-            "SteamGridDB → Preferences → API",
+            "SteamGridDB / Preferences / API",
             26,
             Go(Route::GridKey),
         )];
@@ -328,6 +367,125 @@ mod tests {
         m.input(Key::Back);
         assert!(m.edit.is_empty() && m.query.is_empty() && !m.clipboard);
         assert_eq!(m.route, Route::GridSettings);
+    }
+
+    const PORTRAIT: &str =
+        "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/1234567890abcdef1234567890abcdef.png";
+
+    fn cached_game() -> (Model, Receiver<Command>, Sender<Update>) {
+        let mut m = super::super::tests::fixture();
+        let (tx, requests) = mpsc::channel();
+        let (answers, rx) = mpsc::channel();
+        m.grid.tx = tx;
+        m.grid.rx = rx;
+        m.grid.busy = true;
+        m.game.title = "Meadow (USA)".into();
+        m.game.art = "https://example.org/details.jpg".into();
+        let data = Metadata {
+            id: 21,
+            name: "Meadow".into(),
+            year: Some(2001),
+            verified: true,
+            cover: Some(PORTRAIT.into()),
+            author: Some("Artist".into()),
+        };
+        let cache = Cache::from([(m.game.title.clone(), data)]);
+        assert!(answers.send(Update::Ready(cache)).is_ok());
+        m.grid.poll(None);
+        (m, requests, answers)
+    }
+
+    #[test]
+    fn paths_and_signed_links_stay_local_even_on_refresh() {
+        let (mut m, requests, _answers) = cached_game();
+        for title in [
+            "  /storage/emulated/0/Personal/Game.3ds",
+            "~/Games/Game.3ds",
+            "../Games/Game.3ds",
+            "./Game.3ds",
+            r"C:\Games\Game.3ds",
+            "D:/Games/Game.3ds",
+            "FILE:/private/Game.3ds",
+            "content://provider/document/7",
+            "cdn.example.org/file?signature=private",
+            "magnet:?xt=private",
+        ] {
+            m.game.title = title.into();
+            m.grid.poll(Some(title));
+            m.act(Action::GridRefresh);
+            assert!(requests.try_recv().is_err());
+            assert_eq!(m.metadata_row().hint, SKIPPED);
+        }
+        assert!(m.grid.last_request.is_none());
+        for title in ["Fate/stay night", ".hack//G.U.", "Who? Me!", "Game: Deluxe"] {
+            assert!(lookup_allowed(title));
+        }
+    }
+
+    #[test]
+    fn preferred_cover_keeps_the_correct_original_for_each_screen() {
+        let (mut m, _, _) = cached_game();
+        let entry = |art: &str| Game {
+            art: art.into(),
+            ..m.game.clone()
+        };
+        m.backend.available = true;
+        m.backend.games = vec![Game::default(), entry("https://example.org/browse.jpg")];
+        m.prefs.stars = vec![Game::default(), entry("https://example.org/star.jpg")];
+        for (route, action, original) in [
+            (
+                Route::Browse,
+                Action::Open(1),
+                "https://example.org/browse.jpg",
+            ),
+            (
+                Route::Favorite,
+                Action::Open(1),
+                "https://example.org/star.jpg",
+            ),
+            (Route::Game, Action::Save, "https://example.org/details.jpg"),
+        ] {
+            m.go(route);
+            let rows = m.rows();
+            let index = rows.iter().position(|row| row.action == action).unwrap();
+            assert_eq!(rows[index].art, PORTRAIT);
+            assert_eq!(m.original_cover(index, action), Some(original));
+            if route == Route::Browse {
+                // Filter controls shift the row relative to its game index.
+                assert_ne!(index, 1);
+                assert_eq!(m.original_cover(0, rows[0].action), None);
+            }
+        }
+    }
+
+    #[test]
+    fn refresh_retains_cached_cover_on_failure_and_honors_a_title_only_update() {
+        let (mut m, requests, answers) = cached_game();
+        m.go(Route::Game);
+        let title = m.game.title.clone();
+        m.grid.poll(Some(&title));
+        assert!(requests.try_recv().is_err());
+        m.act(Action::GridRefresh);
+        assert!(matches!(requests.try_recv(), Ok(Command::Lookup(q)) if q == title));
+        assert!(answers.send(Update::Failed("Offline")).is_ok());
+        m.grid.poll(Some(&title));
+        assert_eq!(m.cover(&m.game), PORTRAIT);
+        assert_eq!(m.metadata_row().hint, "Offline");
+
+        m.grid.last_request = None;
+        m.act(Action::GridRefresh);
+        assert!(matches!(requests.try_recv(), Ok(Command::Lookup(q)) if q == title));
+        let mut updated = m.metadata(&m.game).unwrap().clone();
+        updated.year = Some(2002);
+        updated.cover = None;
+        updated.author = None;
+        assert!(answers
+            .send(Update::Found(title.clone(), updated, None, true))
+            .is_ok());
+        m.grid.poll(Some(&title));
+        assert_eq!(m.cover(&m.game), "https://example.org/details.jpg");
+        assert!(m.metadata_row().hint.contains("2002"));
+        assert!(requests.try_recv().is_err());
     }
 
     #[test]
@@ -372,6 +530,8 @@ mod tests {
         assert!(matches!(rx.try_recv(),Ok(Command::Lookup(q)) if q=="Different"));
         assert!(answers.send(Update::Failed("No unique match")).is_ok());
         ui.poll(Some("Different"));
+        assert_eq!(ui.title_status("Different"), "No unique match");
+        assert_ne!(ui.title_status("Another"), "No unique match");
         ui.last_request = None;
         ui.poll(Some("Different"));
         assert!(rx.try_recv().is_err());

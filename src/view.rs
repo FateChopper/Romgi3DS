@@ -615,6 +615,24 @@ impl View {
             self.hit(q.expand2(vec2(4., 8.)), Action::Go(a));
         }
     }
+    fn cover(
+        &mut self,
+        m: &Model,
+        index: usize,
+        action: Action,
+        url: &str,
+    ) -> Option<(TextureId, f32)> {
+        let loaded = self.art.get(url);
+        if loaded.is_some() || url.is_empty() || !self.art.failed(url) {
+            return loaded;
+        }
+        let original = m.original_cover(index, action)?;
+        if original == url {
+            return None;
+        }
+        self.art.get(original)
+    }
+
     fn hero(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let w = r.width();
         let h = r.height();
@@ -656,7 +674,7 @@ impl View {
             };
             i = 6;
         }
-        let screen = self.art.get(art);
+        let screen = self.cover(m, m.cursor, row.map_or(Action::Nothing, |r| r.action), art);
         let tools = m.route == Route::Home && m.cursor == 7;
         let slide = slide.clamp(-1., 1.);
         let x = w * 0.066 + slide * 12.;
@@ -919,7 +937,7 @@ impl View {
                 focus(p, q, 13)
             }
             let cover = box_at(q.left() + 36., y, 50., 50.);
-            if let Some((id, aspect)) = self.art.get(&row.art) {
+            if let Some((id, aspect)) = self.cover(m, i, row.action, &row.art) {
                 let cover = Rect::from_center_size(
                     cover.center(),
                     cover.size() * vec2(aspect.min(1.), (1. / aspect).min(1.)),
@@ -1007,6 +1025,8 @@ impl View {
         }
         let msg = if !m.hint.is_empty() {
             m.hint.clone()
+        } else if !m.backend.queue_loaded && matches!(m.route, Route::Library | Route::Downloads) {
+            "Loading downloads…".into()
         } else if m.backend.busy && m.route == Route::Browse {
             "Loading…".into()
         } else if m.backend.details_busy && m.route == Route::Game {

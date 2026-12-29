@@ -7,7 +7,7 @@ use std::{
     io::Cursor,
     sync::{
         mpsc::{self, Receiver, SyncSender},
-        Arc, Mutex, Weak,
+        Arc, LazyLock, Mutex, OnceLock, Weak,
     },
     thread,
     time::{Duration, Instant},
@@ -26,7 +26,51 @@ struct Cover {
     loaded: Instant,
 }
 
-type ResultItem = (Arc<str>, Option<ColorImage>);
+type ResultItem = (Arc<str>, Option<Arc<ColorImage>>);
+
+// Compare URL contents across panels, keeping each renderer's own request key
+// for cancellation and completion. Only cover workers touch this registry.
+type InFlight = HashMap<Arc<str>, Weak<Flight>>;
+static FLIGHTS: LazyLock<Mutex<InFlight>> = LazyLock::new(Mutex::default);
+
+struct Flight {
+    url: Arc<str>,
+    pixels: OnceLock<Option<Arc<ColorImage>>>,
+}
+
+impl Flight {
+    fn join(url: &Arc<str>) -> Arc<Self> {
+        let mut active = FLIGHTS.lock().unwrap();
+        if let Some(other) = active.get(url).and_then(Weak::upgrade) {
+            return other;
+        }
+        let job = Arc::new(Self {
+            url: url.clone(),
+            pixels: OnceLock::new(),
+        });
+        active.insert(url.clone(), Arc::downgrade(&job));
+        job
+    }
+
+    fn load(&self, fetch: impl FnOnce() -> Option<ColorImage>) -> Option<Arc<ColorImage>> {
+        // No registry lock during HTTP, decoding or waiting on this one URL.
+        self.pixels.get_or_init(|| fetch().map(Arc::new)).clone()
+    }
+}
+
+impl Drop for Flight {
+    fn drop(&mut self) {
+        // The last worker leaves before publishing to its bounded queue. A
+        // new request could already have replaced our expired weak entry.
+        let mut active = FLIGHTS.lock().unwrap();
+        if active
+            .get(&self.url)
+            .is_some_and(|job| std::ptr::eq(job.as_ptr(), self))
+        {
+            active.remove(&self.url);
+        }
+    }
+}
 
 // Workers receive weak references so that scrolling past a queued cover can
 // cancel it without locking the render thread or waiting for the network.
@@ -107,7 +151,7 @@ impl Art {
                         let Some(key) = request.upgrade() else {
                             continue;
                         };
-                        let pixels = fetch(&http, &key);
+                        let pixels = Flight::join(&key).load(|| fetch(&http, &key));
                         if answers.send((key, pixels)).is_err() {
                             break;
                         }
@@ -148,6 +192,10 @@ impl Art {
         }
     }
 
+    pub fn failed(&self, url: &str) -> bool {
+        self.cache.get(url).is_some_and(|c| c.handle.is_none())
+    }
+
     pub fn get(&mut self, url: &str) -> Option<(TextureId, f32)> {
         let pass = self.pass?;
         if url.is_empty() || url.len() > 8192 {
@@ -168,14 +216,14 @@ impl Art {
         None
     }
 
-    fn insert(&mut self, ctx: &Context, key: Arc<str>, pixels: Option<ColorImage>, pass: u64) {
+    fn insert(&mut self, ctx: &Context, key: Arc<str>, pixels: Option<Arc<ColorImage>>, pass: u64) {
         let handle = pixels.map(|image| {
             let options = TextureOptions {
                 mipmap_mode: Some(TextureFilter::Linear),
                 ..TextureOptions::LINEAR
             };
             // Do not expose signed URL query strings to texture diagnostics.
-            ctx.load_texture("Cover", image, options)
+            ctx.load_texture("Cover", egui::ImageData::Color(image), options)
         });
         let bytes = handle.as_ref().map_or(0, TextureHandle::byte_size);
         while self.cache.len() >= 48 || self.bytes + bytes > CACHE_BYTES {
@@ -312,6 +360,54 @@ fn decode(data: &[u8]) -> Option<ColorImage> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_panels_share_only_the_in_flight_decode() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Barrier,
+        };
+        let ready = Barrier::new(2);
+        let calls = AtomicUsize::new(0);
+        let url = "https://images.example.org/dual.png";
+        thread::scope(|s| {
+            let request = || {
+                let key: Arc<str> = Arc::from(url);
+                let job = Flight::join(&key);
+                ready.wait();
+                let pixels = job.load(|| {
+                    calls.fetch_add(1, Ordering::Relaxed);
+                    Some(ColorImage::from_rgba_unmultiplied([1, 1], &[0; 4]))
+                });
+                (key, pixels.unwrap())
+            };
+            let first = s.spawn(request);
+            let second = s.spawn(request);
+            let (a, x) = first.join().unwrap();
+            let (b, y) = second.join().unwrap();
+            assert!(!Arc::ptr_eq(&a, &b));
+            assert!(Arc::ptr_eq(&x, &y));
+            assert_eq!(calls.load(Ordering::Relaxed), 1);
+            // Uploads can outlive the flight, but the registry cannot retain
+            // an image or URL once its workers have finished.
+            assert!(!FLIGHTS.lock().unwrap().contains_key(url));
+        });
+    }
+
+    #[test]
+    fn failed_flight_does_not_prevent_later_retries_or_mix_distinct_urls() {
+        let key = Arc::from("https://images.example.org/one.jpg");
+        let a = Flight::join(&key);
+        let b = Flight::join(&key);
+        let other = Flight::join(&Arc::from("https://images.example.org/two.jpg"));
+        assert!(!Arc::ptr_eq(&a, &other));
+        assert!(a.load(|| None).is_none());
+        assert!(b.load(|| panic!("duplicate fetch")).is_none());
+        drop((a, b));
+        assert!(Flight::join(&key)
+            .load(|| Some(ColorImage::from_rgba_unmultiplied([1, 1], &[0; 4])))
+            .is_some());
+    }
 
     #[test]
     fn scroll_cancels_queued_covers_and_discards_hidden_replies() {

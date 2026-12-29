@@ -14,6 +14,13 @@ pub(crate) struct Display {
     pub height: i32,
 }
 
+impl Display {
+    // Surface orientation can change while the device is waking up.
+    pub fn is_thor_panel(self) -> bool {
+        matches!((self.width, self.height), (1240, 1080) | (1080, 1240))
+    }
+}
+
 pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
     // Android normally reserves display 0 for the primary panel. Some Thor
     // firmware revisions assign nonzero IDs to both built-in panels, though,
@@ -23,7 +30,7 @@ pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
     screens.retain(|d| d.id != here && (!has_primary || d.id == 0));
     // Prefer the Thor panel over an attached TV or a virtual display. Other
     // handhelds retain Android's order. Orientation can change on wake.
-    screens.sort_by_key(|d| !matches!((d.width, d.height), (1240, 1080) | (1080, 1240)));
+    screens.sort_by_key(|d| !d.is_thor_panel());
 }
 
 pub(crate) struct Frames {
@@ -201,6 +208,8 @@ mod tests {
                 width,
                 height,
             };
+            assert!(lower.is_thor_panel());
+            assert!(!hdmi.is_thor_panel());
             let mut screens = vec![main, hdmi, lower];
             destinations(0, &mut screens);
             assert_eq!(screens, [lower, hdmi]);
