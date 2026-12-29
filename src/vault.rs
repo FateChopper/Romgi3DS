@@ -12,8 +12,12 @@ pub(crate) use platform::init;
 pub(crate) use platform::smoke_test;
 pub(crate) use platform::{clear, load};
 
+fn valid_key(key: &str) -> bool {
+    !key.is_empty() && key.len() <= MAX_KEY && key.bytes().all(|b| b.is_ascii_graphic())
+}
+
 pub(crate) fn save(root: &Path, key: &str) -> Result<()> {
-    if key.is_empty() || key.len() > MAX_KEY || !key.bytes().all(|b| b.is_ascii_graphic()) {
+    if !valid_key(key) {
         return Err("Invalid TorBox key.");
     }
     platform::store(root, key)
@@ -282,7 +286,11 @@ mod platform {
                 finish(env, &cipher, encrypted)
             })
             .map_err(|_| READ_ERROR)?;
-        String::from_utf8(token).map(Some).map_err(|_| READ_ERROR)
+        let token = String::from_utf8(token).map_err(|_| READ_ERROR)?;
+        if !valid_key(&token) {
+            return Err(READ_ERROR);
+        }
+        Ok(Some(token))
     }
 
     pub(super) fn store(_root: &Path, key: &str) -> Result<()> {
