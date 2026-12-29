@@ -757,7 +757,9 @@ mod tests {
         job.total = 5;
         save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
         fs::write(&job.path, b"abcde").unwrap();
-        assert_eq!(restore(&folder.0).unwrap()[0].state, State::Queued);
+        // A size mismatch must never promote the file, and the user's
+        // paused state survives the restart.
+        assert_eq!(restore(&folder.0).unwrap()[0].state, State::Paused);
         fs::remove_file(&job.path).unwrap();
 
         fs::write(&job.path, b"abcdef").unwrap();
