@@ -75,8 +75,11 @@ jobs:
               path = pathlib.Path(f)
               if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
                   raise SystemExit("Expected non-empty regular release files")
-          if sum(pathlib.Path(f).stat().st_size for f in files) > 128 * 1024**2:
-              raise SystemExit("Release payload exceeds 128 MiB")
+          # Match ReleaseFeed.MAX_APK for either a single file or all parts.
+          if sum(pathlib.Path(f).stat().st_size for f in payload) > 64 * 1024**2:
+              raise SystemExit("APK exceeds the 64 MiB in-app update limit")
+          if digest.stat().st_size > 1024:
+              raise SystemExit("SHA-256 file exceeds 1 KiB")
           checksum = digest.read_text().strip()
           if not re.fullmatch(r"[a-fA-F0-9]{64}(?:\s+\*?Romgi3Ds-arm64\.apk)?", checksum):
               raise SystemExit("Invalid SHA-256 file")

@@ -39,10 +39,10 @@ public final class ReleaseFeedTest {
     }
 
     private static void badAsset(String key, Object value) throws Exception {
-        JSONObject item = release("test-v0.6.1");
+        JSONObject item = release("v0.6.1");
         item.optJSONArray("assets").optJSONObject(0).put(key, value);
-        reject(() -> ReleaseFeed.select(TEST, "Beta 0.5.3",
-                new JSONArray().put(item).put(release("test-v0.6.0"))));
+        reject(() -> ReleaseFeed.select(APP, "0.5.3",
+                new JSONArray().put(item).put(release("v0.6.0"))));
     }
 
     private static void verify(ReleaseFeed.Release release, String data) throws IOException {
@@ -54,28 +54,28 @@ public final class ReleaseFeedTest {
 
     public static boolean run() throws Exception {
         JSONArray releases = new JSONArray()
-                .put(release("test-v0.5.10")).put(release("test-v0.5.9")).put(release("v0.7.0"))
-                .put(release("test-v0.6.0").put("draft", true)).put(release("test-v0.8.0-rc"))
-                .put(release("test-v0.05.11")).put(release("test-v999999999999.0.0"));
-        ReleaseFeed.Release next = ReleaseFeed.select(TEST, "Beta 0.5.3", releases);
+                .put(release("v0.5.10")).put(release("v0.5.9")).put(release("test-v0.7.0"))
+                .put(release("v0.6.0").put("draft", true)).put(release("v0.8.0-rc"))
+                .put(release("v0.05.11")).put(release("v999999999999.0.0"));
+        ReleaseFeed.Release next = ReleaseFeed.select(APP, "0.5.3", releases);
         require("0.5.10".equals(next.version) && next.size == 3 && SHA.equals(next.sha256));
-        require("0.7.0".equals(ReleaseFeed.select(APP, "0.5.3", releases).version));
-        require(ReleaseFeed.select(TEST, "Beta 0.5.10", releases) == null);
-        require(ReleaseFeed.select(TEST, "Beta 0.6", releases) == null);
+        require(ReleaseFeed.select(APP, "0.5.10", releases) == null);
         require(ReleaseFeed.select(APP, "1.0.0", releases) == null);
-        require("Beta 1.0".equals(ReleaseFeed.versionName(TEST, "1.0.0")));
-        require("0.7.0".equals(ReleaseFeed.versionName(APP, "0.7.0")));
-        reject(() -> ReleaseFeed.select(TEST, "Beta 0.5.3", new JSONArray().put(release("v0.7.0"))));
+        require("1.0.0".equals(ReleaseFeed.versionName(APP, "1.0.0")));
+        reject(() -> ReleaseFeed.versionName(TEST, "1.0.0"));
+        reject(() -> ReleaseFeed.select(TEST, "Beta 0.5.3", releases));
+        reject(() -> ReleaseFeed.select(TEST, "0.5.3", releases));
+        reject(() -> ReleaseFeed.select(APP, "0.5.3", new JSONArray().put(release("test-v0.7.0"))));
         reject(() -> ReleaseFeed.select("other.app", "0.5.3", releases));
-        reject(() -> ReleaseFeed.select(TEST, "Beta foo", releases));
-        badAsset("name", "Romgi3Ds-arm64.apk");
+        reject(() -> ReleaseFeed.select(APP, "Beta 0.5.3", releases));
+        badAsset("name", "Romgi3Ds-Test-arm64.apk");
         badAsset("state", "open");
         badAsset("size", 0);
         badAsset("size", 100_000_000);
         badAsset("size", 3.5);
         badAsset("digest", "sha256:0123");
         badAsset("digest", null);
-        badAsset("browser_download_url", "https://github.com/other/romgi/releases/download/test-v0.6.1/Romgi3Ds-Test-arm64.apk");
+        badAsset("browser_download_url", "https://github.com/other/romgi/releases/download/v0.6.1/Romgi3Ds-arm64.apk");
         String cdn = "release-assets.githubusercontent.com";
         ReleaseFeed.assetRedirect("https://" + cdn + "/a");
         reject(() -> ReleaseFeed.assetRedirect("http://" + cdn + "/a"));

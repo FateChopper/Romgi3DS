@@ -1027,6 +1027,7 @@ impl Model {
             CheckUpdates | ApplyUpdate(_) | AutoUpdates => self.update_action(a),
             GetKeys(provider) => {
                 if self.key_provider() == Some(provider) && self.key_page.is_none() {
+                    self.hint.clear();
                     self.key_button_focused = self.private_input();
                     self.key_page = Some(provider);
                 }
@@ -1382,6 +1383,48 @@ mod tests {
         m.input(Key::Back);
         assert_eq!(m.query, "λ");
     }
+    #[test]
+    fn browser_failure_reaches_both_keyboards_without_exposing_the_key() {
+        use crate::view::View;
+        let mut m = fixture();
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(686., 540.));
+        let error = "No browser available. Open the provider's settings on another device.";
+        let secret = "synthetic-editor-value";
+        for editor in [Route::TorBoxKey, Route::GridKey] {
+            m.go(editor);
+            m.edit = secret.into();
+            m.input(Key::Up);
+            m.input(Key::Ok);
+            assert_eq!(m.key_page.take(), m.key_provider());
+            m.hint = error.into();
+            for role in [Role::Controls, Role::Solo, Role::Hero] {
+                let frame = ctx.run(egui::RawInput::default(), |ctx| {
+                    view.draw(ctx, &mut m, role, rect, 1.);
+                });
+                let mut visible = false;
+                for shape in &frame.shapes {
+                    if let egui::Shape::Text(text) = &shape.shape {
+                        assert!(!text.galley.text().contains(secret));
+                        visible |= text.galley.text().contains("No browser available");
+                    }
+                }
+                assert!(
+                    visible,
+                    "missing browser recovery hint on {editor:?} / {role:?}"
+                );
+            }
+            m.input(Key::Ok);
+            assert!(m.hint.is_empty());
+            assert_eq!(m.edit, secret);
+            assert_eq!(m.key_page.take(), m.key_provider());
+            m.hint = error.into();
+            m.input(Key::Back);
+            assert!(m.hint.is_empty() && m.edit.is_empty());
+        }
+    }
+
     #[test]
     fn provider_links_use_the_correct_editor_and_keep_keyboard_focus() {
         use crate::view::View;

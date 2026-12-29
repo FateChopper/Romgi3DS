@@ -57,10 +57,12 @@ public final class AppUpdate {
                 WORK.execute(() -> abandon(context, stale));
             }
             if (op == 1 || op == 2) {
-                if (op == 1 && !state.startsWith("idle|")) return state;
-                offer = null;
+                // A new activity can inherit a completed check in this process.
+                // Only an active operation may suppress the worker's timer check.
+                if (op == 1 && !canRefresh(state)) return state;
+                String previous = state;
                 state = "busy|Checking GitHub…";
-                WORK.execute(() -> check(context, op == 1));
+                WORK.execute(() -> check(context, op == 1, previous));
             } else if (offer != null && ((op == 3 && state.startsWith("ready|"))
                     || (op == 4 && state.startsWith("permission|")))) {
                 ReleaseFeed.Release release = offer;
@@ -78,15 +80,26 @@ public final class AppUpdate {
         return new File(context.getCacheDir(), "romgi-update.apk");
     }
 
-    private static void check(Context context, boolean automatic) {
+    private static boolean canRefresh(String status) {
+        return status.startsWith("idle|") || status.startsWith("current|")
+                || status.startsWith("error|") || status.startsWith("ready|");
+    }
+
+    private static boolean due(long now, long last) {
+        return last <= 0 || last > now || now - last >= INTERVAL;
+    }
+
+    private static void check(Context context, boolean automatic, String previous) {
         try {
             SharedPreferences prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE);
             long now = System.currentTimeMillis();
             long last = prefs.getLong("attempt", 0);
-            if (automatic && last > 0 && last <= now && now - last < INTERVAL) {
-                report("idle|Checked recently");
+            if (automatic && !due(now, last)) {
+                // Keep a recently discovered update actionable across a restart.
+                report(previous.startsWith("idle|") ? "idle|Checked recently" : previous);
                 return;
             }
+            synchronized (AppUpdate.class) { offer = null; }
             prefs.edit().putLong("attempt", now).apply();
             staged(context).delete();
             ReleaseFeed.Release found = ReleaseFeed.latest(context);
@@ -147,8 +160,9 @@ public final class AppUpdate {
 
     // Only the activity that requested this action can present system UI.
     // In dual-screen mode the other window may have focus.
-    private static synchronized Activity foreground() {
-        Activity a = owner.get();
+    private static Activity foreground() {
+        Activity a;
+        synchronized (AppUpdate.class) { a = owner.get(); }
         return a != null && !a.isFinishing() && !a.isDestroyed()
                 && a.getWindow().getDecorView().isShown() ? a : null;
     }
@@ -217,17 +231,26 @@ public final class AppUpdate {
         @Override public void onReceive(Context context, Intent intent) {
             int id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (id < 0) return;
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                synchronized (AppUpdate.class) {
+                    if (id != installing) return;
+                    submitted = SystemClock.elapsedRealtime();
+                }
+                // System UI may take several frames to open. Never block the
+                // rendering thread's status poll on this framework call.
+                Activity a = foreground();
+                Intent prompt = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (a != null && prompt != null) {
+                    try {
+                        a.startActivity(prompt);
+                        return;
+                    } catch (RuntimeException ignored) { /* Retry from the app. */ }
+                }
+            }
             synchronized (AppUpdate.class) {
-                if (id < 0 || id != installing) return;
+                if (id != installing) return;
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    Activity a = foreground();
-                    Intent prompt = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                    if (a != null && prompt != null) {
-                        try {
-                            a.startActivity(prompt);
-                            return;
-                        } catch (RuntimeException ignored) { /* Retry from the app. */ }
-                    }
                     WORK.execute(() -> abandon(context, id));
                 }
                 installing = -1;
@@ -241,6 +264,14 @@ public final class AppUpdate {
     // rejection of a same-version APK and offline feed fixtures.
     private static String selfTest(Context context) {
         try {
+            long now = 2 * INTERVAL;
+            if (!canRefresh("current|Up to date") || !canRefresh("error|Offline")
+                    || !canRefresh("ready|0.5.4") || canRefresh("permission|Retry")
+                    || canRefresh("busy|Checking") || canRefresh("install|Confirm")
+                    || !due(now, now - INTERVAL) || due(now, now - INTERVAL + 1)
+                    || !due(now, 0) || !due(now, now + 1)) {
+                return "error|Update timer self-test failed";
+            }
             PackageManager pm = context.getPackageManager();
             PackageInfo app = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
             PackageInfo apk = pm.getPackageArchiveInfo(context.getApplicationInfo().sourceDir,

@@ -7,6 +7,7 @@ on:
       - 'assets/**'
       - 'res/**'
       - 'tests/**'
+      - 'examples/**'
       - 'Cargo.*'
       - 'AndroidManifest.xml'
       - 'scripts/build-android.sh'
@@ -48,10 +49,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
           cargo run --locked --example dual_test
-      - name: Package a development APK
+      - name: Check the original ARM64 package before signing
         run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash scripts/build-android.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: Romgi3Ds-arm64-preview
-          path: target/android/Romgi3Ds-arm64.apk
+          name: Romgi3Ds-arm64-signing-input
+          path: |
+            target/android/Romgi3Ds-arm64.unsigned
+            target/android/Romgi3Ds-arm64.unsigned.sha256
           if-no-files-found: error

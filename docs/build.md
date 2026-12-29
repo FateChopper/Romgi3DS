@@ -34,6 +34,8 @@ The script checks the NativeActivity entry point, ELF segment alignment, APK ali
 
 The default build creates or reuses a development keystore outside the checkout. Use development builds only on a fresh test device or emulator. Keep the official installation intact. Maintainers use `ROMGI_SIGNED_BETA=1 bash scripts/build-android.sh` to require the original certificate and prevent replacement key generation.
 
+In GitHub Actions, the ARM64 job checks the original package name and emits a non-installable signing input plus its checksum. It cannot issue an update. Only the emulator job uses a separate test ID. The release workflow checks the signed APK against the original certificate and rejects packages larger than 64 MiB.
+
 ## Verify a downloaded APK
 
 Download `Romgi3Ds-arm64.apk` and its matching `.sha256` file from the same [official release](https://github.com/FateChopper/romgi/releases). On Linux with Android Build Tools installed, run these commands in the download folder.

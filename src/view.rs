@@ -719,7 +719,9 @@ impl View {
             i = 20;
         }
         if m.private_input() {
-            subtitle = if m.route == Route::GridKey {
+            subtitle = if !m.hint.is_empty() {
+                &m.hint
+            } else if m.route == Route::GridKey {
                 "Paste your SteamGridDB API key"
             } else {
                 "Paste the API key from your TorBox settings"
@@ -1189,6 +1191,12 @@ impl View {
                 button.width() - 16.,
             );
             self.hit(button, Action::GetKeys(provider));
+            if !m.hint.is_empty() {
+                // The keyboard replaces the list and its usual status footer.
+                let footer = box_at(x, r.height() - 24., w, 34.);
+                panel(p, footer, 11, WHITE);
+                label(p, footer.center(), MIDDLE, &m.hint, 17., INK, w - 24.);
+            }
         }
         panel(p, field, 13, WHITE);
         if m.private_input() {

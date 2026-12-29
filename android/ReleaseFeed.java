@@ -22,7 +22,6 @@ import javax.net.ssl.HttpsURLConnection;
 /** Anonymous GitHub release checks. Called only on the updater's background thread. */
 final class ReleaseFeed {
     private static final String APP = "dev.fatechopper.romgi";
-    private static final String TEST = APP + ".preview";
     private static final String API =
             "https://api.github.com/repos/FateChopper/romgi/releases?per_page=100&page=";
     private static final String ASSETS = "https://github.com/FateChopper/romgi/releases/download/";
@@ -44,8 +43,10 @@ final class ReleaseFeed {
         }
     }
 
-    static String versionName(String packageName, String version) {
-        return TEST.equals(packageName) ? "Beta " + version.replaceFirst("\\.0$", "") : version;
+    static String versionName(String packageName, String version) throws IOException {
+        if (!APP.equals(packageName)) throw new IOException("Unsupported package");
+        if (version == null || !VERSION.matcher(version).matches()) throw new IOException("Unknown version");
+        return version;
     }
 
     private static int compare(String a, String b) {
@@ -60,8 +61,10 @@ final class ReleaseFeed {
     // Public prereleases are included. GitHub's /latest excludes all the beta tags.
     static Release latest(Context context) throws IOException {
         String pkg = context.getPackageName();
+        // Development builds must never contact GitHub for an upgrade.
+        if (!APP.equals(pkg)) throw new IOException("Unsupported package");
         try {
-            String installed = context.getPackageManager().getPackageInfo(pkg, 0).versionName;
+            String installed = versionName(pkg, context.getPackageManager().getPackageInfo(pkg, 0).versionName);
             JSONArray releases = new JSONArray();
             for (int page = 1; page <= 4; page++) {
                 HttpsURLConnection conn = open(new URL(API + page), "application/vnd.github+json");
@@ -85,16 +88,9 @@ final class ReleaseFeed {
     }
 
     static Release select(String pkg, String installed, JSONArray releases) throws IOException {
-        boolean test = TEST.equals(pkg);
-        if ((!test && !APP.equals(pkg)) || installed == null) throw new IOException("Unknown app");
-        String current = installed;
-        if (test && current.startsWith("Beta ")) {
-            current = current.substring(5);
-            if (current.indexOf('.') == current.lastIndexOf('.')) current += ".0";
-        }
-        if (!VERSION.matcher(current).matches()) throw new IOException("Unknown version");
-        String prefix = test ? "test-v" : "v";
-        String file = test ? "Romgi3Ds-Test-arm64.apk" : "Romgi3Ds-arm64.apk";
+        String current = versionName(pkg, installed);
+        String prefix = "v";
+        String file = "Romgi3Ds-arm64.apk";
         String highest = null;
         JSONObject candidate = null;
         for (int i = 0; i < releases.length(); i++) {
