@@ -95,6 +95,8 @@ pub(crate) struct Panel {
     pub route: Route,
     // A generation, never a pointer. Ignore callbacks from superseded windows.
     pub request: Option<usize>,
+    // Shared only by the owner and its automatically launched Activity.
+    pub activity_launch: Option<usize>,
     #[cfg(target_os = "android")]
     pub clear_input: bool,
 }
@@ -130,6 +132,34 @@ impl Panel {
             incoming.companion = true;
         }
         incoming
+    }
+
+    pub fn attach_activity(
+        panels: &mut HashMap<usize, Self>,
+        display: i32,
+        launch: Option<usize>,
+        dual: bool,
+        busy_import: bool,
+    ) -> Self {
+        let mut panel = Self::attach(panels, display, launch.is_some(), dual, busy_import);
+        if launch.is_some() {
+            // A task queued before Reconnect can arrive before the new
+            // Presentation's first surface. It no longer owns this display.
+            panel.activity_launch = launch;
+            panel.retired |= !dual
+                || !panels.values().any(|owner| {
+                    !owner.retired && !owner.companion && owner.activity_launch == launch
+                });
+        } else if !panel.retired && !panel.companion {
+            // A new owner must probe afresh even if an old task still swaps
+            // behind the launcher. Preserve independently opened windows.
+            for old in panels.values_mut() {
+                if old.companion && old.activity_launch.is_some() {
+                    old.retired = true;
+                }
+            }
+        }
+        panel
     }
 
     pub fn hero(&self, other: &Self) -> bool {
@@ -346,6 +376,27 @@ mod tests {
         assert!(panels[&3].retired);
         add(&mut panels, 4, 9, true);
         assert!(!panels[&4].retired);
+    }
+
+    #[test]
+    fn delayed_companion_cannot_claim_a_new_launch() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        panels.get_mut(&1).unwrap().activity_launch = Some(3);
+        let late = Panel::attach_activity(&mut panels, 4, Some(2), true, false);
+        assert!(late.retired);
+        let mut current = Panel::attach_activity(&mut panels, 4, Some(3), true, false);
+        assert!(!current.retired);
+        current.frames.presented(Instant::now());
+        panels.insert(4, current);
+        let owner = Panel::attach_activity(&mut panels, 0, None, true, false);
+        assert!(panels[&4].retired);
+        panels.insert(5, owner);
+        let manual = Panel::attach_activity(&mut panels, 4, None, true, false);
+        assert!(manual.companion && !manual.retired);
+        panels.insert(6, manual);
+        let _owner = Panel::attach_activity(&mut panels, 0, None, true, false);
+        assert!(!panels[&6].retired);
     }
 
     #[test]

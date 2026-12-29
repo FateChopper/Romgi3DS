@@ -67,14 +67,15 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-opti
   "$stage"/dev/fatechopper/romgi/*.class
 "$tools/aapt2" compile --dir res -o "$stage/res.zip"
 # CI preview keys are temporary. Keep the signed app and its data intact
-# when testing this branch on a handheld. Do not change emulator/release IDs.
+# when testing this branch. Exercise the same package in the emulator.
 manifest=AndroidManifest.xml
-if [[ "$arch" == arm64 && "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 &&
+if [[ "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 &&
       ( "${GITHUB_REF:-}" == refs/heads/chatgpt/* || "${GITHUB_HEAD_REF:-}" == chatgpt/* ) ]]; then
   manifest="$stage/AndroidManifest.xml"
   sed -e 's/package="dev.fatechopper.romgi"/package="dev.fatechopper.romgi.preview"/' \
       -e 's/android:name="\.Companion"/android:name="dev.fatechopper.romgi.Companion"/' \
       -e 's/android:taskAffinity="dev.fatechopper.romgi.lower"/android:taskAffinity="dev.fatechopper.romgi.preview.lower"/' \
+      -e 's/android:versionName="0[.]5[.]0"/android:versionName="Beta 0.5"/' \
       -e 's/android:label="Romgi3Ds"/android:label="Romgi3Ds Test"/' AndroidManifest.xml > "$manifest"
 fi
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" -o "$stage/base.apk" "$stage/res.zip"

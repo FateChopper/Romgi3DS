@@ -9,6 +9,12 @@ function device_adb() {
 }
 case "$(device_adb get-serialno)" in emulator-*) ;; *) echo "Use a fresh emulator"; exit 1 ;; esac
 package=dev.fatechopper.romgi
+companion=.Companion
+if [[ "${GITHUB_ACTIONS:-}" == true &&
+      ( "${GITHUB_REF:-}" == refs/heads/chatgpt/* || "${GITHUB_HEAD_REF:-}" == chatgpt/* ) ]]; then
+  companion="$package.Companion"
+  package="$package.preview"
+fi
 mkdir -p captures/device
 function save_log_and_reset_display() {
   device_adb logcat -d -s Romgi:V AndroidRuntime:E RustStdoutStderr:V libc:F ActivityTaskManager:I | tee captures/device/log.txt || true
@@ -99,7 +105,7 @@ wait_for_frame '[1-9][0-9]*'
 capture_display dual
 secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
 [[ "$secondary" =~ ^[1-9][0-9]*$ ]]
-wait_for_display_top "$secondary" "$package" .Companion
+wait_for_display_top "$secondary" "$package" "$companion"
 
 # Simulate a handheld launcher starting a second copy independently, without
 # the app's companion extra. It needs to draw and remain recoverable.
@@ -136,7 +142,7 @@ capture_display presentation
 previous=$(frame_count "$secondary")
 device_adb shell input -d "$secondary" tap 372 460
 wait_for_frame "$secondary" "$((previous + 1))"
-wait_for_display_top "$secondary" "$package" .Companion
+wait_for_display_top "$secondary" "$package" "$companion"
 capture_display retry
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
@@ -180,7 +186,7 @@ device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
 device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
 wait_for_frame "$secondary" "$((previous + 1))"
-wait_for_display_top "$secondary" "$package" .Companion
+wait_for_display_top "$secondary" "$package" "$companion"
 capture_display thor-controller
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1

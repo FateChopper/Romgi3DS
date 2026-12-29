@@ -25,7 +25,7 @@
 **Upgrading from 0.4.0 or 0.3.0?** Install the signed beta over your existing GitHub build to keep your catalogs, favorites and files. If Android reports a signature conflict, check which build you installed before uninstalling. Removing the app can erase local data.
 
 > [!IMPORTANT]
-> **This branch builds Romgi3Ds Test.** The release link above installs the regular beta. For this preview, get the ARM64 artifact from [the branch workflow](https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Fthor-presentation).
+> **Beta 0.5 (0.5.0) installs separately as Romgi3Ds Test.** The release link above installs the older, regular beta. For this preview, get the ARM64 artifact from [the branch workflow](https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Fthor-presentation).
 >
 > **Dual screen is experimental on the AYN Thor.** If the lower panel stays blank or shows Android, [check the display status or switch to one screen](#using-two-screens). Physical Thor verification is still needed.
 

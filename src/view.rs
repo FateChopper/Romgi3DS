@@ -1048,7 +1048,10 @@ impl View {
         } else if m.route == Route::ReviewCatalog {
             "The previous copy stays until checks pass.".into()
         } else if m.route == Route::Settings {
-            format!("Romgi3Ds   •   {}", env!("CARGO_PKG_VERSION"))
+            let version = env!("CARGO_PKG_VERSION")
+                .strip_suffix(".0")
+                .unwrap_or(env!("CARGO_PKG_VERSION"));
+            format!("Romgi3Ds   •   Beta {version}")
         } else if m.route == Route::GridSettings {
             "Sends opened game titles for matching.".into()
         } else if m.route == Route::TorBox {

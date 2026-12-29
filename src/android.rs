@@ -96,7 +96,7 @@ fn with_activity<T>(
             .ok()
     }
 }
-fn display_info(app: &AndroidApp) -> (i32, bool) {
+fn display_info(app: &AndroidApp) -> (i32, Option<usize>) {
     with_activity(app, |e, a| {
         let d = e
             .call_method(a, "getDisplay", "()Landroid/view/Display;", &[])?
@@ -108,15 +108,29 @@ fn display_info(app: &AndroidApp) -> (i32, bool) {
         let key = e.new_string("romgi.control")?;
         let other = e
             .call_method(
-                intent,
+                &intent,
                 "getBooleanExtra",
                 "(Ljava/lang/String;Z)Z",
                 &[(&key).into(), JValue::Bool(0)],
             )?
             .z()?;
-        Ok((id, other))
+        let launch = if other {
+            let key = e.new_string("romgi.launch")?;
+            Some(
+                e.call_method(
+                    intent,
+                    "getLongExtra",
+                    "(Ljava/lang/String;J)J",
+                    &[(&key).into(), JValue::Long(0)],
+                )?
+                .j()? as usize,
+            )
+        } else {
+            None
+        };
+        Ok((id, launch))
     })
-    .unwrap_or((0, false))
+    .unwrap_or((0, None))
 }
 // Request a mode at the panel's native resolution. In particular, never
 // request 120 from a 60 Hz companion just because the main panel supports it.
@@ -160,6 +174,7 @@ fn open_other(
     app: &AndroidApp,
     here: i32,
     token: Option<usize>,
+    launch_id: usize,
     automatic: bool,
     replacing: bool,
     status: std::sync::mpsc::Sender<(String, Option<Route>)>,
@@ -256,6 +271,13 @@ fn open_other(
                     "putExtra",
                     "(Ljava/lang/String;Z)Landroid/content/Intent;",
                     &[(&key).into(), JValue::Bool(1)],
+                )?;
+                let key = e.new_string("romgi.launch")?;
+                e.call_method(
+                    &intent,
+                    "putExtra",
+                    "(Ljava/lang/String;J)Landroid/content/Intent;",
+                    &[(&key).into(), JValue::Long(launch_id as i64)],
                 )?;
                 let activity_service = e.new_string("activity")?;
                 let activity_manager = e
@@ -476,7 +498,8 @@ fn android_main(app: AndroidApp) {
     }
     let mutex = SESSION.get_or_init(|| Mutex::new(None));
     let id = next_id();
-    let (mut display, companion) = display_info(&app);
+    let (mut display, launch_id) = display_info(&app);
+    let companion = launch_id.is_some();
     let mut document = with_activity(&app, crate::import::inspect).flatten();
     const OPENED: &[u8] = b"romgi.opened.1";
     let mut consumed = false;
@@ -498,10 +521,10 @@ fn android_main(app: AndroidApp) {
         // Files launches a standard Activity with a transient grant.
         // Leave the previous grant intact while a copy is already running.
         let busy = document.is_some() && data.opening.is_some();
-        let panel = Panel::attach(
+        let panel = Panel::attach_activity(
             &mut data.panels,
             display,
-            companion && document.is_none(),
+            launch_id.filter(|_| document.is_none()),
             data.model.prefs.dual,
             busy,
         );
@@ -708,7 +731,9 @@ fn android_main(app: AndroidApp) {
             let now = Instant::now();
             let manual = data.model.reconnect;
             if !data.model.prefs.dual {
-                close = data.panels.get_mut(&id).unwrap().request.take().is_some();
+                let owner = data.panels.get_mut(&id).unwrap();
+                owner.activity_launch = None;
+                close = owner.request.take().is_some();
                 next = None;
             } else {
                 if let Some(route) = data
@@ -733,8 +758,10 @@ fn android_main(app: AndroidApp) {
                     launch = Panel::reconnect(&mut data.panels, id, manual, now);
                     probe = now + GRACE;
                     if launch {
-                        data.panels.get_mut(&id).unwrap().request =
-                            (next != Some(Route::Activity)).then(next_id);
+                        let owner = data.panels.get_mut(&id).unwrap();
+                        let generation = next_id();
+                        owner.activity_launch = Some(generation);
+                        owner.request = (next != Some(Route::Activity)).then_some(generation);
                     }
                     if manual {
                         data.model.display_status = "Reconnecting the second display…".into();
@@ -743,6 +770,7 @@ fn android_main(app: AndroidApp) {
             }
         }
         let token = data.panels[&id].request;
+        let launch_id = data.panels[&id].activity_launch;
         data.audio();
         drop(lock);
         if launch {
@@ -750,6 +778,7 @@ fn android_main(app: AndroidApp) {
                 &app,
                 display,
                 token,
+                launch_id.unwrap(),
                 next.is_none(),
                 replacing,
                 result_tx.clone(),
