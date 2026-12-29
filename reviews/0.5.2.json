@@ -1,0 +1,1167 @@
+{
+  "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+  "completed": 90,
+  "passed": 90,
+  "findings": [],
+  "suggestions": [
+    "Add a lifecycle test for closing the app during pending disconnect, then checking the result on return, alongside the existing stale-session test.",
+    "After the portrait wake window checks in scripts/test-device.sh, send a controller action and assert a visible state change to exercise restored input focus as well as rendering.",
+    "Exercise an existing paused partial job and completed library entry across display replacement and wake in a future emulator fixture.",
+    "Collect steady-state frame intervals and swap durations for each display during cover churn. First-frame logs alone do not measure pacing."
+  ],
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "audit": {
+    "1": {
+      "reviewer": 1,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Read the full second.diff, all department summaries and the final candidate sources. C1 retry and owner-generation logic remains unchanged. Reran the display test binary (12/12) and local simulation stress-check (30/30), bash -n for both Android scripts and git diff --check. Other checks below are source and test inspection. No emulator or physical device run by D1.",
+      "rows": [
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "Rechecked src/model.rs's export tuple change against src/view.rs layout invalidation and src/torbox_ui.rs. It changes no review serial or input path. rapid_confirmation_waits_for_the_controls_frame_on_either_display and the Back and reopen test still require fresh controls and the 200 ms delay across panels.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Rechecked src/grid_ui.rs storage ownership under the lock and late_reply_loses_storage_access_when_its_session_ends. src/backend/torbox.rs still counts duplicate IDs before filtering as tested by cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe. The new export path uses completed local jobs and cannot request another cloud file during recreation.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Rechecked src/backend/account.rs ended_session_cannot_replace_or_clear_a_newer_key and unreadable_key_can_be_removed_after_a_failed_cleanup against with_vault and the separate vault identities. The updated export worker receives a local path and length only, with no added key or URL handoff between activities.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "Rechecked check_full_catalog_offline in src/catalog_ui.rs. It now generates a v4 fixture through backend/tests.rs, removes both synthetic inputs, exercises two filters and reopens the installed copy in a new Model. External fixtures skip deletion. The Android Resume guard still consumes a document once and skips retired windows.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "D8-1 rechecked from model Export through android.rs's shared session receiver to src/export.rs. Restored job totals feed open_export_source before MediaStore insertion. The same handle and expected count reach write_and_publish, which refuses a short copy and cleans the pending row. Inspected export_checks_completed_length_again_when_worker_opens_file for the 6-to-5 reproduction, intact, grown, empty and missing files.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "Rechecked src/android.rs swap failure, panel retirement and shared audio updates. The new file metadata check stays on the export worker, outside the render loop. The display audio recovery test passed again. src/art.rs both_panels_share_only_the_in_flight_decode still exercises shared decoding without sharing EGL textures.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/test-device.sh overlay restoration before stopping Settings, independent activity launch, controller and touchscreen changes, and portrait wake requiring fresh frame counts plus a visible Presentation on the same display. Syntax passed. The added default offline catalog test does not alter emulator status signals or display ownership.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/build-android.sh's preview affinity and fully qualified Companion against test-device.sh and both DEX class checks in release.yml. The final workflow delta adds release copy only. Manifest 0.5.2 code 8 agrees with Cargo 0.5.2. Official signer and final CI are separate gates.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "Rechecked docs/build.md's command without --ignored against the enabled synthetic fixture and verified the new Library note describes the pre-copy size check. README still separates 0.4.1 from the 0.5.2 candidate and warns about Android covering a rendered window. Manual and automatic retry guidance agrees with the passing lost-frame test.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Add a lifecycle test for closing the app during pending disconnect, then checking the result on return, alongside the existing stale-session test."
+      ]
+    },
+    "2": {
+      "reviewer": 2,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Read the entire second.diff and all department summaries. Rechecked src/model.rs Transfer and Action::Export against the new path and total tuple, src/view.rs hit-layout invalidation and src/torbox_ui.rs rapid confirmation and Back/reopen tests. Export changes leave the visible controls check and confirmation delay intact. Reran integrator-display (12 passed) and bash -n for build-android.sh and test-device.sh. Other tests inspected as source. No device run.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs forwards the new export tuple without blocking or changing the owns_launch check for stale reconnect replies. Reran reconnect_after_lost_frame_switches_once_while_auto_retries_last_success and queued_display_actions_require_the_current_owner_and_generation. Manual switching and automatic retry still diverge after frame loss.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Rechecked src/grid_ui.rs preferred_cover_keeps_the_correct_original_for_each_screen and src/backend/torbox.rs cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe. Export uses the selected completed job ID, leaving provider selection, duplicate filtering before review and screen-specific artwork unchanged.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/backend/account.rs failed deletion still drives cleanup_needed and the retry action in src/torbox_ui.rs. Rechecked masked_grid_key_never_reaches_history_or_search. The new export payload contains a path and byte count only, and the worker returns a generic source failure to the UI.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "Followed src/catalog_ui.rs check_full_catalog_offline from Submit to ReviewCatalog, explicit OK and source filter selection. The new src/backend/tests.rs fixture_manifest supports both sources and exercises the installed copy after deleting the synthetic inputs. External inputs bypass that deletion.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "Rechecked D8-1 against export_checks_completed_length_again_when_worker_opens_file. The Save to Downloads row requires a completed job, Action::Export captures its total, and src/export.rs validates both the opened file and bytes copied before publication. A short source cannot yield a saved message. Pause and resume rows are unchanged.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "Rechecked src/art.rs scroll_cancels_queued_covers_and_discards_hidden_replies and reran audio_tracks_failed_swaps_retirement_and_recovery_across_panels. The new file length check runs on the romgi-export worker, outside input and frame processing. No change to row visibility or audio handoff.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh syntax passed. Lower touch and display-targeted BUTTON_A still require a window switch on the same display. Portrait wake checks remain in place. Rechecked the D8-1 reproduction against the new model test for a 5-byte source behind the 6-byte completed row and the worker copy-count check.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/build-android.sh syntax and the Test package selection used by test-device.sh. The release.yml delta changes only notes, leaving the two launcher identities, code 8, signer pin and PanelPresentation dex check intact. Final CI and signing remain independent gates.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "Compared the release.yml size-check note to src/model.rs Save to Downloads and src/export.rs. docs/build.md correctly removes --ignored from check_full_catalog_offline. README Swap and Reconnect instructions still match the controller path and distinguish the test app from the signed release.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "After the portrait wake window checks in scripts/test-device.sh, send a controller action and assert a visible state change to exercise restored input focus as well as rendering."
+      ]
+    },
+    "3": {
+      "reviewer": 3,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Reviewed the entire second diff and peer outputs. Rechecked backend/torbox.rs mock add_only_if_cached assertion, duplicate member exclusion, name and size retry checks and sanitized errors. grid_ui.rs mismatched-title and cache tests remain applicable because export now carries completed length only, and the synthetic manifest is test-only. Reran integrator-display (12 passed) and bash -n for both Android scripts. Other tests source-reviewed. No live requests, device run or signer verification.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs still consumes the export request once via the shared model and forwards the tuple intact. owns_launch guards delayed window results independently of transfers. Rerun of display.rs owner generation and lost-frame reconnect tests passed.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "The model.rs Export branch requires State::Complete. It cannot confirm pending TorBox work. Rechecked torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display and Back/reopen assertions for empty jobs and fresh tap guard.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "The new export tuple in model.rs carries only a path and count, no provider credentials or download links. Rechecked vault.rs independent clear/load assertions and backend/account.rs failed-cleanup retry test for provider isolation.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "backend/tests.rs fixture_manifest creates a local v4 archive. catalog_ui.rs check_full_catalog_offline now removes its synthetic inputs after import, exercises both source IDs, searches and reopens without any provider. External inputs bypass deletion. Stable TorBox pack filtering is unchanged.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "D8-1 rechecked. backend/queue.rs stores completion size, model.rs exports job.total and open_export_source tests short, exact, long, empty and missing files. export.rs checks the opened handle before insertion and compares copied bytes with the same total before publishing. No TorBox URL is needed.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "export.rs performs metadata checks on romgi-export, off the renderer. The newly enabled catalog test gates optional EGL captures on ROMGI_TEST_CAPTURE and captures source metadata only. art.rs both_panels_share_only_the_in_flight_decode and distinct URL retry tests still apply to provider covers.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Reviewed D8-1 truncation scenario against the new 6-to-5 byte regression and write_and_publish count check for truncation after opening. scripts/test-device.sh syntax passed, separate masked provider captures and same-display wake assertions remain in place.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "The release.yml change only adds a Library note. Rechecked build-android.sh syntax and aapt2 preview package/version assertion preserving isolated provider storage. The existing official signer pin remains separate from the preview build. No package approval implied.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "release.yml accurately describes pre-copy size checking without claiming content verification. The separate SteamGridDB connection and TorBox retry notes still match the providers. docs/build.md drops --ignored for check_full_catalog_offline and distinguishes local external data from the synthetic default.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "4": {
+      "reviewer": 4,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Read the entire second diff and peer summaries. Rechecked vault alias and storage separation, account session expiry and cleanup retry coverage. Reran standalone rustc --test --edition=2021 on src/vault.rs (4/4) and src/display.rs (12/12), bash -n on both scripts and git diff --check. Compiled the exact open_export_source helper with a temporary six-byte fixture and checked truncation before and after open, excess length and zero length. No Android device, signing or external service access.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs still checks owns_launch before using status messages. The export tuple is forwarded separately to the shared worker. Reran queued_display_actions_require_the_current_owner_and_generation and lost-frame reconnect tests on this SHA.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "The model.rs Export change reads only the selected Complete job. Rechecked torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display leaves jobs empty after mixed-panel Submit at 2.1 s. The masked editor and Back/reopen regressions remain intact.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Rechecked grid_api.rs and backend/torbox.rs HTTPS-only clients with redirects disabled, errors_and_redirects_never_return_server_text and grid_ui.rs signed-link and expired session tests. The new export tuple includes no provider metadata or credentials.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "backend.rs exposes fixture_manifest only under cfg(test). catalog_ui.rs check_full_catalog_offline deletes only the synthetic archive and manifest, then checks source filters and reopens the installed copy. backend/tests.rs retains malformed manifest and unsafe view rejection.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "D8-1 rechecked. model.rs carries job.total into export.rs before MediaStore insertion. My extracted helper accepted six bytes, rejected five, seven and zero, and copying after truncation returned five rather than the expected six. write_and_publish checks that count before clearing pending. The queue CDN test still forbids Authorization and reflected links.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "art.rs fetch and checks_redirects_and_direct_urls still enforce each redirect and Grid cover restrictions. The catalog fixture's optional panel capture remains opt-in. Reran display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels successfully.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/test-device.sh rejects non-emulator targets, requires a Keystore smoke outcome and fresh same-display wake frames. Syntax passed. Independently reproduced the QA truncation boundary with the corrected source helper and an open file handle.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "release.yml changed only the Library note in this delta. Signer pin, 16 KiB alignment and PanelPresentation descriptor checks remain. Rechecked development package badging in build-android.sh, emulator preview selection and disabled manifest backup. Actual release signing remains outstanding.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "docs/build.md removes --ignored correctly for check_full_catalog_offline and preserves the local manifest option. The Library note accurately limits its claim to file size. README still distinguishes unreleased 0.5.2 Test storage from signed 0.4.1.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "5": {
+      "reviewer": 5,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Reviewed the entire second diff. Enabled check_full_catalog_offline with a shared synthetic v4 manifest builder, preserving the external local fixture and capture options. The default case requires both sources and removes only generated archive and manifest before offline reopen. Ran the fixture SQL in Python SQLite, verifying quick_check, three titles, both source memberships and Alpha FTS. Reran rustfmt checks on the five changed Rust files, diff checks, both shell syntax checks, XML/TOML version and intent assertions and the display binary (12/12). All passed. Rust catalog test execution and Android CI are separate gates.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "Rechecked src/android.rs opening task handoff and generation checks. The new export tuple passes directly to save without changing the catalog opening task. Reran disabled_dual_mode_and_busy_import_preserve_existing_window and queued_display_actions_require_the_current_owner_and_generation.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "The src/model.rs export action still selects a completed job by ID. The new file length does not touch src/torbox_ui.rs shown serial or confirm_after. Rechecked rapid_confirmation_waits_for_the_controls_frame_on_either_display and the Back and reopen test for a catalog file.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "The synthetic source-filter and search path never starts a transfer. Rechecked grid_ui.rs mismatched-title guard and backend/torbox.rs add_only_if_cached assertion, duplicate member fixture and match_by_path_and_size_or_fail_closed. Export uses completed byte counts independently of catalog link metadata.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "The catalog test confines manifest and archive deletion to generated inputs. src/export.rs now validates an open local handle before MediaStore insertion without any account credentials. Rechecked backend/account.rs unreadable_key_can_be_removed_after_a_failed_cleanup and cleanup_needed independent of connectivity.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "Rechecked D8-1 against queue.rs restore reconciliation and completion totals. src/model.rs export_checks_completed_length_again_when_worker_opens_file covers short, long, missing, empty and exact-length sources. src/export.rs checks the same handle and expected count at copy before sync and publish, preserving the library original.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/export.rs opens and checks the file inside the worker. Source-list rendering in catalog_ui.rs remains capture-only. Rechecked art.rs hidden reply cancellation and in-flight sharing tests, and reran audio_tracks_failed_swaps_retirement_and_recovery_across_panels.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/test-device.sh attached Settings overlay recovery and same-display wake assertions and ran bash -n. The new default offline test exercises preview, source filtering, search and reopening without a source archive. Confirmed its SQL fixture supplies results for both filters.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Reran manifest and Cargo checks for 0.5.2 code 8, content intents and dev.fatechopper.romgi. Rechecked build and emulator scripts select preview for unsigned Actions to isolate catalogs. release.yml changes in this freeze are notes only. Signing and upgrade verification still require separate evidence.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "docs/build.md removes --ignored and describes the synthetic default, local manifest sibling and offline reopen accurately. release.yml notes now describe the completed size check performed by model.rs. README storage separation remains consistent with the preview selector.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "6": {
+      "reviewer": 6,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "D8-1 reproduced on 20757a7 with a 6-byte completion truncated to 5 bytes. Fixed src/model.rs and src/export.rs to carry job.total into the worker, reject a changed or empty regular file before MediaStore insertion, and check bytes copied before publication. Rechecked queue.rs restore and completion set nonzero totals. Regenerated the extracted action, source guard, regression and copy guard with python3 after.py and ran rustc --edition 2021 --test after.rs. Both tests passed on final source, including truncation after opening. Standalone display 12/12 and vault 4/4 passed. rustfmt on final Rust changes, git diff --check and both bash syntax checks passed. No device, full Cargo suite or signing run by D6.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs forwards the entire new (path, expected) request by value to save while retaining a single session export receiver. The owner-generation check still shields retries from stale launch results. Reran display.rs queued_display_actions_require_the_current_owner_and_generation and lost-frame reconnect successfully.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "Rechecked src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display and back_and_reopen_require_a_fresh_review_even_for_the_same_file. Submit at 2.1 leaves jobs empty, 2.25 accepts, and Back resets the gate. The revised Export action remains restricted to the selected completed job.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Rechecked backend/torbox.rs check_member, resolve and cloud_retry_rechecks_member_before_issuing_a_download_link. Unique ready ID, size and matching filename are required before issuing a link. The changed export handoff carries no cloud or metadata credentials. grid_ui.rs late_reply_loses_storage_access_when_its_session_ends still rejects the prior session.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Reran all four vault.rs host tests including independent disconnect and distinct aliases. Rechecked backend/account.rs clears listed files before the worker command and keeps cleanup_needed separate from connected. queue.rs disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files remains consistent with local offline export.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "Traced the new cfg(test) fixture_manifest through backend/tests.rs and catalog_ui.rs check_full_catalog_offline. Default synthetic import requires two sources, deletes only its generated archive and manifest, checks search and source filters, then reopens installed data. Explicit external input skips deletion. Existing invalid manifest cases still read both size limits.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "graphics.rs layout still polls before dispatch. The added open_export_source file access runs on the romgi-export thread, outside both panel renders. Rechecked art.rs stale reply filtering and scroll_cancels_queued_covers_and_discards_hidden_replies. The failed-swap audio recovery test passed again.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Confirmed D8-1's 6-to-5 reproduction against the corrected handoff and compared D8's before-open, after-open and valid-copy checks to the new regression. bash -n scripts/test-device.sh passed. The overlay test requires restoration before Settings is stopped and wake still checks both new frames and the same visible Presentation.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "bash -n scripts/build-android.sh passed. Rechecked preview package and task affinity against emulator selection, and release.yml's regular package, ABI, certificate and DEX checks. Manifest code 8 and 0.5.2 agree with Cargo version and lock entry. The final notes change leaves those validation steps intact. Actual signing remains unverified.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "The Library note in release.yml now accurately promises a pre-copy size check, without claiming content hashing. docs/build.md removes --ignored for check_full_catalog_offline and explains synthetic versus external data. README still identifies separate Test storage and warns against losing the installed queue by uninstalling.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Exercise an existing paused partial job and completed library entry across display replacement and wake in a future emulator fixture."
+      ]
+    },
+    "7": {
+      "reviewer": 7,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Read the entire second diff and peer output summaries. Rechecked the single Audio instance and post-swap update, Presentation swap before frame credit, shared cover decoding, per-context upload limit and visible-row window. Reran the unchanged display and simulation binaries (12/12 and 30/30), both Android shell syntax checks and git diff --check successfully. Other integration evidence from source review. No physical panel measurements.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "Rechecked src/android.rs generation filtering and lock release before EGL swap after the changed export payload. Lost-frame retry, failed-swap audibility and stale Java launch simulations passed again.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "Rechecked src/view.rs hit-layout reset, serial and row-zero checks against src/torbox_ui.rs rapid confirmation and Back/reopen tests. Export changes do not alter the first controls frame or the shared 200 ms delay.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Rechecked src/grid_ui.rs stale lookup and cached cover fallback tests and backend/torbox.rs path and size matching. The synthetic catalog test exercises source filtering independently of cover loading. Completed-length export uses no provider requests.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Rechecked src/view.rs private input on both roles, vault.rs separate credential and backend/account.rs cleanup retry tests. Export now passes a length alongside the local path, with no credential data and fixed worker status messages.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "Inspected fixture_manifest and check_full_catalog_offline. Default tests now exercise two source filters after synthetic inputs are removed, with optional Controls and Hero captures still opt-in. Verified model.rs five-row window test over 4096 entries remains intact.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "D8-1 rechecked in model.rs and export.rs. Length travels from the selected completed job to the export thread. The same opened handle is validated there and the copied count checked before publication. Reviewed regression cases for short, exact, long, empty and missing files. android.rs still polls completion without blocking a draw.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Rechecked D8-1 truncation scenario against the worker guard and copy-length check. scripts/test-device.sh still compares fresh frames on wake and verifies the Presentation window and host activity. Reran synthetic orientation, sleep and stale touch cases. No device run by this reviewer.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Only release notes changed in release.yml. Rechecked PanelPresentation DEX check, build-android.sh JNI callback exports, separate preview task and 16 KiB zipalign checks. Shell syntax passed. Final APK identity and signing are separate gates.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "The release note describes a size check matching open_export_source. docs/build.md correctly removes --ignored and leaves EGL capture optional. Reconfirmed README refresh mode caveat and retry description against src/display.rs and rerun tests.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Collect steady-state frame intervals and swap durations for each display during cover churn. First-frame logs alone do not measure pacing."
+      ]
+    },
+    "8": {
+      "reviewer": 8,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Read the complete second diff and checked final sources. Ran both shell syntax checks and the four package selectors. Repeated the D8-1 reporter harness from final source. Verified checkout and logs of 52592968777, including fmt, Clippy, all 100 Rust tests with zero ignored, dual EGL and development ARM64 packaging. No physical Thor or Android MediaStore verification. My portrait cold start and sleep/wake assertions passed in x86_64 emulator run 52592968749 at the final SHA. On waking, process 6988 logged fresh frames on display 0 at 19:14:02.141 and 5 at 19:14:04.634. The 1080 x 1240 Presentation was visible on display 5 in a new window without relaunching the host.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "Rechecked src/android.rs generation rejection against unchanged src/display.rs. CI passed lost-frame switch, stale queued owner, independent Activity, covered recovery and delayed Companion tests. Emulator logs show Settings on top of attached display 2 followed by a fresh frame and Companion on top there, then touch retry, reconnect on 3, landscape cold start and controller handoff in both directions on 4.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "The changed src/model.rs tuple is scoped to Export and leaves the src/torbox_ui.rs per-serial review guard intact. CI confirmed rejection at 2.1 s, acceptance at 2.25 s, Back and reopen requiring fresh controls, and invalidation of pre-swap taps.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "The new offline fixture invokes no provider. Rechecked src/backend/torbox.rs mock add_only_if_cached and duplicate ID handling. Final CI passed ready member matching, cancellation, retry, src/grid_ui.rs stale-title rejection and retention of a cached cover on failed refresh.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Export now reports a generic source error before JNI for mismatches. Rechecked src/vault.rs smoke and service isolation and src/backend/account.rs ownership under the storage lock. CI passed independent disconnect, retired-session write rejection and retry after cleanup failure. Emulator Keystore round trips passed.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend/tests.rs builds a local three-entry v4 gzip and manifest. Final CI ran src/catalog_ui.rs check_full_catalog_offline with both sources, filtering, search and reopening after the synthetic inputs were removed. Explicit manifest and interrupted import preservation tests passed too.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "D8-1 resolved. Traced job.total through src/model.rs and src/android.rs into src/export.rs before MediaStore insertion. Independently reran rustc --edition 2021 --test on extracted open_export_source and copy guard, 3/3 passed. A 6-byte file truncated to 5 was rejected intact, 6/6 copied, truncation after opening failed the count check, missing, empty, oversized and directory sources failed. CI export_checks_completed_length_again_when_worker_opens_file passed.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "The export file check stays on the worker, separate from src/android.rs session audio and frame scheduling. Final CI passed bounded list formatting, in-flight cover sharing, failed-swap audio recovery, stereo gain and examples/dual_test.rs with 29 routes, three layouts, live resize, swap and fallback.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Reran the exact scripts/test-device.sh selector in all CI and signed-mode combinations against scripts/build-android.sh. Only CI development selected .preview and the fully qualified Companion. Final run 52592968777 reported dev.fatechopper.romgi.preview, Beta 0.5.2, code 8. The release workflow delta is notes only. Official signing and package verification remain separate gates.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "Rechecked docs/build.md command without --ignored against the now-active synthetic test and confirmed the local manifest override remains optional. The release.yml size-check note matches the worker guard. README still separates the 0.4.1 release links from the unreleased 0.5.2 Test build.",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "9": {
+      "reviewer": 9,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Read the entire second diff. Reconfirmed C9 by executing both scripts' package selectors for main, chatgpt branch, unrelated PR, signed and local modes. Parsed the generated manifests in memory to verify ID, label, version 0.5.2, code 8, Companion name and task affinity. Verified matching Cargo fields, one unchanged signer pin, the DEX class checks, ARM64 and alignment gates. bash -n on both scripts and git diff --check passed. Actions 52592968777 passed lint, Rust tests, dual EGL and development packaging. 52592968749 built x86_64 with device exercise pending at inspection. No authorized signing environment or official APK verification.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "src/android.rs still checks owns_launch before using each launch result. Rechecked src/display.rs lost-frame switching and queued generation tests. Export handoff changes do not touch the ownership token or PanelPresentation JNI symbols verified by the Android build.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "The new tuple in src/model.rs is confined to completed Export actions. Rechecked swapping_retires_both_panels_old_tap_targets plus rapid_confirmation and back_and_reopen in src/torbox_ui.rs. No change to touch routing or the visible review guard. src/view.rs still uses the version matching the Test manifest.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Rechecked src/grid_ui.rs stale lookup and cached-cover failure tests and src/backend/torbox.rs cached-only request assertion and ambiguous ID mock. The new synthetic v4 fixture invokes local catalog import only and adds no service connection or credential requirement to CI.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Rechecked src/vault.rs smoke alias isolation and src/backend/account.rs failed cleanup retry tests. scripts/build-android.sh still limits device-smoke to x86_64. New export length validation runs before MediaStore insertion and does not change credential or backup scope.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend.rs exposes fixture_manifest only under cfg(test). src/catalog_ui.rs check_full_catalog_offline now runs by default, checks two sources and removes only synthetic input before reopening. src/backend/tests.rs retains size, schema, count and persistence checks. Fixture code stays out of APK builds.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "Rechecked D8-1 end to end in source. src/model.rs sends the completed job total through src/android.rs to src/export.rs. The worker checks the same open handle before insertion and compares the copied count before clearing pending. export_checks_completed_length_again_when_worker_opens_file covers 6 to 5 bytes, exact size, growth, zero and missing files. Both Android build paths compiled this handoff.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "The added source metadata check runs on romgi-export, outside src/graphics.rs swap_buffers and src/art.rs single-upload work. Rechecked src/model.rs visible window and src/audio.rs exact stereo loop tests. Final dual EGL job passed. No hardware frame-time conclusion.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/test-device.sh overlay ownership, 1080x1240 cold start, host and Presentation checks after wake. Package and Companion match the generated preview manifest in CI. The changed export and catalog tests run in the default Rust job. Final device exercise still required separately.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "docs/build.md removes --ignored to match the now-enabled synthetic catalog test. release.yml describes the pre-copy size check without implying a content hash check. README.md keeps the 0.4.1 APK and checksum together and identifies 0.5.2 as unreleased with separate Test storage.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "10": {
+      "reviewer": 10,
+      "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009",
+      "own": "Reviewed the full delta and rechecked the guide, badges, regular 0.4.1 links, 0.5.2 review status and Library notes against the frozen behavior. The full catalog command now runs without --ignored. Reran git diff --check, both script syntax checks and integrator-display (12/12). Independently recompiled the final open_export_source and reproduced D8-1 with synthetic files. Confirmed fixed. No Android MediaStore or physical Thor execution.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "Final src/android.rs still gates replies through owns_launch. Reran src/display.rs queued_display_actions_require_the_current_owner_and_generation and reconnect_after_lost_frame_switches_once_while_auto_retries_last_success. The manual versus automatic retry guidance holds after the export change.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/model.rs changes the completed job handoff only. src/view.rs still exposes Swap screens. src/torbox_ui.rs shown_serial and confirm_after remain paired, as required by rapid_confirmation_waits_for_the_controls_frame_on_either_display and back_and_reopen_require_a_fresh_review_even_for_the_same_file.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/backend.rs exports the synthetic fixture only under cfg(test). Provider behavior remains consistent with src/grid_api.rs exact_match_does_not_guess_at_editions_or_ambiguous_names, grid_cache revalidation and src/backend/torbox.rs mock add_only_if_cached assertion, ambiguous cloud ID rejection and path/size matching.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/vault.rs production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files and grid_and_torbox_disconnect_independently_without_disk_storage still match the separation guidance. The export tuple carries only path and count. src/backend/account.rs unreadable_key_can_be_removed_after_a_failed_cleanup still covers the documented removal retry.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend/tests.rs fixture_manifest creates the three-entry v4 archive. src/catalog_ui.rs check_full_catalog_offline runs by default, checks the two synthetic sources, deletes only generated inputs, filters, searches and reopens the saved copy. The external ROMGI_TEST_MANIFEST path in docs/build.md remains optional and untouched.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "D8-1 confirmed fixed on this SHA. Reran rustc --edition=2021 harness on the exact src/model.rs open_export_source with a six-byte job. The old guard accepted five and seven bytes. The new guard accepted only six and rejected five, seven, empty and missing files. Truncation after open also failed the copied-count comparison. Checked export_checks_completed_length_again_when_worker_opens_file, j.total handoff and src/export.rs validation before insert and before publication.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "The optional catalog capture remains gated by ROMGI_TEST_CAPTURE. src/art.rs both_panels_share_only_the_in_flight_decode and visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass still cover rendering work. src/android.rs retains one session Audio and the rerun passed audio_tracks_failed_swaps_retirement_and_recovery_across_panels.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Rechecked scripts/test-device.sh Settings overlay on the attached display, tap 372 460 and 1080x1240 sleep/wake sequence with wait_for_power and wait_for_presentation_window. Bash syntax passed. thor-portrait and thor-wake capture names still match docs/build.md. The new offline fixture needs no device inputs.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "release.yml adds an accurate Library size-check note and keeps the signer, official package, ARM64, 16 KiB and both DEX checks. Manifest code 8 and version 0.5.2 agree with Cargo.toml and lock. Both Android scripts still select .preview for Actions development. Signing and final CI remain separate gates.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    }
+  },
+  "departments": [
+    "Thor lifecycle",
+    "Interface and input",
+    "SteamGridDB and TorBox",
+    "Security and storage",
+    "Catalogs and migration",
+    "Queue and exports",
+    "Graphics and audio",
+    "QA and emulator",
+    "Build and release",
+    "GitHub and documentation"
+  ],
+  "source": {
+    "branch": "chatgpt/review-052",
+    "tree": "1dbe7066e30608ec140c7cecc3339834abaf5b6f",
+    "main": "96e0a169eabbf409291c5511210ecbdb8c1bf8e1",
+    "presentation": "845b18a536ae27502325553eef22fd91b18e4f32",
+    "initialFreeze": "20757a79c74f4a3ff9dedfc1b3791f3d0b6bdcd0",
+    "initialRound": "0.5.2-first.json",
+    "firstApprovals": 88,
+    "description": "Two-parent merge preserves both branch tips. Final code contains the follow-up export fix and offline test. All tracked text blobs matched GitHub and all eleven binary assets were preserved."
+  },
+  "resolved": [
+    {
+      "id": "C1",
+      "priority": "P1",
+      "reporter": "Integrator",
+      "owner": 1,
+      "path": "src/display.rs and src/android.rs",
+      "repro": "After a lower activity has rendered, lose its frame. Manually request Reconnect, then repeat with Presentation as the last working route.",
+      "expected": "A manual attempt switches route. Automatic recovery retries the last good route. Stale Java replies cannot alter a newer attempt.",
+      "actual": "The old route-selection branch returned Activity again on manual retry after frame loss. Untagged launch results could overwrite a later choice.",
+      "risk": "Repeated blank panel or Android remaining on screen.",
+      "resolution": "Retry tracks working and attempted routes separately. Launch responses carry the generation and must match the owner.",
+      "ownerRetest": "D1 reproduced the old conditional and ran rustc --edition 2021 --test src/display.rs. 12 passed including both manual directions and queued ownership.",
+      "confirmation": "Integrator independently recompiled and reran all 12. Host simulation passed 30 checks including stale callbacks. Replayed stale process launches rejected 100/100 vs 0/100 on historical 0.5. Physical Thor pending.",
+      "status": "fixed"
+    },
+    {
+      "id": "C9",
+      "priority": "P1",
+      "reporter": 9,
+      "owner": 9,
+      "path": "scripts/build-android.sh and scripts/test-device.sh",
+      "repro": "Simulate GitHub Actions on main or a PR with release signing off.",
+      "expected": "Development CI builds use the isolated Test package, its companion and affinity.",
+      "actual": "Branch-specific selection allowed a development build to claim the official package.",
+      "risk": "Incompatible upgrade and conflicting identity.",
+      "resolution": "Select Test for Actions development builds, validate the built manifest and match the smoke harness.",
+      "ownerRetest": "D9 verified five modes. bash -n passed.",
+      "confirmation": "Integrator exercised nine branch and mode combinations including the manifest transform. D8 independently checked four modes. Inspected packaged preview manifest and lower affinity. This is separate from signing authorization.",
+      "status": "fixed"
+    },
+    {
+      "id": "D8-1",
+      "priority": "P2",
+      "reporter": 8,
+      "alsoReportedBy": 10,
+      "owner": 6,
+      "path": "src/model.rs and src/export.rs",
+      "repro": "Truncate a completed six-byte library file to five bytes without restarting, then request Save to Downloads.",
+      "expected": "Refuse before inserting a MediaStore row. Preserve source, ledger and valid exports.",
+      "actual": "The worker trusted the current nonzero size and could publish five bytes.",
+      "risk": "Silent incomplete backup.",
+      "resolution": "Carry job.total through to the worker. Validate the opened handle before JNI and require the copied length to equal the recorded size.",
+      "ownerRetest": "D6 reproduced acceptance of five bytes from the original guard. rustfmt --check and git diff --check passed. rustc --edition 2021 --test on extracted handoff, check and copy logic passed 2/2. Added export_checks_completed_length_again_when_worker_opens_file.",
+      "confirmation": "D8 independently compiled the patched guard and copy check with rustc --test. Three tests passed covering set_len(5) before and after open, valid copy, missing, oversized, empty and directory inputs. D10 separately exercised the old and new guards in a temporary directory. Only the exact six-byte input succeeded on the patch. Both agreed. Host file tests plus Android source inspection, no live MediaStore export.",
+      "status": "fixed in 52ed2fa72aec9b96963cb47d0ba57decb19f2009"
+    }
+  ],
+  "ci": {
+    "rustAndroid": 52592968777,
+    "android13": 52592968749,
+    "results": "Both passed. cargo fmt --check, cargo clippy --locked --all-targets -- -D warnings, cargo test --locked --lib (100 passed none skipped), dual EGL 29 routes with three layouts, live resize, swap and fallback. Android ARM64 and emulator x86_64 builds. Keystore smoke passed.",
+    "offline": "Host tests repeated by integrator. 12 display, 30 simulation and 100 process pairs, see 0.5.2-host. No real transfers, game downloads or live credentials.",
+    "captures": [
+      "home",
+      "torbox",
+      "masked",
+      "steamgriddb",
+      "grid-masked",
+      "search",
+      "dual",
+      "independent",
+      "covered",
+      "restored",
+      "presentation",
+      "retry",
+      "selection",
+      "disconnected",
+      "reconnected",
+      "resumed",
+      "thor-cold-start",
+      "thor-controller",
+      "thor-presentation-return",
+      "thor-portrait",
+      "thor-wake"
+    ],
+    "displayArtifact": {
+      "id": 18175082281,
+      "digest": "sha256:42cc3a16f37c42b0f16aa878fd9a317220721b85b6ffcee90f57f934dc061e68"
+    },
+    "screenInspection": "Inspected the composited emulator screenshots. Settings gear on covered overlay replaced by the Romgi3Ds controls on restored. Cold start and portrait wake show the cream carousel over the host preview. Compared to activity and visible window assertions.",
+    "timing": "Emulator log timestamps only. Probe to a successful first swap, not end-to-end wake latency, steady-state FPS or physical hardware.",
+    "observations": [
+      {
+        "display": "2",
+        "panel": "744 × 648",
+        "route": "Activity",
+        "probe": "19:12:07.196",
+        "frame": "19:12:08.157",
+        "probeToFirstFrameMs": 961,
+        "sinceHostFirstFrameMs": 25756
+      },
+      {
+        "display": "2",
+        "panel": "744 × 648",
+        "route": "Activity",
+        "probe": "19:12:27.256",
+        "frame": "19:12:28.436",
+        "probeToFirstFrameMs": 1180
+      },
+      {
+        "display": "2",
+        "panel": "744 × 648",
+        "route": "Presentation",
+        "probe": "19:12:35.217",
+        "frame": "19:12:36.149",
+        "probeToFirstFrameMs": 932
+      },
+      {
+        "display": "2",
+        "panel": "744 × 648",
+        "route": "Activity",
+        "probe": "19:12:40.354",
+        "frame": "19:12:41.172",
+        "probeToFirstFrameMs": 818
+      },
+      {
+        "display": "3",
+        "panel": "744 × 648",
+        "route": "Activity",
+        "probe": "19:12:55.389",
+        "frame": "19:12:56.160",
+        "probeToFirstFrameMs": 771,
+        "sinceHostFirstFrameMs": 5804
+      },
+      {
+        "display": "4",
+        "panel": "1240 × 1080",
+        "route": "Presentation",
+        "probe": "19:13:10.900",
+        "frame": "19:13:11.698",
+        "probeToFirstFrameMs": 798,
+        "sinceHostFirstFrameMs": 414
+      },
+      {
+        "display": "4",
+        "panel": "1240 × 1080",
+        "route": "Activity",
+        "probe": "19:13:24.642",
+        "frame": "19:13:25.500",
+        "probeToFirstFrameMs": 858
+      },
+      {
+        "display": "4",
+        "panel": "1240 × 1080",
+        "route": "Presentation",
+        "probe": "19:13:31.402",
+        "frame": "19:13:32.180",
+        "probeToFirstFrameMs": 778
+      },
+      {
+        "display": "5",
+        "panel": "1080 × 1240",
+        "route": "Presentation",
+        "probe": "19:13:48.779",
+        "frame": "19:13:49.637",
+        "probeToFirstFrameMs": 858,
+        "sinceHostFirstFrameMs": 659
+      },
+      {
+        "display": "5",
+        "panel": "1080 × 1240",
+        "route": "Presentation",
+        "probe": "19:14:03.876",
+        "frame": "19:14:04.634",
+        "probeToFirstFrameMs": 758,
+        "sinceHostFirstFrameMs": 2493
+      }
+    ]
+  },
+  "package": {
+    "version": "0.5.2",
+    "versionCode": 8,
+    "identity": "dev.fatechopper.romgi.preview",
+    "apkSha256": "ad8f78afe846aa4c3fd33569d3fc8d0fa8a14b96b54fd967c874402d7d13a2d8",
+    "archive": {
+      "id": 18175877056,
+      "digest": "sha256:32c7334e91d02d5d698b11520fe77ce135788d758981502e9c40296d33462716"
+    },
+    "result": "GitHub archive digest matched. Inspected binary manifest, Test label and preview lower affinity, ARM64-only ABI, 16 KiB ZIP entry offset and ELF LOAD alignment, DEX bridge and native exports. CI apksigner and zipalign passed, jarsigner v1 passed, v1/v2/v3 certificates consistent. This signer differs from both official and 0.5.1 Test."
+  },
+  "release": {
+    "state": "withheld",
+    "remaining": [
+      "Original signing environment unavailable. Need authorized signer matching release.yml for dev.fatechopper.romgi.",
+      "Upgrade, signed official package validation and published asset comparison pending. Do not substitute the CI preview.",
+      "Physical Thor and Android MediaStore behavior unverified."
+    ],
+    "previous": "v0.4.1",
+    "previousApkSha256": "b8d091da6e824b086adec5b28debbae352d9431007f04c9dd870c67c6cbd8a61"
+  }
+}
