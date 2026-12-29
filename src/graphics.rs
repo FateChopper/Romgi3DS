@@ -30,6 +30,40 @@ impl Drop for PendingEgl<'_> {
     }
 }
 
+// Collect CPU wall times for one linked sample per EGL surface. A resize or
+// role change must not mix solo startup or another layout into the sample.
+#[cfg(any(test, all(target_os = "android", feature = "device-smoke")))]
+#[derive(Default)]
+struct PanelTiming {
+    panel: Option<(Role, [u32; 2])>,
+    frames: u32,
+    totals: [u128; 3],
+}
+
+#[cfg(any(test, all(target_os = "android", feature = "device-smoke")))]
+impl PanelTiming {
+    const LIMIT: u32 = 20;
+
+    fn record(&mut self, role: Role, size: [u32; 2], us: [u128; 3]) -> Option<[u128; 3]> {
+        if self.frames == Self::LIMIT {
+            return None;
+        }
+        if self.panel != Some((role, size)) {
+            self.panel = Some((role, size));
+            self.frames = 0;
+            self.totals = [0; 3];
+        }
+        if role == Role::Solo {
+            return None;
+        }
+        for (total, sample) in self.totals.iter_mut().zip(us) {
+            *total += sample;
+        }
+        self.frames += 1;
+        (self.frames == Self::LIMIT).then(|| self.totals.map(|v| v / u128::from(Self::LIMIT)))
+    }
+}
+
 pub struct Surface {
     egl: Api,
     display: egl::Display,
@@ -53,6 +87,10 @@ pub struct Surface {
     banner_change: bool,
     layout_size: [u32; 2],
     pub size: [u32; 2],
+    #[cfg(all(target_os = "android", feature = "device-smoke"))]
+    timing: PanelTiming,
+    #[cfg(all(target_os = "android", feature = "device-smoke"))]
+    stage_us: [u128; 3],
 }
 
 pub fn scale([w, h]: [u32; 2]) -> f32 {
@@ -234,10 +272,16 @@ impl Surface {
             banner_change: false,
             layout_size: size,
             size,
+            #[cfg(all(target_os = "android", feature = "device-smoke"))]
+            timing: PanelTiming::default(),
+            #[cfg(all(target_os = "android", feature = "device-smoke"))]
+            stage_us: [0; 3],
         })
     }
     // Render-thread state must stay local. Don't hold the shared model while waiting for vsync.
     pub fn layout(&mut self, model: &mut Model, role: Role, t: f64, keys: &[Key]) -> Frame {
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        let started = std::time::Instant::now();
         let ppp = scale(self.size);
         let rect = Rect::from_min_size(
             Pos2::ZERO,
@@ -326,6 +370,10 @@ impl Surface {
         for (now, next) in self.tint.iter_mut().zip(model.tint()) {
             *now += strength * (next - *now);
         }
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        {
+            self.stage_us[0] = started.elapsed().as_micros();
+        }
         Frame {
             out,
             clock: if animate { t as f32 } else { 0. },
@@ -334,6 +382,8 @@ impl Surface {
         }
     }
     pub fn render(&mut self, f: Frame) {
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        let started = std::time::Instant::now();
         let size = self.size;
         unsafe {
             let gl = &self.gl;
@@ -368,11 +418,31 @@ impl Surface {
             &shapes,
             &f.out.textures_delta,
         );
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        {
+            self.stage_us[1] = started.elapsed().as_micros();
+        }
     }
-    pub fn swap(&self) -> Result<(), String> {
+    pub fn swap(&mut self) -> Result<(), String> {
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        let started = std::time::Instant::now();
         self.egl
             .swap_buffers(self.display, self.surface)
-            .map_err(err)
+            .map_err(err)?;
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        {
+            self.stage_us[2] = started.elapsed().as_micros();
+            let role = self.stamp.1;
+            let [w, h] = self.size;
+            let sample = self.timing.record(role, self.size, self.stage_us);
+            if let Some([layout, render, swap]) = sample {
+                log::info!(
+                    "Panel timing role={role:?} size={w}x{h} frames={} layout_us={layout} render_us={render} swap_us={swap}",
+                    PanelTiming::LIMIT
+                );
+            }
+        }
+        Ok(())
     }
     #[cfg(not(target_os = "android"))]
     pub fn raw(&self) -> image::RgbaImage {
@@ -472,3 +542,26 @@ void main(){
     c=mix(c,vec3(1.,0.996,0.955),ribbon);
     color=vec4(c,1.);
 }"#;
+
+#[test]
+fn panel_timing_reports_only_one_stable_linked_sample() {
+    let mut t = PanelTiming::default();
+    let size = [1240, 1080];
+    for (role, dims) in [
+        (Role::Solo, size),
+        (Role::Controls, size),
+        (Role::Hero, [1080, 1240]),
+    ] {
+        for _ in 1..PanelTiming::LIMIT {
+            assert_eq!(t.record(role, dims, [100; 3]), None);
+        }
+    }
+    for _ in 1..PanelTiming::LIMIT {
+        assert_eq!(t.record(Role::Hero, size, [1, 2, 3]), None);
+    }
+    let sample = t.record(Role::Hero, size, [21, 42, 63]);
+    assert_eq!(sample, Some([2, 4, 6]));
+    for _ in 0..PanelTiming::LIMIT {
+        assert_eq!(t.record(Role::Controls, size, [10; 3]), None);
+    }
+}

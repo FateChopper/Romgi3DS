@@ -170,7 +170,17 @@ impl Panel {
                 || !panels.values().any(|owner| {
                     !owner.retired && !owner.companion && owner.activity_launch == launch
                 });
-        } else if !panel.retired && !panel.companion {
+        } else if !panel.retired && panel.companion {
+            // The launcher supplied the second window. Cancel any queued
+            // automatic launch before releasing the session lock. Keep the
+            // request until the new activity draws so replace_presentation
+            // can still dismiss the old Java window exactly once.
+            for owner in panels.values_mut() {
+                if !owner.retired && !owner.companion {
+                    owner.activity_launch = None;
+                }
+            }
+        } else if !panel.retired {
             // A new owner must probe afresh even if an old task still swaps
             // behind the launcher. Preserve independently opened windows.
             for old in panels.values_mut() {
@@ -199,7 +209,7 @@ impl Panel {
     }
 
     pub fn accepts(&self, token: usize) -> bool {
-        !self.retired && !self.companion && self.request == Some(token)
+        self.owns_launch(token) && self.request == Some(token)
     }
 
     // A lower activity may be launched independently over a Presentation.
@@ -419,6 +429,7 @@ mod tests {
         let next = panels[&2].route.alternate();
         assert_eq!(next, Route::Presentation);
         assert!(Panel::reconnect(&mut panels, 1, true, Instant::now()));
+        panels.get_mut(&1).unwrap().activity_launch = Some(3);
         panels.get_mut(&1).unwrap().request = Some(3);
         assert!(panels[&1].accepts(3));
         add(&mut panels, 3, 9, true);
@@ -508,10 +519,52 @@ mod tests {
     }
 
     #[test]
+    fn independent_activity_cancels_pending_launch_even_after_it_leaves() {
+        for token in [None, Some(11)] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            let owner = panels.get_mut(&1).unwrap();
+            owner.activity_launch = Some(11);
+            owner.request = token;
+            assert!(owner.can_launch(0, 11, token));
+
+            let manual = Panel::attach_activity(&mut panels, 4, None, true, false);
+            assert!(manual.companion && !manual.retired);
+            panels.insert(2, manual);
+            assert!(!panels[&1].can_launch(0, 11, token));
+            assert!(!panels[&1].accepts(11));
+            assert!(!panels[&1].owns_launch(11));
+            panels.remove(&2);
+
+            let late = Panel::attach_activity(&mut panels, 4, Some(11), true, false);
+            assert!(late.retired);
+            let owner = panels.get_mut(&1).unwrap();
+            owner.activity_launch = Some(12);
+            owner.request = None;
+            let fresh = Panel::attach_activity(&mut panels, 4, Some(12), true, false);
+            assert!(!fresh.retired);
+        }
+    }
+
+    #[test]
+    fn rejected_activity_does_not_cancel_pending_launch() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        let owner = panels.get_mut(&1).unwrap();
+        owner.activity_launch = Some(11);
+        owner.request = Some(11);
+        let rejected = Panel::attach_activity(&mut panels, 0, None, true, true);
+        assert!(rejected.retired && panels[&1].can_launch(0, 11, Some(11)));
+        let stale = Panel::attach_activity(&mut panels, 4, Some(10), true, false);
+        assert!(stale.retired && panels[&1].accepts(11));
+    }
+
+    #[test]
     fn independent_activity_clears_the_previous_overlay_once() {
         let mut panels = HashMap::new();
         add(&mut panels, 1, 0, false);
         add(&mut panels, 2, 9, true);
+        panels.get_mut(&1).unwrap().activity_launch = Some(2);
         panels.get_mut(&1).unwrap().request = Some(2);
         panels.get_mut(&2).unwrap().route = Route::Presentation;
         assert!(!panels
@@ -519,8 +572,10 @@ mod tests {
             .unwrap()
             .replace_presentation(Route::Presentation));
         assert!(panels[&1].accepts(2));
-        add(&mut panels, 3, 9, false);
+        let manual = Panel::attach_activity(&mut panels, 9, None, true, false);
+        panels.insert(3, manual);
         assert!(panels[&2].retired);
+        assert!(!panels[&1].accepts(2));
         let route = panels[&3].route;
         assert!(panels.get_mut(&1).unwrap().replace_presentation(route));
         assert!(!panels[&1].accepts(2));

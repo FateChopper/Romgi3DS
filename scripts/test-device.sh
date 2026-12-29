@@ -74,11 +74,18 @@ function frame_count() {
 # Match all fields within a single window so a live host on 0, an old window
 # without a surface or a companion activity cannot satisfy this check.
 function wait_for_presentation_window() {
-  local dump window
+  local dump window expected=${2:-visible}
   for i in {1..30}; do
     dump=$(device_adb shell dumpsys window windows)
     window=$(awk -v display="mDisplayId=$1" -v owner="package=$package" '
+      function record() {
+        if (title && panel && app && surface && visible) {
+          if (presentation) overlay = title
+          else other = title
+        }
+      }
       $1 == "Window" && $2 ~ /^#[0-9]+$/ {
+        record()
         title = $0
         panel = app = presentation = surface = visible = 0
       }
@@ -91,16 +98,21 @@ function wait_for_presentation_window() {
       /ty=(PRESENTATION|2037)([^[:alnum:]_]|$)/ { presentation = 1 }
       /mHasSurface=true/ { surface = 1 }
       /isOnScreen=true|isVisible=true/ { visible = 1 }
-      title && panel && app && presentation && surface && visible { print title; exit }
+      END {
+        record()
+        if (overlay) print "visible Presentation: " overlay
+        else if (other) print "activity without Presentation: " other
+      }
     ' <<< "$dump")
-    if [[ -n "$window" ]]; then
-      echo "Display $1 visible Presentation: $window"
+    # A missing or malformed dump cannot prove that the overlay disappeared.
+    if [[ "$window" == "$expected "* ]]; then
+      echo "Display $1 $window"
       return 0
     fi
     sleep 0.25
   done
   printf '%s\n' "$dump" > captures/device/windows.txt
-  echo "No visible $package Presentation on display $1" >&2
+  echo "Expected $expected window for $package on display $1, got: $window" >&2
   return 1
 }
 # Controller events can be processed on the next rendered frame. Wait for
@@ -263,6 +275,22 @@ wait_for_presentation_window "$secondary"
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$attempts"
 capture_display thor-presentation-return
+
+# Simulate a launcher opening the lower activity over an existing Presentation.
+# Wait through a full reconnect interval so a queued launch cannot replace it.
+previous=$(frame_count "$secondary")
+attempts=$(companion_attempts)
+device_adb shell am start --display "$secondary" -f 0x18000000 -n "$package/android.app.NativeActivity"
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_smoke_log "Managing independently launched window on display $secondary as companion"
+wait_for_display_top "$secondary" "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary" activity
+sleep 6
+wait_for_display_top "$secondary" "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-independent
 
 # The lower panel can report rotated dimensions after a reboot. Require
 # a new window on that exact panel, not a leftover landscape log entry.

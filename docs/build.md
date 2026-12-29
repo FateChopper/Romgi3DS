@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-054` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-054) targets **Beta 0.5.4** (Android version code **10**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-055` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-055) targets **Beta 0.5.5** (Android version code **11**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
 
 ## Host checks
 
@@ -49,7 +49,7 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 
 Check the certificate SHA-256 digest against the pin in [release.yml](../.github/workflows/release.yml). Expect `dev.fatechopper.romgi`, `arm64-v8a` and a version matching the release tag. Only install a newer release signed by the original publisher. If verification fails, keep the current installation.
 
-## In-app updates in Beta 0.5.4
+## In-app updates in Beta 0.5.5
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 
@@ -82,6 +82,10 @@ The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a s
 
 A separate cold launch with a 1240 × 1080 secondary display must produce a visible Presentation and a first frame without input. The test selects **Reconnect screen** by controller, then presses **A** on the lower activity to return to a Presentation. It checks the same display throughout. Compare `thor-cold-start.png`, `thor-controller.png` and `thor-presentation-return.png` with the log.
 
+Next, the test opens Romgi3Ds directly on the lower panel over the existing Presentation. It checks for a fresh activity frame and verifies that the Presentation disappeared. After six seconds, the lower activity and the original host must still be on top of their displays with no additional automatic launch. See `thor-independent.png` and `log.txt`.
+
+In a `device-smoke` build, look for `Panel timing` in the log. Each EGL surface reports once after 20 successful linked frames with the same role and size. The values `layout_us`, `render_us` and `swap_us` are mean wall times in microseconds on the rendering thread. They include time spent waiting during each call. They cannot establish GPU execution time, sustained frame rate or performance on a physical Thor.
+
 A second cold launch uses a portrait 1080 × 1240 display. The test puts the emulator to sleep with the display attached and wakes it without relaunching the app. It requires fresh frames on both screens and a visible Presentation on the same display. Compare `thor-portrait.png` and `thor-wake.png` with the log.
 
 After wake, the test taps **Reconnect** at the bottom right of the preview on display 0. It requires one new companion launch, a fresh frame on the same lower display and both activities on top of their respective displays. Compare `thor-host-reconnect.png` with `thor-wake.png`. Separate smoke assertions check that public Thor-sized displays can try a Presentation without the presentation flag, while private displays remain excluded from this window path.
@@ -101,7 +105,7 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
-The table describes the 0.5.4 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
+The table describes the 0.5.5 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
 
 <p align="center">
   <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">
@@ -112,7 +116,7 @@ The table describes the 0.5.4 candidate. The signed 0.4.1 beta uses a separate a
 | No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
 | Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
 | Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
-| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. In 0.5.4, tap **Reconnect** at the bottom right of the preview to switch display methods or **Swap screens** at the bottom left to recover controls. If Android remains visible, record which panel and which display IDs appear in the status. |
+| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. In 0.5.5, tap **Reconnect** at the bottom right of the preview to switch display methods or **Swap screens** at the bottom left to recover controls. If Android remains visible, record which panel and which display IDs appear in the status. |
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
