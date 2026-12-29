@@ -148,3 +148,310 @@ fn failed_refresh_preserves_catalog_and_literal_search_is_safe() {
     assert_eq!(reopened.source, source);
     assert_eq!(reopened.games.len(), 3);
 }
+
+fn import(app: &mut Backend, path: &Path) {
+    app.refresh(path.display().to_string());
+    wait(app, |s| !s.busy);
+}
+
+#[test]
+fn upgrade_offline_switch_and_remove_leave_original_files_intact() {
+    let dir = Folder::new();
+    let input = fixture(&dir.0, true);
+    let primary = input.display().to_string();
+    let second = dir.0.join("other.db");
+    fs::copy(&input, &second).unwrap();
+    let other = second.display().to_string();
+    Connection::open(&second)
+        .unwrap()
+        .execute_batch(
+            "
+        UPDATE entries SET title='Another game' WHERE slug='a';
+        DELETE FROM entries WHERE slug<>'a';
+        UPDATE links SET filename='alternate.zip' WHERE name='Alpha';",
+        )
+        .unwrap();
+    let root = dir.0.join("app");
+    fs::create_dir(&root).unwrap();
+    // Existing 0.2 installation. Slot zero must retain its old favorite keys.
+    fs::copy(&input, root.join("catalog.db")).unwrap();
+    fs::write(root.join("source.txt"), &primary).unwrap();
+    let mut app = Backend::new(root.clone());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.catalogs.as_slice(), std::slice::from_ref(&primary));
+    assert_eq!(app.slot, 0);
+    assert_eq!(app.games[0].slug, "a");
+    assert_eq!(app.sources[0].status, "unknown");
+    app.filter_source("live".into());
+    wait(&mut app, |s| !s.busy);
+
+    import(&mut app, &second);
+    assert_eq!(app.total, 1);
+    assert_eq!(app.filter_id(), "");
+    assert_eq!(app.catalogs, [primary.clone(), other.clone()]);
+    let saved = app.games[0].slug.clone();
+    let slot = app.slot;
+    assert!(!belongs_to("a", slot));
+    assert!(belongs_to(&saved, slot));
+    app.details("a".to_owned());
+    wait(&mut app, |s| !s.details_busy);
+    assert!(app.links.is_empty());
+    app.details(saved.clone());
+    wait(&mut app, |s| !s.details_busy);
+    assert_eq!(app.links[0].filename, "alternate.zip");
+
+    // Re-importing the same address keeps the slot and replaces its private copy.
+    Connection::open(&second)
+        .unwrap()
+        .execute("UPDATE entries SET title='Updated'", [])
+        .unwrap();
+    import(&mut app, &second);
+    assert_eq!(app.games[0].title, "Updated");
+    assert_eq!(app.games[0].slug, saved);
+    assert_eq!(app.catalogs.len(), 2);
+    let original = fs::read(&second).unwrap();
+    let hidden = second.with_extension("hidden");
+    fs::rename(&second, &hidden).unwrap();
+    app.switch(primary.clone());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.slot, 0);
+    assert_eq!(app.total, 3);
+    app.switch(other.clone());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.games[0].title, "Updated");
+    import(&mut app, &second);
+    assert!(app.catalog_error);
+    assert_eq!(app.games[0].slug, saved);
+    fs::rename(hidden, &second).unwrap();
+    drop(app);
+    let mut app = Backend::new(root.clone());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.slot, slot);
+    app.remove(other.clone());
+    wait(&mut app, |s| !s.busy);
+    assert!(app.catalog_error);
+    assert_eq!(app.catalogs.len(), 2);
+    app.switch(primary.clone());
+    wait(&mut app, |s| !s.busy);
+    app.remove(other.clone());
+    wait(&mut app, |s| !s.busy);
+    assert!(!app.catalog_error);
+    assert_eq!(app.catalogs, [primary]);
+    assert_eq!(fs::read(&second).unwrap(), original);
+    assert!(input.exists());
+    assert_eq!(fs::read_dir(root.join("catalogs")).unwrap().count(), 0);
+    app.switch(other);
+    wait(&mut app, |s| !s.busy);
+    assert!(app.catalog_error);
+    assert_eq!(app.slot, 0);
+    import(&mut app, &second);
+    assert_ne!(
+        app.slot, slot,
+        "Removed identities must never alias old favorites"
+    );
+}
+
+#[test]
+fn explicit_manifest_checks_size_schema_count_and_persists_version() {
+    let dir = Folder::new();
+    let input = fixture(&dir.0, true);
+    let archive = dir.0.join("romdb.db.gz");
+    let mut gzip = GzEncoder::new(File::create(&archive).unwrap(), Compression::fast());
+    io::copy(&mut File::open(&input).unwrap(), &mut gzip).unwrap();
+    gzip.finish().unwrap();
+    let bytes = archive.metadata().unwrap().len();
+    let uncompressed = input.metadata().unwrap().len();
+    let manifest = dir.0.join("version.json");
+    let version = serde_json::json!({
+        "version":"20261227", "schema_version":4, "min_app_version":"1.2.0",
+        "entries":3,"size":bytes,"uncompressed_size":uncompressed
+    });
+    let store = dir.0.join("store");
+    let mut app = Backend::new(store.clone());
+    fs::write(&manifest, version.to_string()).unwrap();
+    import(&mut app, &manifest);
+    assert_eq!(app.version, "20261227", "{}", app.status);
+    assert_eq!(app.total, 3);
+    for (field, value) in [
+        ("schema_version", serde_json::json!(5)),
+        ("min_app_version", serde_json::json!("2.0.0")),
+        ("entries", serde_json::json!(1)),
+        ("size", serde_json::json!(bytes + 1)),
+        ("uncompressed_size", serde_json::json!(uncompressed - 1)),
+    ] {
+        let mut bad = version.clone();
+        bad[field] = value;
+        bad["version"] = "20270101".into();
+        fs::write(&manifest, bad.to_string()).unwrap();
+        import(&mut app, &manifest);
+        assert!(app.catalog_error, "unexpectedly accepted {field}");
+        assert_eq!(app.version, "20261227");
+        assert_eq!(app.total, 3);
+        assert_eq!(app.catalogs.len(), 1);
+    }
+    drop(app);
+    fs::remove_file(manifest).unwrap();
+    fs::remove_file(archive).unwrap();
+    let mut reopened = Backend::new(store);
+    wait(&mut reopened, |s| !s.busy);
+    assert_eq!(reopened.version, "20261227");
+    assert_eq!(reopened.games[0].slug, "a");
+}
+
+#[test]
+fn source_priority_recorded_health_and_infix_search_compose_with_filters() {
+    let dir = Folder::new();
+    let path = fixture(&dir.0, true);
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch(
+            "
+        UPDATE sources SET name='Archive',kind='web',priority=100 WHERE id='locked';
+        UPDATE sources SET name='Public',kind='direct',priority=80 WHERE id='live';
+        CREATE TABLE source_health(source_id TEXT PRIMARY KEY,status TEXT,last_checked INTEGER,
+            reason TEXT,entry_count INTEGER,link_count INTEGER);
+        INSERT INTO source_health VALUES('live','ok',1234,NULL,2,6);
+        INSERT INTO links(entry,source_id) VALUES('b','live');
+        INSERT INTO links(entry,source_id) VALUES('c','locked');
+    ",
+        )
+        .unwrap();
+    let mut app = Backend::new(dir.0.clone());
+    import(&mut app, &path);
+    assert_eq!(app.sources.len(), 2);
+    let first = &app.sources[0];
+    assert_eq!(first.name, "Archive");
+    assert_eq!(first.status, "unknown");
+    assert!(first.requires_auth);
+    assert_eq!(app.sources[1].entries, Some(2));
+    assert_eq!(app.sources[1].links, Some(6));
+    assert_eq!(app.sources[1].status, "ok");
+
+    app.filter_source("live".into());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(
+        app.games.len(),
+        2,
+        "multiple matching links do not duplicate games"
+    );
+    app.search("aKe phA".into(), "gba".into(), "US".into(), 0, 16);
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.games[0].slug, "a");
+    app.filter_source("locked".into());
+    app.search("ake".into(), "gba".into(), "EU".into(), 0, 16);
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.games.len(), 2);
+    app.filter_source("x' OR 1=1 --".into());
+    wait(&mut app, |s| !s.busy);
+    assert!(app.games.is_empty());
+    app.filter_source("".into());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.games.len(), 2);
+}
+
+#[test]
+fn rejects_views_and_retains_previous_catalog() {
+    let dir = Folder::new();
+    let original = fixture(&dir.0, true);
+    let mut app = Backend::new(dir.0.clone());
+    import(&mut app, &original);
+    let changed = dir.0.join("changed.db");
+    fs::copy(original, &changed).unwrap();
+    Connection::open(&changed)
+        .unwrap()
+        .execute_batch(
+            "
+        ALTER TABLE entries RENAME TO originals;
+        CREATE VIEW entries AS SELECT * FROM originals;
+    ",
+        )
+        .unwrap();
+    import(&mut app, &changed);
+    assert!(app.catalog_error);
+    assert_eq!(app.catalogs.len(), 1);
+    assert_eq!(app.games.len(), 3);
+}
+
+#[test]
+fn preview_reads_only_small_manifests_and_never_opens_archive() {
+    let dir = Folder::new();
+    let path = dir.0.join("version.json");
+    let source = path.to_str().unwrap();
+    // There is deliberately no sibling database on disk.
+    fs::write(&path, br#"{"version":"20261227","schema_version":4,"entries":3,"size":128,"uncompressed_size":512}"#).unwrap();
+    let info = preview(source).unwrap();
+    assert_eq!(info.version, "20261227");
+    assert_eq!(
+        (info.entries, info.size, info.uncompressed_size),
+        (3, 128, 512)
+    );
+    fs::write(&path, vec![b' '; 65537]).unwrap();
+    assert!(preview(source).is_err());
+    assert!(preview("http://example.org/version.json").is_err());
+    assert!(preview("https://example.org/catalog.db").is_err());
+    assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+}
+
+#[test]
+fn missing_active_copy_falls_back_to_another_local_catalog() {
+    let dir = Folder::new();
+    let original = fixture(&dir.0, true);
+    let backup = dir.0.join("backup.db");
+    fs::copy(&original, &backup).unwrap();
+    let root = dir.0.join("app");
+    let mut app = Backend::new(root.clone());
+    import(&mut app, &original);
+    import(&mut app, &backup);
+    assert_eq!(app.slot, 1);
+    drop(app);
+    fs::remove_file(root.join("catalogs/1.db")).unwrap();
+    fs::remove_file(&original).unwrap();
+    let mut app = Backend::new(root);
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.slot, 0);
+    assert_eq!(app.source, original.display().to_string());
+    assert_eq!(app.total, 3);
+    app.switch(backup.display().to_string());
+    wait(&mut app, |s| !s.busy);
+    assert!(app.catalog_error);
+    assert_eq!(app.slot, 0);
+    import(&mut app, &backup);
+    assert_eq!(app.slot, 1);
+    assert_eq!(app.catalogs.len(), 2);
+}
+
+#[test]
+fn active_source_applies_to_details_and_clears_previous_results() {
+    let dir = Folder::new();
+    let input = fixture(&dir.0, true);
+    let mut b = Backend::new(dir.0.clone());
+    import(&mut b, &input);
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert_eq!(b.links.len(), 1);
+    b.filter_source("locked".into());
+    assert!(b.links.is_empty());
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert!(b.links.is_empty());
+    b.filter_source("live".into());
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert_eq!(b.links.len(), 1);
+}
+
+#[test]
+fn legacy_default_now_offers_manifest_checks_without_network() {
+    let dir = Folder::new();
+    let input = fixture(&dir.0, true);
+    fs::copy(input, dir.0.join("catalog.db")).unwrap();
+    fs::write(
+        dir.0.join("source.txt"),
+        "https://raw.githubusercontent.com/caprado/romgi/main/db/romdb.db.gz",
+    )
+    .unwrap();
+    let mut app = Backend::new(dir.0.clone());
+    wait(&mut app, |s| !s.busy);
+    assert_eq!(app.source, crate::model::DEFAULT_CATALOG);
+    assert_eq!(app.games[0].slug, "a");
+}

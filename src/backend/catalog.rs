@@ -1,6 +1,9 @@
 use super::*;
-use flate2::read::GzDecoder;
-use rusqlite::{config::DbConfig, limits::Limit, named_params, Connection, OpenFlags};
+mod import;
+pub use import::{preview, Manifest};
+mod registry;
+use registry::Registry;
+use rusqlite::{config::DbConfig, limits::Limit, Connection, OpenFlags};
 use std::io::{BufReader, Read};
 use std::time::Instant;
 
@@ -10,12 +13,35 @@ const LINKS: &str = "
     SELECT substr(coalesce(l.name,''),1,256), substr(l.url,1,8193),
            substr(coalesce(l.filename,''),1,512), max(cast(coalesce(l.size,0) as integer),0)
     FROM links l LEFT JOIN sources s ON l.source_id=s.id
-    WHERE l.entry=?1 AND l.url LIKE 'https://%'
+    WHERE l.entry=?1 AND (?2='' OR l.source_id=?2) AND l.url LIKE 'https://%'
       AND coalesce(l.requires_auth,0)=0 AND coalesce(s.auth_required,0)=0
       AND coalesce(l.torrent_infohash,'')=''
       AND lower(coalesce(l.type,'game')) IN ('game','rom','download','')
       AND lower(coalesce(l.format,'')) NOT IN ('rap','zrif','rif','torrent','key')
     LIMIT 128";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SourceInfo {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub status: String,
+    pub requires_auth: bool,
+    pub entries: Option<u64>,
+    pub links: Option<u64>,
+}
+
+// Existing favorites have plain slugs. Reserve slot 0 for those, and escape any
+// literal that would otherwise parse as a different store's identifier.
+fn raw_slug(value: &str, slot: u64) -> Option<&str> {
+    if let Some((id, slug)) = value.strip_prefix("rg::").and_then(|v| v.split_once("::")) {
+        return (id.parse::<u64>().ok() == Some(slot)).then_some(slug);
+    }
+    (slot == 0).then_some(value)
+}
+pub fn belongs_to(slug: &str, slot: u64) -> bool {
+    raw_slug(slug, slot).is_some()
+}
 
 pub(super) fn run(
     root: PathBuf,
@@ -23,35 +49,19 @@ pub(super) fn run(
     tx: Sender<Notice>,
     current: Arc<AtomicU64>,
 ) {
-    let path = root.join("catalog.db");
-    let source_file = root.join("source.txt");
     let mut db = None;
-    let initial = if !path.exists() {
-        Err("Import a catalog to start browsing.".into())
-    } else {
-        let source = fs::read_to_string(&source_file).unwrap_or_default();
-        Catalog::open(&path, source)
-            .map(|(conn, meta)| {
-                db = Some(conn);
-                meta
-            })
-            .map_err(|_| INVALID.to_owned())
+    let apply = |active: &mut Option<Catalog>, result: Result<(Catalog, Metadata), String>| {
+        Notice::Catalog(result.map(|(conn, meta)| {
+            *active = Some(conn);
+            meta
+        }))
     };
-    let _ = tx.send(Notice::Catalog(initial));
+    let _ = tx.send(apply(&mut db, Registry::initial(&root)));
     for command in requests {
         let event = match command {
-            Request::Import(source) => {
-                let tmp = root.join("catalog.incoming");
-                let result = install(&tmp, &path, &source, &tx).map(|(conn, meta)| {
-                    db = Some(conn);
-                    let _ = save(&source_file, source.as_bytes());
-                    meta
-                });
-                if result.is_err() {
-                    let _ = fs::remove_file(tmp);
-                }
-                Notice::Catalog(result)
-            }
+            Request::Import(source) => apply(&mut db, Registry::import(&root, source, &tx)),
+            Request::Switch(source) => apply(&mut db, Registry::change(&root, source, false)),
+            Request::Remove(source) => apply(&mut db, Registry::change(&root, source, true)),
             Request::Search(id, query) => {
                 if current.load(Ordering::Relaxed) != id {
                     continue;
@@ -65,14 +75,14 @@ pub(super) fn run(
                     .map_err(|_| "Search failed. Try a shorter query.".into());
                 Notice::Results(id, result)
             }
-            Request::Details(id, slug) => {
+            Request::Details(id, slug, provider) => {
                 let Some(db) = &db else {
                     continue;
                 };
                 db.deadline(8, None);
                 Notice::Details(
                     id,
-                    db.links(&slug)
+                    db.links(&slug, &provider)
                         .map_err(|_| "Couldn't read download links.".into()),
                 )
             }
@@ -89,62 +99,15 @@ fn install(
     source: &str,
     tx: &Sender<Notice>,
 ) -> Result<(Catalog, Metadata), String> {
-    let reader: Box<dyn Read> = if let Some(url) = https(source) {
-        let response = http()
-            .get(url.as_str())
-            .header("Accept-Encoding", "identity")
-            .call()
-            .map_err(|_| "Couldn't fetch catalog. Check the URL and connection.")?;
-        if response.status().as_u16() != 200 {
-            return Err("The catalog response was incomplete.".into());
-        }
-        Box::new(response.into_body().into_reader())
-    } else if Path::new(source).is_file() && Path::new(source) != tmp {
-        Box::new(File::open(source).map_err(|_| "Couldn't open that file.")?)
-    } else {
-        return Err("Enter an HTTPS address or readable catalog file path.".into());
-    };
-
-    let mut reader = BufReader::new(reader.take(MAX_BYTES + 1));
-    let mut magic = [0; 2];
-    reader.read_exact(&mut magic).map_err(|_| INVALID)?;
-    let source_bytes = io::Cursor::new(magic).chain(reader);
-    let mut unpacked: Box<dyn Read> = if magic == [0x1f, 0x8b] {
-        Box::new(GzDecoder::new(source_bytes))
-    } else {
-        Box::new(source_bytes)
-    };
-    fs::create_dir_all(tmp.parent().ok_or("Invalid folder.")?)
-        .map_err(|_| "Can't create the catalog folder.")?;
-    let mut file = File::create(tmp).map_err(|_| "Can't write the catalog folder.")?;
-    let mut size = 0;
-    let mut last = Instant::now();
-    loop {
-        let n = io::copy(&mut unpacked.by_ref().take(1024 * 1024), &mut file)
-            .map_err(|_| "Catalog import failed. Check free space and the source.")?;
-        if n == 0 {
-            break;
-        }
-        size += n;
-        if size > MAX_BYTES {
-            return Err("Catalog is larger than 1 GiB.".into());
-        }
-        if last.elapsed() > Duration::from_millis(150) {
-            tx.send(Notice::Status(format!(
-                "Importing {} MiB…",
-                size / (1024 * 1024)
-            )))
-            .map_err(|_| "Import interrupted.")?;
-            last = Instant::now();
-        }
-    }
-    file.sync_all().map_err(|_| "Can't save catalog.")?;
-    drop(file);
-    let _ = tx.send(Notice::Status("Checking catalog…".into()));
+    let manifest = import::stage(source, tmp, tx)?;
+    let _ = tx.send(Notice::ImportProgress("Checking catalog…".into()));
 
     // Check an immutable candidate before atomically replacing the current database.
     // The old read-only connection remains available if any step fails.
-    let (candidate, _) = Catalog::open(tmp, String::new()).map_err(|_| INVALID)?;
+    let (candidate, before) = Catalog::open(tmp, String::new()).map_err(|_| INVALID)?;
+    if manifest.as_ref().is_some_and(|m| m.entries != before.total) {
+        return Err("Catalog entry count differs from the manifest.".into());
+    }
     candidate.deadline(90, None);
     let check = candidate
         .conn
@@ -155,9 +118,10 @@ fn install(
     drop(candidate);
     // Write only to our private staging file. The published database and any
     // user-selected local file remain untouched. Reopen read-only for browsing.
-    let _ = tx.send(Notice::Status("Indexing games…".into()));
+    let _ = tx.send(Notice::ImportProgress("Indexing games…".into()));
     index(tmp).map_err(|_| "Can't index catalog. Check free space and the source.")?;
-    let (indexed, metadata) = Catalog::open(tmp, source.to_string()).map_err(|_| INVALID)?;
+    let (indexed, mut metadata) = Catalog::open(tmp, source.to_string()).map_err(|_| INVALID)?;
+    metadata.version = manifest.map(|m| m.version).unwrap_or_default();
     fs::rename(tmp, path).map_err(|_| "Can't install catalog.")?;
     Ok((indexed, metadata))
 }
@@ -183,10 +147,12 @@ fn index(path: &Path) -> rusqlite::Result<()> {
         CREATE INDEX IF NOT EXISTS romgi_platform_order ON entries(platform,title COLLATE NOCASE,slug);
         CREATE INDEX IF NOT EXISTS romgi_region_by_entry ON regions_entries(entry,region);
         CREATE INDEX IF NOT EXISTS romgi_file_by_entry ON links(entry);
+        CREATE INDEX IF NOT EXISTS romgi_source_entries ON links(source_id,entry);
         COMMIT;")
 }
 
 struct Catalog {
+    slot: u64,
     conn: Connection,
     fts: bool,
     region_index: bool,
@@ -197,6 +163,7 @@ impl Catalog {
         let conn = connect(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         conn.execute_batch("PRAGMA query_only=ON;")?;
         let mut db = Self {
+            slot: 0,
             conn,
             fts: false,
             region_index: false,
@@ -217,7 +184,7 @@ impl Catalog {
         conn.prepare("SELECT entry,region FROM regions_entries JOIN regions r ON r.id=region")?;
         conn.prepare(LINKS)?;
         db.fts = conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='entries_fts' AND sql LIKE '%USING fts4%')",
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='entries_fts' AND sql LIKE 'CREATE VIRTUAL TABLE%USING fts4%')",
             [], |r| r.get(0))?;
         db.region_index = conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='index' AND name='romgi_region_by_entry')",
@@ -232,6 +199,10 @@ impl Catalog {
             platforms: list("SELECT substr(platform,1,64) FROM (SELECT DISTINCT platform FROM entries WHERE platform<>'' ORDER BY platform LIMIT 512)")?,
             regions: list("SELECT DISTINCT substr(name,1,64) FROM regions WHERE name<>'' ORDER BY 1 LIMIT 512")?,
             source,
+            catalogs:Vec::new(),
+            sources:read_sources(conn)?,
+            slot:0,
+            version:String::new(),
         };
         Ok((db, meta))
     }
@@ -252,67 +223,88 @@ impl Catalog {
     fn page(&self, q: &Query) -> rusqlite::Result<Vec<Game>> {
         // Never insert raw user text into SQL or FTS syntax. FTS4 prefix matching
         // gives type-ahead on full catalogs. Small catalogs need no FTS index.
-        let tokens = q
+        let words = q
             .text
             .split(|c: char| !c.is_alphanumeric())
-            .filter(|t| !t.is_empty())
+            .filter(|w| !w.is_empty())
             .take(16)
-            .map(|t| format!("{}*", t.to_lowercase()))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let (search, term) = if self.fts && !tokens.is_empty() {
-            (
-                "e.rowid IN (SELECT docid FROM entries_fts WHERE entries_fts MATCH :query)",
-                tokens,
-            )
+            .map(str::to_lowercase)
+            .collect::<Vec<_>>();
+        let mut values = vec![q.platform.clone(), q.region.clone(), q.provider.clone()];
+        let mut search = String::from("1");
+        if !q.text.is_empty() {
+            if words.is_empty() {
+                values.push(q.text.clone());
+                search = "instr(lower(e.title),?4)>0".to_owned();
+            } else {
+                // Upstream also accepts infixes and separate, out-of-order words.
+                // Match them even when the FTS prefix branch has other matches.
+                let mut terms = Vec::new();
+                for term in &words {
+                    values.push(term.clone());
+                    terms.push(format!("instr(lower(e.title),?{})>0", values.len()));
+                }
+                search = terms.join(" AND ");
+                if self.fts {
+                    values.push(
+                        words
+                            .iter()
+                            .map(|w| format!("{w}*"))
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                    );
+                    search = format!(
+                        "({search}) OR e.rowid IN (SELECT docid FROM entries_fts
+                         WHERE entries_fts MATCH ?{})",
+                        values.len()
+                    );
+                }
+            }
+        }
+        let provider = if q.provider.is_empty() {
+            "?3=''"
         } else {
-            (
-                "(:query='' OR instr(lower(e.title),lower(:query))>0)",
-                q.text.clone(),
-            )
+            "EXISTS (SELECT 1 FROM links l WHERE l.entry=e.slug AND l.source_id=?3)"
         };
         // An OR around each optional filter prevents SQLite from using the
         // platform/order index. Only select between fixed clauses here.
         let platform = if q.platform.is_empty() {
-            ":platform=''"
+            "?1=''"
         } else {
-            "e.platform=:platform"
+            "e.platform=?1"
         };
         let region = if q.region.is_empty() {
-            ":region=''"
+            "?2=''"
         } else if self.region_index {
             "EXISTS (SELECT 1 FROM regions_entries re JOIN regions r ON r.id=re.region
-                WHERE re.entry=e.slug AND r.name=:region)"
+                WHERE re.entry=e.slug AND r.name=?2)"
         } else {
             "e.slug IN (SELECT re.entry FROM regions_entries re JOIN regions r
-                ON r.id=re.region WHERE r.name=:region)"
+                ON r.id=re.region WHERE r.name=?2)"
         };
+        // Limit and offset are bounded usize values, no search text is interpolated.
+        let limit = q.limit + 1;
+        let offset = q.offset;
         let sql = format!(
             "
             SELECT substr(e.slug,1,512), substr(e.title,1,256), substr(e.platform,1,64),
                    substr(coalesce(e.boxart_url,''),1,8193)
             FROM entries e
-            WHERE {search} AND {platform} AND {region}
+            WHERE ({search}) AND {platform} AND {region} AND {provider}
             ORDER BY e.title COLLATE NOCASE,e.slug
-            LIMIT :limit OFFSET :offset"
+            LIMIT {limit} OFFSET {offset}"
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let hits = stmt.query_map(
-            named_params! {
-                ":query": term, ":platform": q.platform, ":region": q.region,
-                ":limit": q.limit + 1, ":offset": q.offset,
-            },
-            |r| {
-                let art: String = r.get(3)?;
-                Ok(Game {
-                    slug: r.get(0)?,
-                    title: r.get(1)?,
-                    platform: r.get(2)?,
-                    region: String::new(),
-                    art: https(&art).map(String::from).unwrap_or_default(),
-                })
-            },
-        )?;
+        let hits = stmt.query_map(rusqlite::params_from_iter(values.iter()), |r| {
+            let art: String = r.get(3)?;
+            Ok(Game {
+                slug: r.get(0)?,
+                title: r.get(1)?,
+                platform: r.get(2)?,
+                region: String::new(),
+                art: https(&art).map(String::from).unwrap_or_default(),
+            })
+        })?;
         let mut games = hits.collect::<rusqlite::Result<Vec<_>>>()?;
         if games.is_empty() {
             return Ok(games);
@@ -334,13 +326,19 @@ impl Catalog {
         let mut regions = rows.collect::<rusqlite::Result<std::collections::HashMap<_, _>>>()?;
         for game in &mut games {
             game.region = regions.remove(&game.slug).unwrap_or_default();
+            if self.slot != 0 || game.slug.starts_with("rg::") {
+                game.slug = format!("rg::{}::{}", self.slot, game.slug);
+            }
         }
         Ok(games)
     }
 
-    fn links(&self, slug: &str) -> rusqlite::Result<Vec<Link>> {
+    fn links(&self, slug: &str, provider: &str) -> rusqlite::Result<Vec<Link>> {
+        let Some(slug) = raw_slug(slug, self.slot) else {
+            return Ok(Vec::new());
+        };
         let mut stmt = self.conn.prepare(LINKS)?;
-        let rows = stmt.query_map([slug], |r| {
+        let rows = stmt.query_map([slug, provider], |r| {
             Ok(Link {
                 name: r.get(0)?,
                 url: r.get(1)?,
@@ -356,4 +354,62 @@ impl Catalog {
         }
         Ok(links)
     }
+}
+
+// Source health is a timestamped snapshot recorded by the publisher. This
+// screen does not contact the hosts or attempt to log into any service.
+fn read_sources(conn: &Connection) -> rusqlite::Result<Vec<SourceInfo>> {
+    let extra = conn
+        .prepare("SELECT name,kind,priority FROM sources")
+        .is_ok();
+    let health: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_list
+         WHERE schema='main' AND type='table' AND name='source_health')",
+        [],
+        |row| row.get(0),
+    )?;
+    let (name, kind, priority) = if extra {
+        (
+            "coalesce(nullif(s.name,''),s.id)",
+            "coalesce(s.kind,'')",
+            "coalesce(s.priority,0) DESC,",
+        )
+    } else {
+        ("s.id", "''", "")
+    };
+    let (health_fields, join) = if health
+        && conn
+            .prepare("SELECT source_id,status,entry_count,link_count FROM source_health")
+            .is_ok()
+    {
+        (
+            "lower(coalesce(h.status,'unknown')),h.entry_count,h.link_count",
+            "LEFT JOIN source_health h ON h.source_id=s.id",
+        )
+    } else {
+        ("'unknown',NULL,NULL", "")
+    };
+    let sql = format!(
+        "SELECT s.id,substr({name},1,120),substr({kind},1,48),
+        coalesce(s.auth_required,0)<>0,{health_fields}
+        FROM sources s {join} WHERE length(s.id) BETWEEN 1 AND 128
+        ORDER BY {priority}s.id LIMIT 512"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map([], |r| {
+        let status: String = r.get(4)?;
+        Ok(SourceInfo {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            kind: r.get(2)?,
+            requires_auth: r.get(3)?,
+            status: match status.as_str() {
+                "ok" | "degraded" | "stale" | "down" => status,
+                _ => "unknown".into(),
+            },
+            entries: r.get(5).unwrap_or(None),
+            links: r.get(6).unwrap_or(None),
+        })
+    })?;
+    rows.collect()
 }

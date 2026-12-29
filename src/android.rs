@@ -27,6 +27,7 @@ struct Session {
     start: Instant,
     panels: HashMap<usize, Panel>,
     export: Option<std::sync::mpsc::Receiver<String>>,
+    opening: Option<crate::import::Task>,
 }
 #[derive(Default)]
 struct Panel {
@@ -35,6 +36,8 @@ struct Panel {
     focused: bool,
     resumed: bool,
     companion: bool,
+    retired: bool,
+    clear_input: bool,
 }
 impl Session {
     fn audio(&mut self) {
@@ -315,7 +318,9 @@ impl Input {
                         if key.is_none() {
                             return InputStatus::Unhandled;
                         }
-                        if k.repeat_count() > 0 && matches!(key, Some(Key::Back | Key::Ok)) {
+                        if k.repeat_count() > 0
+                            && matches!(key, Some(Key::Back | Key::Ok | Key::Submit))
+                        {
                             return InputStatus::Handled;
                         }
                     }
@@ -381,7 +386,10 @@ fn android_main(app: AndroidApp) {
     );
     let mutex = SESSION.get_or_init(|| Mutex::new(None));
     let id = app.activity_as_ptr() as usize;
-    let (mut display, companion) = display_info(&app);
+    let (mut display, mut companion) = display_info(&app);
+    let mut document = with_activity(&app, crate::import::inspect).flatten();
+    const OPENED: &[u8] = b"romgi.opened.1";
+    let mut consumed = false;
     log::info!("Native window on display {display}, companion={companion}");
     let duplicate = {
         let mut lock = mutex.lock().unwrap();
@@ -395,8 +403,31 @@ fn android_main(app: AndroidApp) {
             start: Instant::now(),
             panels: HashMap::new(),
             export: None,
+            opening: None,
         });
-        let dup = data.panels.values().any(|p| p.display == display);
+        // Files launches a new standard Activity, sometimes in its own task.
+        // Keep the new window and its transient grant. The previous window
+        // on this display retires without resetting navigation or audio.
+        let mut dup = false;
+        if document.is_some() {
+            companion = false;
+        }
+        for panel in data
+            .panels
+            .values_mut()
+            .filter(|p| !p.retired && p.display == display)
+        {
+            if document.is_some() && data.opening.is_none() {
+                panel.retired = true;
+                companion = panel.companion;
+            } else {
+                dup = true;
+            }
+        }
+        if document.is_some() && data.opening.is_some() {
+            data.model.hint = "A catalog is already opening. Try again shortly.".into();
+            document = None;
+        }
         data.panels.insert(
             id,
             Panel {
@@ -458,7 +489,21 @@ fn android_main(app: AndroidApp) {
             match main {
                 MainEvent::GainedFocus => panel.focused = true,
                 MainEvent::LostFocus => panel.focused = false,
-                MainEvent::Resume { .. } => panel.resumed = true,
+                MainEvent::Resume { loader, .. } => {
+                    panel.resumed = true;
+                    if let Some(request) = document.take() {
+                        consumed = true;
+                        if loader.load().as_deref() != Some(OPENED)
+                            && data.opening.is_none()
+                            && !panel.retired
+                        {
+                            data.opening =
+                                Some(crate::import::Task::start(request, data.model.root.clone()));
+                            data.model.hint = "Opening local catalog…".into();
+                        }
+                    }
+                }
+                MainEvent::SaveState { saver, .. } if consumed => saver.store(OPENED),
                 MainEvent::Pause => panel.resumed = false,
                 _ => {}
             }
@@ -492,6 +537,7 @@ fn android_main(app: AndroidApp) {
         let role = data.role(id);
         if !finishing
             && (duplicate
+                || data.panels[&id].retired
                 || data.model.exit
                 || companion
                     && (moved
@@ -514,6 +560,18 @@ fn android_main(app: AndroidApp) {
         let Some(w) = app.native_window() else {
             continue;
         };
+        if let Some(result) = data.opening.as_mut().and_then(crate::import::Task::poll) {
+            data.opening = None;
+            // A button or touch already pending on either screen must not
+            // confirm a new offer before the first review frame is visible.
+            for panel in data.panels.values_mut() {
+                panel.clear_input = true;
+            }
+            data.model.offer_catalog(result);
+        }
+        if std::mem::take(&mut data.panels.get_mut(&id).unwrap().clear_input) {
+            input = Input::default();
+        }
         let wh = [w.width().max(1) as u32, w.height().max(1) as u32];
         renderer.size = wh;
         let high = data.model.prefs.high;

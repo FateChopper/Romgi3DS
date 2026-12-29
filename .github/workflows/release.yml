@@ -1,0 +1,177 @@
+name: Publish signed Android preview
+# Push one commit on current main to publish/vX.Y.Z. Add only the locally
+# signed dist/Romgi-arm64.apk and dist/Romgi-arm64.apk.sha256. For large
+# uploads the APK may instead be split into .part0000, .part0001, etc.
+on:
+  push:
+    branches: ['publish/v*']
+    paths: ['dist/Romgi-arm64.apk*']
+
+permissions: {}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'FateChopper/romgi' && github.repository_owner_id == '136498979' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.guard.outputs.base }}
+      digest: ${{ steps.apk.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Require a release commit directly on current main
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^publish/v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_ACTOR" != "$GITHUB_REPOSITORY_OWNER" ]]; then
+            role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$GITHUB_ACTOR/permission" --jq .permission)
+            [[ "$role" == admin || "$role" == write || "$role" == maintain ]]
+          fi
+          base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$base" =~ ^[0-9a-f]{40}$ && "$(git log -1 --format=%P)" == "$base" ]]
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble the signed APK and verify the submitted checksum
+        env:
+          BASE: ${{ steps.guard.outputs.base }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, subprocess
+          name = "Romgi-arm64.apk"
+          files = subprocess.check_output(["git", "diff", "--name-only", "-z", "--no-renames", os.environ["BASE"], "HEAD"]).decode().split("\0")[:-1]
+          digest = pathlib.Path("dist", name + ".sha256")
+          parts = sorted(f for f in files if re.fullmatch(r"dist/Romgi-arm64\.apk\.part[0-9]{4}", f))
+          expected = [f"dist/{name}.part{i:04d}" for i in range(len(parts))]
+          if parts != expected:
+              raise SystemExit("Use consecutive four-digit parts starting at 0000")
+          payload = parts or ["dist/" + name]
+          if set(files) != {str(digest), *payload}:
+              raise SystemExit("Include only the APK (or its parts) and checksum")
+          for f in files:
+              path = pathlib.Path(f)
+              if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
+                  raise SystemExit("Expected non-empty regular release files")
+          if sum(pathlib.Path(f).stat().st_size for f in files) > 128 * 1024**2:
+              raise SystemExit("Release payload exceeds 128 MiB")
+          checksum = digest.read_text().strip()
+          if not re.fullmatch(r"[a-fA-F0-9]{64}(?:\s+\*?Romgi-arm64\.apk)?", checksum):
+              raise SystemExit("Invalid SHA-256 file")
+          dest = pathlib.Path(os.environ["RUNNER_TEMP"], "verified")
+          dest.mkdir()
+          sha = hashlib.sha256()
+          with (dest / name).open("wb") as out:
+              for f in payload:
+                  with open(f, "rb") as src:
+                      while data := src.read(1024 * 1024):
+                          out.write(data)
+                          sha.update(data)
+          if sha.hexdigest() != checksum[:64].lower():
+              raise SystemExit("APK checksum mismatch")
+          PY
+          git checkout --detach "$BASE"
+
+      - name: Check APK signature, package, Android version and ABI
+        id: apk
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "romgi") | .version')
+          [[ "$GITHUB_REF_NAME" == "publish/v$version" ]]
+          grep -Fq "android:versionName=\"$version\"" AndroidManifest.xml
+          code=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)
+          [[ "$code" =~ ^[1-9][0-9]*$ ]]
+          cd "$RUNNER_TEMP/verified"
+          apk=Romgi-arm64.apk
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          signer=$("$tools/apksigner" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+          [[ "$signer" == 04baa52587a49d84095d444ae3cae060a1f2707e3492d24930e3efd3ec8a1598 ]]
+          metadata=$("$tools/aapt2" dump badging "$apk")
+          grep -Fq "package: name='dev.fatechopper.romgi' versionCode='$code' versionName='$version'" <<< "$metadata"
+          grep -Fxq "native-code: 'arm64-v8a'" <<< "$metadata"
+          unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libromgi.so'
+          sha256sum "$apk" > "$apk.sha256"
+          echo "digest=$(cut -d' ' -f1 "$apk.sha256")" >> "$GITHUB_OUTPUT"
+
+      - name: Test the main commit and compile the ARM64 library
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+          cargo test --locked --lib
+          cargo run --locked --example dual_test
+          rustup target add aarch64-linux-android
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [[ ! -x "$bin/aarch64-linux-android30-clang" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          fi
+          export CC_aarch64_linux_android="$bin/aarch64-linux-android30-clang"
+          export AR_aarch64_linux_android="$bin/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          cargo build --locked --release --lib --target aarch64-linux-android
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: verified-apk
+          path: ${{ runner.temp }}/verified/Romgi-arm64.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: github.repository == 'FateChopper/romgi' && startsWith(github.ref, 'refs/heads/publish/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: verified-apk
+      - name: Tag the tested main commit and publish both assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.verify.outputs.base }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#publish/}
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$BASE" ]]
+          [[ "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  Romgi-arm64.apk\n' "$DIGEST" > Romgi-arm64.apk.sha256
+          sha256sum -c Romgi-arm64.apk.sha256
+          cat > notes.md <<'MD'
+          Install **Romgi-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3.
+
+          **New in 0.3.0** — Save multiple catalogs and switch offline. Check for weekly updates, filter by source and review an import before installing it. A failed refresh keeps your last working copy.
+
+          Start in **Catalog → Romgi catalog → Import catalog**. For local files, choose **Open with → Romgi** in a compatible Android file manager. This preview supports direct HTTPS files and includes no games.
+
+          On dual-screen handhelds, enable both panels before opening the app. **Settings → Swap screens** switches the controls and preview. Single-screen navigation works without a second panel.
+
+          This is a preview. Android updates require the same signing certificate. Export important local files before uninstalling any older build.
+          MD
+          printf '\n[Source and setup guide](https://github.com/%s/tree/%s)\n\nAPK SHA-256\n\n    %s\n' "$GITHUB_REPOSITORY" "$BASE" "$DIGEST" >> notes.md
+          existing=$(gh api "$repo/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
+          if [[ -z "$existing" ]]; then
+            gh api "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$BASE" --silent
+          else
+            [[ "$existing" == "$BASE" ]] || { echo "Tag already points elsewhere"; exit 1; }
+          fi
+          gh release create "$tag" Romgi-arm64.apk Romgi-arm64.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Romgi $tag · Android ARM64 preview" --notes-file notes.md

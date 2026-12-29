@@ -17,6 +17,7 @@ use url::Url;
 
 mod catalog;
 mod queue;
+pub use catalog::{belongs_to, preview, Manifest, SourceInfo};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Game {
@@ -67,6 +68,12 @@ pub struct Backend {
     pub details_busy: bool,
     pub status: String,
     pub source: String,
+    pub catalogs: Vec<String>,
+    pub sources: Vec<SourceInfo>,
+    pub slot: u64,
+    pub version: String,
+    pub catalog_revision: u64,
+    pub catalog_error: bool,
     pub jobs: Vec<Job>,
     pub links: Vec<Link>,
     pub available: bool,
@@ -85,14 +92,17 @@ struct Query {
     text: String,
     platform: String,
     region: String,
+    provider: String,
     offset: usize,
     limit: usize,
 }
 
 enum Request {
     Import(String),
+    Switch(String),
+    Remove(String),
     Search(u64, Query),
-    Details(u64, String),
+    Details(u64, String, String),
 }
 
 enum Action {
@@ -110,10 +120,15 @@ struct Metadata {
     platforms: Vec<String>,
     regions: Vec<String>,
     source: String,
+    catalogs: Vec<String>,
+    sources: Vec<SourceInfo>,
+    slot: u64,
+    version: String,
 }
 
 enum Notice {
     Catalog(Result<Metadata, String>),
+    ImportProgress(String),
     Results(u64, Result<Vec<Game>, String>),
     Details(u64, Result<Vec<Link>, String>),
     Jobs(Vec<Job>),
@@ -153,6 +168,12 @@ impl Backend {
             more: false,
             status: "Opening catalog…".into(),
             source: String::new(),
+            sources: Vec::new(),
+            catalogs: Vec::new(),
+            slot: 0,
+            version: String::new(),
+            catalog_revision: 0,
+            catalog_error: false,
             jobs: Vec::new(),
             links: Vec::new(),
             details_busy: false,
@@ -162,6 +183,7 @@ impl Backend {
                 text: String::new(),
                 platform: String::new(),
                 region: String::new(),
+                provider: String::new(),
                 offset: 0,
                 limit: 24,
             },
@@ -177,11 +199,28 @@ impl Backend {
     pub fn poll(&mut self) {
         while let Ok(message) = self.inbox.try_recv() {
             match message {
+                Notice::ImportProgress(text) => self.status = text,
                 Notice::Catalog(result) => {
+                    self.catalog_error = result.is_err();
+                    self.catalog_revision += 1;
                     self.loading = false;
                     self.busy = false;
                     match result {
                         Ok(data) => {
+                            let switched = self.available && self.slot != data.slot;
+                            if switched {
+                                self.query.platform.clear();
+                                self.query.region.clear();
+                                self.query.text.clear();
+                            }
+                            if switched || !data.sources.iter().any(|s| s.id == self.query.provider)
+                            {
+                                self.query.provider.clear();
+                            }
+                            self.catalogs = data.catalogs;
+                            self.sources = data.sources;
+                            self.slot = data.slot;
+                            self.version = data.version;
                             self.total = data.total;
                             self.source = data.source;
                             self.platforms = data.platforms;
@@ -192,7 +231,12 @@ impl Backend {
                             self.query.offset = 0;
                             self.request_page();
                         }
-                        Err(e) => self.status = e,
+                        Err(e) => {
+                            self.status = e;
+                            if self.available {
+                                self.request_page();
+                            }
+                        }
                     }
                     if let Some(source) = self.pending.take() {
                         self.refresh(source);
@@ -236,14 +280,53 @@ impl Backend {
             self.pending = Some(source);
             return;
         }
+        self.catalog_change(
+            Request::Import(source.trim().to_owned()),
+            "Importing catalog…",
+        );
+    }
+
+    pub fn switch(&mut self, source: String) {
+        self.catalog_change(Request::Switch(source), "Opening saved catalog…");
+    }
+
+    pub fn remove(&mut self, source: String) {
+        self.catalog_change(Request::Remove(source), "Removing saved copy…");
+    }
+
+    fn catalog_change(&mut self, command: Request, message: &str) {
+        if self.loading {
+            return;
+        }
         self.generation.fetch_add(1, Ordering::Relaxed);
         self.selection += 1;
         self.details_busy = false;
         self.links.clear();
-        self.status = "Importing catalog…".into();
+        self.catalog_error = false;
+        self.status = message.into();
         self.loading = true;
         self.busy = true;
-        let _ = self.catalog.send(Request::Import(source.trim().to_owned()));
+        if self.catalog.send(command).is_err() {
+            self.status = "Catalog unavailable. Restart Romgi.".into();
+            self.catalog_error = true;
+            self.busy = false;
+            self.loading = false;
+        }
+    }
+
+    pub fn filter_source(&mut self, provider: String) {
+        self.selection += 1;
+        self.details_busy = false;
+        self.links.clear();
+        self.query.provider = provider;
+        self.query.offset = 0;
+        if self.available && !self.loading {
+            self.request_page();
+        }
+    }
+
+    pub fn filter_id(&self) -> &str {
+        &self.query.provider
     }
 
     pub fn search(
@@ -258,6 +341,7 @@ impl Backend {
             text: query.trim().chars().take(128).collect(),
             platform,
             region,
+            provider: std::mem::take(&mut self.query.provider),
             offset: offset.min(i32::MAX as usize),
             limit: limit.clamp(1, 200),
         };
@@ -267,6 +351,8 @@ impl Backend {
     }
 
     fn request_page(&mut self) {
+        self.games.clear();
+        self.more = false;
         let id = self.generation.fetch_add(1, Ordering::Relaxed) + 1;
         self.busy = true;
         let _ = self.catalog.send(Request::Search(id, self.query.clone()));
@@ -277,7 +363,11 @@ impl Backend {
         self.links.clear();
         self.details_busy = self.available && !self.loading;
         if self.details_busy {
-            let _ = self.catalog.send(Request::Details(self.selection, slug));
+            let _ = self.catalog.send(Request::Details(
+                self.selection,
+                slug,
+                self.query.provider.clone(),
+            ));
         }
     }
 
@@ -307,7 +397,7 @@ pub fn http() -> ureq::Agent {
         .into()
 }
 
-fn https(input: &str) -> Option<Url> {
+pub(crate) fn https(input: &str) -> Option<Url> {
     if input.len() > 8192 || input.chars().any(char::is_control) {
         return None;
     }

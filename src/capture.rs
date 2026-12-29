@@ -276,8 +276,27 @@ pub fn check_routes(captures: Option<&Path>) {
         m.act(Action::Home);
         m.cursor = 0;
         for route in [
-            Home, Browse, Platform, Region, Game, Favorite, Source, EditSource, Downloads,
-            Transfer, Confirm, Library, Search, Settings, Music,
+            Home,
+            Browse,
+            Platform,
+            Region,
+            Game,
+            Favorite,
+            Source,
+            EditSource,
+            Downloads,
+            Transfer,
+            Confirm,
+            Library,
+            Search,
+            Settings,
+            Music,
+            Catalogs,
+            CatalogOptions,
+            CatalogSources,
+            ReviewCatalog,
+            RemoveCatalog,
+            LocalGuide,
         ] {
             let old = m.serial;
             m.act(Action::Go(route));

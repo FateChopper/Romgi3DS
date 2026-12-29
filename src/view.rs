@@ -765,18 +765,31 @@ impl View {
         let width = (w - 80.).min(892.);
         let has_info = matches!(
             m.route,
-            Route::Game | Route::Transfer | Route::Source | Route::Music | Route::Confirm
+            Route::Game
+                | Route::Transfer
+                | Route::Source
+                | Route::Music
+                | Route::Confirm
+                | Route::CatalogOptions
+                | Route::RemoveCatalog
+                | Route::ReviewCatalog
+                | Route::LocalGuide
         );
         let y = if has_info { 185. } else { 125. };
         let count: usize = if has_info { 4 } else { 5 };
         if has_info {
             let job = m.backend.jobs.iter().find(|j| j.id == m.job);
+            let heading = m.catalog_heading();
             let detail = match m.route {
                 Route::Game => m.game.title.as_str(),
                 Route::Transfer | Route::Confirm => {
                     job.map(|j| j.game.title.as_str()).unwrap_or("File details")
                 }
-                Route::Source => "Romgi v4   •   HTTPS or local database",
+                Route::Source
+                | Route::CatalogOptions
+                | Route::RemoveCatalog
+                | Route::ReviewCatalog
+                | Route::LocalGuide => &heading,
                 Route::Music => "Tide Pool   •   1:20   •   Stereo",
                 _ => "",
             };
@@ -904,7 +917,15 @@ impl View {
         } else if m.route == Route::Browse && m.backend.available {
             format!("Page {}   •   L / R to change page", m.offset / PAGE + 1)
         } else if m.route == Route::Source {
-            "Only download files you have permission to use.".into()
+            if m.backend.loading {
+                "You can keep browsing the menu.".into()
+            } else {
+                "Use a catalog you trust.".into()
+            }
+        } else if m.route == Route::CatalogSources {
+            "Status comes from the saved catalog.".into()
+        } else if m.route == Route::ReviewCatalog {
+            "The previous copy stays until checks pass.".into()
         } else if m.route == Route::Settings {
             format!("Romgi   •   {}", env!("CARGO_PKG_VERSION"))
         } else if rows.len() > count {

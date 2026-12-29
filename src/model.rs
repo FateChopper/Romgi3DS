@@ -1,5 +1,8 @@
 use crate::backend::{Backend, Game, State};
 use serde::{Deserialize, Serialize};
+#[path = "catalog_ui.rs"]
+mod catalog_ui;
+use catalog_ui::{CatalogAction, CatalogUi};
 use std::{fs, path::PathBuf};
 
 pub const HOME: [(&str, &str); 8] = [
@@ -14,7 +17,7 @@ pub const HOME: [(&str, &str); 8] = [
 ];
 pub const PAGE: usize = 16;
 pub const DEFAULT_CATALOG: &str =
-    "https://raw.githubusercontent.com/caprado/romgi/main/db/romdb.db.gz";
+    "https://raw.githubusercontent.com/caprado/romgi/main/db/version.json";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
     Solo,
@@ -28,6 +31,12 @@ pub enum Route {
     Search,
     Source,
     EditSource,
+    Catalogs,
+    CatalogOptions,
+    CatalogSources,
+    ReviewCatalog,
+    RemoveCatalog,
+    LocalGuide,
     Downloads,
     Library,
     Favorite,
@@ -88,7 +97,7 @@ pub enum Action {
     Back,
     Home,
     Edit,
-    Refresh,
+    Catalog(CatalogAction),
     Open(usize),
     Link(usize),
     Job(u64),
@@ -155,7 +164,7 @@ pub struct Model {
     pub platform: String,
     pub region: String,
     pub edit: String,
-    pub source: String,
+    catalog: CatalogUi,
     pub game: Game,
     pub job: u64,
     pub exit: bool,
@@ -193,7 +202,7 @@ impl Model {
             platform: String::new(),
             region: String::new(),
             edit: String::new(),
-            source: String::new(),
+            catalog: CatalogUi::default(),
             game: Game::default(),
             job: 0,
             exit: false,
@@ -210,14 +219,10 @@ impl Model {
         }
     }
     pub fn poll(&mut self) {
+        let revision = self.backend.catalog_revision;
+        let slot = self.backend.slot;
         self.backend.poll();
-        if self.source.is_empty() && !self.backend.loading {
-            self.source = if self.backend.source.is_empty() {
-                DEFAULT_CATALOG.to_owned()
-            } else {
-                self.backend.source.clone()
-            };
-        }
+        self.poll_catalog(revision, slot);
     }
     fn persist(&mut self) {
         let tmp = self.root.join("preferences.tmp");
@@ -248,7 +253,14 @@ impl Model {
             Route::Downloads | Route::Transfer | Route::Confirm => 2,
             Route::Library | Route::Game => 3,
             Route::Favorite => 4,
-            Route::Source | Route::EditSource => 5,
+            Route::Source
+            | Route::EditSource
+            | Route::Catalogs
+            | Route::CatalogOptions
+            | Route::CatalogSources
+            | Route::ReviewCatalog
+            | Route::RemoveCatalog
+            | Route::LocalGuide => 5,
             Route::Music => 6,
             Route::Settings => 7,
             _ => 0,
@@ -258,6 +270,12 @@ impl Model {
         match self.route {
             Route::Home => "Main menu",
             Route::EditSource => "Catalog address",
+            Route::Catalogs => "Saved catalogs",
+            Route::CatalogOptions => "Catalog options",
+            Route::CatalogSources => "Sources",
+            Route::ReviewCatalog => "Review catalog",
+            Route::RemoveCatalog => "Remove catalog?",
+            Route::LocalGuide => "Local files",
             Route::Game => "Game details",
             Route::Transfer => "File details",
             Route::Confirm => "Cancel download?",
@@ -312,6 +330,14 @@ impl Model {
                         17,
                         Go(Route::Region),
                     ));
+                    if !b.sources.is_empty() {
+                        rows.push(Row::new(
+                            "Source",
+                            self.filter_name(),
+                            5,
+                            Go(CatalogSources),
+                        ));
+                    }
                     for (i, g) in b.games.iter().enumerate() {
                         rows.push(Row::game(g, Open(i)))
                     }
@@ -347,7 +373,11 @@ impl Model {
             }
             Favorite => {
                 for (i, g) in self.prefs.stars.iter().enumerate() {
-                    rows.push(Row::game(g, Open(i)))
+                    let mut row = Row::game(g, Open(i));
+                    if !crate::backend::belongs_to(&g.slug, b.slot) {
+                        row.hint = "Saved in another catalog".into();
+                    }
+                    rows.push(row)
                 }
                 if rows.is_empty() {
                     rows.push(Row::new(
@@ -398,6 +428,15 @@ impl Model {
                     4,
                     Save,
                 ));
+                if !crate::backend::belongs_to(&self.game.slug, b.slot) {
+                    rows.push(Row::new(
+                        "Open saved catalogs",
+                        "Choose this favorite’s original catalog",
+                        5,
+                        Go(Catalogs),
+                    ));
+                    return rows;
+                }
                 for (i, link) in b.links.iter().enumerate() {
                     rows.push(Row::new(
                         &link.name,
@@ -409,9 +448,17 @@ impl Model {
                 if !b.details_busy && b.links.is_empty() {
                     rows.push(Row::new(
                         "No direct links",
-                        "Only public HTTPS files are supported",
+                        if b.filter_id().is_empty() {
+                            "Only public HTTPS files are supported"
+                        } else {
+                            "Try a different catalog source"
+                        },
                         5,
-                        Go(Source),
+                        if b.filter_id().is_empty() {
+                            Go(Source)
+                        } else {
+                            Go(CatalogSources)
+                        },
                     ))
                 }
             }
@@ -468,29 +515,8 @@ impl Model {
                     Action::Confirm,
                 ))
             }
-            Source => {
-                rows.push(Row::new(
-                    if b.loading {
-                        "Working…"
-                    } else if b.available {
-                        "Refresh catalog"
-                    } else {
-                        "Import catalog"
-                    },
-                    &b.status,
-                    5,
-                    Refresh,
-                ));
-                rows.push(Row::new("Edit address", &self.source, 19, Edit));
-                if b.available {
-                    rows.push(Row::new(
-                        "Browse",
-                        format!("{} games", b.total),
-                        0,
-                        Go(Browse),
-                    ))
-                }
-            }
+            Source | Catalogs | CatalogOptions | CatalogSources | ReviewCatalog | RemoveCatalog
+            | LocalGuide => return self.catalog_rows(),
             Music => {
                 rows.push(Row::new(
                     "Tide Pool",
@@ -566,6 +592,10 @@ impl Model {
         rows
     }
     fn change(&mut self, route: Route, cursor: usize, back: bool) {
+        if self.route == Route::ReviewCatalog && route != Route::ReviewCatalog {
+            self.close_review();
+            self.history.retain(|(r, _)| *r != Route::ReviewCatalog);
+        }
         self.cursor = cursor;
         self.route = route;
         self.serial += 1;
@@ -578,7 +608,7 @@ impl Model {
             self.edit = if route == Route::Search {
                 self.query.clone()
             } else {
-                self.source.clone()
+                String::new()
             };
             self.make_keys();
         }
@@ -640,8 +670,8 @@ impl Model {
         let text = self.edit.trim().to_owned();
         if self.route == Route::EditSource {
             if !text.is_empty() {
-                self.source = text;
                 self.back();
+                self.review_catalog(text, None);
             }
         } else {
             self.query = text;
@@ -753,12 +783,7 @@ impl Model {
                 self.change(Route::Home, self.icon(), true)
             }
             Edit => self.go(Route::EditSource),
-            Refresh => {
-                if !self.backend.loading {
-                    self.offset = 0;
-                    self.backend.refresh(self.source.clone());
-                }
-            }
+            Catalog(action) => self.catalog_action(action),
             Platform(i) | Region(i) => {
                 if matches!(a, Platform(_)) {
                     self.platform = i
@@ -794,6 +819,7 @@ impl Model {
                 self.query.clear();
                 self.platform.clear();
                 self.region.clear();
+                self.backend.filter_source(String::new());
                 self.cursor = 0;
                 self.search()
             }
@@ -805,7 +831,9 @@ impl Model {
                 };
                 if let Some(g) = games.get(i) {
                     self.game = g.clone();
-                    self.backend.details(g.slug.clone());
+                    if crate::backend::belongs_to(&g.slug, self.backend.slot) {
+                        self.backend.details(g.slug.clone());
+                    }
                     self.go(Route::Game)
                 }
             }

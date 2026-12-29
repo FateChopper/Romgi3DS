@@ -11,6 +11,8 @@ pub mod capture;
 #[cfg(target_os = "android")]
 mod export;
 mod graphics;
+#[cfg(any(target_os = "android", all(test, unix)))]
+mod import;
 mod model;
 mod symbols;
 mod view;
