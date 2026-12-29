@@ -430,6 +430,8 @@ impl Input {
                                 key = next;
                                 self.axis = next;
                             }
+                        } else if m.pointer_count() > 1 {
+                            self.touch = None;
                         } else {
                             match m.action() {
                                 M::Down => self.touch = Some((p.x(), p.y())),
@@ -560,7 +562,11 @@ fn android_main(app: AndroidApp) {
             }
             match main {
                 MainEvent::GainedFocus => panel.focused = true,
-                MainEvent::LostFocus => panel.focused = false,
+                MainEvent::LostFocus => {
+                    input.touch = None;
+                    input.axis = None;
+                    panel.focused = false;
+                }
                 MainEvent::Resume { loader, .. } => {
                     panel.resumed = true;
                     if let Some(request) = document.take() {

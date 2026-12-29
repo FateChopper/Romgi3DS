@@ -266,6 +266,7 @@ pub fn check_routes(captures: Option<&Path>) {
             m.backend.links.push(link);
         }
     }
+    m.backend.index_library();
     let mut time = 2.;
     for (role, size) in [
         (Role::Controls, [744, 648]),
@@ -346,14 +347,26 @@ pub fn check_routes(captures: Option<&Path>) {
                     }
                 }
             }
+            if route == Settings && role == Role::Hero {
+                // Reach the recovery button without any input from the lower panel.
+                let scale = crate::graphics::scale(size);
+                let tap = Key::Tap(80. * scale, size[1] as f32 - 26. * scale);
+                let original = m.prefs.swap;
+                let frame = s.layout(&mut m, role, time + 0.45, &[tap]);
+                s.render(frame);
+                assert_ne!(m.prefs.swap, original);
+                m.act(Action::Swap);
+                assert_eq!(m.prefs.swap, original);
+            }
             if route == Settings && role != Role::Hero {
                 let scale = crate::graphics::scale(size);
                 let x = size[0] as f32 * 0.5;
                 let high = m.prefs.high;
                 let rail = x + ((x / scale - 40.).min(446.) + 18.) * scale;
-                for (n, (xx, yy, cursor)) in [(x, 285., 2), (x, 285., 2), (rail, 450., 7)]
-                    .into_iter()
-                    .enumerate()
+                for (n, (xx, yy, cursor)) in
+                    [(x, 285., 2), (x, 285., 2), (rail, 450., m.rows().len() - 1)]
+                        .into_iter()
+                        .enumerate()
                 {
                     let frame = s.layout(
                         &mut m,

@@ -88,6 +88,7 @@ pub struct Backend {
     pub catalog_revision: u64,
     pub catalog_error: bool,
     pub jobs: Vec<Job>,
+    pub(crate) completed: Vec<usize>,
     pub links: Vec<Link>,
     pub available: bool,
     pub total: usize,
@@ -195,6 +196,7 @@ impl Backend {
             catalog_revision: 0,
             catalog_error: false,
             jobs: Vec::new(),
+            completed: Vec::new(),
             links: Vec::new(),
             details_busy: false,
             available: false,
@@ -214,6 +216,19 @@ impl Backend {
             inbox,
             generation,
         }
+    }
+
+    // State and order change only on a Jobs snapshot. Progress messages
+    // update byte counts in place and cannot invalidate the completed index.
+    pub(crate) fn index_library(&mut self) {
+        self.completed.clear();
+        self.completed.extend(
+            self.jobs
+                .iter()
+                .enumerate()
+                .rev()
+                .filter_map(|(i, job)| (job.state == State::Complete).then_some(i)),
+        );
     }
 
     pub fn poll(&mut self) {
@@ -281,7 +296,10 @@ impl Backend {
                         Err(e) => self.status = e,
                     }
                 }
-                Notice::Jobs(jobs) => self.jobs = jobs,
+                Notice::Jobs(jobs) => {
+                    self.jobs = jobs;
+                    self.index_library();
+                }
                 Notice::Progress(id, done, total) => {
                     if let Some(job) = self.jobs.iter_mut().find(|job| job.id == id) {
                         job.done = done;

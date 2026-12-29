@@ -131,9 +131,10 @@ device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD
 wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
 capture_display presentation
 
-# The selection stays on Reconnect. Switch back to the dedicated activity.
+# Tap Reconnect on the lower panel. This exercises the SurfaceView touch
+# listener and JNI gesture path, independently of controller focus.
 previous=$(frame_count "$secondary")
-device_adb shell input keyevent KEYCODE_BUTTON_A
+device_adb shell input -d "$secondary" tap 372 460
 wait_for_frame "$secondary" "$((previous + 1))"
 wait_for_display_top "$secondary" "$package" .Companion
 capture_display retry

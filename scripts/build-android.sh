@@ -69,7 +69,8 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-opti
 # CI preview keys are temporary. Keep the signed app and its data intact
 # when testing this branch on a handheld. Do not change emulator/release IDs.
 manifest=AndroidManifest.xml
-if [[ "$arch" == arm64 && "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 && "${GITHUB_REF:-}" == refs/heads/chatgpt/* ]]; then
+if [[ "$arch" == arm64 && "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 &&
+      ( "${GITHUB_REF:-}" == refs/heads/chatgpt/* || "${GITHUB_HEAD_REF:-}" == chatgpt/* ) ]]; then
   manifest="$stage/AndroidManifest.xml"
   sed -e 's/package="dev.fatechopper.romgi"/package="dev.fatechopper.romgi.preview"/' \
       -e 's/android:name="\.Companion"/android:name="dev.fatechopper.romgi.Companion"/' \

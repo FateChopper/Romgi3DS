@@ -168,6 +168,19 @@ impl Row {
         r
     }
 }
+/// Only rows in the current viewport are formatted for unbounded lists.
+/// Keep absolute indices so selection and touch remain stable while scrolling.
+pub struct RowWindow {
+    pub start: usize,
+    pub total: usize,
+    pub items: Vec<Row>,
+}
+impl RowWindow {
+    pub fn get(&self, index: usize) -> Option<&Row> {
+        self.items.get(index.checked_sub(self.start)?)
+    }
+}
+
 pub struct Model {
     pub backend: Backend,
     pub prefs: Prefs,
@@ -331,6 +344,118 @@ impl Model {
             Route::Search | Route::EditSource | Route::TorBoxKey | Route::GridKey
         )
     }
+    pub fn window(&self, first: usize, cursor: usize, count: usize) -> RowWindow {
+        self.large_window(first, cursor, count).unwrap_or_else(|| {
+            let items = self.rows();
+            RowWindow {
+                start: 0,
+                total: items.len(),
+                items,
+            }
+        })
+    }
+
+    fn large_window(&self, first: usize, cursor: usize, count: usize) -> Option<RowWindow> {
+        let b = &self.backend;
+        let total = match self.route {
+            Route::Platform => b.platforms.len() + 1,
+            Route::Region => b.regions.len() + 1,
+            Route::Favorite => self.prefs.stars.len().max(1),
+            Route::Downloads => b.jobs.len().max(1) + 1,
+            Route::Library => b.completed.len().max(1),
+            _ => return None,
+        };
+        let start = first
+            .min(cursor)
+            .max(cursor.saturating_add(1).saturating_sub(count))
+            .min(total.saturating_sub(count));
+        let items = (start..start.saturating_add(count).min(total))
+            .map(|i| match self.route {
+                Route::Platform | Route::Region => {
+                    let platform = self.route == Route::Platform;
+                    let choices = if platform { &b.platforms } else { &b.regions };
+                    let text = if i == 0 {
+                        "All"
+                    } else {
+                        choices[i - 1].as_str()
+                    };
+                    Row::new(
+                        text,
+                        "",
+                        if platform { 11 } else { 17 },
+                        if platform {
+                            Action::Platform(i)
+                        } else {
+                            Action::Region(i)
+                        },
+                    )
+                }
+                Route::Favorite => {
+                    let Some(game) = self.prefs.stars.get(i) else {
+                        return Row::new(
+                            "Browse games",
+                            "Save a favorite in game details",
+                            4,
+                            Action::Go(Route::Browse),
+                        );
+                    };
+                    let mut row = Row::game(game, Action::Open(i), self.cover(game));
+                    if !crate::backend::belongs_to(&game.slug, b.slot) {
+                        row.hint = "Saved in another catalog".into();
+                    }
+                    row
+                }
+                Route::Downloads if i + 1 == total => self.torbox_shortcut(),
+                _ => {
+                    let Some(job) = self.visible_job(i) else {
+                        return Row::new(
+                            "Browse games",
+                            if self.route == Route::Library {
+                                "No downloaded games yet"
+                            } else {
+                                "Your queue is empty"
+                            },
+                            0,
+                            Action::Go(Route::Browse),
+                        );
+                    };
+                    let mut r = Row::new(
+                        &job.game.title,
+                        format!(
+                            "{}{:?}   {} / {}",
+                            if job.link.target.is_some() {
+                                "TorBox   •   "
+                            } else {
+                                ""
+                            },
+                            job.state,
+                            bytes(job.done),
+                            bytes(job.total)
+                        ),
+                        20,
+                        Action::Job(job.id),
+                    );
+                    r.art = self.cover(&job.game).to_owned();
+                    r
+                }
+            })
+            .collect();
+        Some(RowWindow {
+            start,
+            total,
+            items,
+        })
+    }
+
+    pub fn visible_job(&self, i: usize) -> Option<&crate::backend::Job> {
+        let b = &self.backend;
+        match self.route {
+            Route::Library => b.jobs.get(*b.completed.get(i)?),
+            Route::Downloads => b.jobs.iter().rev().nth(i),
+            _ => None,
+        }
+    }
+
     pub fn rows(&self) -> Vec<Row> {
         use Action::*;
         use Route::*;
@@ -393,78 +518,8 @@ impl Model {
                     }
                 }
             }
-            Route::Platform | Route::Region => {
-                let platform = self.route == Route::Platform;
-                let choices = if platform { &b.platforms } else { &b.regions };
-                for (i, s) in std::iter::once("All")
-                    .chain(choices.iter().map(String::as_str))
-                    .enumerate()
-                {
-                    rows.push(Row::new(
-                        s,
-                        "",
-                        if platform { 11 } else { 17 },
-                        if platform {
-                            Action::Platform(i)
-                        } else {
-                            Action::Region(i)
-                        },
-                    ))
-                }
-            }
-            Favorite => {
-                for (i, g) in self.prefs.stars.iter().enumerate() {
-                    let mut row = Row::game(g, Open(i), self.cover(g));
-                    if !crate::backend::belongs_to(&g.slug, b.slot) {
-                        row.hint = "Saved in another catalog".into();
-                    }
-                    rows.push(row)
-                }
-                if rows.is_empty() {
-                    rows.push(Row::new(
-                        "Browse games",
-                        "Save a favorite in game details",
-                        4,
-                        Go(Browse),
-                    ))
-                }
-            }
-            Downloads | Library => {
-                for job in b
-                    .jobs
-                    .iter()
-                    .rev()
-                    .filter(|j| self.route == Downloads || j.state == State::Complete)
-                {
-                    let mut r = Row::game(&job.game, Job(job.id), self.cover(&job.game));
-                    r.hint = format!(
-                        "{}{:?}   {} / {}",
-                        if job.link.target.is_some() {
-                            "TorBox   •   "
-                        } else {
-                            ""
-                        },
-                        job.state,
-                        bytes(job.done),
-                        bytes(job.total)
-                    );
-                    rows.push(r)
-                }
-                if rows.is_empty() {
-                    rows.push(Row::new(
-                        "Browse games",
-                        if self.route == Library {
-                            "No downloaded games yet"
-                        } else {
-                            "Your queue is empty"
-                        },
-                        0,
-                        Go(Browse),
-                    ))
-                }
-                if self.route == Downloads {
-                    rows.push(self.torbox_shortcut());
-                }
+            Route::Platform | Route::Region | Favorite | Downloads | Library => {
+                return self.large_window(0, 0, usize::MAX).unwrap().items;
             }
             Game => {
                 rows.push(Row::new(
@@ -816,13 +871,15 @@ impl Model {
             }
             return;
         }
-        let rows = self.rows();
-        let len = rows.len();
+        let rows = self.window(self.cursor, self.cursor, 1);
+        let len = rows.total;
         if len == 0 {
             return;
         }
         self.cursor = self.cursor.min(len - 1);
-        let current = rows[self.cursor].action;
+        let Some(current) = rows.get(self.cursor).map(|row| row.action) else {
+            return;
+        };
         match k {
             Search => self.go(Route::Search),
             Star if self.route == Route::Game => self.act(Action::Save),
@@ -867,7 +924,7 @@ impl Model {
         use Action::*;
         match a {
             Focus(i) => {
-                let index = i.min(self.rows().len().saturating_sub(1));
+                let index = i.min(self.window(i, i, 1).total.saturating_sub(1));
                 self.pick(index, if index > self.cursor { 1. } else { -1. });
             }
             Select(i) => {
@@ -1095,6 +1152,32 @@ mod tests {
         assert!(!m.backend.loading);
         m
     }
+    #[test]
+    fn large_lists_format_only_the_requested_window_without_changing_indices() {
+        let mut m = fixture();
+        m.prefs.stars = (0..4096)
+            .map(|i| Game {
+                title: format!("Game {i}"),
+                ..Game::default()
+            })
+            .collect();
+        m.go(Route::Favorite);
+        let rows = m.window(0, 2048, 5);
+        assert_eq!((rows.start, rows.total, rows.items.len()), (2044, 4096, 5));
+        assert_eq!(rows.get(2048).unwrap().action, Action::Open(2048));
+        assert!(rows.get(2043).is_none());
+        let last = m.window(0, 5000, 1);
+        assert_eq!(last.items[0].label, "Game 4095");
+        m.cursor = 2048;
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!(m.game.title, "Game 2049");
+        m.go(Route::Downloads);
+        assert_eq!(m.window(0, 0, 5).total, 2);
+        m.go(Route::Library);
+        assert_eq!(m.window(0, 0, 5).items[0].action, Action::Go(Route::Browse));
+    }
+
     #[test]
     fn panels_negotiate_independently() {
         assert_eq!(preferred_rate(&[60., 90., 120., 144.], true), 120.);

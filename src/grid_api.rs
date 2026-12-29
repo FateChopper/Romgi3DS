@@ -116,11 +116,25 @@ pub(crate) fn lookup(key: &str, title: &str) -> Reply<Metadata> {
     );
     // A title record is still useful if there is no suitable cover.
     let grids = match get(&http, key, &path) {
-        Ok(grids) => grids,
-        Err(BAD_KEY) => return Err(BAD_KEY),
-        Err(_) => Vec::new(),
+        Ok(grids) => parse_grids(grids)?,
+        Err(NO_MATCH) => Vec::new(),
+        Err(error) => return Err(error),
     };
     Ok(metadata(game, grids))
+}
+
+fn parse_grids(records: Vec<serde_json::Value>) -> Reply<Vec<Grid>> {
+    // A malformed artist or flag invalidates that image. If the entire reply
+    // is malformed, keep the previous match so refresh cannot erase a cover.
+    let empty = records.is_empty();
+    let grids: Vec<Grid> = records
+        .into_iter()
+        .filter_map(|record| serde_json::from_value(record).ok())
+        .collect();
+    if !empty && grids.is_empty() {
+        return Err(INVALID);
+    }
+    Ok(grids)
 }
 
 fn normalized(title: &str) -> Option<String> {
@@ -277,7 +291,10 @@ mod tests {
     fn public_portrait_and_artist_only() {
         let game = decode::<Game>(br#"{"success":true,"data":[{"id":42,"name":"Meadow","verified":true,"release_date":1191974400}]}"#).unwrap().pop().unwrap();
         let grid = json!({"width":600,"height":900,"nsfw":false,"epilepsy":false,"humor":false,"mime":"image/png","url":COVER,"author":{"name":"Artist"}});
-        let mut grids = Vec::new();
+        let malformed = json!({"url":COVER, "nsfw":null});
+        assert_eq!(parse_grids(vec![malformed.clone()]).err(), Some(INVALID));
+        assert!(parse_grids(Vec::new()).unwrap().is_empty());
+        let mut grids = vec![malformed];
         for (field, value) in [
             ("width", json!(900)),
             ("animated", json!(true)),
@@ -293,7 +310,7 @@ mod tests {
         }
         grids.push(grid);
         let bytes = serde_json::to_vec(&json!({"success":true,"data":grids})).unwrap();
-        let result = metadata(game, decode(&bytes).unwrap());
+        let result = metadata(game, parse_grids(decode(&bytes).unwrap()).unwrap());
         assert_eq!(result.year, Some(2007));
         assert_eq!(result.cover.as_deref(), Some(COVER));
         assert_eq!(result.author.as_deref(), Some("Artist"));

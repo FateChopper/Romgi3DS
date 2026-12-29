@@ -8,7 +8,10 @@ use crate::{
 };
 use std::{
     path::PathBuf,
-    sync::mpsc::{self, Receiver, Sender},
+    sync::{
+        mpsc::{self, Receiver, Sender},
+        Arc, Mutex, MutexGuard, Weak,
+    },
     time::{Duration, Instant},
 };
 
@@ -28,7 +31,20 @@ enum Update {
     Failed(&'static str),
 }
 
-fn worker(root: PathBuf, rx: Receiver<Command>, tx: Sender<Update>) {
+// A request may outlive its activity. Serialize only storage access on the
+// worker threads, then check the UI lifetime *inside* the lock. A new session
+// will read any write in progress and a late reply cannot undo a disconnect.
+fn storage(owner: &Weak<()>) -> Result<MutexGuard<'static, ()>, &'static str> {
+    static STORAGE: Mutex<()> = Mutex::new(());
+    let guard = STORAGE.lock().map_err(|_| ERROR)?;
+    if owner.strong_count() == 0 {
+        return Err(ERROR);
+    }
+    Ok(guard)
+}
+
+fn worker(root: PathBuf, rx: Receiver<Command>, tx: Sender<Update>, owner: Weak<()>) {
+    let Ok(guard) = storage(&owner) else { return };
     let saved = vault::load_grid(&root);
     let mut key = None;
     let mut cache = Cache::new();
@@ -41,14 +57,16 @@ fn worker(root: PathBuf, rx: Receiver<Command>, tx: Sender<Update>) {
         Ok(None) => Update::Off(OFF),
         Err(e) => Update::Failed(e),
     };
+    drop(guard);
     if tx.send(initial).is_err() {
         return;
     }
     while let Ok(command) = rx.recv() {
         let reply = match command {
-            Command::Connect(candidate) => match grid_api::verify(&candidate)
-                .and_then(|_| vault::save_grid(&root, &candidate))
-            {
+            Command::Connect(candidate) => match grid_api::verify(&candidate).and_then(|_| {
+                let _guard = storage(&owner)?;
+                vault::save_grid(&root, &candidate)
+            }) {
                 Ok(()) => {
                     key = Some(candidate);
                     Update::Ready(cache.clone())
@@ -56,6 +74,7 @@ fn worker(root: PathBuf, rx: Receiver<Command>, tx: Sender<Update>) {
                 Err(e) => Update::Failed(e),
             },
             Command::Disconnect => {
+                let Ok(_guard) = storage(&owner) else { return };
                 key = None;
                 cache.clear();
                 let removed = vault::clear_grid(&root);
@@ -80,6 +99,7 @@ fn worker(root: PathBuf, rx: Receiver<Command>, tx: Sender<Update>) {
                         Update::Failed("Invalid SteamGridDB metadata.")
                     }
                     Ok(data) => {
+                        let Ok(_guard) = storage(&owner) else { return };
                         let evicted = grid_cache::insert(&mut cache, title.clone(), data.clone());
                         let saved = grid_cache::save(&root, &cache).is_ok();
                         Update::Found(title, data, evicted, saved)
@@ -95,6 +115,7 @@ fn worker(root: PathBuf, rx: Receiver<Command>, tx: Sender<Update>) {
 }
 
 pub(super) struct GridUi {
+    _lifetime: Arc<()>,
     tx: Sender<Command>,
     rx: Receiver<Update>,
     cache: Cache,
@@ -109,10 +130,13 @@ impl GridUi {
     pub(super) fn new(root: PathBuf) -> Self {
         let (tx, requests) = mpsc::channel();
         let (answers, rx) = mpsc::channel();
+        let lifetime = Arc::new(());
+        let owner = Arc::downgrade(&lifetime);
         let _ = std::thread::Builder::new()
             .name("steamgriddb".into())
-            .spawn(move || worker(root, requests, answers));
+            .spawn(move || worker(root, requests, answers, owner));
         Self {
+            _lifetime: lifetime,
             tx,
             rx,
             cache: Cache::new(),
@@ -311,6 +335,7 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let (answers, results) = mpsc::channel();
         let mut ui = GridUi {
+            _lifetime: Arc::new(()),
             tx,
             rx: results,
             cache: Cache::new(),
@@ -350,5 +375,16 @@ mod tests {
         ui.last_request = None;
         ui.poll(Some("Different"));
         assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn late_reply_loses_storage_access_when_its_session_ends() {
+        let session = Arc::new(());
+        let owner = Arc::downgrade(&session);
+        assert!(storage(&owner).is_ok());
+        drop(session);
+        let replacement = Arc::new(());
+        assert!(storage(&Arc::downgrade(&replacement)).is_ok());
+        assert!(storage(&owner).is_err());
     }
 }

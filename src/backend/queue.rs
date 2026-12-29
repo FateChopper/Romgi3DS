@@ -599,6 +599,11 @@ fn transfer(
         let n = input
             .read(&mut buf)
             .map_err(|_| "Connection interrupted. Resume to retry.")?;
+        // A pause or shutdown can arrive while a slow body read is blocked.
+        // Leave the partial file untouched when that read eventually returns.
+        if stopped.load(Ordering::Acquire) {
+            return Err("Paused");
+        }
         if n == 0 {
             break;
         }

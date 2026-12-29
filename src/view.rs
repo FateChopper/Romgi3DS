@@ -276,7 +276,7 @@ impl View {
                             TapTarget::Button(a) => m.act(a),
                             TapTarget::Row(i, a) => {
                                 // The async list may have changed since the tap.
-                                if !m.rows().get(i).is_some_and(|r| r.action == a) {
+                                if !m.window(i, i, 1).get(i).is_some_and(|r| r.action == a) {
                                     continue;
                                 }
                                 m.cursor = i;
@@ -309,15 +309,21 @@ impl View {
         }
     }
     pub fn draw(&mut self, ctx: &Context, m: &mut Model, role: Role, r: Rect, t: f64) {
+        // Retire stale cover requests even on screens without cover art.
+        self.art.begin_pass(ctx);
         self.hits.clear();
         if self.serial != m.serial {
             self.first_row = 0;
         }
         self.serial = m.serial;
         let p = ctx.layer_painter(LayerId::background());
-        let rows = m.rows();
+        let rows = m.window(
+            self.first_row,
+            m.cursor,
+            if role == Role::Hero { 1 } else { 5 },
+        );
         if !m.editing() {
-            m.cursor = m.cursor.min(rows.len().saturating_sub(1))
+            m.cursor = m.cursor.min(rows.total.saturating_sub(1))
         }
         let time = if m.prefs.reduce { 0. } else { t as f32 };
         let slide = if m.prefs.reduce {
@@ -330,7 +336,7 @@ impl View {
         } else {
             self.header(&p, m, r, role);
             if m.route == Route::Home {
-                self.carousel(&p, m, &rows, r, time, slide);
+                self.carousel(&p, m, &rows.items, r, time, slide);
             } else if m.editing() {
                 self.keyboard(&p, m, r);
             } else {
@@ -609,7 +615,7 @@ impl View {
             self.hit(q.expand2(vec2(4., 8.)), Action::Go(a));
         }
     }
-    fn hero(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
+    fn hero(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let w = r.width();
         let h = r.height();
         let row = rows.get(m.cursor);
@@ -650,7 +656,7 @@ impl View {
             };
             i = 6;
         }
-        let screen = self.art.get(p.ctx(), art);
+        let screen = self.art.get(art);
         let tools = m.route == Route::Home && m.cursor == 7;
         let slide = slide.clamp(-1., 1.);
         let x = w * 0.066 + slide * 12.;
@@ -817,7 +823,7 @@ impl View {
         p.vline(
             swap.right(),
             h - 41.0..=h - 11.0,
-            Stroke::new(1.3, dark(79)),
+            Stroke::new(1.3_f32, dark(79)),
         );
         self.hit(swap, Action::Swap);
         label(
@@ -832,7 +838,7 @@ impl View {
         arrow(p, b.right_center() - vec2(23., 0.), 1., PRINT);
         self.hit(catalog, Action::Go(Route::Source));
     }
-    fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
+    fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());
         let x = w / 2.;
         let width = (w - 80.).min(892.);
@@ -857,7 +863,6 @@ impl View {
         let y = if has_info { 185. } else { 125. };
         let count: usize = if has_info { 4 } else { 5 };
         if has_info {
-            let job = m.backend.jobs.iter().find(|j| j.id == m.job);
             let heading = m.catalog_heading();
             let detail = match m.route {
                 Route::Game => m
@@ -868,9 +873,13 @@ impl View {
                 | Route::TorBoxFiles
                 | Route::TorBoxReview
                 | Route::TorBoxDisconnect => m.torbox_heading(),
-                Route::Transfer | Route::Confirm => {
-                    job.map(|j| j.game.title.as_str()).unwrap_or("File details")
-                }
+                Route::Transfer | Route::Confirm => m
+                    .backend
+                    .jobs
+                    .iter()
+                    .find(|j| j.id == m.job)
+                    .map(|j| j.game.title.as_str())
+                    .unwrap_or("File details"),
                 Route::Source
                 | Route::CatalogOptions
                 | Route::RemoveCatalog
@@ -887,14 +896,21 @@ impl View {
             .first_row
             .min(m.cursor)
             .max((m.cursor + 1).saturating_sub(count))
-            .min(rows.len().saturating_sub(count));
+            .min(rows.total.saturating_sub(count));
         self.first_row = start;
-        let offset = if rows.len() < count {
-            (count - rows.len()) as f32 * 25.
+        let offset = if rows.total < count {
+            (count - rows.total) as f32 * 25.
         } else {
             0.
         };
-        for (i, row) in rows.iter().enumerate().skip(start).take(count) {
+        for (i, row) in rows
+            .items
+            .iter()
+            .enumerate()
+            .skip(start.saturating_sub(rows.start))
+            .take(count)
+        {
+            let i = rows.start + i;
             let focused = i == m.cursor;
             let y = y + (i - start) as f32 * 80. + offset + slide * 8.;
             let q = box_at(x, y, width - if focused { 0. } else { 14. }, 66.);
@@ -903,7 +919,7 @@ impl View {
                 focus(p, q, 13)
             }
             let cover = box_at(q.left() + 36., y, 50., 50.);
-            if let Some((id, aspect)) = self.art.get(p.ctx(), &row.art) {
+            if let Some((id, aspect)) = self.art.get(&row.art) {
                 let cover = Rect::from_center_size(
                     cover.center(),
                     cover.size() * vec2(aspect.min(1.), (1. / aspect).min(1.)),
@@ -950,7 +966,7 @@ impl View {
                     p.rect_filled(box_at(q.right() - 94. + j as f32 * 7., y, 4., h), 2, TEAL);
                 }
             } else if let Action::Job(id) = row.action {
-                if let Some(job) = m.backend.jobs.iter().find(|j| j.id == id && j.total > 0) {
+                if let Some(job) = m.visible_job(i).filter(|j| j.id == id && j.total > 0) {
                     let f = (job.done as f32 / job.total as f32).min(1.);
                     p.rect_filled(
                         Rect::from_min_size(pos2(left, q.bottom() - 6.), vec2(line * f, 3.)),
@@ -967,7 +983,7 @@ impl View {
             );
             self.hits.push((q, TapTarget::Row(i, row.action)));
         }
-        if rows.len() > count {
+        if rows.total > count {
             let track = box_at(
                 x + width / 2. + 18.,
                 y + 40. * (count - 1) as f32,
@@ -975,10 +991,10 @@ impl View {
                 count as f32 * 80. - 20.,
             );
             p.rect_filled(track, 3, dark(22));
-            let dy = track.height() / rows.len() as f32;
+            let dy = track.height() / rows.total as f32;
             self.hits.push((
                 track.expand2(vec2(15., 0.)),
-                TapTarget::Scrollbar(rows.len()),
+                TapTarget::Scrollbar(rows.total),
             ));
             p.rect_filled(
                 Rect::from_min_size(
@@ -1015,27 +1031,30 @@ impl View {
             "The key is encrypted on this device.".into()
         } else if m.route == Route::TorBoxReview {
             "Only download files you have rights to use.".into()
-        } else if rows.len() > count {
-            format!("{}  /  {}", m.cursor + 1, rows.len())
+        } else if rows.total > count {
+            format!("{}  /  {}", m.cursor + 1, rows.total)
         } else {
             String::new()
         };
         label(p, pos2(x, h - 31.), MIDDLE, &msg, 17., SOFT, width - 185.);
-        for (sign, key, value, action) in [
-            (-1., "B", "Back", Action::Back),
+        for (sign, key, value, target) in [
+            (-1., "B", "Back", TapTarget::Button(Action::Back)),
             (
                 1.,
                 "A",
                 "Select",
-                rows.get(m.cursor)
-                    .map(|r| r.action)
-                    .unwrap_or(Action::Nothing),
+                TapTarget::Row(
+                    m.cursor,
+                    rows.get(m.cursor)
+                        .map(|r| r.action)
+                        .unwrap_or(Action::Nothing),
+                ),
             ),
         ] {
             let q = box_at(x + sign * (width / 2. - 45.), h - 31., 106., 45.);
             badge(p, q.center() - vec2(32., 0.), key);
             label(p, q.center() + vec2(13., 0.), MIDDLE, value, 18., INK, 65.);
-            self.hit(q, action)
+            self.hits.push((q, target));
         }
     }
     fn keyboard(&mut self, p: &Painter, m: &Model, r: Rect) {

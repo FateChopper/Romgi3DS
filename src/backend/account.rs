@@ -4,7 +4,10 @@ use super::{queue, torbox, Action, Keys, Link, Target};
 use crate::vault;
 use std::{
     path::PathBuf,
-    sync::mpsc::{self, Receiver, Sender},
+    sync::{
+        mpsc::{self, Receiver, Sender},
+        Arc, Mutex, Weak,
+    },
     thread,
 };
 
@@ -22,6 +25,7 @@ struct Update {
 }
 
 pub(crate) struct Account {
+    _lifetime: Arc<()>,
     pub connected: bool,
     pub busy: bool,
     pub status: &'static str,
@@ -30,14 +34,31 @@ pub(crate) struct Account {
     updates: Receiver<Update>,
 }
 
+// Verification can outlive the account screen and even its entire session.
+// Serialize storage only, checking ownership after the network wait so an old
+// worker cannot restore or erase a newer session's credentials.
+fn with_vault<T>(
+    owner: &Weak<()>,
+    operation: impl FnOnce() -> Result<T, &'static str>,
+) -> Result<T, &'static str> {
+    static STORAGE: Mutex<()> = Mutex::new(());
+    let _guard = STORAGE.lock().map_err(|_| "Can't access secure storage.")?;
+    if owner.strong_count() == 0 {
+        return Err("Session ended.");
+    }
+    operation()
+}
+
 impl Account {
     pub(super) fn start(root: PathBuf, queue: Sender<Action>) -> (Self, Receiver<Keys>) {
         let (commands, requests) = mpsc::channel();
         let (notices, updates) = mpsc::channel();
         let (ready, init) = mpsc::channel();
+        let lifetime = Arc::new(());
+        let owner = Arc::downgrade(&lifetime);
         thread::spawn(move || {
             let keys = Keys::default();
-            let status = match vault::load(&root) {
+            let status = match with_vault(&owner, || vault::load(&root)) {
                 Ok(Some(key)) => {
                     *keys.write().unwrap() = Some(key);
                     "API key saved on this device"
@@ -58,7 +79,7 @@ impl Account {
                 let mut files = Vec::new();
                 let result = match command {
                     Command::Connect(key) => torbox::verify(&key)
-                        .and_then(|_| vault::save(&root, &key))
+                        .and_then(|_| with_vault(&owner, || vault::save(&root, &key)))
                         .map(|()| {
                             *keys.write().unwrap() = Some(key);
                             "Connected to TorBox"
@@ -82,7 +103,7 @@ impl Account {
                     Command::Disconnect => {
                         *keys.write().unwrap() = None;
                         let _ = queue.send(Action::Disconnect);
-                        vault::clear(&root).map(|()| "Disconnected")
+                        with_vault(&owner, || vault::clear(&root)).map(|()| "Disconnected")
                     }
                 };
                 notify(result.unwrap_or_else(|e| e), files);
@@ -90,6 +111,7 @@ impl Account {
         });
         (
             Self {
+                _lifetime: lifetime,
                 commands,
                 updates,
                 connected: false,
@@ -158,4 +180,21 @@ fn cloud_link(file: torbox::CloudFile) -> Option<Link> {
         size: file.size,
         url: String::new(),
     })
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+#[test]
+fn ended_session_cannot_replace_or_clear_a_newer_key() {
+    let root = std::env::temp_dir().join(format!("romgi-account-{}", std::process::id()));
+    let old = Arc::new(());
+    let stale = Arc::downgrade(&old);
+    drop(old);
+    let current = Arc::new(());
+    let active = Arc::downgrade(&current);
+    with_vault(&active, || vault::save(&root, "test-current")).unwrap();
+    assert!(with_vault(&stale, || vault::clear(&root)).is_err());
+    assert_eq!(vault::load(&root).unwrap().as_deref(), Some("test-current"));
+    with_vault(&active, || vault::clear(&root)).unwrap();
+    assert!(with_vault(&stale, || vault::save(&root, "test-late")).is_err());
+    assert!(vault::load(&root).unwrap().is_none());
 }

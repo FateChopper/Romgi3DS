@@ -125,7 +125,7 @@ impl Art {
         }
     }
 
-    pub fn get(&mut self, ctx: &Context, url: &str) -> Option<(TextureId, f32)> {
+    pub fn begin_pass(&mut self, ctx: &Context) {
         if self.owner.as_ref() != Some(ctx) {
             // Texture IDs are scoped to a single egui texture manager.
             self.cache.clear();
@@ -146,6 +146,10 @@ impl Art {
                 }
             }
         }
+    }
+
+    pub fn get(&mut self, url: &str) -> Option<(TextureId, f32)> {
+        let pass = self.pass?;
         if url.is_empty() || url.len() > 8192 {
             return None;
         }
