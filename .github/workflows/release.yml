@@ -182,6 +182,8 @@ jobs:
           **TorBox** — Rapid presses cannot confirm a transfer before the review appears. Retries recheck the selected file. Pausing or disconnecting stops follow-up requests. If a cloud file's identity cannot be verified on resume, the next retry starts from the beginning.
 
           **SteamGridDB** — Optional cover art and metadata use a separate connection. Catalogs remain usable offline.
+
+          **Library** — Save to Downloads checks that the file size still matches the completed download before copying.
           MD
           printf '\n[Source and setup guide](https://github.com/%s/tree/%s)\n\nAPK SHA-256\n\n    %s\n' "$GITHUB_REPOSITORY" "$BASE" "$DIGEST" >> notes.md
           existing=$(gh api "$repo/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")

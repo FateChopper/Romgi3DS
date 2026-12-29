@@ -15,14 +15,14 @@ use std::{
     thread,
 };
 
-pub fn save(app: &AndroidApp, path: PathBuf) -> Receiver<String> {
+pub fn save(app: &AndroidApp, (path, expected): (PathBuf, u64)) -> Receiver<String> {
     let (tx, rx) = channel();
     let worker = tx.clone();
     let app = app.clone();
     if thread::Builder::new()
         .name("romgi-export".into())
         .spawn(move || {
-            let status = match export(&app, &path) {
+            let status = match export(&app, &path, expected) {
                 Ok(()) => "Saved a copy to Downloads/Romgi",
                 Err(Error::Source) => "File unavailable. Check your library.",
                 Err(Error::Write) => "Could not save. Check free space.",
@@ -49,16 +49,12 @@ impl From<JniError> for Error {
 }
 type Result<T> = std::result::Result<T, Error>;
 
-fn export(app: &AndroidApp, path: &Path) -> Result<()> {
+fn export(app: &AndroidApp, path: &Path, expected: u64) -> Result<()> {
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or(Error::Source)?;
-    let mut source = File::open(path).map_err(|_| Error::Source)?;
-    let meta = source.metadata().map_err(|_| Error::Source)?;
-    if !meta.is_file() || meta.len() == 0 {
-        return Err(Error::Source);
-    }
+    let mut source = crate::model::open_export_source(path, expected).ok_or(Error::Source)?;
 
     // SAFETY: the AndroidApp clone keeps its borrowed global Activity reference
     // valid for this worker. The JVM and Activity are owned by android-activity.
@@ -109,7 +105,7 @@ fn export(app: &AndroidApp, path: &Path) -> Result<()> {
         }
 
         // Make the row visible only after a complete, flushed copy.
-        let result = write_and_publish(env, &resolver, &item, &mut source, meta.len());
+        let result = write_and_publish(env, &resolver, &item, &mut source, expected);
         if result.is_err() {
             let _ = env.exception_clear();
             let null = JObject::null();

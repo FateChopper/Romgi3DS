@@ -473,4 +473,6 @@ fn save(path: &Path, data: &[u8]) -> io::Result<()> {
 }
 
 #[cfg(test)]
+pub(crate) use tests::fixture_manifest;
+#[cfg(test)]
 mod tests;

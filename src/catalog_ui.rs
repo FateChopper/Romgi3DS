@@ -704,12 +704,17 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Set ROMGI_TEST_MANIFEST to a local version.json with its romdb.db.gz sibling"]
     fn check_full_catalog_offline() {
-        let address = std::env::var("ROMGI_TEST_MANIFEST").unwrap();
-        assert!(Path::new(&address).is_file() && manifest(&address));
         let mut m = session();
         let root = m.root.clone();
+        let external = std::env::var_os("ROMGI_TEST_MANIFEST");
+        let address = match &external {
+            Some(path) => path.to_str().unwrap().to_owned(),
+            None => crate::backend::fixture_manifest(&root)
+                .display()
+                .to_string(),
+        };
+        assert!(Path::new(&address).is_file() && manifest(&address));
         let now = Instant::now();
         m.act(Action::Edit);
         m.edit = address.clone();
@@ -731,6 +736,11 @@ mod tests {
         assert_eq!(m.backend.version, preview.version);
         assert_eq!(m.backend.total, preview.entries);
         assert!(!m.backend.games.is_empty());
+        if external.is_none() {
+            assert_eq!(m.backend.sources.len(), 2);
+            fs::remove_file(root.join("romdb.db.gz")).unwrap();
+            fs::remove_file(&address).unwrap();
+        }
         eprintln!(
             "{} entries, {} systems, {} sources. Import time {:.2?}",
             m.backend.total,

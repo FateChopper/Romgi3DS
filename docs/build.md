@@ -80,11 +80,11 @@ A second cold launch uses a portrait 1080 × 1240 display. The test puts the emu
 
 ## Optional full catalog check
 
-Use an existing local v4 `version.json` with its matching `romdb.db.gz` in the same folder. Every listed source needs at least one entry. Allow room for the expanded database and indexes.
+The normal test suite uses a small synthetic v4 catalog. To check a larger catalog, use an existing local `version.json` with its matching `romdb.db.gz` in the same folder. Every listed source needs at least one entry. Allow room for the expanded database and indexes.
 
 ```sh
 ROMGI_TEST_MANIFEST=/path/to/version.json \
-  cargo test --locked --lib check_full_catalog_offline -- --ignored --nocapture
+  cargo test --locked --lib check_full_catalog_offline -- --nocapture
 ```
 
 The test imports into temporary storage, verifies title counts and each source filter, searches for a title and reopens the saved copy offline. It requests no game files. Set `ROMGI_TEST_CAPTURE=1` for screenshots of the source list on a host with EGL.

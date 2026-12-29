@@ -345,24 +345,32 @@ fn upgrade_offline_switch_and_remove_leave_original_files_intact() {
     );
 }
 
-#[test]
-fn explicit_manifest_checks_size_schema_count_and_persists_version() {
-    let dir = Folder::new();
-    let input = fixture(&dir.0, true);
-    let archive = dir.0.join("romdb.db.gz");
+pub(crate) fn fixture_manifest(dir: &Path) -> PathBuf {
+    let input = fixture(dir, true);
+    let archive = dir.join("romdb.db.gz");
     let mut gzip = GzEncoder::new(File::create(&archive).unwrap(), Compression::fast());
     io::copy(&mut File::open(&input).unwrap(), &mut gzip).unwrap();
     gzip.finish().unwrap();
     let bytes = archive.metadata().unwrap().len();
     let uncompressed = input.metadata().unwrap().len();
-    let manifest = dir.0.join("version.json");
+    let manifest = dir.join("version.json");
     let version = serde_json::json!({
         "version":"20261227", "schema_version":4, "min_app_version":"1.2.0",
         "entries":3,"size":bytes,"uncompressed_size":uncompressed
     });
+    fs::write(&manifest, version.to_string()).unwrap();
+    manifest
+}
+
+#[test]
+fn explicit_manifest_checks_size_schema_count_and_persists_version() {
+    let dir = Folder::new();
+    let manifest = fixture_manifest(&dir.0);
+    let version: serde_json::Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    let bytes = version["size"].as_u64().unwrap();
+    let uncompressed = version["uncompressed_size"].as_u64().unwrap();
     let store = dir.0.join("store");
     let mut app = Backend::new(store.clone());
-    fs::write(&manifest, version.to_string()).unwrap();
     import(&mut app, &manifest);
     assert_eq!(app.version, "20261227", "{}", app.status);
     assert_eq!(app.total, 3);
@@ -385,7 +393,7 @@ fn explicit_manifest_checks_size_schema_count_and_persists_version() {
     }
     drop(app);
     fs::remove_file(manifest).unwrap();
-    fs::remove_file(archive).unwrap();
+    fs::remove_file(dir.0.join("romdb.db.gz")).unwrap();
     let mut reopened = Backend::new(store);
     wait(&mut reopened, |s| !s.busy);
     assert_eq!(reopened.version, "20261227");

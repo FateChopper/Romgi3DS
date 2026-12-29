@@ -212,7 +212,7 @@ pub struct Model {
     pub direction: f32,
     pub ticks: f64,
     pub hint: String,
-    pub export: Option<PathBuf>,
+    pub export: Option<(PathBuf, u64)>,
 }
 impl Model {
     pub fn new(root: PathBuf) -> Self {
@@ -1110,13 +1110,22 @@ impl Model {
                     .iter()
                     .find(|j| j.id == self.job && j.state == State::Complete)
                 {
-                    self.export = Some(j.path.clone());
+                    self.export = Some((j.path.clone(), j.total));
                 }
             }
             Nothing => {}
         }
     }
 }
+// Run on the export worker. Validate the same handle that will be copied,
+// using the completed job's length even if the file changed after startup.
+#[cfg(any(target_os = "android", test))]
+pub fn open_export_source(path: &std::path::Path, expected: u64) -> Option<fs::File> {
+    let file = fs::File::open(path).ok()?;
+    let meta = file.metadata().ok()?;
+    (expected > 0 && meta.is_file() && meta.len() == expected).then_some(file)
+}
+
 #[cfg(any(target_os = "android", test))]
 pub fn preferred_rate(rates: &[f32], high: bool) -> f32 {
     let limit = if high { 120.5 } else { 60.5 };
@@ -1167,6 +1176,39 @@ mod tests {
         }
         assert!(!m.backend.loading);
         m
+    }
+
+    #[test]
+    fn export_checks_completed_length_again_when_worker_opens_file() {
+        let mut m = fixture();
+        let path = m.root.join("export.bin");
+        fs::write(&path, b"abcdef").unwrap();
+        m.job = 1;
+        m.backend.jobs.push(crate::backend::Job {
+            id: m.job,
+            game: Game::default(),
+            link: Default::default(),
+            done: 6,
+            total: 6,
+            state: State::Complete,
+            error: String::new(),
+            path: path.clone(),
+        });
+        fs::write(&path, b"abcde").unwrap();
+        m.act(Action::Export);
+        let (source, expected) = m.export.take().unwrap();
+        assert_eq!(source, path);
+        assert_eq!(expected, 6);
+        assert!(open_export_source(&source, expected).is_none());
+        assert_eq!(fs::read(&path).unwrap(), b"abcde");
+        fs::write(&path, b"abcdef").unwrap();
+        assert!(open_export_source(&source, expected).is_some());
+        fs::write(&path, b"abcdefg").unwrap();
+        assert!(open_export_source(&source, expected).is_none());
+        fs::write(&path, b"").unwrap();
+        assert!(open_export_source(&source, 0).is_none());
+        fs::remove_file(path).unwrap();
+        assert!(open_export_source(&source, expected).is_none());
     }
     #[test]
     fn large_lists_format_only_the_requested_window_without_changing_indices() {
