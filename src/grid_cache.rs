@@ -1,6 +1,6 @@
 //! Local SteamGridDB matches, keyed by the original catalog title.
 //! The metadata worker owns this cache. Credentials stay in the vault.
-use crate::grid_api::{valid_cover, Metadata};
+use crate::grid_api::{lookup_allowed, normalized, valid_cover, Metadata};
 use std::{
     collections::HashMap,
     fs::{self, File},
@@ -19,9 +19,10 @@ fn text(s: &str, max: usize) -> bool {
 }
 
 pub(crate) fn valid(title: &str, data: &Metadata) -> bool {
-    text(title, 512)
+    lookup_allowed(title)
         && data.id != 0
         && text(&data.name, 512)
+        && normalized(title).is_some_and(|term| normalized(&data.name).as_ref() == Some(&term))
         && data.year.is_none_or(|year| (1950..=2099).contains(&year))
         && data.cover.as_deref().is_none_or(valid_cover)
         && data.author.as_deref().is_none_or(|artist| {
@@ -103,10 +104,10 @@ pub(crate) fn clear(root: &Path) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    fn sample() -> Metadata {
+    fn sample(title: &str) -> Metadata {
         Metadata {
             id: 21,
-            name: "Meadow".into(),
+            name: title.into(),
             year: Some(2007),
             verified: true,
             cover: Some("https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/1234567890abcdef1234567890abcdef.png".into()),
@@ -118,18 +119,18 @@ mod tests {
     fn replacement_preserves_every_other_title_and_only_new_titles_evict() {
         let mut cache = Cache::new();
         for n in 0..ENTRIES {
-            assert!(insert(&mut cache, n.to_string(), sample()).is_none());
+            assert!(insert(&mut cache, n.to_string(), sample(&n.to_string())).is_none());
         }
-        let mut replacement = sample();
+        let mut replacement = sample("1");
         replacement.id += 1;
         assert!(insert(&mut cache, "1".into(), replacement.clone()).is_none());
         assert_eq!(cache["1"], replacement);
         assert_eq!(cache.len(), ENTRIES);
         for bad in [" ", "bad\nname", &"é".repeat(257)] {
-            assert!(insert(&mut cache, bad.into(), sample()).is_none());
+            assert!(insert(&mut cache, bad.into(), sample(bad)).is_none());
             assert!(!cache.contains_key(bad));
         }
-        let old = insert(&mut cache, "New".into(), sample()).unwrap();
+        let old = insert(&mut cache, "New".into(), sample("New")).unwrap();
         assert!(!cache.contains_key(&old));
         assert_eq!(cache.len(), ENTRIES);
         assert!(cache.contains_key("New"));
@@ -139,25 +140,27 @@ mod tests {
     fn round_trip_revalidates_modified_records_and_clears_temporary_file() {
         let root = std::env::temp_dir().join(format!("romgi-metadata-{}", std::process::id()));
         let path = root.join(FILE);
-        let mut cache = Cache::from([("Meadow (USA)".into(), sample())]);
+        let mut cache = Cache::from([("Meadow (USA)".into(), sample("Meadow®"))]);
         save(&root, &cache).unwrap();
         assert_eq!(load(&root), cache);
         assert!(!path.with_extension("tmp").exists());
-        let mut unsafe_cover = sample();
+        cache.insert("Meadow II".into(), sample("Meadow"));
+        cache.insert("roms/Game.zip".into(), sample("roms/Game.zip"));
+        let mut unsafe_cover = sample("Untrusted");
         unsafe_cover.cover.as_mut().unwrap().push_str("?token=fake");
         cache.insert("Untrusted".into(), unsafe_cover);
         cache.insert(
             "Bad date".into(),
             Metadata {
                 year: Some(1000),
-                ..sample()
+                ..sample("Bad date")
             },
         );
         cache.insert(
             "Bad name".into(),
             Metadata {
                 name: "bad\rname".into(),
-                ..sample()
+                ..sample("Bad name")
             },
         );
         assert!(save(&root, &cache).is_err());

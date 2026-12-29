@@ -23,9 +23,16 @@ use std::{
 };
 
 fn next_id() -> usize {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(1);
-    NEXT.fetch_add(1, Ordering::Relaxed)
+    use std::{
+        collections::hash_map::RandomState,
+        hash::BuildHasher,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    // Android can replay an old companion Intent after process death. Start
+    // each process at a fresh random offset, leaving room for the counter.
+    static NEXT: std::sync::OnceLock<AtomicUsize> = std::sync::OnceLock::new();
+    NEXT.get_or_init(|| AtomicUsize::new((RandomState::new().hash_one(()) as usize >> 1) | 1))
+        .fetch_add(1, Ordering::Relaxed)
 }
 
 static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
@@ -40,7 +47,7 @@ struct Session {
 impl Session {
     fn audio(&mut self) {
         let now = Instant::now();
-        let enabled = self.panels.values().any(|p| p.audible(now));
+        let enabled = Panel::any_audible(&self.panels, now);
         let pref = &self.model.prefs;
         self.audio
             .set(pref.volume as f32 / 100., enabled && !pref.muted);
@@ -181,6 +188,21 @@ fn open_other(
 ) {
     let cloned = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
+        // This work can sit in the Java queue across a reconnect. Never
+        // dismiss a newer Presentation or launch a superseded Android task.
+        let current = SESSION.get().is_some_and(|session| {
+            let lock = session.lock().unwrap();
+            lock.as_ref().is_some_and(|data| {
+                data.model.prefs.dual
+                    && data
+                        .panels
+                        .values()
+                        .any(|owner| owner.can_launch(here, launch_id, token))
+            })
+        });
+        if !current {
+            return;
+        }
         let mut attempted = None;
         presentation::close(&cloned);
         let result = with_activity(&cloned, |e, a| {
@@ -537,6 +559,8 @@ fn android_main(app: AndroidApp) {
         }
         let managed = panel.companion;
         data.panels.insert(id, panel);
+        // Attaching a new owner can retire a previously audible window.
+        data.audio();
         managed
     };
     let mut running = true;
@@ -664,6 +688,7 @@ fn android_main(app: AndroidApp) {
         {
             finishing = true;
             data.panels.get_mut(&id).unwrap().retired = true;
+            data.audio();
             drop(lock);
             with_activity(&app, |e, a| {
                 e.call_method(a, "finish", "()V", &[]).map(|_| ())
@@ -771,7 +796,6 @@ fn android_main(app: AndroidApp) {
         }
         let token = data.panels[&id].request;
         let launch_id = data.panels[&id].activity_launch;
-        data.audio();
         drop(lock);
         if launch {
             open_other(
@@ -785,7 +809,16 @@ fn android_main(app: AndroidApp) {
             );
         } else if close {
             let host = app.clone();
-            app.run_on_java_main_thread(Box::new(move || presentation::close(&host)));
+            app.run_on_java_main_thread(Box::new(move || {
+                let current = mutex
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .is_some_and(|data| data.panels.get(&id).is_some_and(Panel::can_close));
+                if current {
+                    presentation::close(&host);
+                }
+            }));
         }
         if ask_paste {
             let text = paste(&app).unwrap_or_default();
@@ -813,6 +846,9 @@ fn android_main(app: AndroidApp) {
         } else if !panel.retired && panel.frames.presented(Instant::now()) {
             log::info!("Display {display} presented first frame");
         }
+        // A failed swap can be the last frame before a long EGL rebuild.
+        // Recompute the shared stream while every panel's status is current.
+        data.audio();
     }
     let mut lock = mutex.lock().unwrap();
     let data = lock.as_mut().unwrap();

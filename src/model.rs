@@ -217,10 +217,11 @@ pub struct Model {
 impl Model {
     pub fn new(root: PathBuf) -> Self {
         let _ = fs::create_dir_all(&root);
-        let prefs = fs::read(root.join("preferences.json"))
+        let mut prefs: Prefs = fs::read(root.join("preferences.json"))
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
+        prefs.volume = prefs.volume.min(100);
         let mut backend = Backend::new(root.clone());
         backend.search(String::new(), String::new(), String::new(), 0, PAGE);
         Self {
@@ -1270,6 +1271,59 @@ mod tests {
         m.input(Key::Back);
         assert_eq!(m.query, "λ");
     }
+    #[test]
+    fn swapping_retires_both_panels_old_tap_targets() {
+        use crate::view::View;
+        let mut m = fixture();
+        m.linked = true;
+        m.go(Route::Settings);
+        let (upper, lower) = (egui::Context::default(), egui::Context::default());
+        let (mut top, mut bottom) = (View::new(&upper), View::new(&lower));
+        let draw = |view: &mut View, ctx: &egui::Context, m: &mut Model, role| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, role, rect, 1.);
+            });
+        };
+        let swap = Key::Tap(80., 574.);
+        let rate = Key::Tap(450., 285.);
+        draw(&mut top, &upper, &mut m, Role::Hero);
+        draw(&mut bottom, &lower, &mut m, Role::Controls);
+        top.input(&mut m, &[swap, swap], 1., 1.);
+        assert!(m.prefs.swap);
+
+        // The layout in progress still renders its pre-input role.
+        draw(&mut top, &upper, &mut m, Role::Hero);
+        bottom.input(&mut m, &[rate], 1., 1.01);
+        top.input(&mut m, &[swap], 1., 1.02);
+        assert!(m.prefs.swap && m.prefs.high);
+        draw(&mut top, &upper, &mut m, Role::Controls);
+        top.input(&mut m, &[rate], 1., 1.03);
+        assert!(!m.prefs.high);
+
+        // A controller activation queued twice still swaps only once.
+        top.input(&mut m, &[Key::Up, Key::Ok, Key::Ok], 1., 1.04);
+        assert!(!m.prefs.swap);
+    }
+
+    #[test]
+    fn restored_volume_stays_in_range_without_discarding_other_settings() {
+        let m = fixture();
+        let root = m.root.clone();
+        drop(m);
+        fs::write(
+            root.join("preferences.json"),
+            br#"{"volume":255,"muted":true,"swap":true,"high":false}"#,
+        )
+        .unwrap();
+        let mut m = Model::new(root);
+        assert_eq!(m.prefs.volume, 100);
+        assert!(m.prefs.muted && m.prefs.swap && !m.prefs.high);
+        m.act(Action::Volume(-5));
+        assert_eq!(m.prefs.volume, 95);
+        assert!(!m.prefs.muted);
+    }
+
     #[test]
     fn persistence_and_saved_games() {
         let mut m = fixture();

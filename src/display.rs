@@ -166,6 +166,19 @@ impl Panel {
         self.display == 0 || (other.display != 0 && !self.companion)
     }
 
+    pub fn can_launch(&self, display: i32, launch: usize, token: Option<usize>) -> bool {
+        !self.retired
+            && !self.companion
+            && self.resumed
+            && self.display == display
+            && self.activity_launch == Some(launch)
+            && self.request == token
+    }
+
+    pub fn can_close(&self) -> bool {
+        !self.retired && !self.companion && self.request.is_none()
+    }
+
     pub fn accepts(&self, token: usize) -> bool {
         !self.retired && !self.companion && self.request == Some(token)
     }
@@ -178,6 +191,10 @@ impl Panel {
 
     pub fn audible(&self, now: Instant) -> bool {
         !self.retired && self.frames.visible(now) && self.focused && self.resumed
+    }
+
+    pub fn any_audible(panels: &HashMap<usize, Self>, now: Instant) -> bool {
+        panels.values().any(|panel| panel.audible(now))
     }
 
     pub fn linked(&self, panels: &HashMap<usize, Self>, now: Instant) -> bool {
@@ -293,6 +310,25 @@ mod tests {
     }
 
     #[test]
+    fn audio_tracks_failed_swaps_retirement_and_recovery_across_panels() {
+        let now = Instant::now();
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 4, true);
+        for panel in panels.values_mut() {
+            panel.frames.presented(now);
+        }
+        panels.get_mut(&1).unwrap().frames.lost();
+        assert!(Panel::any_audible(&panels, now));
+        panels.get_mut(&2).unwrap().retired = true;
+        assert!(!Panel::any_audible(&panels, now));
+        panels.get_mut(&1).unwrap().frames.presented(now);
+        assert!(Panel::any_audible(&panels, now));
+        panels.get_mut(&1).unwrap().frames.lost();
+        assert!(!Panel::any_audible(&panels, now));
+    }
+
+    #[test]
     fn unrelated_launcher_start_and_covered_secondary_recover_on_the_same_display() {
         let mut panels = HashMap::new();
         add(&mut panels, 1, 0, false);
@@ -376,6 +412,33 @@ mod tests {
         assert!(panels[&3].retired);
         add(&mut panels, 4, 9, true);
         assert!(!panels[&4].retired);
+    }
+
+    #[test]
+    fn queued_display_actions_require_the_current_owner_and_generation() {
+        let mut owner = Panel {
+            display: 0,
+            resumed: true,
+            activity_launch: Some(11),
+            ..Panel::default()
+        };
+        assert!(owner.can_launch(0, 11, None));
+        assert!(owner.can_close());
+        owner.activity_launch = Some(12);
+        owner.request = Some(12);
+        assert!(!owner.can_launch(0, 11, None));
+        assert!(!owner.can_close());
+        assert!(owner.can_launch(0, 12, Some(12)));
+        assert!(!owner.can_launch(4, 12, Some(12)));
+        owner.resumed = false;
+        assert!(!owner.can_launch(0, 12, Some(12)));
+        owner.resumed = true;
+        owner.request = None;
+        assert!(!owner.can_launch(0, 12, Some(12)));
+        assert!(owner.can_close());
+        owner.retired = true;
+        assert!(!owner.can_close());
+        assert!(!owner.can_launch(0, 12, None));
     }
 
     #[test]

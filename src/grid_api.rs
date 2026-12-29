@@ -103,6 +103,9 @@ pub(crate) fn verify(key: &str) -> Reply<()> {
 }
 
 pub(crate) fn lookup(key: &str, title: &str) -> Reply<Metadata> {
+    if !lookup_allowed(title) {
+        return Err(NO_MATCH);
+    }
     let http = client(key)?;
     let term = normalized(title).ok_or(NO_MATCH)?;
     let encoded = url::form_urlencoded::byte_serialize(term.as_bytes())
@@ -137,7 +140,61 @@ fn parse_grids(records: Vec<serde_json::Value>) -> Reply<Vec<Grid>> {
     Ok(grids)
 }
 
-fn normalized(title: &str) -> Option<String> {
+// Imported catalogs sometimes use a path or a signed link as the title.
+// Check before enqueueing and at the network boundary, including refreshes.
+pub(crate) fn lookup_allowed(title: &str) -> bool {
+    if title.len() > 512 || title.chars().any(char::is_control) {
+        return false;
+    }
+    let title = title.trim();
+    if title.is_empty()
+        || title.contains('\\')
+        || title.contains("://")
+        || title.split(['?', '#']).skip(1).any(|s| s.contains('='))
+    {
+        return false;
+    }
+    let lower = title.to_ascii_lowercase();
+    if ["%2f", "%5c", "%3a", "%3f"]
+        .iter()
+        .any(|escape| lower.contains(escape))
+    {
+        return false;
+    }
+    if lower.split_whitespace().any(|part| {
+        part.starts_with('/') && part.len() > 1
+            || part.starts_with("~/")
+            || part.starts_with("./")
+            || part.starts_with("../")
+            || part.starts_with("www.")
+            || part.split_once(':').is_some_and(|(scheme, rest)| {
+                rest.starts_with('/')
+                    || matches!(
+                        scheme,
+                        "http" | "https" | "ftp" | "file" | "content" | "magnet" | "mailto"
+                    )
+            })
+    }) {
+        return false;
+    }
+    // A single slash also appears in titles like Fate/stay night. Look
+    // for a host, nested directories or a filename with an extension.
+    if let Some((head, tail)) = title.split_once('/') {
+        let leaf = tail.rsplit('/').next().unwrap_or_default();
+        if head.is_empty()
+            || head.trim_start_matches('.').contains('.')
+            || tail.trim_start_matches('/').contains('/')
+            || leaf.rsplit_once('.').is_some_and(|(_, ext)| {
+                !ext.is_empty() && ext.bytes().all(|c| c.is_ascii_alphanumeric())
+            })
+        {
+            return false;
+        }
+    }
+    true
+}
+
+pub(crate) fn normalized(title: &str) -> Option<String> {
     if title.len() > 512 || title.chars().any(|c| c.is_control() && !c.is_whitespace()) {
         return None;
     }

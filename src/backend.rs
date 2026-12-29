@@ -356,7 +356,12 @@ impl Backend {
         self.status = message.into();
         self.loading = true;
         self.busy = true;
-        if self.catalog.send(command).is_err() {
+        if self.catalog.send(command).is_ok() {
+            // Browse is reachable during import. Retire the old page while its
+            // links are unavailable. A failed change reissues the same query.
+            self.games.clear();
+            self.more = false;
+        } else {
             self.status = "Catalog unavailable. Restart Romgi3Ds.".into();
             self.catalog_error = true;
             self.busy = false;

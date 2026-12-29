@@ -71,6 +71,39 @@ function frame_count() {
   device_adb logcat -d -s Romgi:I | awk -v pattern="${2:-Display} $1 presented first frame" \
     '$0 ~ pattern { count++ } END { print count + 0 }'
 }
+# Android 13 reports Presentation windows separately from activity history.
+# Match all fields within a single window so a live host on 0, an old window
+# without a surface or a companion activity cannot satisfy this check.
+function wait_for_presentation_window() {
+  local dump window
+  for i in {1..30}; do
+    dump=$(device_adb shell dumpsys window windows)
+    window=$(awk -v display="mDisplayId=$1" -v owner="package=$package" '
+      $1 == "Window" && $2 ~ /^#[0-9]+$/ {
+        title = $0
+        panel = app = presentation = surface = visible = 0
+      }
+      /mDisplayId=|package=/ {
+        for (i = 1; i <= NF; i++) {
+          if ($i == display) panel = 1
+          if ($i == owner) app = 1
+        }
+      }
+      /ty=(PRESENTATION|2037)([^[:alnum:]_]|$)/ { presentation = 1 }
+      /mHasSurface=true/ { surface = 1 }
+      /isOnScreen=true|isVisible=true/ { visible = 1 }
+      title && panel && app && presentation && surface && visible { print title; exit }
+    ' <<< "$dump")
+    if [[ -n "$window" ]]; then
+      echo "Display $1 visible Presentation: $window"
+      return 0
+    fi
+    sleep 0.25
+  done
+  printf '%s\n' "$dump" > captures/device/windows.txt
+  echo "No visible $package Presentation on display $1" >&2
+  return 1
+}
 wait_for_frame 0
 capture_display home
 device_adb logcat -d -s Romgi:I | grep -F 'Keystore round trip passed'
@@ -176,11 +209,13 @@ attempts=$(companion_attempts)
 device_adb shell am start -n "$package/android.app.NativeActivity"
 wait_for_frame 0 "$((primary + 1))"
 wait_for_frame '[1-9][0-9]*' "$((previous + 1))" "Presentation on display"
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Presentation on display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary"
 test "$(companion_attempts)" -eq "$attempts"
 capture_display thor-cold-start
 # Controller input should still reach the host with a Presentation showing.
-secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Presentation on display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
-[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
 previous=$(frame_count "$secondary")
 device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
@@ -188,6 +223,17 @@ device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD
 wait_for_frame "$secondary" "$((previous + 1))"
 wait_for_display_top "$secondary" "$package" "$companion"
 capture_display thor-controller
+# Reconnect must stay selected in Settings after the handoff. Send A directly
+# to the new lower activity and require a second Presentation on that display.
+previous=$(frame_count "$secondary" "Presentation on display")
+attempts=$(companion_attempts)
+echo "Activating Reconnect from the controller on display $secondary"
+device_adb shell input -d "$secondary" keyevent KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
+wait_for_presentation_window "$secondary"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-presentation-return
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1
 fi

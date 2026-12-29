@@ -71,16 +71,27 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-opti
 manifest=AndroidManifest.xml
 if [[ "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 &&
       ( "${GITHUB_REF:-}" == refs/heads/chatgpt/* || "${GITHUB_HEAD_REF:-}" == chatgpt/* ) ]]; then
+  # Match the Settings footer, which drops a final zero patch number.
+  version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+  code=$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[1-9][0-9]*$ ]] ||
+    { echo "Invalid Android preview version" >&2; exit 1; }
+  grep -Fxq "version = \"$version\"" Cargo.toml ||
+    { echo "Cargo and Android versions differ" >&2; exit 1; }
+  preview_name="Beta ${version%.0}"
   manifest="$stage/AndroidManifest.xml"
   sed -e 's/package="dev.fatechopper.romgi"/package="dev.fatechopper.romgi.preview"/' \
       -e 's/android:name="\.Companion"/android:name="dev.fatechopper.romgi.Companion"/' \
       -e 's/android:taskAffinity="dev.fatechopper.romgi.lower"/android:taskAffinity="dev.fatechopper.romgi.preview.lower"/' \
-      -e 's/android:versionName="0[.]5[.]0"/android:versionName="Beta 0.5"/' \
+      -e "s/android:versionName=\"[0-9.]*\"/android:versionName=\"$preview_name\"/" \
       -e 's/android:label="Romgi3Ds"/android:label="Romgi3Ds Test"/' AndroidManifest.xml > "$manifest"
 fi
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" -o "$stage/base.apk" "$stage/res.zip"
 if [[ "$manifest" != AndroidManifest.xml ]]; then
-  "$tools/aapt2" dump badging "$stage/base.apk" | grep -F "package: name='dev.fatechopper.romgi.preview'"
+  metadata=$("$tools/aapt2" dump badging "$stage/base.apk")
+  grep -F "package: name='dev.fatechopper.romgi.preview' versionCode='$code' versionName='$preview_name'" <<< "$metadata"
+  grep -Fx "application-label:'Romgi3Ds Test'" <<< "$metadata"
+  grep -F "launchable-activity: name='android.app.NativeActivity'" <<< "$metadata"
 fi
 (cd "$stage" && zip -q -0 base.apk "$lib" classes.dex)
 "$tools/zipalign" -P 16 4 "$stage/base.apk" "$stage/aligned.apk"

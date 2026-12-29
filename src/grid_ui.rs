@@ -2,7 +2,7 @@
 //! key store or cache. Only a game opened by the user can trigger a lookup.
 use super::{Action, Game, Model, Route, Row};
 use crate::{
-    grid_api::{self, Metadata},
+    grid_api::{self, lookup_allowed, Metadata},
     grid_cache::{self, Cache},
     vault,
 };
@@ -20,34 +20,6 @@ const ON: &str = "Connected • Game details and covers";
 const BUSY: &str = "Contacting SteamGridDB…";
 const ERROR: &str = "Metadata unavailable. Reopen Romgi3Ds.";
 const SKIPPED: &str = "Skipped lookup to keep paths and links private.";
-
-// Imported catalogs sometimes use a path or a signed link as the title.
-// Check before sending either an automatic lookup or a manual refresh.
-fn lookup_allowed(title: &str) -> bool {
-    if title.len() > 512 || title.chars().any(char::is_control) {
-        return false;
-    }
-    let title = title.trim();
-    !title.is_empty()
-        && !title.starts_with('/')
-        && !title.starts_with("~/")
-        && !title.starts_with("./")
-        && !title.starts_with("../")
-        && !title.contains("/../")
-        && !title.contains('\\')
-        && !title.contains("://")
-        && !title.split_once(':').is_some_and(|(scheme, rest)| {
-            rest.starts_with('/')
-                || ["file", "content", "magnet", "mailto"]
-                    .iter()
-                    .any(|s| scheme.eq_ignore_ascii_case(s))
-        })
-        && !title.split_once('?').is_some_and(|(_, query)| {
-            query
-                .split_once('=')
-                .is_some_and(|(key, _)| !key.is_empty() && !key.contains(char::is_whitespace))
-        })
-}
 
 enum Command {
     Connect(String),
@@ -409,6 +381,15 @@ mod tests {
             "content://provider/document/7",
             "cdn.example.org/file?signature=private",
             "magnet:?xt=private",
+            "roms/Private/Game.3ds",
+            "Games/My Game.zip",
+            "personal/sub/folder",
+            "cdn.example.org/path",
+            "http:private.example.org/path",
+            "https%3A%2F%2Fexample.org%2Fsecret",
+            "file%3A%2Fprivate",
+            "Game #token=private",
+            "Game? Who?signature=private",
         ] {
             m.game.title = title.into();
             m.grid.poll(Some(title));
@@ -417,7 +398,13 @@ mod tests {
             assert_eq!(m.metadata_row().hint, SKIPPED);
         }
         assert!(m.grid.last_request.is_none());
-        for title in ["Fate/stay night", ".hack//G.U.", "Who? Me!", "Game: Deluxe"] {
+        for title in [
+            "Fate/stay night",
+            ".hack//G.U.",
+            "Who? Me!",
+            "Game: Deluxe",
+            "Pokémon Red/Blue",
+        ] {
             assert!(lookup_allowed(title));
         }
     }

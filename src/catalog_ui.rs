@@ -400,7 +400,31 @@ impl Model {
                 self.query.clear();
                 self.region.clear();
                 self.platform.clear();
+            } else {
+                // A refresh can retire a system or region without changing slots.
+                // Keep valid filters and replace the page requested with stale ones.
+                let stale_system =
+                    !self.platform.is_empty() && !b.platforms.contains(&self.platform);
+                let stale_region = !self.region.is_empty() && !b.regions.contains(&self.region);
+                if stale_system {
+                    self.platform.clear();
+                }
+                if stale_region {
+                    self.region.clear();
+                }
+                if stale_system || stale_region {
+                    self.search();
+                }
             }
+        }
+        // A favorite can be opened while the catalog worker is busy. Its
+        // initial details request was skipped. Resolve it against the catalog
+        // that actually opened, including the previous copy after a failure.
+        if self.route == Route::Game
+            && self.backend.available
+            && crate::backend::belongs_to(&self.game.slug, self.backend.slot)
+        {
+            self.backend.details(self.game.slug.clone());
         }
         if matches!(
             self.route,
@@ -528,7 +552,11 @@ mod tests {
         let now = Instant::now();
         loop {
             m.poll();
-            if !m.backend.busy && !m.backend.loading && m.catalog.preview.is_none() {
+            if !m.backend.busy
+                && !m.backend.loading
+                && !m.backend.details_busy
+                && m.catalog.preview.is_none()
+            {
                 break;
             }
             assert!(
@@ -550,6 +578,65 @@ mod tests {
         wait(&mut m);
         m.act(Action::Go(Source));
         m
+    }
+
+    #[test]
+    fn refresh_drops_only_filters_missing_from_the_new_catalog() {
+        let mut m = session();
+        fs::create_dir_all(&m.root).unwrap();
+        let path = m.root.join("fixture.db");
+        let db = rusqlite::Connection::open(&path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE entries(slug TEXT PRIMARY KEY, title TEXT, platform TEXT, boxart_url TEXT);
+             CREATE TABLE regions(id INTEGER PRIMARY KEY, name TEXT);
+             CREATE TABLE regions_entries(entry TEXT, region INTEGER);
+             CREATE TABLE sources(id TEXT PRIMARY KEY, auth_required INTEGER);
+             CREATE TABLE links(entry TEXT, name TEXT, url TEXT, filename TEXT, size INTEGER,
+                 source_id TEXT, requires_auth INTEGER, torrent_infohash TEXT, type TEXT, format TEXT);
+             INSERT INTO entries VALUES('a','Lake','gb',NULL);
+             INSERT INTO regions VALUES(1,'EU');
+             INSERT INTO regions_entries VALUES('a',1);
+             INSERT INTO links(entry,url,filename) VALUES('a','https://example.org/a.zip','a.zip');",
+        )
+        .unwrap();
+        let refresh = |m: &mut Model| {
+            m.backend.refresh(path.display().to_string());
+            wait(m);
+            assert!(!m.backend.catalog_error, "{}", m.backend.status);
+            assert_eq!(m.backend.games.len(), 1);
+        };
+        refresh(&mut m);
+        m.query = "Lake".into();
+        m.platform = "gb".into();
+        m.region = "EU".into();
+        m.search();
+        wait(&mut m);
+        db.execute_batch("UPDATE entries SET platform='gba'")
+            .unwrap();
+        refresh(&mut m);
+        assert!(m.platform.is_empty());
+        assert_eq!(m.region, "EU");
+        m.platform = "gba".into();
+        m.search();
+        wait(&mut m);
+        db.execute_batch("UPDATE regions SET name='US'").unwrap();
+        refresh(&mut m);
+        assert_eq!(m.platform, "gba");
+        assert!(m.region.is_empty());
+        assert_eq!(m.query, "Lake");
+        m.prefs.stars.push(m.backend.games[0].clone());
+        m.backend.refresh(path.display().to_string());
+        m.act(Action::Go(Favorite));
+        m.act(Action::Open(0));
+        assert_eq!(m.route, Game);
+        assert!(m.backend.links.is_empty());
+        wait(&mut m);
+        assert_eq!(m.backend.links.len(), 1);
+        assert_eq!(m.backend.links[0].filename, "a.zip");
+        let root = m.root.clone();
+        drop(db);
+        drop(m);
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

@@ -7,12 +7,9 @@ on:
       - 'scripts/test-device.sh'
       - 'android/**'
       - 'scripts/build-android.sh'
-      - 'src/display.rs'
-      - 'src/view.rs'
-      - 'src/android.rs'
-      - 'src/vault.rs'
-      - 'src/torbox_ui.rs'
-      - 'src/graphics.rs'
+      - 'src/**'
+      - 'Cargo.*'
+      - 'examples/dual_test.rs'
       - 'AndroidManifest.xml'
 
 permissions:

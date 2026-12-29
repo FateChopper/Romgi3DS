@@ -45,6 +45,8 @@ impl Model {
                 account.status
             } else if account.connected {
                 "My files and account settings"
+            } else if account.cleanup_needed {
+                "Check or remove the saved key"
             } else {
                 "Connect with an API key"
             },
@@ -82,19 +84,41 @@ impl Model {
                     Go(TorBoxDisconnect),
                 ),
             ],
-            TorBox => vec![
-                Row::new(
+            TorBox => {
+                let mut rows = vec![Row::new(
                     "Enter API key",
                     "Copy it from Settings on torbox.app",
                     26,
                     Go(TorBoxKey),
-                ),
-                Row::new("Back", "Keep using direct downloads", 21, Back),
-            ],
+                )];
+                if a.cleanup_needed {
+                    rows.push(Row::new(
+                        "Remove saved key",
+                        "Retry removing the key from this device",
+                        22,
+                        Go(TorBoxDisconnect),
+                    ));
+                }
+                rows.push(Row::new("Back", "Keep using direct downloads", 21, Back));
+                rows
+            }
             TorBoxDisconnect => vec![
-                Row::new("Stay connected", "Return to TorBox", 21, Back),
                 Row::new(
-                    "Disconnect",
+                    if a.connected {
+                        "Stay connected"
+                    } else {
+                        "Cancel"
+                    },
+                    "Return to TorBox",
+                    21,
+                    Back,
+                ),
+                Row::new(
+                    if a.connected {
+                        "Disconnect"
+                    } else {
+                        "Remove saved key"
+                    },
                     "Pause TorBox downloads and forget the key",
                     22,
                     Cloud(Disconnect),
@@ -203,7 +227,8 @@ impl Model {
 
     pub(super) fn torbox_action(&mut self, action: TorBoxAction) {
         use TorBoxAction::*;
-        if !self.backend.account.connected || self.backend.account.busy {
+        let account = &self.backend.account;
+        if account.busy || !(account.connected || action == Disconnect && account.cleanup_needed) {
             return;
         }
         match action {
@@ -401,6 +426,30 @@ mod tests {
         assert!(!m.clipboard && m.edit.is_empty());
         m.input(Key::Search);
         assert!(m.edit.is_empty());
+    }
+
+    #[test]
+    fn inaccessible_key_can_be_removed_only_after_confirmation() {
+        let (mut m, root) = session(false);
+        // Simulate an unreadable saved key without making a network request.
+        vault::save(&root, "synthetic-token").unwrap();
+        m.backend.account.cleanup_needed = true;
+        m.act(Action::Go(Route::TorBox));
+        m.act(Action::Cloud(TorBoxAction::Files));
+        assert_eq!(m.route, Route::TorBox);
+        assert_eq!(m.rows()[1].action, Action::Go(Route::TorBoxDisconnect));
+        for key in [Key::Down, Key::Ok, Key::Ok] {
+            m.input(key);
+        }
+        assert_eq!(m.route, Route::TorBox);
+        assert!(vault::load(&root).unwrap().is_some());
+        for key in [Key::Ok, Key::Down, Key::Ok] {
+            m.input(key);
+        }
+        wait(&mut m);
+        assert!(!m.backend.account.cleanup_needed);
+        assert!(vault::load(&root).unwrap().is_none());
+        assert_eq!(m.rows()[1].action, Action::Back);
     }
 
     #[test]

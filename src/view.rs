@@ -226,11 +226,31 @@ fn scrollbar_index(y_from_top: f32, height: f32, rows: usize) -> usize {
     ((y_from_top * rows as f32 / height) as usize).min(rows.saturating_sub(1))
 }
 
+// Android chooses a panel's role before dispatching that frame's input.
+// Both panels share the model, but their previous hit maps are independent.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct PanelLayout {
+    dual: bool,
+    linked: bool,
+    swap: bool,
+}
+impl PanelLayout {
+    fn current(m: &Model) -> Self {
+        Self {
+            dual: m.prefs.dual,
+            linked: m.linked,
+            swap: m.prefs.swap,
+        }
+    }
+}
+
 pub struct View {
     art: Art,
     hits: Vec<(Rect, TapTarget)>,
     first_row: usize,
     serial: u64,
+    hit_layout: Option<PanelLayout>,
+    drawing_layout: Option<PanelLayout>,
 }
 impl View {
     pub fn new(ctx: &Context) -> Self {
@@ -250,10 +270,17 @@ impl View {
             hits: vec![],
             first_row: 0,
             serial: 0,
+            hit_layout: None,
+            drawing_layout: None,
         }
     }
     pub fn input(&mut self, m: &mut Model, keys: &[Key], ppp: f32, t: f64) {
         m.ticks = t;
+        let layout = PanelLayout::current(m);
+        self.drawing_layout = Some(layout);
+        if self.hit_layout != Some(layout) {
+            self.hits.clear();
+        }
         // Only a previous controls/solo frame with a visible row can unlock
         // confirmation. The hero, a faded-out frame and stale taps cannot.
         if m.route == Route::TorBoxReview
@@ -266,6 +293,13 @@ impl View {
             m.mark_torbox_review_shown();
         }
         for &k in keys {
+            // A second queued activation must not undo the swap before
+            // either screen has had a chance to draw the new controls.
+            if matches!(k, Key::Tap(..) | Key::Ok | Key::Submit)
+                && PanelLayout::current(m) != layout
+            {
+                continue;
+            }
             if let Key::Tap(x, y) = k {
                 if self.serial == m.serial {
                     let point = pos2(x / ppp, y / ppp);
@@ -312,6 +346,11 @@ impl View {
         // Retire stale cover requests even on screens without cover art.
         self.art.begin_pass(ctx);
         self.hits.clear();
+        self.hit_layout = Some(
+            self.drawing_layout
+                .take()
+                .unwrap_or_else(|| PanelLayout::current(m)),
+        );
         if self.serial != m.serial {
             self.first_row = 0;
         }
