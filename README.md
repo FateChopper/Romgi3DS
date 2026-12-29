@@ -21,7 +21,15 @@ The bag, tools, controller, cartridges and other menu symbols are drawn from vec
 
 ## Getting started
 
-Install the ARM64 preview on an Android 11+ device with OpenGL ES 3. Open **Catalog → Edit address** to check the source, then choose **Import catalog**. The first import takes time to download, validate and index the database. The default address points to the original project’s public v4 database. That project does not support forks, so the address and schema may change. You can substitute your own compatible HTTPS URL or accessible local file.
+Install the ARM64 preview on an Android 11+ device with OpenGL ES 3. On a dual-screen handheld such as the AYN Thor, turn on both panels and open Romgi. From **Browse**, press **Left** once to highlight **Settings / Other**, then press **A**. Check **Dual screen** to see whether Android has opened the companion window.
+
+| Status | What it means |
+| --- | --- |
+| Connected | The main display shows the preview and the companion shows the controls by default. Choose **Swap screens** to reverse them. |
+| Auto • one screen active | Romgi is looking for a second display. The menu remains usable on one screen. Check that Android allows apps to open on the other panel. |
+| Off | Press **A** on this row to turn automatic detection back on. |
+
+Open **Catalog → Edit address** to check the source, then choose **Import catalog**. The first import takes time to download, validate and index the database. The default address points to the original project’s public v4 database. That project does not support forks, so the address and schema may change. You can substitute your own compatible HTTPS URL or accessible local file.
 
 Choose **Browse** to filter by system and region. Open a title, then choose an authorized direct download. **Library → File details → Save to Downloads** copies a completed file to the shared Downloads/Romgi folder. The original stays in app storage and may be removed on uninstall.
 
@@ -63,7 +71,7 @@ The dual test checks navigation, rapid reversals, role swaps, the transition and
 
 Two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. Android must allow launching the second activity on the selected panel. A display can also reject a refresh-rate request. On supported panels the app requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Each frame uses elapsed time for motion. **Reduce motion** disables the moving wallpaper, carousel easing and page transitions.
 
-The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern. Text and geometry render at surface resolution. The icon atlas and downloaded covers retain separate size limits. A 4K framebuffer capture verifies resolution. Sustained frame rate requires a hardware test. Verify timing, panel routing, audio interruptions and suspend/resume on the target hardware before treating this as a release.
+The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern. Text and vector icons render at the resolution of each display. Downloaded covers are limited to 1024 pixels on the longest side. The capture example renders the upper panel at 4K. Sustained frame rate requires a hardware test. Verify timing, panel routing, audio interruptions and suspend/resume on the target hardware before treating this as a release.
 
 ## Scope of this port
 
