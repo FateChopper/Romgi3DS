@@ -133,7 +133,14 @@ fn restore(root: &Path) -> io::Result<Vec<Job>> {
             validated(job.link.clone()).ok_or_else(|| io::Error::other("Invalid saved link"))?;
         job.path = destination(root, job);
         if let Ok(meta) = job.path.metadata() {
-            if meta.is_file() && meta.len() > 0 && (job.total == 0 || meta.len() == job.total) {
+            // The catalog's size is authoritative when present. A stale
+            // queue.total must never promote a mismatched file into Library.
+            let expected = if job.link.size > 0 {
+                job.link.size
+            } else {
+                job.total
+            };
+            if meta.is_file() && meta.len() > 0 && (expected == 0 || meta.len() == expected) {
                 job.state = State::Complete;
                 job.done = meta.len();
                 job.total = meta.len();
@@ -746,6 +753,13 @@ mod tests {
         job.state = State::Paused;
         save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
         assert_eq!(restore(&folder.0).unwrap()[0].state, State::Paused);
+        // A stale ledger total cannot override the catalog's known size.
+        job.total = 5;
+        save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
+        fs::write(&job.path, b"abcde").unwrap();
+        assert_eq!(restore(&folder.0).unwrap()[0].state, State::Queued);
+        fs::remove_file(&job.path).unwrap();
+
         fs::write(&job.path, b"abcdef").unwrap();
         assert_eq!(restore(&folder.0).unwrap()[0].state, State::Complete);
         job.state = State::Complete;
