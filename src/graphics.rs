@@ -26,6 +26,7 @@ pub struct Surface {
     outgoing: Vec<ClippedShape>,
     stamp: (u64, Role),
     start: f64,
+    layout_size: [u32; 2],
     pub size: [u32; 2],
 }
 
@@ -192,6 +193,7 @@ impl Surface {
             outgoing: vec![],
             stamp: (0, Role::Solo),
             start: 0.,
+            layout_size: size,
             size,
         })
     }
@@ -216,7 +218,16 @@ impl Surface {
         self.view.input(model, keys, ppp, t);
         let animate = !model.prefs.reduce;
         let stamp = (model.serial, role);
-        if stamp != self.stamp {
+        if self.layout_size != self.size {
+            // Text in a cached page references the previous DPI's glyph atlas.
+            // Resizing also invalidates the old clip rectangles. Draw the new
+            // page in full immediately, even halfway through a role change.
+            self.last.clear();
+            self.outgoing.clear();
+            self.layout_size = self.size;
+            self.stamp = stamp;
+            self.start = t - 1.;
+        } else if stamp != self.stamp {
             self.outgoing = std::mem::take(&mut self.last);
             self.stamp = stamp;
             self.start = t;

@@ -381,7 +381,7 @@ fn android_main(app: AndroidApp) {
     );
     let mutex = SESSION.get_or_init(|| Mutex::new(None));
     let id = app.activity_as_ptr() as usize;
-    let (display, companion) = display_info(&app);
+    let (mut display, companion) = display_info(&app);
     log::info!("Native window on display {display}, companion={companion}");
     let duplicate = {
         let mut lock = mutex.lock().unwrap();
@@ -414,6 +414,7 @@ fn android_main(app: AndroidApp) {
     let mut rate: Option<bool> = None;
     let mut active = false;
     let mut probe = Instant::now();
+    let mut verify_panel = Instant::now() + Duration::from_secs(1);
     while running {
         let timeout = if renderer.is_some() && active && !finishing {
             Duration::ZERO
@@ -441,6 +442,10 @@ fn android_main(app: AndroidApp) {
                     renderer = None;
                 }
                 MainEvent::InputAvailable => drain = true,
+                MainEvent::ConfigChanged { .. } | MainEvent::WindowResized { .. } => {
+                    verify_panel = Instant::now();
+                    rate = None;
+                }
                 MainEvent::Destroy => running = false,
                 MainEvent::Start => active = true,
                 MainEvent::Stop => active = false,
@@ -465,14 +470,33 @@ fn android_main(app: AndroidApp) {
         if drain {
             input.drain(&app);
         }
+        // Android can move a task to the default display instead of destroying
+        // it on disconnect. Retire that companion so the original window keeps
+        // accepting input and can discover a new panel later.
+        let mut moved = false;
+        if !finishing && Instant::now() >= verify_panel {
+            verify_panel = Instant::now() + Duration::from_secs(1);
+            let (now, _) = display_info(&app);
+            if now != display {
+                log::info!("Window moved from display {display} to {now}");
+                display = now;
+                rate = None;
+                moved = true;
+            }
+        }
         let mut lock = mutex.lock().unwrap();
         let data = lock.as_mut().unwrap();
+        if moved {
+            data.panels.get_mut(&id).unwrap().display = display;
+        }
         let role = data.role(id);
         if !finishing
             && (duplicate
                 || data.model.exit
                 || companion
-                    && (!data.model.prefs.dual || !data.panels.values().any(|p| !p.companion)))
+                    && (moved
+                        || !data.model.prefs.dual
+                        || !data.panels.values().any(|p| !p.companion)))
         {
             finishing = true;
             drop(lock);
