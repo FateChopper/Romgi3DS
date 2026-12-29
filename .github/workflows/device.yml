@@ -1,0 +1,50 @@
+name: Android display smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/device.yml'
+      - 'scripts/test-device.sh'
+      - 'src/android.rs'
+      - 'src/graphics.rs'
+      - 'AndroidManifest.xml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build for Android x86_64
+        run: |
+          rustup target add x86_64-linux-android
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          bash scripts/build-android.sh x86_64
+      - name: Allow this job to use the runner's KVM device
+        run: |
+          if ! command -v setfacl >/dev/null; then sudo apt-get update && sudo apt-get install -y acl; fi
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Exercise standalone, dual and disconnected displays
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          ram-size: 2048M
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/test-device.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Android-display-check
+          path: captures/device/
+          if-no-files-found: warn
