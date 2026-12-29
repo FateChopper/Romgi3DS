@@ -493,7 +493,7 @@ fn android_main(app: AndroidApp) {
     let mut probe = Instant::now();
     let mut retry_surface = Instant::now();
     let mut dedicated = true;
-    let (result_tx, result_rx) = std::sync::mpsc::channel();
+    let (result_tx, result_rx) = std::sync::mpsc::channel::<(String, bool)>();
     let mut verify_panel = Instant::now() + Duration::from_secs(1);
     while running {
         let timeout = if renderer.is_some() && active && !finishing {
