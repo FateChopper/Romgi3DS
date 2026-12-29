@@ -21,16 +21,17 @@ device_adb logcat -c
 # activity manager's synchronous -W wait can stall on a cold virtual device.
 device_adb shell am start -n "$package/android.app.NativeActivity"
 function wait_for_frame() {
-  local number=${2:-1}
+  local number=${2:-1} prefix=${3:-Display}
   for i in {1..45}; do
     local lines
     lines=$(device_adb logcat -d -s Romgi:I)
-    if grep -E "Display $1 presented first frame" <<< "$lines" | sed -n "${number}p" | grep .; then
+    if grep -E "$prefix $1 presented first frame" <<< "$lines" | sed -n "${number}p" | grep .; then
       sleep 2
       return 0
     fi
     sleep 1
   done
+  echo "Timed out waiting for $prefix $1 to present frame #$number" >&2
   return 1
 }
 function capture_display() {
@@ -60,7 +61,9 @@ function wait_for_display_top() {
   return 1
 }
 function frame_count() {
-  device_adb logcat -d -s Romgi:I | grep -Ec "Display $1 presented first frame"
+  # Zero is a valid baseline before the first Presentation.
+  device_adb logcat -d -s Romgi:I | awk -v pattern="${2:-Display} $1 presented first frame" \
+    '$0 ~ pattern { count++ } END { print count + 0 }'
 }
 wait_for_frame 0
 capture_display home
@@ -110,12 +113,18 @@ wait_for_display_top "$secondary" "$package"
 capture_display restored
 device_adb shell am force-stop com.android.settings
 
-# Reconnect even when a companion Activity already exists. The fresh
-# activity has to present a frame before returning to the carousel.
-previous=$(frame_count "$secondary")
+# A Presentation is a window, so activity history cannot prove it drew.
+# Require a fresh frame from that route on the same simulated display.
 device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
+previous=$(frame_count "$secondary" "Presentation on display")
 device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
+capture_display presentation
+
+# The selection stays on Reconnect. Switch back to the dedicated activity.
+previous=$(frame_count "$secondary")
+device_adb shell input keyevent KEYCODE_BUTTON_A
 wait_for_frame "$secondary" "$((previous + 1))"
 wait_for_display_top "$secondary" "$package" .Companion
 capture_display retry

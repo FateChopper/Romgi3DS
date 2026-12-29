@@ -1,7 +1,8 @@
-//! NativeActivity implementation for both panels, including the dedicated lower task.
+//! Native activities and an optional touchable Presentation share the same session.
+mod presentation;
 use crate::{
     audio::Audio,
-    display::{destinations, Display, Panel, GRACE},
+    display::{destinations, Display, Panel, Route, GRACE},
     graphics::Surface,
     model::{Key, Model, Role},
 };
@@ -20,6 +21,12 @@ use std::{
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
+
+fn next_id() -> usize {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
 
 static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
 struct Session {
@@ -41,24 +48,30 @@ impl Session {
     fn role(&mut self, id: usize) -> Role {
         let panel = &self.panels[&id];
         let here = panel.display;
-        let linked = self.model.prefs.dual && panel.linked(&self.panels, Instant::now());
-        if linked && !self.model.linked {
-            if let Some(other) = self
-                .panels
-                .values()
-                .find(|p| !p.retired && p.display != here && p.frames.visible(Instant::now()))
-            {
-                let pair = [here.min(other.display), here.max(other.display)];
-                self.model.display_status =
-                    format!("Frames on displays {} and {}", pair[0], pair[1]);
-            }
-        } else if !linked && self.model.linked {
+        let now = Instant::now();
+        let other = self
+            .panels
+            .values()
+            .find(|p| !p.retired && p.display != here && p.frames.visible(now));
+        let linked = self.model.prefs.dual && panel.linked(&self.panels, now);
+        if !linked && self.model.linked {
             self.model.display_status = "Second display lost • Retrying".into();
         }
-        self.model.linked = linked;
-        if !linked {
-            Role::Solo
-        } else if (here == 0) ^ self.model.prefs.swap {
+        let was_linked = std::mem::replace(&mut self.model.linked, linked);
+        let Some(other) = other.filter(|_| linked) else {
+            return Role::Solo;
+        };
+        if !was_linked {
+            let pair = [here.min(other.display), here.max(other.display)];
+            let route = if panel.companion {
+                panel.route
+            } else {
+                other.route
+            };
+            self.model.display_status =
+                format!("{route:?} • Frames on {} and {}", pair[0], pair[1]);
+        }
+        if panel.hero(other) ^ self.model.prefs.swap {
             Role::Hero
         } else {
             Role::Controls
@@ -146,12 +159,14 @@ fn panel_hz(app: &AndroidApp, high: bool) -> f32 {
 fn open_other(
     app: &AndroidApp,
     here: i32,
-    dedicated: bool,
-    status: std::sync::mpsc::Sender<(String, bool)>,
+    token: Option<usize>,
+    replacing: bool,
+    status: std::sync::mpsc::Sender<(String, Option<Route>)>,
 ) {
     let cloned = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
-        let mut attempted = false;
+        let mut attempted = None;
+        presentation::close(&cloned);
         let result = with_activity(&cloned, |e, a| {
             let service = e.new_string("display")?;
             let manager = e
@@ -194,37 +209,42 @@ fn open_other(
             }
             destinations(here, &mut choices);
             for screen in choices.into_iter().take(6) {
-                attempted = true;
+                attempted = Some(Route::Activity);
                 let dest = screen.id;
                 log::info!(
                     "Checking display {dest} ({} x {})",
                     screen.width,
                     screen.height
                 );
+                // This path uses no activity launch at all. Android may
+                // expose a public presentation even if it blocks new tasks.
+                if let Some(token) = token {
+                    if presentation::open(e, a, dest, token)? {
+                        attempted = Some(Route::Presentation);
+                        return Ok(format!("Presentation • Waiting on display {dest}"));
+                    }
+                }
                 let class = e.get_object_class(a)?;
                 let intent = e.new_object(
                     "android/content/Intent",
                     "(Landroid/content/Context;Ljava/lang/Class;)V",
                     &[a.into(), (&class).into()],
                 )?;
-                if dedicated {
-                    let name = e.new_string("dev.fatechopper.romgi.Companion")?;
-                    e.call_method(
-                        &intent,
-                        "setClassName",
-                        "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
-                        &[a.into(), (&name).into()],
-                    )?;
-                }
-                // NEW_TASK | MULTIPLE_TASK | EXCLUDE_FROM_RECENTS |
-                // LAUNCH_ADJACENT. The last flag helps Thor firmware keep a
-                // companion task on the requested panel instead of falling
-                // back to the primary display.
+                let name = e.new_string("dev.fatechopper.romgi.Companion")?;
+                e.call_method(
+                    &intent,
+                    "setClassName",
+                    "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+                    &[a.into(), (&name).into()],
+                )?;
+                // Never reuse a task which is still processing finish().
+                // LAUNCH_ADJACENT requests split-screen on a single display.
+                let flags = if replacing { 0x18000000 } else { 0x10000000 };
                 e.call_method(
                     &intent,
                     "addFlags",
                     "(I)Landroid/content/Intent;",
-                    &[JValue::Int(0x18801000)],
+                    &[JValue::Int(flags)],
                 )?;
                 let key = e.new_string("romgi.control")?;
                 e.call_method(
@@ -255,7 +275,7 @@ fn open_other(
                     log::info!("Android declined activity launch on display {dest}");
                     continue;
                 }
-                log::info!("Opening the companion window on display {dest}, dedicated={dedicated}");
+                log::info!("Opening the companion window on display {dest}");
                 let options = e
                     .call_static_method(
                         "android/app/ActivityOptions",
@@ -279,8 +299,7 @@ fn open_other(
                     "(Landroid/content/Intent;Landroid/os/Bundle;)V",
                     &[(&intent).into(), (&bundle).into()],
                 )?;
-                let task = if dedicated { "Lower task" } else { "Fallback" };
-                return Ok(format!("{task} • Waiting on display {dest}"));
+                return Ok(format!("Activity • Waiting on display {dest}"));
             }
             Ok(message)
         });
@@ -288,7 +307,7 @@ fn open_other(
         // dedicated launch attempt. Only alternate after a real attempt.
         let _ = status.send((
             result.unwrap_or_else(|| "Android launch failed".into()),
-            attempted && dedicated,
+            attempted,
         ));
     }));
 }
@@ -331,6 +350,23 @@ fn paste(app: &AndroidApp) -> Option<String> {
         Ok(result)
     })
 }
+fn gesture(x: f32, y: f32, end_x: f32, end_y: f32) -> Key {
+    let (dx, dy) = (end_x - x, end_y - y);
+    if dx.abs().max(dy.abs()) < 42. {
+        Key::Tap(end_x, end_y)
+    } else if dx.abs() > dy.abs() {
+        if dx > 0. {
+            Key::Left
+        } else {
+            Key::Right
+        }
+    } else if dy > 0. {
+        Key::Up
+    } else {
+        Key::Down
+    }
+}
+
 #[derive(Default)]
 struct Input {
     keys: Vec<Key>,
@@ -400,20 +436,7 @@ impl Input {
                                 M::Cancel => self.touch = None,
                                 M::Up => {
                                     if let Some((x, y)) = self.touch.take() {
-                                        let (dx, dy) = (p.x() - x, p.y() - y);
-                                        key = Some(if dx.abs().max(dy.abs()) < 42. {
-                                            Key::Tap(p.x(), p.y())
-                                        } else if dx.abs() > dy.abs() {
-                                            if dx > 0. {
-                                                Key::Left
-                                            } else {
-                                                Key::Right
-                                            }
-                                        } else if dy > 0. {
-                                            Key::Up
-                                        } else {
-                                            Key::Down
-                                        })
+                                        key = Some(gesture(x, y, p.x(), p.y()));
                                     }
                                 }
                                 _ => {}
@@ -446,7 +469,7 @@ fn android_main(app: AndroidApp) {
         log::error!("Keystore round trip failed");
     }
     let mutex = SESSION.get_or_init(|| Mutex::new(None));
-    let id = app.activity_as_ptr() as usize;
+    let id = next_id();
     let (mut display, companion) = display_info(&app);
     let mut document = with_activity(&app, crate::import::inspect).flatten();
     const OPENED: &[u8] = b"romgi.opened.1";
@@ -495,8 +518,8 @@ fn android_main(app: AndroidApp) {
     let mut active = false;
     let mut probe = Instant::now();
     let mut retry_surface = Instant::now();
-    let mut dedicated = true;
-    let (result_tx, result_rx) = std::sync::mpsc::channel::<(String, bool)>();
+    let mut next = Route::Activity;
+    let (result_tx, result_rx) = std::sync::mpsc::channel::<(String, Option<Route>)>();
     let mut verify_panel = Instant::now() + Duration::from_secs(1);
     while running {
         let timeout = if renderer.is_some() && active && !finishing {
@@ -662,31 +685,62 @@ fn android_main(app: AndroidApp) {
         let ask_paste = std::mem::take(&mut data.model.clipboard);
         let paste_serial = data.model.serial;
         let mut launch = false;
+        let mut replacing = false;
+        let mut close = false;
         if !companion {
-            for (message, tried_dedicated) in result_rx.try_iter() {
-                dedicated = !tried_dedicated;
+            for (message, attempted) in result_rx.try_iter() {
+                if let Some(route) = attempted {
+                    next = route.alternate();
+                }
                 if !data.model.linked {
                     data.model.display_status = message;
                 }
             }
             let now = Instant::now();
             let manual = data.model.reconnect;
-            if data.model.prefs.dual && data.panels[&id].resumed && (manual || now >= probe) {
-                data.model.reconnect = false;
-                launch = Panel::reconnect(&mut data.panels, id, manual, now);
-                probe = now + GRACE;
-                if manual || data.model.linked {
-                    dedicated = true;
+            if !data.model.prefs.dual {
+                close = data.panels.get_mut(&id).unwrap().request.take().is_some();
+                next = Route::Activity;
+            } else {
+                if let Some(route) = data
+                    .panels
+                    .values()
+                    .find(|p| p.companion && !p.retired && p.frames.visible(now))
+                    .map(|p| p.route)
+                {
+                    close = data
+                        .panels
+                        .get_mut(&id)
+                        .unwrap()
+                        .replace_presentation(route);
+                    next = if manual { route.alternate() } else { route };
                 }
-                if manual {
-                    data.model.display_status = "Reconnecting the second display…".into();
+                if data.panels[&id].resumed && (manual || now >= probe) {
+                    replacing = data
+                        .panels
+                        .values()
+                        .any(|p| p.companion && p.route == Route::Activity);
+                    data.model.reconnect = false;
+                    launch = Panel::reconnect(&mut data.panels, id, manual, now);
+                    probe = now + GRACE;
+                    if launch {
+                        data.panels.get_mut(&id).unwrap().request =
+                            (next == Route::Presentation).then(next_id);
+                    }
+                    if manual {
+                        data.model.display_status = "Reconnecting the second display…".into();
+                    }
                 }
             }
         }
+        let token = data.panels[&id].request;
         data.audio();
         drop(lock);
         if launch {
-            open_other(&app, display, dedicated, result_tx.clone());
+            open_other(&app, display, token, replacing, result_tx.clone());
+        } else if close {
+            let host = app.clone();
+            app.run_on_java_main_thread(Box::new(move || presentation::close(&host)));
         }
         if ask_paste {
             let text = paste(&app).unwrap_or_default();

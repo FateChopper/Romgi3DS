@@ -59,6 +59,24 @@ impl Frames {
     }
 }
 
+// An explicit reconnect switches transports even when swaps succeed behind
+// a system overlay. After a disconnect, first retry the last working route.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Route {
+    #[default]
+    Activity,
+    Presentation,
+}
+
+impl Route {
+    pub fn alternate(self) -> Self {
+        match self {
+            Self::Activity => Self::Presentation,
+            Self::Presentation => Self::Activity,
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Panel {
     pub display: i32,
@@ -67,6 +85,9 @@ pub(crate) struct Panel {
     pub resumed: bool,
     pub companion: bool,
     pub retired: bool,
+    pub route: Route,
+    // A generation, never a pointer. Ignore callbacks from superseded windows.
+    pub request: Option<usize>,
     #[cfg(target_os = "android")]
     pub clear_input: bool,
 }
@@ -102,6 +123,20 @@ impl Panel {
             incoming.companion = true;
         }
         incoming
+    }
+
+    pub fn hero(&self, other: &Self) -> bool {
+        self.display == 0 || (other.display != 0 && !self.companion)
+    }
+
+    pub fn accepts(&self, token: usize) -> bool {
+        !self.retired && !self.companion && self.request == Some(token)
+    }
+
+    // A lower activity may be launched independently over a Presentation.
+    // Invalidate its old surface before dismissing the Java window.
+    pub fn replace_presentation(&mut self, peer: Route) -> bool {
+        peer == Route::Activity && self.request.take().is_some()
     }
 
     pub fn audible(&self, now: Instant) -> bool {
@@ -269,5 +304,58 @@ mod tests {
         assert!(duplicate.retired && !panels[&1].retired);
         let single = Panel::attach(&mut panels, 9, false, false, false);
         assert!(!single.retired && !single.companion);
+    }
+
+    #[test]
+    fn one_preview_even_without_display_zero_and_when_opened_from_below() {
+        for (host, lower, host_is_hero) in [(0, 7, true), (2, 9, true), (9, 0, false)] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, host, false);
+            add(&mut panels, 2, lower, true);
+            assert_eq!(panels[&1].hero(&panels[&2]), host_is_hero);
+            assert_eq!(panels[&2].hero(&panels[&1]), !host_is_hero);
+        }
+    }
+
+    #[test]
+    fn manual_switch_retires_old_window_and_invalidates_late_surface_callbacks() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 9, true);
+        let next = panels[&2].route.alternate();
+        assert_eq!(next, Route::Presentation);
+        assert!(Panel::reconnect(&mut panels, 1, true, Instant::now()));
+        panels.get_mut(&1).unwrap().request = Some(3);
+        assert!(panels[&1].accepts(3));
+        add(&mut panels, 3, 9, true);
+        panels.get_mut(&3).unwrap().route = next;
+        assert!(!panels[&3].retired);
+        assert_eq!(panels[&3].route.alternate(), Route::Activity);
+        assert!(Panel::reconnect(&mut panels, 1, true, Instant::now()));
+        panels.get_mut(&1).unwrap().request = None;
+        assert!(!panels[&1].accepts(3));
+        assert!(panels[&3].retired);
+        add(&mut panels, 4, 9, true);
+        assert!(!panels[&4].retired);
+    }
+
+    #[test]
+    fn independent_activity_clears_the_previous_overlay_once() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 9, true);
+        panels.get_mut(&1).unwrap().request = Some(2);
+        panels.get_mut(&2).unwrap().route = Route::Presentation;
+        assert!(!panels
+            .get_mut(&1)
+            .unwrap()
+            .replace_presentation(Route::Presentation));
+        assert!(panels[&1].accepts(2));
+        add(&mut panels, 3, 9, false);
+        assert!(panels[&2].retired);
+        let route = panels[&3].route;
+        assert!(panels.get_mut(&1).unwrap().replace_presentation(route));
+        assert!(!panels[&1].accepts(2));
+        assert!(!panels.get_mut(&1).unwrap().replace_presentation(route));
     }
 }

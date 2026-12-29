@@ -775,9 +775,29 @@ impl View {
         } else {
             "Connect a catalog to browse games".into()
         };
-        label(p, b.center(), MIDDLE, &status, 21., INK, w - 100.);
+        // A system dashboard can cover the lower window even while EGL
+        // presents frames. Keep a way to bring controls back on this screen.
+        let swap = Rect::from_min_max(b.min, pos2(185., h));
+        let catalog = Rect::from_min_max(pos2(swap.right(), b.top()), b.max);
+        symbol(p, 14, box_at(28., h - 26., 28., 28.), TEAL);
+        label(p, pos2(50., h - 26.), LEFT, "Swap screens", 18., TEAL, 127.);
+        p.vline(
+            swap.right(),
+            h - 41.0..=h - 11.0,
+            Stroke::new(1.3, dark(79)),
+        );
+        self.hit(swap, Action::Swap);
+        label(
+            p,
+            catalog.center(),
+            MIDDLE,
+            &status,
+            21.,
+            INK,
+            catalog.width() - 90.,
+        );
         arrow(p, b.right_center() - vec2(23., 0.), 1., PRINT);
-        self.hit(b, Action::Go(Route::Source));
+        self.hit(catalog, Action::Go(Route::Source));
     }
     fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());

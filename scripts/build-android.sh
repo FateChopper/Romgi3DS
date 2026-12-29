@@ -53,16 +53,18 @@ mkdir -p "$stage/$(dirname "$lib")"
 
 # Fail before distributing an APK that cannot be loaded by NativeActivity.
 "$bin/llvm-readelf" --dyn-syms -W "$stage/$lib" | grep -E 'GLOBAL +DEFAULT +[0-9]+ +ANativeActivity_onCreate$'
+for callback in attach detach gesture; do
+  "$bin/llvm-readelf" --dyn-syms -W "$stage/$lib" | grep -E "GLOBAL +DEFAULT +[0-9]+ +Java_dev_fatechopper_romgi_PanelPresentation_${callback}$"
+done
 "$bin/llvm-readelf" -lW "$stage/$lib" | awk '
   $1 == "LOAD" { seen++; if ($NF !~ /^0x(4000|8000|10000)$/) bad++ }
   END { if (!seen || bad) { print "ELF segments must support 16 KiB pages"; exit 1 } }'
 
-# Compile the tiny NativeActivity subclass using the JDK compiler module,
-# including on runtimes that provide the module but omit the javac wrapper.
+# Package the NativeActivity and Presentation bridges, including nested classes.
 java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-options -proc:none \
-  -classpath "$platform" -d "$stage" android/Companion.java
+  -classpath "$platform" -d "$stage" android/*.java
 "$tools/d8" --min-api 30 --lib "$platform" --output "$stage" \
-  "$stage/dev/fatechopper/romgi/Companion.class"
+  "$stage"/dev/fatechopper/romgi/*.class
 "$tools/aapt2" compile --dir res -o "$stage/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$stage/base.apk" "$stage/res.zip"
 (cd "$stage" && zip -q -0 base.apk "$lib" classes.dex)
