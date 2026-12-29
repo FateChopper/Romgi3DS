@@ -950,14 +950,28 @@
     "build": {
       "id": 52622878036,
       "job": 162841623748,
-      "conclusion": null
+      "conclusion": "success"
     },
     "device": {
       "id": 52622878169,
       "job": 162841623790,
       "conclusion": null
     },
-    "buildReport": "Queued on GitHub. Verify the run before signing.",
+    "buildArchive": {
+      "archive": "sha256:a74c078620cd08a0f66fc9ce09abd4267e66538f2b97fe1f6cd1d76a47bb63bd",
+      "id": 18187937580
+    },
+    "rust": [
+      "test display::tests::independent_activity_cancels_pending_launch_even_after_it_leaves ... ok",
+      "test display::tests::independent_activity_clears_the_previous_overlay_once ... ok",
+      "test graphics::panel_timing_reports_only_one_stable_linked_sample ... ok",
+      "test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+      "Passed all 30 routes in three layouts and live resizing.",
+      "Passed both display roles, screen swap and single-screen fallback.",
+      "package: name='dev.fatechopper.romgi' versionCode='11' versionName='0.5.5' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
+      "35b97a9198c70ad3994316c5e81a29d095238179f78c0c69a7a04ff850e45f9f  Romgi3Ds-arm64.unsigned"
+    ],
+    "buildReport": "Formatting, strict Clippy and 111 Rust tests passed with no skips. Dual EGL passed all 30 routes in three layouts with resizing, screen swap and fallback. The ARM64 build succeeded.",
     "deviceReport": "Queued on GitHub. The emulator test and timing results are pending.",
     "perfReport": "Frame timing results pending."
   },
@@ -974,15 +988,16 @@
       "actual": "The owner retained 11 and an old request could still pass the guard.",
       "resolution": "D1 clears the pending activity generation under the session lock when an independent companion is accepted. Presentation callbacks also require matching generation. Preserve the request for one close on first frame. Rejected peers leave the existing request valid.",
       "ownerReply": "D1 added independent_activity_cancels_pending_launch_even_after_it_leaves and rejected_activity_does_not_cancel_pending_launch and updated independent_activity_clears_the_previous_overlay_once. git diff --check and python3 audit/L55.py passed for 800 modeled transitions per revision.",
-      "independentConfirmation": "Integrator independently repeated the guarded callback replay on pre-fix and current sources. Old behavior reproduced, revised guard rejected superseded callbacks. Native test status is recorded separately in CI.",
-      "status": "source fix confirmed by host replay"
+      "independentConfirmation": "Integrator independently repeated the guarded callback replay on pre-fix and current sources. Old behavior reproduced, revised guard rejected superseded callbacks. Native regressions passed in run 52622878036. D8 independently verified the full Rust and EGL suite.",
+      "status": "confirmed by host replay and native Rust tests"
     }
   ],
   "package": {
     "package": "dev.fatechopper.romgi",
     "version": "0.5.5",
     "code": 11,
-    "verification": "Unsigned build checks remain pending.",
+    "unsignedSha256": "35b97a9198c70ad3994316c5e81a29d095238179f78c0c69a7a04ff850e45f9f",
+    "verification": "The unsigned build matched the CI checksum and its archive matched GitHub’s digest. Independent checks of the binary manifest, DEX classes and native exports confirmed the regular package, code 11, private installer receiver, ARM64 ABI and 16 KiB ZIP and ELF alignment. Emulator-only timing logs and the smoke test class were absent from the production build.",
     "prior": "Official 0.4.1 artifact matched GitHub release digest, jarsigner verification and certificate pin. Manifest dev.fatechopper.romgi, code 5.",
     "priorDigest": "sha256:b8d091da6e824b086adec5b28debbae352d9431007f04c9dd870c67c6cbd8a61"
   },
