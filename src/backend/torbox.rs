@@ -85,7 +85,7 @@ impl Member {
 
 impl Torrent {
     fn ready_files(&self) -> &[Member] {
-        if self.download_present && self.download_finished != Some(false) {
+        if self.download_present && self.download_finished == Some(true) {
             self.files.as_deref().unwrap_or_default()
         } else {
             &[]
@@ -559,6 +559,8 @@ mod tests {
         assert_eq!(item.select("Pack/fr/sample.zip", 6), Err(NO_MATCH));
         assert_eq!(item.check_member(0, 6).err(), Some(NO_MATCH));
         item.download_finished = Some(false);
+        assert_eq!(item.check_member(0, 6).err(), Some(NOT_READY));
+        item.download_finished = None;
         assert_eq!(item.check_member(0, 6).err(), Some(NOT_READY));
     }
 
