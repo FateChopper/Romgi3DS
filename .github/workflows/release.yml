@@ -195,13 +195,13 @@ jobs:
 
           Install over the signed 0.4.1 beta to keep your catalogs, favorites and download queue. Romgi3Ds Test uses separate storage.
 
-          **New in 0.5.3 (Android version code 9)**
+          **New in 0.5.4 (Android version code 10)**
 
+          - If the lower screen shows Android, tap **Reconnect** at the bottom right of the preview. **Swap screens** on the left brings the controls to the visible panel.
+          - Romgi3Ds now tries a touchable window on public Thor-sized panels in either orientation even if Android omits the presentation flag. If Android refuses, the app tries a separate activity.
           - **Settings → App updates** checks GitHub for newer Romgi3Ds releases. Automatic checks run at startup at most once every 12 hours. Turn them off here or choose **Check now** anytime.
           - Choose **Download update** to start a download. Romgi3Ds checks the file checksum, app ID, version and signing certificate. Android asks you to confirm installation. If Android asks for permission, return to **App updates** and choose **Continue installation** after granting it.
           - In **Settings → SteamGridDB** or **Settings → TorBox**, select **Get API keys** to open that service in your browser. Copy your key and return to Romgi3Ds to paste it.
-
-          **AYN Thor** — Romgi3Ds tries a touchable window on Thor-sized displays. Reconnect switches between this window and a companion activity. Use Swap screens on the preview to bring controls back if Android covers the lower panel.
 
           Dual screen remains experimental on physical hardware. If Android still covers the lower panel, select **Settings → Reconnect screen**. After ten seconds, note the status under that row, including any display IDs.
 

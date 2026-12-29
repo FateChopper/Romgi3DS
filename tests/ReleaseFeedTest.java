@@ -1,5 +1,6 @@
 package dev.fatechopper.romgi;
 
+import android.view.Display;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -53,6 +54,17 @@ public final class ReleaseFeedTest {
     }
 
     public static boolean run() throws Exception {
+        // Smoke builds also exercise the lower window gate without depending
+        // on which display flags the emulator assigns to overlay displays.
+        require(PanelPresentation.canTryWindow(0, 1240, 1080));
+        require(PanelPresentation.canTryWindow(0, 1080, 1240));
+        require(!PanelPresentation.canTryWindow(0, 1240, 1081));
+        require(!PanelPresentation.canTryWindow(0, 1920, 1080));
+        require(PanelPresentation.canTryWindow(Display.FLAG_PRESENTATION, 744, 648));
+        require(!PanelPresentation.canTryWindow(Display.FLAG_PRIVATE, 1240, 1080));
+        require(!PanelPresentation.canTryWindow(
+                Display.FLAG_PRIVATE | Display.FLAG_PRESENTATION, 1080, 1240));
+
         JSONArray releases = new JSONArray()
                 .put(release("v0.5.10")).put(release("v0.5.9")).put(release("test-v0.7.0"))
                 .put(release("v0.6.0").put("draft", true)).put(release("v0.8.0-rc"))

@@ -895,10 +895,11 @@ impl View {
         } else {
             "Connect a catalog to browse games".into()
         };
-        // A system dashboard can cover the lower window even while EGL
-        // presents frames. Keep a way to bring controls back on this screen.
+        // A system dashboard can cover the controls while EGL still swaps.
+        // Offer both recovery actions without requiring the hidden Settings row.
         let swap = Rect::from_min_max(b.min, pos2(185., h));
-        let catalog = Rect::from_min_max(pos2(swap.right(), b.top()), b.max);
+        let reconnect = Rect::from_min_max(pos2(w - 160., b.top()), b.max);
+        let catalog = Rect::from_min_max(swap.right_top(), reconnect.left_bottom());
         symbol(p, 14, box_at(28., h - 26., 28., 28.), TEAL);
         label(p, pos2(50., h - 26.), LEFT, "Swap screens", 18., TEAL, 127.);
         p.vline(
@@ -916,8 +917,24 @@ impl View {
             INK,
             catalog.width() - 90.,
         );
-        arrow(p, b.right_center() - vec2(23., 0.), 1., PRINT);
+        arrow(p, catalog.right_center() - vec2(23., 0.), 1., PRINT);
         self.hit(catalog, Action::Go(Route::Source));
+        p.vline(
+            reconnect.left(),
+            h - 41.0..=h - 11.0,
+            Stroke::new(1.3_f32, dark(79)),
+        );
+        symbol(p, 13, box_at(w - 133., h - 26., 28., 28.), TEAL);
+        label(
+            p,
+            pos2(w - 110., h - 26.),
+            LEFT,
+            "Reconnect",
+            18.,
+            TEAL,
+            103.,
+        );
+        self.hit(reconnect, Action::Reconnect);
     }
     fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());

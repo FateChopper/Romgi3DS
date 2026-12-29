@@ -27,6 +27,16 @@ public final class PanelPresentation extends Presentation
     private static native void detach(long token);
     private static native void gesture(long token, float x0, float y0, float x1, float y1);
 
+    // Keep this size check in sync with Display::is_thor_panel in src/display.rs.
+    // A public built-in panel may lack the presentation flag. Let Android
+    // decide whether show() is allowed, then fall back to the companion task.
+    static boolean canTryWindow(int flags, int width, int height) {
+        if ((flags & Display.FLAG_PRIVATE) != 0) return false;
+        return (flags & Display.FLAG_PRESENTATION) != 0
+                || (width == 1240 && height == 1080)
+                || (width == 1080 && height == 1240);
+    }
+
     public static boolean open(Activity owner, int displayId, long token) {
         PanelPresentation panel = null;
         try {
@@ -34,11 +44,13 @@ public final class PanelPresentation extends Presentation
             Display source = owner.getDisplay();
             Display target = owner.getSystemService(DisplayManager.class).getDisplay(displayId);
             if (source == null || source.getDisplayId() == displayId
-                    || target == null || !target.isValid()
-                    || (target.getFlags() & (Display.FLAG_PRIVATE | Display.FLAG_PRESENTATION))
-                            != Display.FLAG_PRESENTATION) return false;
+                    || target == null || !target.isValid()) return false;
             int state = target.getState();
             if (state != Display.STATE_ON && state != Display.STATE_UNKNOWN) return false;
+            Display.Mode mode = target.getMode();
+            if (!canTryWindow(target.getFlags(), mode.getPhysicalWidth(), mode.getPhysicalHeight())) {
+                return false;
+            }
 
             // NativeActivity loads the entry point itself. Register the library with
             // the app class loader as well so the VM can resolve the JNI callbacks.

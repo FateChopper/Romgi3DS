@@ -312,6 +312,26 @@ wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
 wait_for_display_top 0 "$package" android.app.NativeActivity
 wait_for_presentation_window "$secondary"
 capture_display thor-wake
+
+# Recover using only the host after wake. Aim at the centre of the Hero
+# footer's rightmost button, away from the simulated lower display overlay.
+# Use the rotated screenshot dimensions and the logical scale in graphics.rs.
+read -r tap_x tap_y < <(python3 - <<'PY'
+import struct
+with open("captures/device/thor-wake.png", "rb") as image:
+    w, h = struct.unpack(">II", image.read(24)[16:24])
+scale = min(h / 540, w / 686)
+print(round(w - 80 * scale), round(h - 26 * scale))
+PY
+)
+previous=$(frame_count "$secondary")
+attempts=$(companion_attempts)
+device_adb shell input -d 0 tap "$tap_x" "$tap_y"
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$((attempts + 1))"
+capture_display thor-host-reconnect
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1
 fi

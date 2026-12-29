@@ -1121,10 +1121,12 @@ impl Model {
                 self.grid.disconnect();
             }
             Reconnect => {
-                self.prefs.dual = true;
+                if !self.prefs.dual {
+                    self.prefs.dual = true;
+                    self.persist();
+                }
                 self.reconnect = true;
                 self.display_status = "Looking for a second display".into();
-                self.persist();
             }
             Toggle | Swap | Dual | Motion | Rate | Volume(_) => {
                 let p = &mut self.prefs;
@@ -1486,6 +1488,34 @@ mod tests {
             assert!(m.edit.is_empty() && m.key_page.is_none() && !m.key_button_focused);
             m.input(Key::Home);
         }
+    }
+
+    #[test]
+    fn hero_reconnect_keeps_the_active_editor_and_expires_on_unlink() {
+        use crate::view::View;
+        let mut m = fixture();
+        m.linked = true;
+        m.go(Route::Search);
+        m.input(Key::Char('A'));
+        m.input(Key::Right);
+        let ctx = egui::Context::default();
+        let mut top = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(960., 540.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            top.draw(ctx, &mut m, Role::Hero, rect, 1.);
+        });
+        let tap = Key::Tap(1760., 1028.);
+        top.input(&mut m, &[tap, tap], 2., 1.);
+        assert!(m.reconnect && m.prefs.dual && !m.prefs.swap);
+        assert_eq!((m.route, m.cursor), (Route::Search, 1));
+        assert_eq!(m.edit, "A");
+
+        m.reconnect = false;
+        m.linked = false;
+        top.input(&mut m, &[tap], 2., 1.01);
+        assert!(!m.reconnect);
+        m.input(Key::Back);
+        assert_eq!(m.route, Route::Home);
     }
 
     #[test]
