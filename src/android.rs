@@ -184,17 +184,28 @@ fn open_other(app: &AndroidApp, here: i32) {
                     "(Ljava/lang/String;Z)Landroid/content/Intent;",
                     &[(&key).into(), JValue::Bool(1)],
                 )?;
+                let activity_service = e.new_string("activity")?;
+                let activity_manager = e
+                    .call_method(
+                        a,
+                        "getSystemService",
+                        "(Ljava/lang/String;)Ljava/lang/Object;",
+                        &[(&activity_service).into()],
+                    )?
+                    .l()?;
                 let allowed = e
-                    .call_static_method(
-                        "android/app/ActivityManager",
+                    .call_method(
+                        &activity_manager,
                         "isActivityStartAllowedOnDisplay",
                         "(Landroid/content/Context;ILandroid/content/Intent;)Z",
                         &[a.into(), dest.into(), (&intent).into()],
                     )?
                     .z()?;
                 if !allowed {
+                    log::info!("Android declined activity launch on display {dest}");
                     continue;
                 }
+                log::info!("Opening the companion window on display {dest}");
                 let options = e
                     .call_static_method(
                         "android/app/ActivityOptions",
