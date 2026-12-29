@@ -208,7 +208,9 @@ pub fn check_routes(captures: Option<&Path>) {
     let root = std::env::temp_dir().join(format!("romgi-routes-{}", std::process::id()));
     let mut m = Model::new(root.clone());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
-    while m.backend.loading || m.backend.busy {
+    // The catalog and download queue initialize independently. Wait for both
+    // before replacing their snapshots with the deterministic fixture.
+    while m.backend.loading || m.backend.busy || !m.backend.queue_loaded {
         assert!(std::time::Instant::now() < deadline);
         std::thread::sleep(std::time::Duration::from_millis(5));
         m.poll();
@@ -266,6 +268,7 @@ pub fn check_routes(captures: Option<&Path>) {
             m.backend.links.push(link);
         }
     }
+    m.backend.index_library();
     let mut time = 2.;
     for (role, size) in [
         (Role::Controls, [744, 648]),
@@ -303,6 +306,9 @@ pub fn check_routes(captures: Option<&Path>) {
             TorBoxFiles,
             TorBoxReview,
             TorBoxDisconnect,
+            GridSettings,
+            GridKey,
+            GridDisconnect,
         ] {
             let old = m.serial;
             if route == TorBoxReview {
@@ -343,14 +349,58 @@ pub fn check_routes(captures: Option<&Path>) {
                     }
                 }
             }
+            if route == Downloads && role != Role::Hero {
+                // A queue update can replace the selected job between a frame
+                // and a tap on its Select footer. No transfers run in this fixture.
+                let scale = crate::graphics::scale(size);
+                let x = size[0] as f32 * 0.5;
+                let select = Key::Tap(
+                    x + ((x / scale - 40.).min(446.) - 45.) * scale,
+                    size[1] as f32 - 31. * scale,
+                );
+                let serial = m.serial;
+                m.job = 0;
+                assert_eq!(m.rows()[0].action, Action::Job(3));
+                m.backend.jobs.swap(0, 1);
+                m.backend.index_library();
+                assert_eq!(m.rows()[0].action, Action::Job(1));
+                let frame = s.layout(&mut m, role, time + 0.45, &[select]);
+                s.render(frame);
+                s.swap().unwrap();
+                assert_eq!(
+                    (m.route, m.serial, m.cursor, m.job),
+                    (Downloads, serial, 0, 0)
+                );
+
+                // The same tap after the replacement frame opens the new job.
+                let frame = s.layout(&mut m, role, time + 0.65, &[select]);
+                s.render(frame);
+                s.swap().unwrap();
+                assert_eq!((m.route, m.job), (Transfer, 1));
+                m.act(Action::Back);
+                m.backend.jobs.swap(0, 1);
+                m.backend.index_library();
+            }
+            if route == Settings && role == Role::Hero {
+                // Reach the recovery button without any input from the lower panel.
+                let scale = crate::graphics::scale(size);
+                let tap = Key::Tap(80. * scale, size[1] as f32 - 26. * scale);
+                let original = m.prefs.swap;
+                let frame = s.layout(&mut m, role, time + 0.45, &[tap]);
+                s.render(frame);
+                assert_ne!(m.prefs.swap, original);
+                m.act(Action::Swap);
+                assert_eq!(m.prefs.swap, original);
+            }
             if route == Settings && role != Role::Hero {
                 let scale = crate::graphics::scale(size);
                 let x = size[0] as f32 * 0.5;
                 let high = m.prefs.high;
                 let rail = x + ((x / scale - 40.).min(446.) + 18.) * scale;
-                for (n, (xx, yy, cursor)) in [(x, 285., 2), (x, 285., 2), (rail, 450., 7)]
-                    .into_iter()
-                    .enumerate()
+                for (n, (xx, yy, cursor)) in
+                    [(x, 285., 2), (x, 285., 2), (rail, 450., m.rows().len() - 1)]
+                        .into_iter()
+                        .enumerate()
                 {
                     let frame = s.layout(
                         &mut m,

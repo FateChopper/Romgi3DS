@@ -88,6 +88,9 @@ pub struct Backend {
     pub catalog_revision: u64,
     pub catalog_error: bool,
     pub jobs: Vec<Job>,
+    pub(crate) completed: Vec<usize>,
+    pub(crate) queue_loaded: bool,
+    pub(crate) queue_error: bool,
     pub links: Vec<Link>,
     pub available: bool,
     pub total: usize,
@@ -145,6 +148,7 @@ enum Notice {
     ImportProgress(String),
     Results(u64, Result<Vec<Game>, String>),
     Details(u64, Result<Vec<Link>, String>),
+    QueueUnavailable,
     Jobs(Vec<Job>),
     Progress(u64, u64, u64),
     Status(String),
@@ -195,6 +199,9 @@ impl Backend {
             catalog_revision: 0,
             catalog_error: false,
             jobs: Vec::new(),
+            completed: Vec::new(),
+            queue_loaded: false,
+            queue_error: false,
             links: Vec::new(),
             details_busy: false,
             available: false,
@@ -214,6 +221,19 @@ impl Backend {
             inbox,
             generation,
         }
+    }
+
+    // State and order change only on a Jobs snapshot. Progress messages
+    // update byte counts in place and cannot invalidate the completed index.
+    pub(crate) fn index_library(&mut self) {
+        self.completed.clear();
+        self.completed.extend(
+            self.jobs
+                .iter()
+                .enumerate()
+                .rev()
+                .filter_map(|(i, job)| (job.state == State::Complete).then_some(i)),
+        );
     }
 
     pub fn poll(&mut self) {
@@ -281,7 +301,16 @@ impl Backend {
                         Err(e) => self.status = e,
                     }
                 }
-                Notice::Jobs(jobs) => self.jobs = jobs,
+                Notice::QueueUnavailable => {
+                    self.queue_error = true;
+                    self.status = "Can't load the download queue. Check app storage.".into();
+                }
+                Notice::Jobs(jobs) => {
+                    self.queue_error = false;
+                    self.queue_loaded = true;
+                    self.jobs = jobs;
+                    self.index_library();
+                }
                 Notice::Progress(id, done, total) => {
                     if let Some(job) = self.jobs.iter_mut().find(|job| job.id == id) {
                         job.done = done;
@@ -327,7 +356,12 @@ impl Backend {
         self.status = message.into();
         self.loading = true;
         self.busy = true;
-        if self.catalog.send(command).is_err() {
+        if self.catalog.send(command).is_ok() {
+            // Browse is reachable during import. Retire the old page while its
+            // links are unavailable. A failed change reissues the same query.
+            self.games.clear();
+            self.more = false;
+        } else {
             self.status = "Catalog unavailable. Restart Romgi3Ds.".into();
             self.catalog_error = true;
             self.busy = false;

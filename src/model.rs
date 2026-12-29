@@ -2,6 +2,9 @@ use crate::backend::{Backend, Game, State};
 use serde::{Deserialize, Serialize};
 #[path = "catalog_ui.rs"]
 mod catalog_ui;
+#[path = "grid_ui.rs"]
+mod grid_ui;
+use grid_ui::GridUi;
 #[path = "torbox_ui.rs"]
 mod torbox_ui;
 use catalog_ui::{CatalogAction, CatalogUi};
@@ -42,6 +45,9 @@ pub enum Route {
     LocalGuide,
     TorBox,
     TorBoxKey,
+    GridSettings,
+    GridKey,
+    GridDisconnect,
     TorBoxFiles,
     TorBoxReview,
     TorBoxDisconnect,
@@ -122,6 +128,8 @@ pub enum Action {
     Swap,
     Dual,
     Reconnect,
+    GridRefresh,
+    GridForget,
     Motion,
     Rate,
     Volume(i8),
@@ -149,17 +157,30 @@ impl Row {
             action,
         }
     }
-    fn game(g: &Game, a: Action) -> Self {
+    fn game(g: &Game, a: Action, cover: &str) -> Self {
         let mut r = Self::new(
             &g.title,
             format!("{}   {}", g.platform.to_uppercase(), g.region),
             20,
             a,
         );
-        r.art.clone_from(&g.art);
+        cover.clone_into(&mut r.art);
         r
     }
 }
+/// Only rows in the current viewport are formatted for unbounded lists.
+/// Keep absolute indices so selection and touch remain stable while scrolling.
+pub struct RowWindow {
+    pub start: usize,
+    pub total: usize,
+    pub items: Vec<Row>,
+}
+impl RowWindow {
+    pub fn get(&self, index: usize) -> Option<&Row> {
+        self.items.get(index.checked_sub(self.start)?)
+    }
+}
+
 pub struct Model {
     pub backend: Backend,
     pub prefs: Prefs,
@@ -176,6 +197,7 @@ pub struct Model {
     pub edit: String,
     catalog: CatalogUi,
     cloud: TorBoxUi,
+    grid: GridUi,
     pub game: Game,
     pub job: u64,
     pub exit: bool,
@@ -195,13 +217,15 @@ pub struct Model {
 impl Model {
     pub fn new(root: PathBuf) -> Self {
         let _ = fs::create_dir_all(&root);
-        let prefs = fs::read(root.join("preferences.json"))
+        let mut prefs: Prefs = fs::read(root.join("preferences.json"))
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
+        prefs.volume = prefs.volume.min(100);
         let mut backend = Backend::new(root.clone());
         backend.search(String::new(), String::new(), String::new(), 0, PAGE);
         Self {
+            grid: GridUi::new(root.clone()),
             backend,
             prefs,
             root,
@@ -239,6 +263,8 @@ impl Model {
         let slot = self.backend.slot;
         self.backend.poll();
         self.poll_catalog(revision, slot);
+        self.grid
+            .poll((self.route == Route::Game).then_some(self.game.title.as_str()));
     }
     fn persist(&mut self) {
         let tmp = self.root.join("preferences.tmp");
@@ -278,6 +304,7 @@ impl Model {
             | Route::RemoveCatalog
             | Route::LocalGuide => 5,
             Route::Music => 6,
+            Route::GridSettings | Route::GridKey | Route::GridDisconnect => 7,
             Route::Settings | Route::TorBox | Route::TorBoxKey | Route::TorBoxDisconnect => 7,
             Route::TorBoxReview | Route::TorBoxFiles => 2,
             _ => 0,
@@ -293,6 +320,9 @@ impl Model {
             Route::ReviewCatalog => "Review catalog",
             Route::RemoveCatalog => "Remove catalog?",
             Route::LocalGuide => "Local files",
+            Route::GridSettings => "SteamGridDB",
+            Route::GridKey => "SteamGridDB API key",
+            Route::GridDisconnect => "Disconnect SteamGridDB?",
             Route::TorBox => "TorBox",
             Route::TorBoxKey => "TorBox API key",
             Route::TorBoxFiles => "TorBox files",
@@ -312,9 +342,136 @@ impl Model {
     pub fn editing(&self) -> bool {
         matches!(
             self.route,
-            Route::Search | Route::EditSource | Route::TorBoxKey
+            Route::Search | Route::EditSource | Route::TorBoxKey | Route::GridKey
         )
     }
+    pub fn window(&self, first: usize, cursor: usize, count: usize) -> RowWindow {
+        self.large_window(first, cursor, count).unwrap_or_else(|| {
+            let items = self.rows();
+            RowWindow {
+                start: 0,
+                total: items.len(),
+                items,
+            }
+        })
+    }
+
+    fn large_window(&self, first: usize, cursor: usize, count: usize) -> Option<RowWindow> {
+        let b = &self.backend;
+        let total = match self.route {
+            Route::Platform => b.platforms.len() + 1,
+            Route::Region => b.regions.len() + 1,
+            Route::Favorite => self.prefs.stars.len().max(1),
+            Route::Downloads => b.jobs.len().max(1) + 1,
+            Route::Library => b.completed.len().max(1),
+            _ => return None,
+        };
+        let start = first
+            .min(cursor)
+            .max(cursor.saturating_add(1).saturating_sub(count))
+            .min(total.saturating_sub(count));
+        let items = (start..start.saturating_add(count).min(total))
+            .map(|i| match self.route {
+                Route::Platform | Route::Region => {
+                    let platform = self.route == Route::Platform;
+                    let choices = if platform { &b.platforms } else { &b.regions };
+                    let text = if i == 0 {
+                        "All"
+                    } else {
+                        choices[i - 1].as_str()
+                    };
+                    Row::new(
+                        text,
+                        "",
+                        if platform { 11 } else { 17 },
+                        if platform {
+                            Action::Platform(i)
+                        } else {
+                            Action::Region(i)
+                        },
+                    )
+                }
+                Route::Favorite => {
+                    let Some(game) = self.prefs.stars.get(i) else {
+                        return Row::new(
+                            "Browse games",
+                            "Save a favorite in game details",
+                            4,
+                            Action::Go(Route::Browse),
+                        );
+                    };
+                    let mut row = Row::game(game, Action::Open(i), self.cover(game));
+                    if !crate::backend::belongs_to(&game.slug, b.slot) {
+                        row.hint = "Saved in another catalog".into();
+                    }
+                    row
+                }
+                Route::Downloads if i + 1 == total => self.torbox_shortcut(),
+                _ => {
+                    let Some(job) = self.visible_job(i) else {
+                        return Row::new(
+                            "Browse games",
+                            if self.route == Route::Library {
+                                "No downloaded games yet"
+                            } else {
+                                "Your queue is empty"
+                            },
+                            0,
+                            Action::Go(Route::Browse),
+                        );
+                    };
+                    let mut r = Row::new(
+                        &job.game.title,
+                        format!(
+                            "{}{:?}   {} / {}",
+                            if job.link.target.is_some() {
+                                "TorBox   •   "
+                            } else {
+                                ""
+                            },
+                            job.state,
+                            bytes(job.done),
+                            bytes(job.total)
+                        ),
+                        20,
+                        Action::Job(job.id),
+                    );
+                    r.art = self.cover(&job.game).to_owned();
+                    r
+                }
+            })
+            .collect();
+        Some(RowWindow {
+            start,
+            total,
+            items,
+        })
+    }
+
+    pub fn visible_job(&self, i: usize) -> Option<&crate::backend::Job> {
+        let b = &self.backend;
+        match self.route {
+            Route::Library => b.jobs.get(*b.completed.get(i)?),
+            Route::Downloads => b.jobs.iter().rev().nth(i),
+            _ => None,
+        }
+    }
+
+    // Resolve the original catalog cover only when the preferred image failed.
+    // Avoid cloning another URL for every visible row on every display.
+    pub fn original_cover(&self, index: usize, action: Action) -> Option<&str> {
+        let game = match (self.route, action) {
+            (Route::Game, _) => &self.game,
+            (Route::Browse, Action::Open(i)) => self.backend.games.get(i)?,
+            (Route::Favorite, Action::Open(i)) => self.prefs.stars.get(i)?,
+            (Route::Library | Route::Downloads, Action::Job(id)) => {
+                &self.visible_job(index).filter(|job| job.id == id)?.game
+            }
+            _ => return None,
+        };
+        (!game.art.is_empty()).then_some(game.art.as_str())
+    }
+
     pub fn rows(&self) -> Vec<Row> {
         use Action::*;
         use Route::*;
@@ -364,7 +521,7 @@ impl Model {
                         ));
                     }
                     for (i, g) in b.games.iter().enumerate() {
-                        rows.push(Row::game(g, Open(i)))
+                        rows.push(Row::game(g, Open(i), self.cover(g)))
                     }
                     if !b.busy && b.games.is_empty() {
                         rows.push(Row::new("No matches", "Clear search and filters", 1, Clear));
@@ -377,78 +534,8 @@ impl Model {
                     }
                 }
             }
-            Route::Platform | Route::Region => {
-                let platform = self.route == Route::Platform;
-                let choices = if platform { &b.platforms } else { &b.regions };
-                for (i, s) in std::iter::once("All")
-                    .chain(choices.iter().map(String::as_str))
-                    .enumerate()
-                {
-                    rows.push(Row::new(
-                        s,
-                        "",
-                        if platform { 11 } else { 17 },
-                        if platform {
-                            Action::Platform(i)
-                        } else {
-                            Action::Region(i)
-                        },
-                    ))
-                }
-            }
-            Favorite => {
-                for (i, g) in self.prefs.stars.iter().enumerate() {
-                    let mut row = Row::game(g, Open(i));
-                    if !crate::backend::belongs_to(&g.slug, b.slot) {
-                        row.hint = "Saved in another catalog".into();
-                    }
-                    rows.push(row)
-                }
-                if rows.is_empty() {
-                    rows.push(Row::new(
-                        "Browse games",
-                        "Save a favorite in game details",
-                        4,
-                        Go(Browse),
-                    ))
-                }
-            }
-            Downloads | Library => {
-                for job in b
-                    .jobs
-                    .iter()
-                    .rev()
-                    .filter(|j| self.route == Downloads || j.state == State::Complete)
-                {
-                    let mut r = Row::game(&job.game, Job(job.id));
-                    r.hint = format!(
-                        "{}{:?}   {} / {}",
-                        if job.link.target.is_some() {
-                            "TorBox   •   "
-                        } else {
-                            ""
-                        },
-                        job.state,
-                        bytes(job.done),
-                        bytes(job.total)
-                    );
-                    rows.push(r)
-                }
-                if rows.is_empty() {
-                    rows.push(Row::new(
-                        "Browse games",
-                        if self.route == Library {
-                            "No downloaded games yet"
-                        } else {
-                            "Your queue is empty"
-                        },
-                        0,
-                        Go(Browse),
-                    ))
-                }
-                if self.route == Downloads {
-                    rows.push(self.torbox_shortcut());
-                }
+            Route::Platform | Route::Region | Favorite | Downloads | Library => {
+                return self.large_window(0, 0, usize::MAX).unwrap().items;
             }
             Game => {
                 rows.push(Row::new(
@@ -461,6 +548,7 @@ impl Model {
                     4,
                     Save,
                 ));
+                rows[0].art = self.cover(&self.game).to_owned();
                 if !crate::backend::belongs_to(&self.game.slug, b.slot) {
                     rows.push(Row::new(
                         "Open saved catalogs",
@@ -468,6 +556,7 @@ impl Model {
                         5,
                         Go(Catalogs),
                     ));
+                    rows.push(self.metadata_row());
                     return rows;
                 }
                 for (i, link) in b.links.iter().enumerate() {
@@ -507,6 +596,7 @@ impl Model {
                         },
                     ))
                 }
+                rows.push(self.metadata_row());
             }
             Transfer => {
                 if let Some(j) = b.jobs.iter().find(|j| j.id == self.job) {
@@ -632,6 +722,12 @@ impl Model {
                     Reconnect,
                 ));
                 rows.push(Row::new(
+                    "SteamGridDB",
+                    self.grid_status(),
+                    20,
+                    Go(GridSettings),
+                ));
+                rows.push(Row::new(
                     "Reduce motion",
                     if self.prefs.reduce { "On" } else { "Off" },
                     16,
@@ -650,7 +746,8 @@ impl Model {
                 rows.push(Row::new("Catalog", &b.status, 5, Go(Source)));
             }
             TorBox | TorBoxFiles | TorBoxReview | TorBoxDisconnect => return self.torbox_rows(),
-            Search | EditSource | TorBoxKey => {}
+            GridSettings | GridDisconnect => return self.grid_rows(),
+            Search | EditSource | TorBoxKey | GridKey => {}
         }
         rows
     }
@@ -659,10 +756,11 @@ impl Model {
             self.close_review();
             self.history.retain(|(r, _)| *r != Route::ReviewCatalog);
         }
-        if self.route == Route::TorBoxKey {
+        if self.private_input() {
             self.edit = String::new();
             self.clipboard = false;
-            self.history.retain(|(r, _)| *r != Route::TorBoxKey);
+            self.history
+                .retain(|(r, _)| !matches!(r, Route::TorBoxKey | Route::GridKey));
         }
         if self.route == Route::TorBoxReview {
             self.cloud.pending = None;
@@ -740,7 +838,10 @@ impl Model {
     }
     fn submit(&mut self) {
         let text = self.edit.trim().to_owned();
-        if self.route == Route::TorBoxKey {
+        if self.route == Route::GridKey {
+            self.back();
+            self.grid.connect(text);
+        } else if self.route == Route::TorBoxKey {
             self.back();
             self.backend.account.connect(text);
         } else if self.route == Route::EditSource {
@@ -786,13 +887,15 @@ impl Model {
             }
             return;
         }
-        let rows = self.rows();
-        let len = rows.len();
+        let rows = self.window(self.cursor, self.cursor, 1);
+        let len = rows.total;
         if len == 0 {
             return;
         }
         self.cursor = self.cursor.min(len - 1);
-        let current = rows[self.cursor].action;
+        let Some(current) = rows.get(self.cursor).map(|row| row.action) else {
+            return;
+        };
         match k {
             Search => self.go(Route::Search),
             Star if self.route == Route::Game => self.act(Action::Save),
@@ -837,7 +940,7 @@ impl Model {
         use Action::*;
         match a {
             Focus(i) => {
-                let index = i.min(self.rows().len().saturating_sub(1));
+                let index = i.min(self.window(i, i, 1).total.saturating_sub(1));
                 self.pick(index, if index > self.cursor { 1. } else { -1. });
             }
             Select(i) => {
@@ -943,6 +1046,11 @@ impl Model {
                 self.back();
                 self.back()
             }
+            GridRefresh => self.grid.lookup(&self.game.title, true),
+            GridForget => {
+                self.back();
+                self.grid.disconnect();
+            }
             Reconnect => {
                 self.prefs.dual = true;
                 self.reconnect = true;
@@ -1043,7 +1151,7 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     static NEXT: AtomicUsize = AtomicUsize::new(0);
-    fn fixture() -> Model {
+    pub(super) fn fixture() -> Model {
         let dir = std::env::temp_dir().join(format!(
             "romgi-nav-{}-{}",
             std::process::id(),
@@ -1060,6 +1168,32 @@ mod tests {
         assert!(!m.backend.loading);
         m
     }
+    #[test]
+    fn large_lists_format_only_the_requested_window_without_changing_indices() {
+        let mut m = fixture();
+        m.prefs.stars = (0..4096)
+            .map(|i| Game {
+                title: format!("Game {i}"),
+                ..Game::default()
+            })
+            .collect();
+        m.go(Route::Favorite);
+        let rows = m.window(0, 2048, 5);
+        assert_eq!((rows.start, rows.total, rows.items.len()), (2044, 4096, 5));
+        assert_eq!(rows.get(2048).unwrap().action, Action::Open(2048));
+        assert!(rows.get(2043).is_none());
+        let last = m.window(0, 5000, 1);
+        assert_eq!(last.items[0].label, "Game 4095");
+        m.cursor = 2048;
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!(m.game.title, "Game 2049");
+        m.go(Route::Downloads);
+        assert_eq!(m.window(0, 0, 5).total, 2);
+        m.go(Route::Library);
+        assert_eq!(m.window(0, 0, 5).items[0].action, Action::Go(Route::Browse));
+    }
+
     #[test]
     fn panels_negotiate_independently() {
         assert_eq!(preferred_rate(&[60., 90., 120., 144.], true), 120.);
@@ -1137,6 +1271,59 @@ mod tests {
         m.input(Key::Back);
         assert_eq!(m.query, "λ");
     }
+    #[test]
+    fn swapping_retires_both_panels_old_tap_targets() {
+        use crate::view::View;
+        let mut m = fixture();
+        m.linked = true;
+        m.go(Route::Settings);
+        let (upper, lower) = (egui::Context::default(), egui::Context::default());
+        let (mut top, mut bottom) = (View::new(&upper), View::new(&lower));
+        let draw = |view: &mut View, ctx: &egui::Context, m: &mut Model, role| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, role, rect, 1.);
+            });
+        };
+        let swap = Key::Tap(80., 574.);
+        let rate = Key::Tap(450., 285.);
+        draw(&mut top, &upper, &mut m, Role::Hero);
+        draw(&mut bottom, &lower, &mut m, Role::Controls);
+        top.input(&mut m, &[swap, swap], 1., 1.);
+        assert!(m.prefs.swap);
+
+        // The layout in progress still renders its pre-input role.
+        draw(&mut top, &upper, &mut m, Role::Hero);
+        bottom.input(&mut m, &[rate], 1., 1.01);
+        top.input(&mut m, &[swap], 1., 1.02);
+        assert!(m.prefs.swap && m.prefs.high);
+        draw(&mut top, &upper, &mut m, Role::Controls);
+        top.input(&mut m, &[rate], 1., 1.03);
+        assert!(!m.prefs.high);
+
+        // A controller activation queued twice still swaps only once.
+        top.input(&mut m, &[Key::Up, Key::Ok, Key::Ok], 1., 1.04);
+        assert!(!m.prefs.swap);
+    }
+
+    #[test]
+    fn restored_volume_stays_in_range_without_discarding_other_settings() {
+        let m = fixture();
+        let root = m.root.clone();
+        drop(m);
+        fs::write(
+            root.join("preferences.json"),
+            br#"{"volume":255,"muted":true,"swap":true,"high":false}"#,
+        )
+        .unwrap();
+        let mut m = Model::new(root);
+        assert_eq!(m.prefs.volume, 100);
+        assert!(m.prefs.muted && m.prefs.swap && !m.prefs.high);
+        m.act(Action::Volume(-5));
+        assert_eq!(m.prefs.volume, 95);
+        assert!(!m.prefs.muted);
+    }
+
     #[test]
     fn persistence_and_saved_games() {
         let mut m = fixture();

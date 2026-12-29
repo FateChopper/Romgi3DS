@@ -9,6 +9,11 @@ function device_adb() {
 }
 case "$(device_adb get-serialno)" in emulator-*) ;; *) echo "Use a fresh emulator"; exit 1 ;; esac
 package=dev.fatechopper.romgi
+companion=.Companion
+if [[ "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 ]]; then
+  companion="$package.Companion"
+  package="$package.preview"
+fi
 mkdir -p captures/device
 function save_log_and_reset_display() {
   device_adb logcat -d -s Romgi:V AndroidRuntime:E RustStdoutStderr:V libc:F ActivityTaskManager:I | tee captures/device/log.txt || true
@@ -21,16 +26,17 @@ device_adb logcat -c
 # activity manager's synchronous -W wait can stall on a cold virtual device.
 device_adb shell am start -n "$package/android.app.NativeActivity"
 function wait_for_frame() {
-  local number=${2:-1}
+  local number=${2:-1} prefix=${3:-Display}
   for i in {1..45}; do
     local lines
     lines=$(device_adb logcat -d -s Romgi:I)
-    if grep -E "Display $1 presented first frame" <<< "$lines" | sed -n "${number}p" | grep .; then
+    if grep -E "$prefix $1 presented first frame" <<< "$lines" | sed -n "${number}p" | grep .; then
       sleep 2
       return 0
     fi
     sleep 1
   done
+  echo "Timed out waiting for $prefix $1 to present frame #$number" >&2
   return 1
 }
 function capture_display() {
@@ -60,7 +66,42 @@ function wait_for_display_top() {
   return 1
 }
 function frame_count() {
-  device_adb logcat -d -s Romgi:I | grep -Ec "Display $1 presented first frame"
+  # Zero is a valid baseline before the first Presentation.
+  device_adb logcat -d -s Romgi:I | awk -v pattern="${2:-Display} $1 presented first frame" \
+    '$0 ~ pattern { count++ } END { print count + 0 }'
+}
+# Android 13 reports Presentation windows separately from activity history.
+# Match all fields within a single window so a live host on 0, an old window
+# without a surface or a companion activity cannot satisfy this check.
+function wait_for_presentation_window() {
+  local dump window
+  for i in {1..30}; do
+    dump=$(device_adb shell dumpsys window windows)
+    window=$(awk -v display="mDisplayId=$1" -v owner="package=$package" '
+      $1 == "Window" && $2 ~ /^#[0-9]+$/ {
+        title = $0
+        panel = app = presentation = surface = visible = 0
+      }
+      /mDisplayId=|package=/ {
+        for (i = 1; i <= NF; i++) {
+          if ($i == display) panel = 1
+          if ($i == owner) app = 1
+        }
+      }
+      /ty=(PRESENTATION|2037)([^[:alnum:]_]|$)/ { presentation = 1 }
+      /mHasSurface=true/ { surface = 1 }
+      /isOnScreen=true|isVisible=true/ { visible = 1 }
+      title && panel && app && presentation && surface && visible { print title; exit }
+    ' <<< "$dump")
+    if [[ -n "$window" ]]; then
+      echo "Display $1 visible Presentation: $window"
+      return 0
+    fi
+    sleep 0.25
+  done
+  printf '%s\n' "$dump" > captures/device/windows.txt
+  echo "No visible $package Presentation on display $1" >&2
+  return 1
 }
 wait_for_frame 0
 capture_display home
@@ -76,6 +117,15 @@ sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
 sleep 1
 capture_display masked
+# The two providers must have separate masked keyboards and independent keys.
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+sleep 1
+capture_display steamgriddb
+device_adb shell input keyevent KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
+sleep 1
+capture_display grid-masked
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_X
@@ -87,7 +137,7 @@ wait_for_frame '[1-9][0-9]*'
 capture_display dual
 secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
 [[ "$secondary" =~ ^[1-9][0-9]*$ ]]
-wait_for_display_top "$secondary" "$package" .Companion
+wait_for_display_top "$secondary" "$package" "$companion"
 
 # Simulate a handheld launcher starting a second copy independently, without
 # the app's companion extra. It needs to draw and remain recoverable.
@@ -110,14 +160,21 @@ wait_for_display_top "$secondary" "$package"
 capture_display restored
 device_adb shell am force-stop com.android.settings
 
-# Reconnect even when a companion Activity already exists. The fresh
-# activity has to present a frame before returning to the carousel.
-previous=$(frame_count "$secondary")
+# A Presentation is a window, so activity history cannot prove it drew.
+# Require a fresh frame from that route on the same simulated display.
 device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
+previous=$(frame_count "$secondary" "Presentation on display")
 device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
+capture_display presentation
+
+# Tap Reconnect on the lower panel. This exercises the SurfaceView touch
+# listener and JNI gesture path, independently of controller focus.
+previous=$(frame_count "$secondary")
+device_adb shell input -d "$secondary" tap 372 460
 wait_for_frame "$secondary" "$((previous + 1))"
-wait_for_display_top "$secondary" "$package" .Companion
+wait_for_display_top "$secondary" "$package" "$companion"
 capture_display retry
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
@@ -135,6 +192,96 @@ capture_display reconnected
 device_adb shell input keyevent KEYCODE_DPAD_LEFT
 sleep 2
 capture_display resumed
+# Reopen with a Thor-sized panel already present. The first attempt should
+# use the touchable Presentation without requiring a trip to Settings.
+device_adb shell am force-stop "$package"
+device_adb shell settings delete global overlay_display_devices
+sleep 2
+device_adb shell settings put global overlay_display_devices 1240x1080/369
+sleep 3
+previous=$(frame_count '[1-9][0-9]*' "Presentation on display")
+primary=$(frame_count 0)
+function companion_attempts() {
+  device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
+}
+attempts=$(companion_attempts)
+device_adb shell am start -n "$package/android.app.NativeActivity"
+wait_for_frame 0 "$((primary + 1))"
+wait_for_frame '[1-9][0-9]*' "$((previous + 1))" "Presentation on display"
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Presentation on display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary"
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-cold-start
+# Controller input should still reach the host with a Presentation showing.
+previous=$(frame_count "$secondary")
+device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_display_top "$secondary" "$package" "$companion"
+capture_display thor-controller
+# Reconnect must stay selected in Settings after the handoff. Send A directly
+# to the new lower activity and require a second Presentation on that display.
+previous=$(frame_count "$secondary" "Presentation on display")
+attempts=$(companion_attempts)
+echo "Activating Reconnect from the controller on display $secondary"
+device_adb shell input -d "$secondary" keyevent KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
+wait_for_presentation_window "$secondary"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-presentation-return
+
+# The lower panel can report rotated dimensions after a reboot. Require
+# a new window on that exact panel, not a leftover landscape log entry.
+device_adb shell am force-stop "$package"
+device_adb shell settings delete global overlay_display_devices
+sleep 2
+device_adb shell settings put global overlay_display_devices 1080x1240/369
+sleep 3
+primary=$(frame_count 0)
+previous=$(frame_count '[1-9][0-9]*' "Presentation on display")
+attempts=$(companion_attempts)
+device_adb shell am start -n "$package/android.app.NativeActivity"
+wait_for_frame 0 "$((primary + 1))"
+wait_for_frame '[1-9][0-9]*' "$((previous + 1))" "Presentation on display"
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Presentation on display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+device_adb logcat -d -s Romgi:I | grep -F "Checking display $secondary (1080 x 1240)"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary"
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-portrait
+
+# Wait for the emulator to actually sleep. Keep the display attached,
+# then require fresh frames and visible windows without launching the app.
+function wait_for_power() {
+  local power
+  for i in {1..40}; do
+    power=$(device_adb shell dumpsys power)
+    if grep -Eq "^[[:space:]]*mWakefulness=($1)[[:space:]]*$" <<< "$power"; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "Timed out waiting for emulator power state $1" >&2
+  return 1
+}
+device_adb shell input keyevent KEYCODE_SLEEP
+wait_for_power 'Asleep|Dozing'
+sleep 3
+primary=$(frame_count 0)
+previous=$(frame_count "$secondary" "Presentation on display")
+device_adb shell input keyevent KEYCODE_WAKEUP
+wait_for_power Awake
+device_adb shell wm dismiss-keyguard
+wait_for_frame 0 "$((primary + 1))"
+wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary"
+capture_display thor-wake
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1
 fi

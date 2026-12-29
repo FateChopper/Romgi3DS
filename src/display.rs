@@ -14,6 +14,13 @@ pub(crate) struct Display {
     pub height: i32,
 }
 
+impl Display {
+    // Surface orientation can change while the device is waking up.
+    pub fn is_thor_panel(self) -> bool {
+        matches!((self.width, self.height), (1240, 1080) | (1080, 1240))
+    }
+}
+
 pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
     // Android normally reserves display 0 for the primary panel. Some Thor
     // firmware revisions assign nonzero IDs to both built-in panels, though,
@@ -23,7 +30,7 @@ pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
     screens.retain(|d| d.id != here && (!has_primary || d.id == 0));
     // Prefer the Thor panel over an attached TV or a virtual display. Other
     // handhelds retain Android's order. Orientation can change on wake.
-    screens.sort_by_key(|d| !matches!((d.width, d.height), (1240, 1080) | (1080, 1240)));
+    screens.sort_by_key(|d| !d.is_thor_panel());
 }
 
 pub(crate) struct Frames {
@@ -59,6 +66,44 @@ impl Frames {
     }
 }
 
+// An explicit reconnect switches transports even when swaps succeed behind
+// a system overlay. After a disconnect, first retry the last working route.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Route {
+    #[default]
+    Activity,
+    Presentation,
+}
+
+impl Route {
+    pub fn alternate(self) -> Self {
+        match self {
+            Self::Activity => Self::Presentation,
+            Self::Presentation => Self::Activity,
+        }
+    }
+}
+
+// Keep the last transport even when a window stops drawing before the user
+// selects Reconnect. A failed launch already needs the other transport.
+#[derive(Default, Clone, Copy)]
+pub(crate) enum Retry {
+    #[default]
+    Detect,
+    Working(Route),
+    Attempted(Route),
+}
+
+impl Retry {
+    pub fn next(self, manual: bool) -> Option<Route> {
+        match self {
+            Self::Detect => None,
+            Self::Working(route) if !manual => Some(route),
+            Self::Working(route) | Self::Attempted(route) => Some(route.alternate()),
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Panel {
     pub display: i32,
@@ -67,6 +112,11 @@ pub(crate) struct Panel {
     pub resumed: bool,
     pub companion: bool,
     pub retired: bool,
+    pub route: Route,
+    // A generation, never a pointer. Ignore callbacks from superseded windows.
+    pub request: Option<usize>,
+    // Shared only by the owner and its automatically launched Activity.
+    pub activity_launch: Option<usize>,
     #[cfg(target_os = "android")]
     pub clear_input: bool,
 }
@@ -104,8 +154,66 @@ impl Panel {
         incoming
     }
 
+    pub fn attach_activity(
+        panels: &mut HashMap<usize, Self>,
+        display: i32,
+        launch: Option<usize>,
+        dual: bool,
+        busy_import: bool,
+    ) -> Self {
+        let mut panel = Self::attach(panels, display, launch.is_some(), dual, busy_import);
+        if launch.is_some() {
+            // A task queued before Reconnect can arrive before the new
+            // Presentation's first surface. It no longer owns this display.
+            panel.activity_launch = launch;
+            panel.retired |= !dual
+                || !panels.values().any(|owner| {
+                    !owner.retired && !owner.companion && owner.activity_launch == launch
+                });
+        } else if !panel.retired && !panel.companion {
+            // A new owner must probe afresh even if an old task still swaps
+            // behind the launcher. Preserve independently opened windows.
+            for old in panels.values_mut() {
+                if old.companion && old.activity_launch.is_some() {
+                    old.retired = true;
+                }
+            }
+        }
+        panel
+    }
+
+    pub fn hero(&self, other: &Self) -> bool {
+        self.display == 0 || (other.display != 0 && !self.companion)
+    }
+
+    pub fn owns_launch(&self, launch: usize) -> bool {
+        !self.retired && !self.companion && self.activity_launch == Some(launch)
+    }
+
+    pub fn can_launch(&self, display: i32, launch: usize, token: Option<usize>) -> bool {
+        self.owns_launch(launch) && self.resumed && self.display == display && self.request == token
+    }
+
+    pub fn can_close(&self) -> bool {
+        !self.retired && !self.companion && self.request.is_none()
+    }
+
+    pub fn accepts(&self, token: usize) -> bool {
+        !self.retired && !self.companion && self.request == Some(token)
+    }
+
+    // A lower activity may be launched independently over a Presentation.
+    // Invalidate its old surface before dismissing the Java window.
+    pub fn replace_presentation(&mut self, peer: Route) -> bool {
+        peer == Route::Activity && self.request.take().is_some()
+    }
+
     pub fn audible(&self, now: Instant) -> bool {
         !self.retired && self.frames.visible(now) && self.focused && self.resumed
+    }
+
+    pub fn any_audible(panels: &HashMap<usize, Self>, now: Instant) -> bool {
+        panels.values().any(|panel| panel.audible(now))
     }
 
     pub fn linked(&self, panels: &HashMap<usize, Self>, now: Instant) -> bool {
@@ -166,6 +274,8 @@ mod tests {
                 width,
                 height,
             };
+            assert!(lower.is_thor_panel());
+            assert!(!hdmi.is_thor_panel());
             let mut screens = vec![main, hdmi, lower];
             destinations(0, &mut screens);
             assert_eq!(screens, [lower, hdmi]);
@@ -219,6 +329,25 @@ mod tests {
     }
 
     #[test]
+    fn audio_tracks_failed_swaps_retirement_and_recovery_across_panels() {
+        let now = Instant::now();
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 4, true);
+        for panel in panels.values_mut() {
+            panel.frames.presented(now);
+        }
+        panels.get_mut(&1).unwrap().frames.lost();
+        assert!(Panel::any_audible(&panels, now));
+        panels.get_mut(&2).unwrap().retired = true;
+        assert!(!Panel::any_audible(&panels, now));
+        panels.get_mut(&1).unwrap().frames.presented(now);
+        assert!(Panel::any_audible(&panels, now));
+        panels.get_mut(&1).unwrap().frames.lost();
+        assert!(!Panel::any_audible(&panels, now));
+    }
+
+    #[test]
     fn unrelated_launcher_start_and_covered_secondary_recover_on_the_same_display() {
         let mut panels = HashMap::new();
         add(&mut panels, 1, 0, false);
@@ -269,5 +398,132 @@ mod tests {
         assert!(duplicate.retired && !panels[&1].retired);
         let single = Panel::attach(&mut panels, 9, false, false, false);
         assert!(!single.retired && !single.companion);
+    }
+
+    #[test]
+    fn one_preview_even_without_display_zero_and_when_opened_from_below() {
+        for (host, lower, host_is_hero) in [(0, 7, true), (2, 9, true), (9, 0, false)] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, host, false);
+            add(&mut panels, 2, lower, true);
+            assert_eq!(panels[&1].hero(&panels[&2]), host_is_hero);
+            assert_eq!(panels[&2].hero(&panels[&1]), !host_is_hero);
+        }
+    }
+
+    #[test]
+    fn manual_switch_retires_old_window_and_invalidates_late_surface_callbacks() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 9, true);
+        let next = panels[&2].route.alternate();
+        assert_eq!(next, Route::Presentation);
+        assert!(Panel::reconnect(&mut panels, 1, true, Instant::now()));
+        panels.get_mut(&1).unwrap().request = Some(3);
+        assert!(panels[&1].accepts(3));
+        add(&mut panels, 3, 9, true);
+        panels.get_mut(&3).unwrap().route = next;
+        assert!(!panels[&3].retired);
+        assert_eq!(panels[&3].route.alternate(), Route::Activity);
+        assert!(Panel::reconnect(&mut panels, 1, true, Instant::now()));
+        panels.get_mut(&1).unwrap().request = None;
+        assert!(!panels[&1].accepts(3));
+        assert!(panels[&3].retired);
+        add(&mut panels, 4, 9, true);
+        assert!(!panels[&4].retired);
+    }
+
+    #[test]
+    fn reconnect_after_lost_frame_switches_once_while_auto_retries_last_success() {
+        assert_eq!(Retry::Detect.next(true), None);
+        for route in [Route::Activity, Route::Presentation] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 4, true);
+            let peer = panels.get_mut(&2).unwrap();
+            peer.route = route;
+            let now = Instant::now();
+            peer.frames.presented(now);
+            let retry = Retry::Working(peer.route);
+            peer.frames.lost();
+            assert!(!peer.frames.visible(now));
+            assert_eq!(retry.next(false), Some(route));
+            assert!(Panel::reconnect(&mut panels, 1, true, now));
+            let attempted = retry.next(true).unwrap();
+            assert_eq!(attempted, route.alternate());
+            assert_eq!(Retry::Attempted(attempted).next(true), Some(route));
+            assert_eq!(Retry::Attempted(attempted).next(false), Some(route));
+        }
+    }
+
+    #[test]
+    fn queued_display_actions_require_the_current_owner_and_generation() {
+        let mut owner = Panel {
+            display: 0,
+            resumed: true,
+            activity_launch: Some(11),
+            ..Panel::default()
+        };
+        assert!(owner.can_launch(0, 11, None));
+        assert!(owner.can_close());
+        owner.activity_launch = Some(12);
+        owner.request = Some(12);
+        assert!(!owner.owns_launch(11));
+        assert!(owner.owns_launch(12));
+        assert!(!owner.can_launch(0, 11, None));
+        assert!(!owner.can_close());
+        assert!(owner.can_launch(0, 12, Some(12)));
+        assert!(!owner.can_launch(4, 12, Some(12)));
+        owner.resumed = false;
+        assert!(!owner.can_launch(0, 12, Some(12)));
+        owner.resumed = true;
+        owner.request = None;
+        assert!(!owner.can_launch(0, 12, Some(12)));
+        assert!(owner.can_close());
+        owner.retired = true;
+        assert!(!owner.owns_launch(12));
+        assert!(!owner.can_close());
+        assert!(!owner.can_launch(0, 12, None));
+    }
+
+    #[test]
+    fn delayed_companion_cannot_claim_a_new_launch() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        panels.get_mut(&1).unwrap().activity_launch = Some(3);
+        let late = Panel::attach_activity(&mut panels, 4, Some(2), true, false);
+        assert!(late.retired);
+        let mut current = Panel::attach_activity(&mut panels, 4, Some(3), true, false);
+        assert!(!current.retired);
+        current.frames.presented(Instant::now());
+        panels.insert(4, current);
+        let owner = Panel::attach_activity(&mut panels, 0, None, true, false);
+        assert!(panels[&4].retired);
+        panels.insert(5, owner);
+        let manual = Panel::attach_activity(&mut panels, 4, None, true, false);
+        assert!(manual.companion && !manual.retired);
+        panels.insert(6, manual);
+        let _owner = Panel::attach_activity(&mut panels, 0, None, true, false);
+        assert!(!panels[&6].retired);
+    }
+
+    #[test]
+    fn independent_activity_clears_the_previous_overlay_once() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 9, true);
+        panels.get_mut(&1).unwrap().request = Some(2);
+        panels.get_mut(&2).unwrap().route = Route::Presentation;
+        assert!(!panels
+            .get_mut(&1)
+            .unwrap()
+            .replace_presentation(Route::Presentation));
+        assert!(panels[&1].accepts(2));
+        add(&mut panels, 3, 9, false);
+        assert!(panels[&2].retired);
+        let route = panels[&3].route;
+        assert!(panels.get_mut(&1).unwrap().replace_presentation(route));
+        assert!(!panels[&1].accepts(2));
+        assert!(!panels.get_mut(&1).unwrap().replace_presentation(route));
     }
 }

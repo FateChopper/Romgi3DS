@@ -1,6 +1,6 @@
 use super::*;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::OpenOptions,
     io::Read,
     sync::atomic::AtomicBool,
@@ -8,6 +8,7 @@ use std::{
 };
 
 pub(super) const MAX_GAME: u64 = 128 * 1024 * 1024 * 1024;
+const MAX_QUEUE_BYTES: usize = 64 * 1024 * 1024;
 const PARALLEL: usize = 2;
 const CONNECT: &str = "Connect TorBox in Settings before downloading.";
 
@@ -121,26 +122,66 @@ fn clear_partial(path: &Path) {
     let _ = fs::remove_file(validator(path));
 }
 
-fn restore(root: &Path) -> io::Result<Vec<Job>> {
-    let path = root.join("queue.json");
-    if !path.exists() {
-        return Ok(Vec::new());
+// Never publish a ledger the next launch cannot read. Limit the existing
+// serialization pass itself so an oversized add cannot allocate a second copy.
+fn save_queue(root: &Path, jobs: &[Job], limit: usize) -> io::Result<()> {
+    struct Bounded {
+        bytes: Vec<u8>,
+        limit: usize,
     }
-    let mut jobs: Vec<Job> = serde_json::from_reader(File::open(path)?.take(64 * 1024 * 1024))?;
+    impl Write for Bounded {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            if buf.len() > self.limit - self.bytes.len() {
+                return Err(io::ErrorKind::FileTooLarge.into());
+            }
+            self.bytes.write(buf)
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut data = Bounded {
+        bytes: Vec::new(),
+        limit,
+    };
+    serde_json::to_writer(&mut data, jobs)?;
+    save(&root.join("queue.json"), &data.bytes)
+}
+
+fn restore(root: &Path) -> io::Result<Vec<Job>> {
+    let file = match File::open(root.join("queue.json")) {
+        Ok(file) => file,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    // A valid JSON prefix at the read limit must not hide an oversized file.
+    if file.metadata()?.len() > MAX_QUEUE_BYTES as u64 {
+        return Err(io::ErrorKind::FileTooLarge.into());
+    }
+    // serde_json reads individual bytes from a reader. Buffer the bounded
+    // stream so restoring a large library doesn't issue a syscall per byte.
+    let mut jobs: Vec<Job> =
+        serde_json::from_reader(io::BufReader::new(file.take(MAX_QUEUE_BYTES as u64)))?;
+    let mut ids = HashSet::with_capacity(jobs.len());
     for job in &mut jobs {
+        // Active workers, completion messages and output folders share this ID.
+        if !ids.insert(job.id) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Duplicate job ID",
+            ));
+        }
         // Never trust a previously serialized path. Reconstruct under the active root.
-        job.link =
-            validated(job.link.clone()).ok_or_else(|| io::Error::other("Invalid saved link"))?;
+        job.link = validated(std::mem::take(&mut job.link))
+            .ok_or_else(|| io::Error::other("Invalid saved link"))?;
         job.path = destination(root, job);
+        // Use the catalog size for both completed and partial files. A stale
+        // smaller total otherwise makes transfer() discard a valid resume offset.
+        if job.link.size > 0 {
+            job.total = job.link.size;
+        }
         if let Ok(meta) = job.path.metadata() {
-            // The catalog's size is authoritative when present. A stale
-            // queue.total must never promote a mismatched file into Library.
-            let expected = if job.link.size > 0 {
-                job.link.size
-            } else {
-                job.total
-            };
-            if meta.is_file() && meta.len() > 0 && (expected == 0 || meta.len() == expected) {
+            if meta.is_file() && meta.len() > 0 && (job.total == 0 || meta.len() == job.total) {
                 job.state = State::Complete;
                 job.done = meta.len();
                 job.total = meta.len();
@@ -189,9 +230,7 @@ pub(super) fn run(
     keys: Keys,
 ) {
     let Ok(jobs) = fs::create_dir_all(&root).and_then(|_| restore(&root)) else {
-        let _ = tx.send(Notice::Status(
-            "Can't load the download queue. Check app storage.".into(),
-        ));
+        let _ = tx.send(Notice::QueueUnavailable);
         return;
     };
     let mut queue = Queue {
@@ -207,8 +246,9 @@ pub(super) fn run(
 }
 
 fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
-    queue.publish();
+    queue.publish(false);
     for action in actions {
+        let adding = matches!(action, Action::Add(..));
         match action {
             Action::Disconnect => queue.pause_torbox(),
             Action::Stop => {
@@ -254,17 +294,22 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     .duration_since(UNIX_EPOCH)
                     .unwrap_or_default()
                     .as_millis() as u64;
-                let id = queue
+                let Some(next) = queue
                     .jobs
                     .iter()
                     .map(|j| j.id)
                     .chain(queue.active.keys().copied())
                     .max()
                     .unwrap_or_default()
-                    .saturating_add(1)
-                    .max(now);
+                    .checked_add(1)
+                else {
+                    let _ = queue
+                        .tx
+                        .send(Notice::Status("No download IDs available.".into()));
+                    continue;
+                };
                 let mut job = Job {
-                    id,
+                    id: next.max(now),
                     game,
                     total: link.size,
                     link,
@@ -318,7 +363,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
             }
             Action::Finished(id, result) => queue.finish(id, result),
         }
-        queue.publish();
+        queue.publish(adding);
     }
 }
 
@@ -372,38 +417,40 @@ impl Queue {
         }
     }
 
-    fn publish(&mut self) {
+    fn publish(&mut self, adding: bool) {
         if !self.connected() {
             self.pause_torbox();
         }
         let mut start = Vec::new();
-        for job in &mut self.jobs {
+        for (index, job) in self.jobs.iter_mut().enumerate() {
             if self.active.len() + start.len() >= PARALLEL {
                 break;
             }
             if job.state == State::Queued && !self.active.contains_key(&job.id) {
                 job.state = State::Downloading;
-                start.push(job.clone());
+                start.push(index);
             }
         }
-        if serde_json::to_vec(&self.jobs)
-            .map_err(io::Error::from)
-            .and_then(|data| save(&self.root.join("queue.json"), &data))
-            .is_err()
-        {
-            for j in &mut self.jobs {
-                if start.iter().any(|x| x.id == j.id) {
+        if let Err(error) = save_queue(&self.root, &self.jobs, MAX_QUEUE_BYTES) {
+            let message = if error.kind() == io::ErrorKind::FileTooLarge {
+                if adding {
+                    self.jobs.pop();
+                }
+                "Download queue full. Remove pending items to free space."
+            } else {
+                "Can't save the queue. Check free space."
+            };
+            for index in start.drain(..) {
+                if let Some(j) = self.jobs.get_mut(index) {
                     j.state = State::Failed;
-                    j.error = "Can't save the queue. Check free space.".into();
+                    j.error = message.into();
                 }
             }
-            let _ = self.tx.send(Notice::Status(
-                "Can't save the queue. Check free space.".into(),
-            ));
-            start.clear();
+            let _ = self.tx.send(Notice::Status(message.into()));
         }
         let _ = self.tx.send(Notice::Jobs(self.jobs.clone()));
-        for job in start {
+        for index in start {
+            let job = self.jobs[index].clone();
             let tx = self.replies.clone();
             let stopped = Arc::new(AtomicBool::new(false));
             let http = self.http.clone();
@@ -597,6 +644,11 @@ fn transfer(
         let n = input
             .read(&mut buf)
             .map_err(|_| "Connection interrupted. Resume to retry.")?;
+        // A pause or shutdown can arrive while a slow body read is blocked.
+        // Leave the partial file untouched when that read eventually returns.
+        if stopped.load(Ordering::Acquire) {
+            return Err("Paused");
+        }
         if n == 0 {
             break;
         }
@@ -736,6 +788,104 @@ mod tests {
         let valid = "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\nETag: \"01234567\"\r\n\r\ndef";
         assert_eq!(local_transfer(&job, valid), Ok(6));
         assert_eq!(fs::read(&part).unwrap(), b"abcdef");
+    }
+
+    #[test]
+    fn invalid_queue_does_not_replace_or_delete_saved_data() {
+        let folder = Folder::new();
+        let ledger = folder.0.join("queue.json");
+        let job = fixture(&folder.0);
+        fs::write(partial(&job.path), b"abc").unwrap();
+        let duplicate = serde_json::to_vec(&[&job, &job]).unwrap();
+        fs::write(&ledger, &duplicate).unwrap();
+        assert_eq!(
+            restore(&folder.0).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        cmd.send(Action::Stop).unwrap();
+        run(folder.0.clone(), actions, tx, cmd, Keys::default());
+        assert!(matches!(rx.try_recv(), Ok(Notice::QueueUnavailable)));
+        assert_eq!(fs::read(&ledger).unwrap(), duplicate);
+        assert_eq!(fs::read(partial(&job.path)).unwrap(), b"abc");
+
+        File::create(&ledger)
+            .unwrap()
+            .set_len(MAX_QUEUE_BYTES as u64 + 1)
+            .unwrap();
+        assert_eq!(
+            restore(&folder.0).unwrap_err().kind(),
+            io::ErrorKind::FileTooLarge
+        );
+    }
+
+    #[test]
+    fn oversized_update_keeps_the_last_readable_queue() {
+        let folder = Folder::new();
+        let ledger = folder.0.join("queue.json");
+        let mut jobs = [fixture(&folder.0)];
+        let bytes = serde_json::to_vec(&jobs).unwrap();
+        save_queue(&folder.0, &jobs, bytes.len()).unwrap();
+        jobs[0].game.title.push('x');
+        assert_eq!(
+            save_queue(&folder.0, &jobs, bytes.len())
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::FileTooLarge
+        );
+        assert_eq!(fs::read(&ledger).unwrap(), bytes);
+        assert_eq!(restore(&folder.0).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn exhausted_id_space_cannot_reuse_an_existing_job() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        let mut link = job.link.clone();
+        link.url = "https://example.org/other.zip".into();
+        job.id = u64::MAX;
+        job.state = State::Paused;
+        save_queue(&folder.0, &[job], MAX_QUEUE_BYTES).unwrap();
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        cmd.send(Action::Add(Game::default(), Box::new(link)))
+            .unwrap();
+        cmd.send(Action::Stop).unwrap();
+        run(folder.0.clone(), actions, tx, cmd, Keys::default());
+        assert!(rx.try_iter().any(|n| matches!(n, Notice::Status(_))));
+        let jobs = restore(&folder.0).unwrap();
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].id, u64::MAX);
+        assert_eq!(jobs[0].state, State::Paused);
+    }
+
+    #[test]
+    fn restore_recovers_resume_offset_when_saved_total_is_stale() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        let ledger = folder.0.join("queue.json");
+        let part = partial(&job.path);
+        fs::write(&part, b"abc").unwrap();
+        fs::write(validator(&job.path), b"\"test\"").unwrap();
+        job.total = 3;
+        save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
+
+        let restored = restore(&folder.0).unwrap().remove(0);
+        assert_eq!(restored.state, State::Queued);
+        assert_eq!((restored.done, restored.total), (3, 6));
+        let valid = "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\n\r\ndef";
+        assert_eq!(local_transfer(&restored, valid), Ok(6));
+        assert_eq!(fs::read(&part).unwrap(), b"abcdef");
+
+        // A direct link without a catalog size still uses the saved HTTP total.
+        job.link.size = 0;
+        job.total = 9;
+        job.state = State::Paused;
+        save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
+        let paused = restore(&folder.0).unwrap().remove(0);
+        assert_eq!(paused.state, State::Paused);
+        assert_eq!((paused.done, paused.total), (6, 9));
     }
 
     #[test]

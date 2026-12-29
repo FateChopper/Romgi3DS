@@ -8,6 +8,28 @@ use khronos_egl as egl;
 use std::{ffi::c_void, sync::Arc};
 
 type Api = egl::DynamicInstance<egl::EGL1_4>;
+// Surface::drop only runs after construction succeeds. A disconnected panel
+// can fail repeatedly during initialization, after EGL allocated its context.
+struct PendingEgl<'a> {
+    egl: &'a Api,
+    display: egl::Display,
+    context: egl::Context,
+    surface: Option<egl::Surface>,
+    current: bool,
+}
+
+impl Drop for PendingEgl<'_> {
+    fn drop(&mut self) {
+        if self.current {
+            let _ = self.egl.make_current(self.display, None, None, None);
+        }
+        if let Some(surface) = self.surface {
+            let _ = self.egl.destroy_surface(self.display, surface);
+        }
+        let _ = self.egl.destroy_context(self.display, self.context);
+    }
+}
+
 pub struct Surface {
     egl: Api,
     display: egl::Display,
@@ -16,6 +38,8 @@ pub struct Surface {
     _gles: libloading::Library,
     gl: Arc<glow::Context>,
     program: glow::Program,
+    frame_uniform: Option<glow::UniformLocation>,
+    accent_uniform: Option<glow::UniformLocation>,
     pattern: glow::Texture,
     tint: [f32; 3],
     tick: f64,
@@ -84,6 +108,13 @@ impl Surface {
                 &[egl::CONTEXT_CLIENT_VERSION, 3, egl::NONE],
             )
             .map_err(err)?;
+        let mut pending = PendingEgl {
+            egl: &egl,
+            display,
+            context,
+            surface: None,
+            current: false,
+        };
         let surface = if window.is_null() {
             egl.create_pbuffer_surface(
                 display,
@@ -100,8 +131,10 @@ impl Surface {
             egl.create_window_surface(display, config, window, None)
         }
         .map_err(err)?;
+        pending.surface = Some(surface);
         egl.make_current(display, Some(surface), Some(surface), Some(context))
             .map_err(err)?;
+        pending.current = true;
         if !window.is_null() {
             let _ = egl.swap_interval(display, 1);
         }
@@ -176,12 +209,16 @@ impl Surface {
         let painter = egui_glow::Painter::new(gl.clone(), "", None, false).map_err(err)?;
         let ctx = Context::default();
         let view = View::new(&ctx);
+        // Transfer these raw handles to Surface, which owns normal teardown.
+        std::mem::forget(pending);
         Ok(Self {
             egl,
             display,
             surface,
             context,
             _gles: gles,
+            frame_uniform: gl.get_uniform_location(program, "frame"),
+            accent_uniform: gl.get_uniform_location(program, "accent"),
             gl,
             program,
             pattern,
@@ -277,7 +314,9 @@ impl Surface {
         const HISTORY_LIMIT: usize = 1400;
         let first = out.shapes.len().saturating_sub(HISTORY_LIMIT);
         self.last.clear();
-        self.last.extend_from_slice(&out.shapes[first..]);
+        if animate {
+            self.last.extend_from_slice(&out.shapes[first..]);
+        }
         let strength = if animate {
             1. - (-15. * (t - self.tick).max(0.) as f32).exp()
         } else {
@@ -307,14 +346,14 @@ impl Surface {
             gl.active_texture(glow::TEXTURE0);
             gl.bind_texture(glow::TEXTURE_2D, Some(self.pattern));
             gl.uniform_4_f32(
-                gl.get_uniform_location(self.program, "frame").as_ref(),
+                self.frame_uniform.as_ref(),
                 size[0] as f32,
                 size[1] as f32,
                 f.clock,
                 if f.hero { 1. } else { 0. },
             );
             gl.uniform_3_f32(
-                gl.get_uniform_location(self.program, "accent").as_ref(),
+                self.accent_uniform.as_ref(),
                 f.tint[0],
                 f.tint[1],
                 f.tint[2],

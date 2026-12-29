@@ -3,8 +3,11 @@
 use super::{queue, torbox, Action, Keys, Link, Target};
 use crate::vault;
 use std::{
-    path::PathBuf,
-    sync::mpsc::{self, Receiver, Sender},
+    path::{Path, PathBuf},
+    sync::{
+        mpsc::{self, Receiver, Sender},
+        Arc, Mutex, Weak,
+    },
     thread,
 };
 
@@ -17,12 +20,16 @@ enum Command {
 
 struct Update {
     connected: bool,
+    cleanup_needed: bool,
     status: &'static str,
     files: Vec<Link>,
 }
 
 pub(crate) struct Account {
+    _lifetime: Arc<()>,
     pub connected: bool,
+    // Storage may still contain a key even when none is usable for requests.
+    pub cleanup_needed: bool,
     pub busy: bool,
     pub status: &'static str,
     pub files: Vec<Link>,
@@ -30,14 +37,42 @@ pub(crate) struct Account {
     updates: Receiver<Update>,
 }
 
+// Verification can outlive the account screen and even its entire session.
+// Serialize storage only, checking ownership after the network wait so an old
+// worker cannot restore or erase a newer session's credentials.
+fn with_vault<T>(
+    owner: &Weak<()>,
+    operation: impl FnOnce() -> Result<T, &'static str>,
+) -> Result<T, &'static str> {
+    static STORAGE: Mutex<()> = Mutex::new(());
+    let _guard = STORAGE.lock().map_err(|_| "Can't access secure storage.")?;
+    if owner.strong_count() == 0 {
+        return Err("Session ended.");
+    }
+    operation()
+}
+
 impl Account {
     pub(super) fn start(root: PathBuf, queue: Sender<Action>) -> (Self, Receiver<Keys>) {
+        Self::start_with_storage(root, queue, vault::load, vault::clear)
+    }
+
+    fn start_with_storage(
+        root: PathBuf,
+        queue: Sender<Action>,
+        load: fn(&Path) -> Result<Option<String>, &'static str>,
+        mut clear: impl FnMut(&Path) -> Result<(), &'static str> + Send + 'static,
+    ) -> (Self, Receiver<Keys>) {
         let (commands, requests) = mpsc::channel();
         let (notices, updates) = mpsc::channel();
         let (ready, init) = mpsc::channel();
+        let lifetime = Arc::new(());
+        let owner = Arc::downgrade(&lifetime);
         thread::spawn(move || {
             let keys = Keys::default();
-            let status = match vault::load(&root) {
+            let saved = with_vault(&owner, || load(&root));
+            let mut cleanup_needed = saved.is_err();
+            let status = match saved {
                 Ok(Some(key)) => {
                     *keys.write().unwrap() = Some(key);
                     "API key saved on this device"
@@ -45,21 +80,23 @@ impl Account {
                 Ok(None) => "Not connected",
                 Err(e) => e,
             };
-            let notify = |status, files| {
+            let notify = |status, files, cleanup_needed| {
                 let _ = notices.send(Update {
                     connected: keys.read().unwrap().is_some(),
+                    cleanup_needed,
                     status,
                     files,
                 });
             };
-            notify(status, Vec::new());
+            notify(status, Vec::new(), cleanup_needed);
             let _ = ready.send(keys.clone());
             for command in requests {
                 let mut files = Vec::new();
                 let result = match command {
                     Command::Connect(key) => torbox::verify(&key)
-                        .and_then(|_| vault::save(&root, &key))
+                        .and_then(|_| with_vault(&owner, || vault::save(&root, &key)))
                         .map(|()| {
+                            cleanup_needed = false;
                             *keys.write().unwrap() = Some(key);
                             "Connected to TorBox"
                         }),
@@ -82,17 +119,21 @@ impl Account {
                     Command::Disconnect => {
                         *keys.write().unwrap() = None;
                         let _ = queue.send(Action::Disconnect);
-                        vault::clear(&root).map(|()| "Disconnected")
+                        let removed = with_vault(&owner, || clear(&root));
+                        cleanup_needed = removed.is_err();
+                        removed.map(|()| "Disconnected")
                     }
                 };
-                notify(result.unwrap_or_else(|e| e), files);
+                notify(result.unwrap_or_else(|e| e), files, cleanup_needed);
             }
         });
         (
             Self {
+                _lifetime: lifetime,
                 commands,
                 updates,
                 connected: false,
+                cleanup_needed: false,
                 busy: true,
                 status: "Checking saved key…",
                 files: Vec::new(),
@@ -105,6 +146,7 @@ impl Account {
         while let Ok(update) = self.updates.try_recv() {
             self.busy = false;
             self.connected = update.connected;
+            self.cleanup_needed = update.cleanup_needed;
             self.status = update.status;
             self.files = update.files;
         }
@@ -158,4 +200,63 @@ fn cloud_link(file: torbox::CloudFile) -> Option<Link> {
         size: file.size,
         url: String::new(),
     })
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+#[test]
+fn ended_session_cannot_replace_or_clear_a_newer_key() {
+    let root = std::env::temp_dir().join(format!("romgi-account-{}", std::process::id()));
+    let old = Arc::new(());
+    let stale = Arc::downgrade(&old);
+    drop(old);
+    let current = Arc::new(());
+    let active = Arc::downgrade(&current);
+    with_vault(&active, || vault::save(&root, "test-current")).unwrap();
+    assert!(with_vault(&stale, || vault::clear(&root)).is_err());
+    assert_eq!(vault::load(&root).unwrap().as_deref(), Some("test-current"));
+    with_vault(&active, || vault::clear(&root)).unwrap();
+    assert!(with_vault(&stale, || vault::save(&root, "test-late")).is_err());
+    assert!(vault::load(&root).unwrap().is_none());
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+#[test]
+fn unreadable_key_can_be_removed_after_a_failed_cleanup() {
+    use std::time::{Duration, Instant};
+    let (queue, events) = mpsc::channel();
+    let mut first = true;
+    let (mut account, init) = Account::start_with_storage(
+        PathBuf::new(),
+        queue,
+        |_| Err("Read failed"),
+        move |_| {
+            if std::mem::take(&mut first) {
+                Err("Removal failed")
+            } else {
+                Ok(())
+            }
+        },
+    );
+    let timeout = Duration::from_secs(3);
+    let keys = init.recv_timeout(timeout).unwrap();
+    account.poll();
+    assert!(account.cleanup_needed && !account.connected && !account.busy);
+    account.connect("short".to_owned());
+    assert!(account.cleanup_needed);
+    for retry in [true, false] {
+        account.disconnect();
+        assert!(matches!(
+            events.recv_timeout(timeout),
+            Ok(Action::Disconnect)
+        ));
+        let start = Instant::now();
+        while account.busy {
+            assert!(start.elapsed() < timeout);
+            account.poll();
+            thread::yield_now();
+        }
+        assert_eq!(account.cleanup_needed, retry);
+        assert!(!account.connected && keys.read().unwrap().is_none());
+    }
+    assert_eq!(account.status, "Disconnected");
 }

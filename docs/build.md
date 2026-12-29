@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The Android application label is **Romgi3Ds** and the package is `dev.fatechopper.romgi`.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. Local builds default to the regular package, `dev.fatechopper.romgi`. All GitHub Actions development builds of this source use **Romgi3Ds Test** (`dev.fatechopper.romgi.preview`), including emulator tests. The `chatgpt/review-052` branch targets **0.5.2**, Android version code **8**, pending review.
 
 ## Host checks
 
@@ -28,20 +28,26 @@ rustup target add aarch64-linux-android
 bash scripts/build-android.sh
 ```
 
-The [build script](../scripts/build-android.sh) compiles [Companion.java](../android/Companion.java) with the JDK compiler and packages it with Android’s D8 tool. This small `NativeActivity` subclass gives the lower screen its own Android task. Both windows load the same Rust library.
+The [build script](../scripts/build-android.sh) compiles [Companion.java](../android/Companion.java) with the JDK compiler and packages it with Android’s D8 tool. This small `NativeActivity` subclass gives the lower screen its own Android task. The [Presentation bridge](../android/PanelPresentation.java) can instead attach a touchable SurfaceView to a public presentation display. Both paths use the same Rust model and a dedicated EGL context.
 
 The script checks the NativeActivity entry point, ELF segment alignment, APK alignment for 16 KiB pages and the Android signature. The default output is `target/android/Romgi3Ds-arm64.apk`. If you set `CARGO_TARGET_DIR`, look under its `android/` directory instead.
 
-The script creates a local development keystore outside the checkout. Keep it private and reuse it for your own upgrades. A local or CI-generated certificate will usually differ from the [signed previews](https://github.com/FateChopper/romgi/releases). Use a separate test device or emulator to avoid replacing an installation with important data.
+The script creates a local development keystore outside the checkout. Keep it private and reuse it for your own upgrades. Use a fresh device or emulator if you have the regular release installed. The default local build uses the same package and typically a different signer.
 
-To verify a downloaded preview on Linux, put both release assets in one directory and run the following there.
+## Verify a downloaded APK
+
+Both channels use the filename `Romgi3Ds-arm64.apk`. Keep them in separate folders. Run these commands in the folder containing the APK with Android Build Tools installed.
 
 ```sh
-sha256sum -c Romgi3Ds-arm64.apk.sha256
-"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs Romgi3Ds-arm64.apk
+tools="$ANDROID_HOME/build-tools/36.0.0"
+"$tools/apksigner" verify --print-certs Romgi3Ds-arm64.apk
+"$tools/aapt2" dump badging Romgi3Ds-arm64.apk
 ```
 
-Maintainers use `ROMGI_SIGNED_BETA=1 bash scripts/build-android.sh` to require the original signing certificate before compilation. This mode refuses to generate a replacement key. The [release workflow](../.github/workflows/release.yml) checks that the version and Android version code advance, then verifies the signer, package, label, companion class, ABI and checksum. Compare the signer digest with the one pinned there. The checksum identifies a particular APK and changes between builds.
+- **Romgi3Ds Test candidate** — Reviewers should verify the exact commit, `dev.fatechopper.romgi.preview`, `Beta 0.5.2`, code `8` and `arm64-v8a`. Each development job can use a fresh certificate. A valid signature checks the APK’s integrity but does not establish release provenance. The release fingerprint and checksum apply only to regular releases.
+- **[Regular 0.4.1 release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1)** — Expect `dev.fatechopper.romgi`, `0.4.1` and `arm64-v8a`. Compare the signer's certificate SHA-256 digest with the pin in [release.yml](../.github/workflows/release.yml). Download the matching `.sha256` release asset alongside the APK and run `sha256sum -c Romgi3Ds-arm64.apk.sha256` on Linux.
+
+Maintainers use `ROMGI_SIGNED_BETA=1 bash scripts/build-android.sh` to require the original signing certificate before compilation. This mode refuses to generate a replacement key.
 
 ## Offscreen rendering
 
@@ -52,7 +58,7 @@ cargo run --locked --example dual_test
 cargo run --locked --example capture
 ```
 
-The dual test checks two EGL contexts, navigation, rapid reversals, swapped roles, resizing and single-screen fallback. It also checks transition and settled frames for **26 routes** in preview, controls and single-screen layouts. The capture example writes images under `captures/` using the app renderer and sample data, including a 3840 × 2160 upper-screen capture.
+The dual test checks two EGL contexts, navigation, rapid reversals, swapped roles, resizing and single-screen fallback. It also checks transition and settled frames for **29 routes** in preview, controls and single-screen layouts. The capture example writes images under `captures/` using the app renderer and sample data, including a 3840 × 2160 upper-screen capture.
 
 ## Android emulator
 
@@ -64,9 +70,13 @@ ROMGI_DEVICE_SMOKE=1 bash scripts/build-android.sh x86_64
 bash scripts/test-device.sh
 ```
 
-The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on the masked key screen. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
+The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on both masked key screens. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
 
-The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. It also removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
+The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. It switches to a Presentation with the controller and taps **Reconnect screen** on the simulated lower touchscreen to go back to the activity. It then removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
+
+A separate cold launch with a 1240 × 1080 secondary display must produce a visible Presentation and a first frame without input. The test selects **Reconnect screen** by controller, then presses **A** on the lower activity to return to a Presentation. It checks the same display throughout. Compare `thor-cold-start.png`, `thor-controller.png` and `thor-presentation-return.png` with the log.
+
+A second cold launch uses a portrait 1080 × 1240 display. The test puts the emulator to sleep with the display attached and wakes it without relaunching the app. It requires fresh frames on both screens and a visible Presentation on the same display. Compare `thor-portrait.png` and `thor-wake.png` with the log.
 
 ## Optional full catalog check
 
@@ -83,6 +93,8 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
+The table describes the 0.5.2 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
+
 <p align="center">
   <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">
 </p>
@@ -91,16 +103,16 @@ Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and
 | --- | --- |
 | No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
 | Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
-| Lower task or Fallback waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
-| Frames on displays | Both windows presented a frame. Try **Swap screens** if the controls are on the wrong panel. If Android remains visible, record which panel and which display IDs appear in the status. |
+| Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
+| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. Tap **Swap screens** on the preview to recover controls. If Android remains visible, record which panel and which display IDs appear in the status. |
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
 ## Display behavior and hardware checks
 
-The two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. When the main window looks for a companion, it prefers the Thor’s 1240 × 1080 panel in either orientation. Android must allow the second activity to launch. The app waits for a successful frame before treating a display as connected.
+The main activity and its companion share one model and one audio stream. Each has an independent EGL context and swap interval. On cold start, a 1240 × 1080 panel in either orientation gets priority. The app first tries a touchable Presentation there to keep controller focus on the host. If Android rejects this window, it immediately tries a companion activity. Other panel sizes start with the activity. If the first method never draws, the next attempt switches methods where supported. Manual **Reconnect screen** tries the alternate method even if the last working window stopped drawing. Automatic retries can reuse the last working method. The app waits for a successful frame before treating a display as connected.
 
-The renderer requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Android chooses the actual refresh rate. Elapsed time drives animation. The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern. Text and vector icons render at each display’s resolution. Downloaded covers are limited to 1024 pixels on the longest side. The original 80-second **Tide Pool** loop streams from a local 48 kHz stereo Vorbis file.
+The renderer requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Android chooses the actual refresh rate. Elapsed time drives animation. The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern, reduced to 1920 × 1080 on GPUs with smaller texture limits. Text and vector icons render at each display’s resolution. Both screens share simultaneous requests for the same cover, including decoding, but keep separate GPU textures. Downloaded covers are limited to 1024 pixels on the longest side. The original 80-second **Tide Pool** loop streams from a local 48 kHz stereo Vorbis file.
 
 **AYN Thor support remains experimental.** The lower panel has been reported to stay blank or show Android. Emulator results cannot establish physical panel routing or sustained frame rate. For a useful hardware report, include the app version, firmware, panel settings and these observations.
 

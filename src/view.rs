@@ -213,11 +213,44 @@ fn badge(p: &Painter, c: Pos2, s: &str) {
     label(p, c, MIDDLE, s, 16., WHITE, 20.);
 }
 
+#[derive(Clone, Copy)]
+enum TapTarget {
+    Button(Action),
+    Row(usize, Action),
+    Scrollbar(usize),
+}
+
+fn scrollbar_index(y_from_top: f32, height: f32, rows: usize) -> usize {
+    // The bottom edge is inclusive. A shared boundary selects the later row,
+    // matching the former reverse search through the individual row targets.
+    ((y_from_top * rows as f32 / height) as usize).min(rows.saturating_sub(1))
+}
+
+// Android chooses a panel's role before dispatching that frame's input.
+// Both panels share the model, but their previous hit maps are independent.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct PanelLayout {
+    dual: bool,
+    linked: bool,
+    swap: bool,
+}
+impl PanelLayout {
+    fn current(m: &Model) -> Self {
+        Self {
+            dual: m.prefs.dual,
+            linked: m.linked,
+            swap: m.prefs.swap,
+        }
+    }
+}
+
 pub struct View {
     art: Art,
-    hits: Vec<(Rect, Action, Option<usize>)>,
+    hits: Vec<(Rect, TapTarget)>,
     first_row: usize,
     serial: u64,
+    hit_layout: Option<PanelLayout>,
+    drawing_layout: Option<PanelLayout>,
 }
 impl View {
     pub fn new(ctx: &Context) -> Self {
@@ -237,37 +270,59 @@ impl View {
             hits: vec![],
             first_row: 0,
             serial: 0,
+            hit_layout: None,
+            drawing_layout: None,
         }
     }
     pub fn input(&mut self, m: &mut Model, keys: &[Key], ppp: f32, t: f64) {
         m.ticks = t;
+        let layout = PanelLayout::current(m);
+        self.drawing_layout = Some(layout);
+        if self.hit_layout != Some(layout) {
+            self.hits.clear();
+        }
         // Only a previous controls/solo frame with a visible row can unlock
         // confirmation. The hero, a faded-out frame and stale taps cannot.
         if m.route == Route::TorBoxReview
             && self.serial == m.serial
-            && self.hits.iter().any(|(_, _, row)| *row == Some(0))
+            && self
+                .hits
+                .iter()
+                .any(|(_, target)| matches!(target, TapTarget::Row(0, _)))
         {
             m.mark_torbox_review_shown();
         }
         for &k in keys {
+            // A second queued activation must not undo the swap before
+            // either screen has had a chance to draw the new controls.
+            if matches!(k, Key::Tap(..) | Key::Ok | Key::Submit)
+                && PanelLayout::current(m) != layout
+            {
+                continue;
+            }
             if let Key::Tap(x, y) = k {
                 if self.serial == m.serial {
-                    if let Some((_, a, row)) = self
-                        .hits
-                        .iter()
-                        .rev()
-                        .find(|(r, _, _)| r.contains(pos2(x / ppp, y / ppp)))
+                    let point = pos2(x / ppp, y / ppp);
+                    if let Some(&(rect, target)) =
+                        self.hits.iter().rev().find(|(r, _)| r.contains(point))
                     {
-                        if let Some(i) = *row {
-                            // Dispatch only if the asynchronous list still matches
-                            // the frame tapped. Focus, history and preview agree.
-                            if !m.rows().get(i).is_some_and(|r| r.action == *a) {
-                                continue;
+                        match target {
+                            TapTarget::Button(a) => m.act(a),
+                            TapTarget::Row(i, a) => {
+                                // The async list may have changed since the tap.
+                                if !m.window(i, i, 1).get(i).is_some_and(|r| r.action == a) {
+                                    continue;
+                                }
+                                m.cursor = i;
+                                m.direction = 0.;
+                                m.act(a);
                             }
-                            m.cursor = i;
-                            m.direction = 0.;
+                            TapTarget::Scrollbar(rows) => m.act(Action::Focus(scrollbar_index(
+                                point.y - rect.top(),
+                                rect.height(),
+                                rows,
+                            ))),
                         }
-                        m.act(*a)
                     }
                 }
             } else {
@@ -276,27 +331,38 @@ impl View {
         }
     }
     fn hit(&mut self, r: Rect, a: Action) {
-        self.hits.push((r, a, None))
+        self.hits.push((r, TapTarget::Button(a)))
     }
     pub fn move_targets(&mut self, offset: f32, opacity: f32) {
         if opacity < 0.3 {
             self.hits.clear();
         } else {
-            for (r, _, _) in &mut self.hits {
+            for (r, _) in &mut self.hits {
                 *r = r.translate(vec2(offset, 0.));
             }
         }
     }
     pub fn draw(&mut self, ctx: &Context, m: &mut Model, role: Role, r: Rect, t: f64) {
+        // Retire stale cover requests even on screens without cover art.
+        self.art.begin_pass(ctx);
         self.hits.clear();
+        self.hit_layout = Some(
+            self.drawing_layout
+                .take()
+                .unwrap_or_else(|| PanelLayout::current(m)),
+        );
         if self.serial != m.serial {
             self.first_row = 0;
         }
         self.serial = m.serial;
         let p = ctx.layer_painter(LayerId::background());
-        let rows = m.rows();
+        let rows = m.window(
+            self.first_row,
+            m.cursor,
+            if role == Role::Hero { 1 } else { 5 },
+        );
         if !m.editing() {
-            m.cursor = m.cursor.min(rows.len().saturating_sub(1))
+            m.cursor = m.cursor.min(rows.total.saturating_sub(1))
         }
         let time = if m.prefs.reduce { 0. } else { t as f32 };
         let slide = if m.prefs.reduce {
@@ -309,7 +375,7 @@ impl View {
         } else {
             self.header(&p, m, r, role);
             if m.route == Route::Home {
-                self.carousel(&p, m, &rows, r, time, slide);
+                self.carousel(&p, m, &rows.items, r, time, slide);
             } else if m.editing() {
                 self.keyboard(&p, m, r);
             } else {
@@ -588,7 +654,25 @@ impl View {
             self.hit(q.expand2(vec2(4., 8.)), Action::Go(a));
         }
     }
-    fn hero(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
+    fn cover(
+        &mut self,
+        m: &Model,
+        index: usize,
+        action: Action,
+        url: &str,
+    ) -> Option<(TextureId, f32)> {
+        let loaded = self.art.get(url);
+        if loaded.is_some() || url.is_empty() || !self.art.failed(url) {
+            return loaded;
+        }
+        let original = m.original_cover(index, action)?;
+        if original == url {
+            return None;
+        }
+        self.art.get(original)
+    }
+
+    fn hero(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let w = r.width();
         let h = r.height();
         let row = rows.get(m.cursor);
@@ -598,14 +682,26 @@ impl View {
             .unwrap_or("Use the on-screen keyboard");
         let mut i = row.map(|i| i.icon).unwrap_or(m.icon());
         let mut art = row.map(|i| i.art.as_str()).unwrap_or_default();
+        let game_hint;
         if m.route == Route::Game {
             title = &m.game.title;
             subtitle = &m.game.platform;
-            art = &m.game.art;
+            if let Some(data) = m.metadata(&m.game) {
+                title = &data.name;
+                if let Some(year) = data.year {
+                    game_hint = format!("{}   •   {year}", m.game.platform);
+                    subtitle = &game_hint;
+                }
+            }
+            art = m.cover(&m.game);
             i = 20;
         }
-        if m.route == Route::TorBoxKey {
-            subtitle = "Paste the API key from your TorBox settings";
+        if m.private_input() {
+            subtitle = if m.route == Route::GridKey {
+                "Paste your SteamGridDB API key"
+            } else {
+                "Paste the API key from your TorBox settings"
+            };
             i = 26;
         }
         if m.route == Route::Music {
@@ -617,7 +713,7 @@ impl View {
             };
             i = 6;
         }
-        let screen = self.art.get(p.ctx(), art);
+        let screen = self.cover(m, m.cursor, row.map_or(Action::Nothing, |r| r.action), art);
         let tools = m.route == Route::Home && m.cursor == 7;
         let slide = slide.clamp(-1., 1.);
         let x = w * 0.066 + slide * 12.;
@@ -775,17 +871,39 @@ impl View {
         } else {
             "Connect a catalog to browse games".into()
         };
-        label(p, b.center(), MIDDLE, &status, 21., INK, w - 100.);
+        // A system dashboard can cover the lower window even while EGL
+        // presents frames. Keep a way to bring controls back on this screen.
+        let swap = Rect::from_min_max(b.min, pos2(185., h));
+        let catalog = Rect::from_min_max(pos2(swap.right(), b.top()), b.max);
+        symbol(p, 14, box_at(28., h - 26., 28., 28.), TEAL);
+        label(p, pos2(50., h - 26.), LEFT, "Swap screens", 18., TEAL, 127.);
+        p.vline(
+            swap.right(),
+            h - 41.0..=h - 11.0,
+            Stroke::new(1.3_f32, dark(79)),
+        );
+        self.hit(swap, Action::Swap);
+        label(
+            p,
+            catalog.center(),
+            MIDDLE,
+            &status,
+            21.,
+            INK,
+            catalog.width() - 90.,
+        );
         arrow(p, b.right_center() - vec2(23., 0.), 1., PRINT);
-        self.hit(b, Action::Go(Route::Source));
+        self.hit(catalog, Action::Go(Route::Source));
     }
-    fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &[Row], t: f32, slide: f32) {
+    fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());
         let x = w / 2.;
         let width = (w - 80.).min(892.);
         let has_info = matches!(
             m.route,
             Route::Game
+                | Route::GridSettings
+                | Route::GridDisconnect
                 | Route::TorBox
                 | Route::TorBoxFiles
                 | Route::TorBoxReview
@@ -802,17 +920,23 @@ impl View {
         let y = if has_info { 185. } else { 125. };
         let count: usize = if has_info { 4 } else { 5 };
         if has_info {
-            let job = m.backend.jobs.iter().find(|j| j.id == m.job);
             let heading = m.catalog_heading();
             let detail = match m.route {
-                Route::Game => m.game.title.as_str(),
+                Route::Game => m
+                    .metadata(&m.game)
+                    .map_or(m.game.title.as_str(), |data| data.name.as_str()),
+                Route::GridSettings | Route::GridDisconnect => m.grid_status(),
                 Route::TorBox
                 | Route::TorBoxFiles
                 | Route::TorBoxReview
                 | Route::TorBoxDisconnect => m.torbox_heading(),
-                Route::Transfer | Route::Confirm => {
-                    job.map(|j| j.game.title.as_str()).unwrap_or("File details")
-                }
+                Route::Transfer | Route::Confirm => m
+                    .backend
+                    .jobs
+                    .iter()
+                    .find(|j| j.id == m.job)
+                    .map(|j| j.game.title.as_str())
+                    .unwrap_or("File details"),
                 Route::Source
                 | Route::CatalogOptions
                 | Route::RemoveCatalog
@@ -829,14 +953,21 @@ impl View {
             .first_row
             .min(m.cursor)
             .max((m.cursor + 1).saturating_sub(count))
-            .min(rows.len().saturating_sub(count));
+            .min(rows.total.saturating_sub(count));
         self.first_row = start;
-        let offset = if rows.len() < count {
-            (count - rows.len()) as f32 * 25.
+        let offset = if rows.total < count {
+            (count - rows.total) as f32 * 25.
         } else {
             0.
         };
-        for (i, row) in rows.iter().enumerate().skip(start).take(count) {
+        for (i, row) in rows
+            .items
+            .iter()
+            .enumerate()
+            .skip(start.saturating_sub(rows.start))
+            .take(count)
+        {
+            let i = rows.start + i;
             let focused = i == m.cursor;
             let y = y + (i - start) as f32 * 80. + offset + slide * 8.;
             let q = box_at(x, y, width - if focused { 0. } else { 14. }, 66.);
@@ -845,7 +976,7 @@ impl View {
                 focus(p, q, 13)
             }
             let cover = box_at(q.left() + 36., y, 50., 50.);
-            if let Some((id, aspect)) = self.art.get(p.ctx(), &row.art) {
+            if let Some((id, aspect)) = self.cover(m, i, row.action, &row.art) {
                 let cover = Rect::from_center_size(
                     cover.center(),
                     cover.size() * vec2(aspect.min(1.), (1. / aspect).min(1.)),
@@ -892,7 +1023,7 @@ impl View {
                     p.rect_filled(box_at(q.right() - 94. + j as f32 * 7., y, 4., h), 2, TEAL);
                 }
             } else if let Action::Job(id) = row.action {
-                if let Some(job) = m.backend.jobs.iter().find(|j| j.id == id && j.total > 0) {
+                if let Some(job) = m.visible_job(i).filter(|j| j.id == id && j.total > 0) {
                     let f = (job.done as f32 / job.total as f32).min(1.);
                     p.rect_filled(
                         Rect::from_min_size(pos2(left, q.bottom() - 6.), vec2(line * f, 3.)),
@@ -907,9 +1038,9 @@ impl View {
                 1.,
                 if focused { ORANGE } else { dark(110) },
             );
-            self.hits.push((q, row.action, Some(i)));
+            self.hits.push((q, TapTarget::Row(i, row.action)));
         }
-        if rows.len() > count {
+        if rows.total > count {
             let track = box_at(
                 x + width / 2. + 18.,
                 y + 40. * (count - 1) as f32,
@@ -917,16 +1048,11 @@ impl View {
                 count as f32 * 80. - 20.,
             );
             p.rect_filled(track, 3, dark(22));
-            let dy = track.height() / rows.len() as f32;
-            for index in 0..rows.len() {
-                let r = box_at(
-                    track.center().x,
-                    track.top() + dy * (index as f32 + 0.5),
-                    36.,
-                    dy,
-                );
-                self.hit(r, Action::Focus(index));
-            }
+            let dy = track.height() / rows.total as f32;
+            self.hits.push((
+                track.expand2(vec2(15., 0.)),
+                TapTarget::Scrollbar(rows.total),
+            ));
             p.rect_filled(
                 Rect::from_min_size(
                     track.min + vec2(0., start as f32 * dy),
@@ -938,6 +1064,12 @@ impl View {
         }
         let msg = if !m.hint.is_empty() {
             m.hint.clone()
+        } else if !m.backend.queue_loaded && matches!(m.route, Route::Library | Route::Downloads) {
+            if m.backend.queue_error {
+                "Queue unavailable. Check storage and restart.".into()
+            } else {
+                "Loading downloads…".into()
+            }
         } else if m.backend.busy && m.route == Route::Browse {
             "Loading…".into()
         } else if m.backend.details_busy && m.route == Route::Game {
@@ -955,32 +1087,40 @@ impl View {
         } else if m.route == Route::ReviewCatalog {
             "The previous copy stays until checks pass.".into()
         } else if m.route == Route::Settings {
-            format!("Romgi3Ds   •   {}", env!("CARGO_PKG_VERSION"))
+            let version = env!("CARGO_PKG_VERSION")
+                .strip_suffix(".0")
+                .unwrap_or(env!("CARGO_PKG_VERSION"));
+            format!("Romgi3Ds   •   Beta {version}")
+        } else if m.route == Route::GridSettings {
+            "Sends opened game titles for matching.".into()
         } else if m.route == Route::TorBox {
             "The key is encrypted on this device.".into()
         } else if m.route == Route::TorBoxReview {
             "Only download files you have rights to use.".into()
-        } else if rows.len() > count {
-            format!("{}  /  {}", m.cursor + 1, rows.len())
+        } else if rows.total > count {
+            format!("{}  /  {}", m.cursor + 1, rows.total)
         } else {
             String::new()
         };
         label(p, pos2(x, h - 31.), MIDDLE, &msg, 17., SOFT, width - 185.);
-        for (sign, key, value, action) in [
-            (-1., "B", "Back", Action::Back),
+        for (sign, key, value, target) in [
+            (-1., "B", "Back", TapTarget::Button(Action::Back)),
             (
                 1.,
                 "A",
                 "Select",
-                rows.get(m.cursor)
-                    .map(|r| r.action)
-                    .unwrap_or(Action::Nothing),
+                TapTarget::Row(
+                    m.cursor,
+                    rows.get(m.cursor)
+                        .map(|r| r.action)
+                        .unwrap_or(Action::Nothing),
+                ),
             ),
         ] {
             let q = box_at(x + sign * (width / 2. - 45.), h - 31., 106., 45.);
             badge(p, q.center() - vec2(32., 0.), key);
             label(p, q.center() + vec2(13., 0.), MIDDLE, value, 18., INK, 65.);
-            self.hit(q, action)
+            self.hits.push((q, target));
         }
     }
     fn keyboard(&mut self, p: &Painter, m: &Model, r: Rect) {
@@ -988,7 +1128,7 @@ impl View {
         let x = r.center().x;
         let field = box_at(x, 121., w, 66.);
         panel(p, field, 13, WHITE);
-        if m.route == Route::TorBoxKey {
+        if m.private_input() {
             symbol(
                 p,
                 26,
@@ -998,7 +1138,7 @@ impl View {
         } else {
             lens(p, field.left_center() + vec2(32., 0.), PRINT);
         }
-        let text = if m.route == Route::TorBoxKey {
+        let text = if m.private_input() {
             m.masked_key()
         } else if m.edit.is_empty() {
             if m.route == Route::Search {
@@ -1120,4 +1260,27 @@ fn floating_tile(
         mesh.add_triangle(0, (i + 1) as u32, ((i + 1) % points.len() + 1) as u32);
     }
     p.add(mesh);
+}
+
+#[cfg(test)]
+mod scrollbar_tests {
+    use super::scrollbar_index;
+
+    #[test]
+    fn edges_and_shared_boundaries_pick_the_correct_row() {
+        assert_eq!(scrollbar_index(0., 380., 10), 0);
+        assert_eq!(scrollbar_index(37.99, 380., 10), 0);
+        assert_eq!(scrollbar_index(38., 380., 10), 1);
+        assert_eq!(scrollbar_index(380., 380., 10), 9);
+    }
+
+    #[test]
+    fn row_centers_map_back_to_their_indices_even_on_long_lists() {
+        for (height, rows) in [(300., 5), (380., 17), (300., 65_536)] {
+            let step = height / rows as f32;
+            for i in 0..rows {
+                assert_eq!(scrollbar_index(step * (i as f32 + 0.5), height, rows), i);
+            }
+        }
+    }
 }
