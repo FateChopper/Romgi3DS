@@ -696,6 +696,7 @@ fn android_main(app: AndroidApp) {
         let swapped = surface.swap();
         if let Err(e) = &swapped {
             log::warn!("Swap failed on display {display}: {e}");
+            input = Input::default();
             renderer = None;
             retry_surface = Instant::now() + Duration::from_millis(750);
         }
