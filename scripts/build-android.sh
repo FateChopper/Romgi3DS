@@ -25,10 +25,17 @@ export "CC_$triplet=$clang"
 export "CXX_$triplet=$clang++"
 export "AR_$triplet=$bin/llvm-ar"
 export "CARGO_TARGET_$(echo "$triplet" | tr '[:lower:]' '[:upper:]')_LINKER=$clang"
-for path in "$clang" "$tools"/{aapt2,zipalign,apksigner} "$platform"; do
+for path in "$clang" "$tools"/{aapt2,zipalign,apksigner,d8} "$platform"; do
   [[ -f "$path" ]] || { echo "Missing $path" >&2; exit 1; }
 done
 
+keystore="${ANDROID_USER_HOME:-$HOME/.android}/romgi-debug.keystore"
+if [[ "${ROMGI_SIGNED_BETA:-0}" == 1 ]]; then
+  [[ "$arch" == arm64 && -s "$keystore" ]] || { echo "A signed beta requires the original ARM64 signing environment." >&2; exit 1; }
+  expected=$(sed -n 's/^ *\[\[ "\$signer" == \([a-f0-9]\{64\}\) \]\]$/\1/p' .github/workflows/release.yml)
+  actual=$(keytool -exportcert -alias androiddebugkey -keystore "$keystore" -storepass android | openssl dgst -sha256 -r | cut -d' ' -f1)
+  [[ -n "$expected" && "$actual" == "$expected" ]] || { echo "Incorrect beta signing certificate." >&2; exit 1; }
+fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 features=()
 if [[ "${ROMGI_DEVICE_SMOKE:-0}" == 1 ]]; then
@@ -50,14 +57,20 @@ mkdir -p "$stage/$(dirname "$lib")"
   $1 == "LOAD" { seen++; if ($NF !~ /^0x(4000|8000|10000)$/) bad++ }
   END { if (!seen || bad) { print "ELF segments must support 16 KiB pages"; exit 1 } }'
 
+# Compile the tiny NativeActivity subclass using the JDK compiler module,
+# including on runtimes that provide the module but omit the javac wrapper.
+java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-options -proc:none \
+  -classpath "$platform" -d "$stage" android/Companion.java
+"$tools/d8" --min-api 30 --lib "$platform" --output "$stage" \
+  "$stage/dev/fatechopper/romgi/Companion.class"
 "$tools/aapt2" compile --dir res -o "$stage/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$stage/base.apk" "$stage/res.zip"
-(cd "$stage" && zip -q -0 base.apk "$lib")
+(cd "$stage" && zip -q -0 base.apk "$lib" classes.dex)
 "$tools/zipalign" -P 16 4 "$stage/base.apk" "$stage/aligned.apk"
 
 # Keep the development key outside the checkout. Never use this for a store release.
-keystore="${ANDROID_USER_HOME:-$HOME/.android}/romgi-debug.keystore"
 if [[ ! -f "$keystore" ]]; then
+  [[ "${ROMGI_SIGNED_BETA:-0}" != 1 ]] || exit 1
   (
     umask 077
     mkdir -p "$(dirname "$keystore")"

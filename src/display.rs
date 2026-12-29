@@ -1,6 +1,9 @@
 //! A display ID is assigned by Android, not by the model of the handheld.
 //! A window counts as present only after an actual frame has reached EGL.
-use std::time::{Duration, Instant};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 pub(crate) const GRACE: Duration = Duration::from_secs(5);
 
@@ -51,6 +54,95 @@ impl Frames {
     }
 }
 
+#[derive(Default)]
+pub(crate) struct Panel {
+    pub display: i32,
+    pub frames: Frames,
+    pub focused: bool,
+    pub resumed: bool,
+    pub companion: bool,
+    pub retired: bool,
+    #[cfg(target_os = "android")]
+    pub clear_input: bool,
+}
+
+impl Panel {
+    // The launcher and Files both create ordinary activities. A second
+    // display must not acquire its own independent reconnect loop. A fresh
+    // same-display launch takes over that display's role, while a misrouted
+    // automatic launch must never replace a foreground activity.
+    pub fn attach(
+        panels: &mut HashMap<usize, Self>,
+        display: i32,
+        automatic: bool,
+        dual: bool,
+        busy_import: bool,
+    ) -> Self {
+        let mut incoming = Self {
+            display,
+            companion: automatic,
+            ..Self::default()
+        };
+        if let Some(old) = panels
+            .values_mut()
+            .find(|p| !p.retired && p.display == display)
+        {
+            if automatic || busy_import {
+                incoming.retired = true;
+            } else {
+                incoming.companion = dual && old.companion;
+                old.retired = true;
+            }
+        } else if dual && panels.values().any(|p| !p.companion && !p.retired) {
+            incoming.companion = true;
+        }
+        incoming
+    }
+
+    pub fn audible(&self, now: Instant) -> bool {
+        !self.retired && self.frames.visible(now) && self.focused && self.resumed
+    }
+
+    pub fn linked(&self, panels: &HashMap<usize, Self>, now: Instant) -> bool {
+        !self.retired
+            && self.frames.visible(now)
+            && panels
+                .values()
+                .any(|p| !p.retired && p.display != self.display && p.frames.visible(now))
+    }
+
+    pub fn reconnect(
+        panels: &mut HashMap<usize, Self>,
+        id: usize,
+        manual: bool,
+        now: Instant,
+    ) -> bool {
+        let owner = &panels[&id];
+        if owner.retired || owner.companion || !owner.resumed {
+            return false;
+        }
+        let mut empty = true;
+        for (&key, other) in panels.iter_mut() {
+            if key == id || other.retired {
+                continue;
+            }
+            // An explicit reconnect also reconciles independent windows
+            // launched while dual mode was off. Never revive a background
+            // owner just because the other display still has a visible task.
+            if manual || other.companion && other.frames.stale(now) {
+                #[cfg(target_os = "android")]
+                if !manual {
+                    log::info!("Retiring stale window on display {}", other.display);
+                }
+                other.retired = true;
+            } else {
+                empty = false;
+            }
+        }
+        empty
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,5 +184,65 @@ mod tests {
         assert!(frames.presented(now));
         assert!(!frames.visible(now + GRACE));
         assert!(frames.stale(now + GRACE));
+    }
+
+    fn add(panels: &mut HashMap<usize, Panel>, id: usize, display: i32, auto: bool) {
+        let mut panel = Panel::attach(panels, display, auto, true, false);
+        panel.resumed = true;
+        panel.focused = true;
+        panels.insert(id, panel);
+    }
+
+    #[test]
+    fn unrelated_launcher_start_and_covered_secondary_recover_on_the_same_display() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 9, true);
+        add(&mut panels, 3, 9, false);
+        assert!(panels[&2].retired && panels[&3].companion);
+        let now = Instant::now();
+        panels.get_mut(&1).unwrap().frames.presented(now);
+        assert!(!panels[&1].linked(&panels, now));
+        panels.get_mut(&3).unwrap().frames.presented(now);
+        assert!(panels[&1].linked(&panels, now));
+        assert!(panels[&3].audible(now));
+        panels.get_mut(&3).unwrap().frames.lost();
+        assert!(!panels[&1].linked(&panels, now));
+        assert!(!Panel::reconnect(&mut panels, 1, false, now));
+        assert!(Panel::reconnect(&mut panels, 1, false, now + GRACE));
+        assert!(panels[&3].retired);
+        add(&mut panels, 4, 9, true);
+        panels.get_mut(&1).unwrap().frames.presented(now + GRACE);
+        assert!(!panels[&1].linked(&panels, now + GRACE));
+        panels.get_mut(&4).unwrap().frames.presented(now + GRACE);
+        assert!(panels[&1].linked(&panels, now + GRACE));
+    }
+
+    #[test]
+    fn launcher_replaces_hidden_owner_but_neither_misrouting_nor_home_revives_it() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 0, true);
+        assert!(panels[&2].retired && !panels[&1].retired);
+        add(&mut panels, 3, 9, false);
+        assert!(panels[&3].companion);
+        panels.get_mut(&1).unwrap().resumed = false;
+        let later = Instant::now() + GRACE;
+        assert!(!Panel::reconnect(&mut panels, 1, false, later));
+        assert!(!Panel::reconnect(&mut panels, 3, false, later));
+        add(&mut panels, 4, 0, false);
+        assert!(panels[&1].retired && !panels[&4].companion);
+        assert!(Panel::reconnect(&mut panels, 4, true, later));
+        assert!(panels[&3].retired && !panels[&4].retired);
+    }
+
+    #[test]
+    fn disabled_dual_mode_and_busy_import_preserve_existing_window() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        let duplicate = Panel::attach(&mut panels, 0, false, true, true);
+        assert!(duplicate.retired && !panels[&1].retired);
+        let single = Panel::attach(&mut panels, 9, false, false, false);
+        assert!(!single.retired && !single.companion);
     }
 }

@@ -181,7 +181,7 @@ pub struct Model {
     pub exit: bool,
     pub linked: bool,
     pub reconnect: bool,
-    pub display_status: &'static str,
+    pub display_status: String,
     pub shift: bool,
     pub symbols: bool,
     pub keys: Vec<String>,
@@ -222,7 +222,7 @@ impl Model {
             exit: false,
             linked: false,
             reconnect: false,
-            display_status: "Looking for a second display",
+            display_status: "Looking for a second display".into(),
             shift: false,
             symbols: false,
             keys: vec![],
@@ -595,7 +595,7 @@ impl Model {
                     } else if self.linked {
                         "Connected"
                     } else {
-                        self.display_status
+                        "On • Single-screen controls"
                     },
                     13,
                     Dual,
@@ -623,7 +623,11 @@ impl Model {
                 rows.push(self.torbox_shortcut());
                 rows.push(Row::new(
                     "Reconnect screen",
-                    "Look for the lower display again",
+                    if self.prefs.dual {
+                        &self.display_status
+                    } else {
+                        "Look for the lower display again"
+                    },
                     13,
                     Reconnect,
                 ));
@@ -942,7 +946,7 @@ impl Model {
             Reconnect => {
                 self.prefs.dual = true;
                 self.reconnect = true;
-                self.display_status = "Looking for a second display";
+                self.display_status = "Looking for a second display".into();
                 self.persist();
             }
             Toggle | Swap | Dual | Motion | Rate | Volume(_) => {

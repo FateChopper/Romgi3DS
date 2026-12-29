@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.fatechopper.romgi"
-    android:versionCode="4"
-    android:versionName="0.4.0">
+    android:versionCode="5"
+    android:versionName="0.4.1">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
@@ -14,7 +14,7 @@
         android:label="Romgi3Ds"
         android:icon="@drawable/icon"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
-        android:hasCode="false"
+        android:hasCode="true"
         android:extractNativeLibs="false"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
@@ -54,13 +54,17 @@
                 <data android:pathPattern=".*\\..*\\.db\\.gz" />
             </intent-filter>
         </activity>
-        <!-- Give the companion its own explicit component on devices whose
-             launcher routes repeated starts of the main component to one panel. -->
-        <activity-alias
+        <!-- An alias resolves to the same activity. Give the lower panel its
+             own activity class and task while sharing the Rust session. -->
+        <activity
             android:name=".Companion"
-            android:targetActivity="android.app.NativeActivity"
+            android:taskAffinity="dev.fatechopper.romgi.lower"
+            android:launchMode="standard"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode"
             android:exported="false">
             <meta-data android:name="android.app.lib_name" android:value="romgi" />
-        </activity-alias>
+        </activity>
     </application>
 </manifest>

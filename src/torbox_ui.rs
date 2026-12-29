@@ -5,6 +5,7 @@ use crate::backend::{Link, Target};
 #[derive(Default)]
 pub(super) struct TorBoxUi {
     pub(super) pending: Option<(Game, Link)>,
+    shown_serial: Option<u64>,
     offset: usize,
 }
 
@@ -182,6 +183,11 @@ impl Model {
         self.go(Route::TorBoxReview);
     }
 
+    // Both panels dispatch controller events into this shared model.
+    pub(crate) fn mark_torbox_review_shown(&mut self) {
+        self.cloud.shown_serial = Some(self.serial);
+    }
+
     pub(super) fn torbox_action(&mut self, action: TorBoxAction) {
         use TorBoxAction::*;
         if !self.backend.account.connected || self.backend.account.busy {
@@ -218,7 +224,10 @@ impl Model {
                     }
                 }
             }
-            Download if self.route == Route::TorBoxReview => {
+            Download
+                if self.route == Route::TorBoxReview
+                    && self.cloud.shown_serial == Some(self.serial) =>
+            {
                 if let Some((game, link)) = self.cloud.pending.take() {
                     self.backend.enqueue(game, link);
                     self.back();
@@ -233,7 +242,12 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{backend::Game, model::Key, vault};
+    use crate::{
+        backend::Game,
+        model::{Key, Role},
+        vault,
+        view::View,
+    };
     use std::{
         path::PathBuf,
         sync::atomic::{AtomicUsize, Ordering},
@@ -263,6 +277,75 @@ mod tests {
             assert!(start.elapsed() < Duration::from_secs(8));
             std::thread::sleep(Duration::from_millis(3));
         }
+    }
+
+    fn file_list() -> Model {
+        // Simulate the account UI only. The queue has no key to start a transfer.
+        let (mut m, _) = session(false);
+        m.backend.account.connected = true;
+        m.backend.account.files.push(Link {
+            target: Some(Target::Cloud {
+                torrent: 1,
+                file: 2,
+            }),
+            name: "Sample".into(),
+            filename: "sample.zip".into(),
+            size: 6,
+            ..Link::default()
+        });
+        m.act(Action::Go(Route::TorBoxFiles));
+        m.input(Key::Down);
+        m
+    }
+
+    fn draw(view: &mut View, ctx: &egui::Context, m: &mut Model, role: Role) {
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            view.draw(ctx, m, role, rect, 1.);
+        });
+    }
+
+    #[test]
+    fn rapid_confirmation_waits_for_the_controls_frame_on_either_display() {
+        let mut m = file_list();
+        let (upper, lower) = (egui::Context::default(), egui::Context::default());
+        let (mut hero, mut controls) = (View::new(&upper), View::new(&lower));
+        hero.input(&mut m, &[Key::Ok, Key::Ok, Key::Submit], 1., 0.);
+        assert_eq!(m.route, Route::TorBoxReview);
+        draw(&mut hero, &upper, &mut m, Role::Hero);
+        hero.input(&mut m, &[Key::Ok], 1., 1.);
+        draw(&mut controls, &lower, &mut m, Role::Controls);
+        controls.move_targets(0., 0.);
+        controls.input(&mut m, &[Key::Submit], 1., 1.);
+        assert_eq!(m.route, Route::TorBoxReview);
+        assert!(m.cloud.pending.is_some());
+        draw(&mut controls, &lower, &mut m, Role::Controls);
+        controls.input(&mut m, &[], 1., 2.);
+        hero.input(&mut m, &[Key::Submit], 1., 2.);
+        assert_eq!(m.route, Route::Downloads);
+        assert!(m.cloud.pending.is_none());
+    }
+
+    #[test]
+    fn back_and_reopen_require_a_fresh_review_even_for_the_same_file() {
+        let mut m = file_list();
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let tap_download = Key::Tap(450., 235.);
+        draw(&mut view, &ctx, &mut m, Role::Solo);
+        let tap_file = Key::Tap(450., 315.);
+        view.input(&mut m, &[tap_file, tap_file, Key::Submit], 1., 0.);
+        assert_eq!(m.route, Route::TorBoxReview);
+        draw(&mut view, &ctx, &mut m, Role::Solo);
+        view.input(&mut m, &[Key::Back], 1., 1.);
+        assert_eq!((m.route, m.cursor), (Route::TorBoxFiles, 1));
+        view.input(&mut m, &[Key::Submit, Key::Ok, tap_download], 1., 2.);
+        assert_eq!(m.route, Route::TorBoxReview);
+        view.input(&mut m, &[Key::Submit, tap_download], 1., 3.);
+        assert_eq!(m.route, Route::TorBoxReview);
+        draw(&mut view, &ctx, &mut m, Role::Solo);
+        view.input(&mut m, &[tap_download], 1., 4.);
+        assert_eq!(m.route, Route::Downloads);
     }
 
     #[test]

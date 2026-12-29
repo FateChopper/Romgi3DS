@@ -15,18 +15,22 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --lib
 ```
 
-The standard tests run without a live catalog, TorBox account or game downloads. Small SQLite and gzip fixtures exercise search, source filters, catalog upgrades and failed refreshes. Loopback transfers cover ranges, queue recovery and cancellation at completion. TorBox tests intercept requests before network access and exercise account checks, cache-only adds, pack matching, credential handling and service errors.
+The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+Mock TorBox responses exercise cache-only adds, account errors and cloud retries. Tests check that a retry still identifies one ready file with the expected name and size, that disconnect pauses cloud jobs and that cancellation blocks further API calls. Input tests cover rapid presses while the download review is opening.
 
 ## ARM64 APK
 
-Use Linux or macOS with a JDK, `zip`, Android SDK Platform 36, Build Tools 36.0.0 and NDK 28.2.13676358. Set `ANDROID_HOME` to the SDK root. Set `ANDROID_NDK_HOME` if the NDK is installed separately.
+Use Linux or macOS with a full JDK 17 or 21, `zip`, Android SDK Platform 36, Build Tools 36.0.0 and NDK 28.2.13676358. Set `ANDROID_HOME` to the SDK root. Set `ANDROID_NDK_HOME` if the NDK is installed separately.
 
 ```sh
 rustup target add aarch64-linux-android
 bash scripts/build-android.sh
 ```
 
-The [build script](../scripts/build-android.sh) checks the NativeActivity entry point, ELF segment alignment, APK alignment for 16 KiB pages and the Android signature. The default output is `target/android/Romgi3Ds-arm64.apk`. If you set `CARGO_TARGET_DIR`, look under its `android/` directory instead.
+The [build script](../scripts/build-android.sh) compiles [Companion.java](../android/Companion.java) with the JDK compiler and packages it with Android’s D8 tool. This small `NativeActivity` subclass gives the lower screen its own Android task. Both windows load the same Rust library.
+
+The script checks the NativeActivity entry point, ELF segment alignment, APK alignment for 16 KiB pages and the Android signature. The default output is `target/android/Romgi3Ds-arm64.apk`. If you set `CARGO_TARGET_DIR`, look under its `android/` directory instead.
 
 The script creates a local development keystore outside the checkout. Keep it private and reuse it for your own upgrades. A local or CI-generated certificate will usually differ from the [signed previews](https://github.com/FateChopper/romgi/releases). Use a separate test device or emulator to avoid replacing an installation with important data.
 
@@ -37,7 +41,7 @@ sha256sum -c Romgi3Ds-arm64.apk.sha256
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs Romgi3Ds-arm64.apk
 ```
 
-The [release workflow](../.github/workflows/release.yml) checks the signing certificate, package, version, application label, ABI and checksum before publication. Compare the signer digest with the one pinned there. The checksum identifies a particular APK and changes between builds.
+Maintainers use `ROMGI_SIGNED_BETA=1 bash scripts/build-android.sh` to require the original signing certificate before compilation. This mode refuses to generate a replacement key. The [release workflow](../.github/workflows/release.yml) checks that the version and Android version code advance, then verifies the signer, package, label, companion class, ABI and checksum. Compare the signer digest with the one pinned there. The checksum identifies a particular APK and changes between builds.
 
 ## Offscreen rendering
 
@@ -60,7 +64,9 @@ ROMGI_DEVICE_SMOKE=1 bash scripts/build-android.sh x86_64
 bash scripts/test-device.sh
 ```
 
-The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip, enters synthetic characters on the masked key screen, then exercises display attachment, removal and reconnection. It saves logs and screenshots to `captures/device/`. No real API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
+The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on the masked key screen. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
+
+The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. It also removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
 
 ## Optional full catalog check
 
@@ -81,7 +87,7 @@ The renderer requests a native-resolution mode up to 120 Hz, or up to 60 Hz with
 
 **AYN Thor support remains experimental.** The lower panel has been reported to stay blank or show Android. Emulator results cannot establish physical panel routing or sustained frame rate. For a useful hardware report, include the app version, firmware, panel settings and these observations.
 
-1. Launch with both screens on. Check whether each panel displays the expected content, then try **Settings → Reconnect screen** and **Swap screens**.
+1. Launch with both screens on and **Dual screen** enabled. If the lower panel stays blank or shows Android, select **Settings → Reconnect screen**. After ten seconds, record the exact message under that row, including any display IDs. If the app reports frames on both screens, note what each panel actually shows and try **Swap screens**.
 2. Disable and re-enable the lower panel. Check one-screen controls, selection continuity and recovery after sleep and wake.
 3. Check audio focus and confirm there is only one music stream. Compare scrolling and artwork loading on each panel. Record observed refresh modes and dropped frames separately.
 4. Test Android Files on a cold and warm launch. Try accepting and declining an import, opening a duplicate and interrupting an update. Confirm the previous catalog remains usable after a failed refresh.

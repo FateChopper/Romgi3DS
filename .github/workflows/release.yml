@@ -9,7 +9,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: release-${{ github.ref }}
+  group: romgi-signed-release
   cancel-in-progress: false
 
 jobs:
@@ -41,6 +41,17 @@ jobs:
           fi
           base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           [[ "$base" =~ ^[0-9a-f]{40}$ && "$(git log -1 --format=%P)" == "$base" ]]
+          # Include prereleases. GitHub's "latest" endpoint only lists stable builds.
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=${GITHUB_REF_NAME#publish/}
+          previous=$(gh api --paginate "$repo/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' |
+            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          [[ -n "$previous" && "$previous" != "$tag" && "$(printf '%s\n' "$previous" "$tag" | sort -V | tail -1)" == "$tag" ]]
+          old=$(gh api "$repo/contents/AndroidManifest.xml?ref=$previous" -H 'Accept: application/vnd.github.raw+json' |
+            sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p')
+          new=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)
+          [[ "$old" =~ ^[1-9][0-9]*$ && "$new" =~ ^[1-9][0-9]*$ && "$new" -gt "$old" ]] ||
+            { echo "Android versionCode must advance beyond $previous"; exit 1; }
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
       - name: Assemble the signed APK and verify the submitted checksum
@@ -103,6 +114,9 @@ jobs:
           grep -Fq "application-label:'Romgi3Ds'" <<< "$metadata"
           grep -Fxq "native-code: 'arm64-v8a'" <<< "$metadata"
           unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libromgi.so'
+          unzip -p "$apk" classes.dex > classes.dex
+          "$tools/dexdump" classes.dex | grep -F "Class descriptor  : 'Ldev/fatechopper/romgi/Companion;'"
+          rm classes.dex
           sha256sum "$apk" > "$apk.sha256"
           echo "digest=$(cut -d' ' -f1 "$apk.sha256")" >> "$GITHUB_OUTPUT"
 
@@ -158,15 +172,15 @@ jobs:
           cat > notes.md <<'MD'
           Install **Romgi3Ds-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3.
 
-          **Romgi is now Romgi3Ds.** Install over the signed 0.3.0 preview to keep catalogs, favorites and the download queue.
+          Install over the signed 0.4.0 preview to keep your catalogs, favorites and download queue.
 
-          **TorBox is optional.** Choose **Settings → TorBox → Enter API key**, then paste your key and choose **Done**. Browse ready torrent files in **My files**, or choose a TorBox entry in a compatible catalog. Confirming a catalog entry adds the cached torrent to your account and requests the selected file. Uncached packs are skipped.
+          **AYN Thor** — The lower panel now has a separate Android task. Romgi3Ds recovers a covered second window and recognizes a second launch from the handheld launcher. Single-screen controls stay available until both panels draw.
 
-          Direct downloads still work without an account. Start in **Catalog → Romgi catalog → Import catalog** or open your own database from Android Files. Use only files you have permission to download. No games or credentials are bundled.
+          Dual screen remains experimental on physical hardware. If Android still covers the lower panel, select **Settings → Reconnect screen**. After ten seconds, note the status under that row, including any display IDs.
 
-          **AYN Thor dual-screen support is experimental.** Enable both panels before opening the app. If the lower screen stays blank or shows Android, try **Settings → Reconnect screen**. The app now waits for a rendered frame and retries hidden or stalled windows. These changes still need testing on a physical Thor. Single-screen controls remain available.
+          **TorBox** — Rapid presses cannot confirm a transfer before the review appears. Retries recheck the selected file. Pausing or disconnecting stops follow-up requests. If a cloud file's identity cannot be verified on resume, the next retry starts from the beginning.
 
-          This is a preview. Android updates require the same signing certificate. Export important local files before uninstalling any older build.
+          **Catalogs** — On startup, the app clears temporary databases left by interrupted imports. Installed catalogs and favorites stay in place.
           MD
           printf '\n[Source and setup guide](https://github.com/%s/tree/%s)\n\nAPK SHA-256\n\n    %s\n' "$GITHUB_REPOSITORY" "$BASE" "$DIGEST" >> notes.md
           existing=$(gh api "$repo/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
@@ -177,4 +191,4 @@ jobs:
           fi
           gh release create "$tag" Romgi3Ds-arm64.apk Romgi3Ds-arm64.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Romgi3Ds $tag · Android ARM64 preview" --notes-file notes.md
+            --title "Romgi3Ds $tag beta · Android ARM64" --notes-file notes.md

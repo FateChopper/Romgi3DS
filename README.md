@@ -25,7 +25,7 @@
 **Upgrading from Romgi 0.3.0?** Install this signed preview over the previous one. The launcher name changes to Romgi3Ds, while the package and signing certificate stay the same. If Android reports a signature conflict, check which build you installed. Uninstalling can erase your catalogs, favorites and files.
 
 > [!IMPORTANT]
-> **Dual screen is experimental on the AYN Thor.** The lower panel can stay blank or show Android. The reconnect changes still need verification on a physical Thor. [Try reconnecting or use one screen](#using-two-screens).
+> **Dual screen is experimental on the AYN Thor.** If the lower panel stays blank or shows Android, [check the display status or switch to one screen](#using-two-screens). Physical Thor verification is still needed.
 
 ## Get started
 
@@ -58,7 +58,8 @@ Romgi3Ds encrypts your API key using Android Keystore. It sends a catalog torren
 Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
 
 - Turn on **Dual screen**. The app looks for a companion display and retries automatically. It waits for the companion to draw its first frame before moving controls there.
-- If the lower screen stays blank or shows Android, choose **Reconnect screen**. Check that Android allows the app to open on the second display. Turn **Dual screen** off to keep everything on the main display.
+- If the lower screen stays blank or shows Android, choose **Reconnect screen**. On 0.4.1 and later, wait ten seconds and read the status under that row. It identifies the display Android detected, any launch refusal, or which panels drew a frame. Include that message and your firmware version in a [bug report](https://github.com/FateChopper/romgi/issues) if the problem persists.
+- Turn **Dual screen** off to keep everything on the main display. This also lets you run a different app on the lower panel without Romgi3Ds trying to bring its controls back.
 - Once connected, choose **Swap screens** to exchange the preview and controls. **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 
 <details>

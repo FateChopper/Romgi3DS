@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'src/**'
+      - 'android/**'
       - 'assets/**'
       - 'res/**'
       - 'tests/**'

@@ -82,6 +82,26 @@ fn fixture(dir: &Path, fts: bool) -> PathBuf {
 }
 
 #[test]
+fn interrupted_import_cleanup_keeps_installed_active_and_unrelated_files() {
+    let folder = Folder::new();
+    let dir = folder.0.join("catalogs");
+    fs::create_dir(&dir).unwrap();
+    let old = format!("incoming-{}-7", std::process::id() + 1);
+    let journal = format!("{old}-journal");
+    let current = format!("incoming-{}-9", std::process::id());
+    let keep = ["7.db", "incoming-demo-1", "incoming-7-8-user", &current];
+    for name in keep.into_iter().chain([old.as_str(), &journal]) {
+        fs::write(dir.join(name), b"fixture").unwrap();
+    }
+    let mut app = Backend::new(folder.0.clone());
+    wait(&mut app, |app| !app.loading);
+    assert!(!dir.join(old).exists() && !dir.join(journal).exists());
+    for name in keep {
+        assert_eq!(fs::read(dir.join(name)).unwrap(), b"fixture");
+    }
+}
+
+#[test]
 fn import_gzip_and_filter_paged_results_and_links() {
     let folder = Folder::new();
     let path = fixture(&folder.0, true);

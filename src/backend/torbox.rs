@@ -30,8 +30,14 @@ pub(crate) fn files(key: &str) -> Reply<Vec<CloudFile>> {
     Client::new(key)?.files()
 }
 
-pub(crate) fn resolve(key: &str, target: &Target, size: u64) -> Reply<String> {
-    Client::new(key)?.resolve(target, size)
+pub(crate) fn resolve(
+    key: &str,
+    target: &Target,
+    size: u64,
+    name: &str,
+    cancelled: impl Fn() -> bool,
+) -> Reply<String> {
+    Client::new(key)?.resolve(target, size, name, &cancelled)
 }
 
 #[derive(Deserialize)]
@@ -66,6 +72,10 @@ struct Member {
 }
 
 impl Member {
+    fn filename(&self) -> Option<String> {
+        queue::valid_filename(self.name.rsplit(['/', '\\']).next()?)
+    }
+
     fn usable(&self) -> bool {
         self.infected != Some(true)
             && self.zipped != Some(true)
@@ -80,6 +90,17 @@ impl Torrent {
         } else {
             &[]
         }
+    }
+
+    // requestdl identifies the member by ID alone. Reject duplicate IDs
+    // even if the second member has a different name or is flagged unsafe.
+    fn check_member(&self, id: u64, size: u64) -> Reply<&Member> {
+        let mut matches = self.ready_files().iter().filter(|f| f.id == id);
+        let member = matches.next().ok_or(NOT_READY)?;
+        if matches.next().is_some() || !member.usable() || member.size != size {
+            return Err(NO_MATCH);
+        }
+        Ok(member)
     }
 
     fn select(&self, path: &str, size: u64) -> Reply<u64> {
@@ -117,7 +138,9 @@ impl Torrent {
                 ambiguous |= best.replace(file.id).is_some();
             }
         }
-        best.filter(|_| !ambiguous).ok_or(NO_MATCH)
+        let id = best.filter(|_| !ambiguous).ok_or(NO_MATCH)?;
+        self.check_member(id, size)?;
+        Ok(id)
     }
 }
 
@@ -218,8 +241,7 @@ impl<'a> Client<'a> {
         let mut files = Vec::new();
         for torrent in list {
             for member in torrent.ready_files().iter().filter(|f| f.usable()) {
-                let leaf = member.name.rsplit(['/', '\\']).next().unwrap_or_default();
-                if let Some(name) = queue::valid_filename(leaf) {
+                if let Some(name) = member.filename() {
                     files.push(CloudFile {
                         name,
                         size: member.size,
@@ -235,7 +257,25 @@ impl<'a> Client<'a> {
         Ok(files)
     }
 
-    fn cached(&self, hash: &str) -> Reply<Torrent> {
+    fn item(&self, id: u64, cancelled: &dyn Fn() -> bool) -> Reply<Torrent> {
+        if cancelled() {
+            return Err("Paused");
+        }
+        let item: Torrent = decode(
+            self.http
+                .get(format!("{API}/torrents/myitem"))
+                .header("Authorization", self.bearer())
+                .query("id", id.to_string())
+                .query("bypass_cache", "true")
+                .call(),
+        )?;
+        if item.id != id {
+            return Err(INVALID);
+        }
+        Ok(item)
+    }
+
+    fn cached(&self, hash: &str, cancelled: &dyn Fn() -> bool) -> Reply<Torrent> {
         // Only a fixed-size hex hash ever enters the multipart body. Never
         // forward an arbitrary magnet, tracker, URL or filename from a catalog.
         if hash.len() != 40 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -256,6 +296,9 @@ impl<'a> Client<'a> {
             ));
         }
         body.push_str(&format!("--{BOUNDARY}--\r\n"));
+        if cancelled() {
+            return Err("Paused");
+        }
         let add: Added = decode(
             self.http
                 .post(format!("{API}/torrents/createtorrent"))
@@ -271,14 +314,7 @@ impl<'a> Client<'a> {
         }
         let torrent = match add.details {
             Some(item) => item,
-            None => decode(
-                self.http
-                    .get(format!("{API}/torrents/myitem"))
-                    .header("Authorization", self.bearer())
-                    .query("id", add.torrent_id.to_string())
-                    .query("bypass_cache", "true")
-                    .call(),
-            )?,
+            None => self.item(add.torrent_id, cancelled)?,
         };
         if torrent.id != add.torrent_id || !torrent.hash.eq_ignore_ascii_case(hash) {
             return Err(INVALID);
@@ -286,16 +322,32 @@ impl<'a> Client<'a> {
         Ok(torrent)
     }
 
-    fn resolve(&self, target: &Target, size: u64) -> Reply<String> {
+    fn resolve(
+        &self,
+        target: &Target,
+        size: u64,
+        name: &str,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Reply<String> {
         let (torrent, file) = match target {
-            Target::Cloud { torrent, file } => (*torrent, *file),
+            Target::Cloud { torrent, file } => {
+                // A paused job can outlive the account listing that created it.
+                let item = self.item(*torrent, cancelled)?;
+                if item.check_member(*file, size)?.filename().as_deref() != Some(name) {
+                    return Err(NO_MATCH);
+                }
+                (*torrent, *file)
+            }
             Target::Catalog { hash, path } => {
-                let item = self.cached(hash)?;
+                let item = self.cached(hash, cancelled)?;
                 (item.id, item.select(path, size)?)
             }
         };
         // TorBox requires token in the query for requestdl only. Explicitly
         // request JSON so the queue can never forward a credentialed request.
+        if cancelled() {
+            return Err("Paused");
+        }
         let link: String = decode(
             self.http
                 .get(format!("{API}/torrents/requestdl"))
@@ -406,13 +458,108 @@ mod tests {
             torrent: item.torrent,
             file: item.file,
         };
-        assert_eq!(client.resolve(&target, item.size), Ok(LINK.into()));
+        assert_eq!(
+            client.resolve(&target, item.size, &item.name, &|| false),
+            Ok(LINK.into())
+        );
         let target = Target::Catalog {
             hash: HASH.into(),
             path: "fr/sample.zip".into(),
         };
-        assert_eq!(client.resolve(&target, 6), Ok(LINK.into()));
-        assert!(client.cached("xyz&tr=bad").is_err());
+        assert_eq!(
+            client.resolve(&target, 6, "sample.zip", &|| false),
+            Ok(LINK.into())
+        );
+        assert!(client.cached("xyz&tr=bad", &|| false).is_err());
+    }
+
+    #[test]
+    fn cancellation_between_requests_skips_followup_and_link_generation() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        };
+        for target in [
+            Target::Catalog {
+                hash: HASH.into(),
+                path: "fr/sample.zip".into(),
+            },
+            Target::Cloud {
+                torrent: 13,
+                file: 0,
+            },
+        ] {
+            let requests = Arc::new(AtomicUsize::new(0));
+            let counter = requests.clone();
+            let client = Client {
+                key: KEY,
+                http: Agent::config_builder()
+                    .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                        assert_eq!(counter.fetch_add(1, Ordering::SeqCst), 0);
+                        mock(req, next)
+                    })
+                    .build()
+                    .into(),
+            };
+            assert_eq!(
+                client.resolve(&target, 6, "sample.zip", &|| true),
+                Err("Paused")
+            );
+            assert_eq!(requests.load(Ordering::SeqCst), 0);
+            assert_eq!(
+                client.resolve(&target, 6, "sample.zip", &|| requests
+                    .load(Ordering::SeqCst)
+                    != 0),
+                Err("Paused")
+            );
+            assert_eq!(requests.load(Ordering::SeqCst), 1);
+        }
+    }
+
+    #[test]
+    fn cloud_retry_rechecks_member_before_issuing_a_download_link() {
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                    assert_eq!(req.uri().path(), "/v1/api/torrents/myitem");
+                    assert_eq!(req.uri().query(), Some("id=13&bypass_cache=true"));
+                    assert_eq!(req.headers()["Authorization"], format!("Bearer {KEY}"));
+                    response(200, json!({"success": true, "data": pack()}))
+                })
+                .build()
+                .into(),
+        };
+        let renamed = Target::Cloud {
+            torrent: 13,
+            file: 0,
+        };
+        assert_eq!(
+            client.resolve(&renamed, 6, "previous.zip", &|| false),
+            Err(NO_MATCH)
+        );
+        for (file, size, error) in [
+            (0, 7, NO_MATCH),   // changed size
+            (2, 12, NO_MATCH),  // infected
+            (9, 24, NO_MATCH),  // archive assembled by TorBox
+            (11, 6, NOT_READY), // removed
+        ] {
+            let target = Target::Cloud { torrent: 13, file };
+            assert_eq!(
+                client.resolve(&target, size, "sample.zip", &|| false),
+                Err(error)
+            );
+        }
+    }
+
+    #[test]
+    fn member_ids_must_be_unique_and_ready_for_both_transfer_types() {
+        let mut item: Torrent = serde_json::from_value(pack()).unwrap();
+        item.files.as_mut().unwrap()[0].id = 0;
+        assert_eq!(item.select("Pack/fr/sample.zip", 6), Err(NO_MATCH));
+        assert_eq!(item.check_member(0, 6).err(), Some(NO_MATCH));
+        item.download_finished = Some(false);
+        assert_eq!(item.check_member(0, 6).err(), Some(NOT_READY));
     }
 
     #[test]

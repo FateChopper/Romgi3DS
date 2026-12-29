@@ -5,6 +5,36 @@ use super::*;
 
 const INDEX: &str = "catalogs.json";
 
+// The catalog worker stages imports as incoming-<pid>-<slot>. A process
+// killed while building the SQLite indexes can leave both a database and
+// a journal here. Keep this process's work, installed copies and user files.
+fn clean_interrupted_imports(root: &Path) {
+    let dir = root.join("catalogs");
+    if !dir.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+        return;
+    }
+    let Ok(files) = fs::read_dir(dir) else { return };
+    for entry in files.flatten() {
+        let name = entry.file_name();
+        let Some(stem) = name.to_str().and_then(|n| n.strip_prefix("incoming-")) else {
+            continue;
+        };
+        let base = stem.strip_suffix("-journal").unwrap_or(stem);
+        let Some((pid, id)) = base.split_once('-') else {
+            continue;
+        };
+        let (Ok(pid), Ok(id)) = (pid.parse::<u32>(), id.parse::<u64>()) else {
+            continue;
+        };
+        if pid != std::process::id()
+            && base == format!("{pid}-{id}")
+            && entry.file_type().is_ok_and(|t| t.is_file())
+        {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 struct Record {
     source: String,
@@ -109,6 +139,7 @@ impl Registry {
     }
 
     pub(super) fn initial(root: &Path) -> Result<(Catalog, Metadata), String> {
+        clean_interrupted_imports(root);
         let mut index = Self::load(root)?;
         if index.records.is_empty() {
             return Err("Import a catalog to start browsing.".into());

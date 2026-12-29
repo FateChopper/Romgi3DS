@@ -432,8 +432,10 @@ fn download(
         return Err("Paused");
     }
     let key = keys.read().ok().and_then(|k| k.clone()).ok_or(CONNECT)?;
-    let url = torbox::resolve(&key, target, job.link.size)?;
-    if stopped.load(Ordering::Acquire) || !keys.read().is_ok_and(|k| k.as_ref() == Some(&key)) {
+    let cancelled =
+        || stopped.load(Ordering::Acquire) || !keys.read().is_ok_and(|k| k.as_ref() == Some(&key));
+    let url = torbox::resolve(&key, target, job.link.size, &job.link.name, cancelled)?;
+    if cancelled() {
         return Err("Paused");
     }
     drop(key);
@@ -543,7 +545,11 @@ fn transfer(
                 let _ = fs::remove_file(&tag_path);
                 return Err("Invalid range. Resume to restart.");
             };
-            if len.is_some_and(|l| l != n - offset) || (!strong.is_empty() && strong != previous) {
+            // A retry can resolve to a different TorBox CDN URL. A range
+            // alone cannot establish that its bytes match the partial file.
+            if len.is_some_and(|l| l != n - offset)
+                || ((job.link.target.is_some() || !strong.is_empty()) && strong != previous)
+            {
                 let _ = fs::remove_file(&tag_path);
                 return Err("File changed. Resume to restart.");
             }
@@ -645,6 +651,7 @@ mod tests {
     fn local_transfer(job: &Job, response: &'static str) -> Result<u64, &'static str> {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let mut job = job.clone();
+        let expected = fs::read_to_string(validator(&job.path)).unwrap();
         job.link.url = format!("http://{}/fixture", listener.local_addr().unwrap());
         let server = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
@@ -659,7 +666,7 @@ mod tests {
                 .join("\n")
                 .to_lowercase();
             assert!(headers.contains("range: bytes=3-"));
-            assert!(headers.contains("if-range: \"test\""));
+            assert!(headers.contains(&format!("if-range: {expected}")));
             stream.write_all(response.as_bytes()).unwrap();
         });
         let http = ureq::Agent::config_builder()
@@ -699,6 +706,29 @@ mod tests {
         assert_eq!(local_transfer(&job, fresh), Ok(6));
         assert_eq!(fs::read(&part).unwrap(), b"123456");
         assert!(!job.path.exists());
+    }
+
+    #[test]
+    fn cloud_resume_requires_matching_validator_before_appending() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        job.link = cloud(0);
+        let part = partial(&job.path);
+        let sidecar = validator(&job.path);
+        fs::write(&part, b"abc").unwrap();
+        for reply in [
+            "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\n\r\nxyz",
+            "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\nETag: \"abcd1234\"\r\n\r\nxyz",
+        ] {
+            fs::write(&sidecar, b"\"01234567\"").unwrap();
+            assert!(local_transfer(&job, reply).is_err());
+            assert_eq!(fs::read(&part).unwrap(), b"abc");
+            assert!(!sidecar.exists());
+        }
+        fs::write(&sidecar, b"\"01234567\"").unwrap();
+        let valid = "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\nETag: \"01234567\"\r\n\r\ndef";
+        assert_eq!(local_transfer(&job, valid), Ok(6));
+        assert_eq!(fs::read(&part).unwrap(), b"abcdef");
     }
 
     #[test]

@@ -1,7 +1,7 @@
-//! NativeActivity implementation for both physical panels. No app-specific JVM code.
+//! NativeActivity implementation for both panels, including the dedicated lower task.
 use crate::{
     audio::Audio,
-    display::{destinations, Display, Frames, GRACE},
+    display::{destinations, Display, Panel, GRACE},
     graphics::Surface,
     model::{Key, Model, Role},
 };
@@ -30,35 +30,31 @@ struct Session {
     export: Option<std::sync::mpsc::Receiver<String>>,
     opening: Option<crate::import::Task>,
 }
-#[derive(Default)]
-struct Panel {
-    display: i32,
-    frames: Frames,
-    focused: bool,
-    resumed: bool,
-    companion: bool,
-    retired: bool,
-    clear_input: bool,
-}
 impl Session {
     fn audio(&mut self) {
-        let enabled = self
-            .panels
-            .values()
-            .any(|p| !p.retired && p.frames.visible(Instant::now()) && p.focused && p.resumed);
+        let now = Instant::now();
+        let enabled = self.panels.values().any(|p| p.audible(now));
         let pref = &self.model.prefs;
         self.audio
             .set(pref.volume as f32 / 100., enabled && !pref.muted);
     }
     fn role(&mut self, id: usize) -> Role {
-        let here = self.panels[&id].display;
-        let now = Instant::now();
-        let linked = self.model.prefs.dual
-            && self.panels[&id].frames.visible(now)
-            && self
+        let panel = &self.panels[&id];
+        let here = panel.display;
+        let linked = self.model.prefs.dual && panel.linked(&self.panels, Instant::now());
+        if linked && !self.model.linked {
+            if let Some(other) = self
                 .panels
                 .values()
-                .any(|p| !p.retired && p.frames.visible(now) && p.display != here);
+                .find(|p| !p.retired && p.display != here && p.frames.visible(Instant::now()))
+            {
+                let pair = [here.min(other.display), here.max(other.display)];
+                self.model.display_status =
+                    format!("Frames on displays {} and {}", pair[0], pair[1]);
+            }
+        } else if !linked && self.model.linked {
+            self.model.display_status = "Second display lost • Retrying".into();
+        }
         self.model.linked = linked;
         if !linked {
             Role::Solo
@@ -150,11 +146,12 @@ fn panel_hz(app: &AndroidApp, high: bool) -> f32 {
 fn open_other(
     app: &AndroidApp,
     here: i32,
-    alias: bool,
-    status: std::sync::mpsc::Sender<&'static str>,
+    dedicated: bool,
+    status: std::sync::mpsc::Sender<(String, bool)>,
 ) {
     let cloned = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
+        let mut attempted = false;
         let result = with_activity(&cloned, |e, a| {
             let service = e.new_string("display")?;
             let manager = e
@@ -170,14 +167,19 @@ fn open_other(
                     .l()?,
             );
             let mut choices = Vec::new();
+            let mut message = String::from("No second display detected");
             for i in 0..e.get_array_length(&screens)? {
                 let object = e.get_object_array_element(&screens, i)?;
                 let display = e.auto_local(object);
                 let dest = e.call_method(&display, "getDisplayId", "()I", &[])?.i()?;
-                if dest == here
-                    || (here != 0 && dest != 0)
-                    || e.call_method(&display, "getState", "()I", &[])?.i()? != 2
-                {
+                if dest == here || (here != 0 && dest != 0) {
+                    continue;
+                }
+                // Some panels initially report STATE_UNKNOWN. Let the launch
+                // policy decide, but leave sleeping and dozing displays alone.
+                let state = e.call_method(&display, "getState", "()I", &[])?.i()?;
+                if !matches!(state, 0 | 2) {
+                    message = format!("Display {dest} is asleep");
                     continue;
                 }
                 let mode = e
@@ -191,8 +193,8 @@ fn open_other(
                 });
             }
             destinations(here, &mut choices);
-            let mut message = "No active second display found";
             for screen in choices.into_iter().take(6) {
+                attempted = true;
                 let dest = screen.id;
                 log::info!(
                     "Checking display {dest} ({} x {})",
@@ -205,7 +207,7 @@ fn open_other(
                     "(Landroid/content/Context;Ljava/lang/Class;)V",
                     &[a.into(), (&class).into()],
                 )?;
-                if alias {
+                if dedicated {
                     let name = e.new_string("dev.fatechopper.romgi.Companion")?;
                     e.call_method(
                         &intent,
@@ -246,11 +248,11 @@ fn open_other(
                     )?
                     .z()?;
                 if !allowed {
-                    message = "Android declined the second window";
+                    message = format!("Android blocked display {dest}");
                     log::info!("Android declined activity launch on display {dest}");
                     continue;
                 }
-                log::info!("Opening the companion window on display {dest}");
+                log::info!("Opening the companion window on display {dest}, dedicated={dedicated}");
                 let options = e
                     .call_static_method(
                         "android/app/ActivityOptions",
@@ -274,11 +276,17 @@ fn open_other(
                     "(Landroid/content/Intent;Landroid/os/Bundle;)V",
                     &[(&intent).into(), (&bundle).into()],
                 )?;
-                return Ok("Waiting for the first frame");
+                let task = if dedicated { "Lower task" } else { "Fallback" };
+                return Ok(format!("{task} • Waiting on display {dest}"));
             }
             Ok(message)
         });
-        let _ = status.send(result.unwrap_or("Could not open the second window"));
+        // A probe before the second display wakes must not consume the
+        // dedicated launch attempt. Only alternate after a real attempt.
+        let _ = status.send((
+            result.unwrap_or_else(|| "Android launch failed".into()),
+            attempted && dedicated,
+        ));
     }));
 }
 fn paste(app: &AndroidApp) -> Option<String> {
@@ -436,12 +444,12 @@ fn android_main(app: AndroidApp) {
     }
     let mutex = SESSION.get_or_init(|| Mutex::new(None));
     let id = app.activity_as_ptr() as usize;
-    let (mut display, mut companion) = display_info(&app);
+    let (mut display, companion) = display_info(&app);
     let mut document = with_activity(&app, crate::import::inspect).flatten();
     const OPENED: &[u8] = b"romgi.opened.1";
     let mut consumed = false;
     log::info!("Native window on display {display}, companion={companion}");
-    let duplicate = {
+    let companion = {
         let mut lock = mutex.lock().unwrap();
         let data = lock.get_or_insert_with(|| Session {
             model: Model::new(
@@ -455,38 +463,26 @@ fn android_main(app: AndroidApp) {
             export: None,
             opening: None,
         });
-        // Files launches a new standard Activity, sometimes in its own task.
-        // Keep the new window and its transient grant. The previous window
-        // on this display retires without resetting navigation or audio.
-        let mut dup = false;
-        if document.is_some() {
-            companion = false;
-        }
-        for panel in data
-            .panels
-            .values_mut()
-            .filter(|p| !p.retired && p.display == display)
-        {
-            if document.is_some() && data.opening.is_none() {
-                panel.retired = true;
-                companion = panel.companion;
-            } else {
-                dup = true;
-            }
-        }
-        if document.is_some() && data.opening.is_some() {
+        // Files launches a standard Activity with a transient grant.
+        // Leave the previous grant intact while a copy is already running.
+        let busy = document.is_some() && data.opening.is_some();
+        let panel = Panel::attach(
+            &mut data.panels,
+            display,
+            companion && document.is_none(),
+            data.model.prefs.dual,
+            busy,
+        );
+        if busy {
             data.model.hint = "A catalog is already opening. Try again shortly.".into();
             document = None;
         }
-        data.panels.insert(
-            id,
-            Panel {
-                display,
-                companion,
-                ..Default::default()
-            },
-        );
-        dup
+        if !companion && panel.companion && !panel.retired {
+            log::info!("Managing independently launched window on display {display} as companion");
+        }
+        let managed = panel.companion;
+        data.panels.insert(id, panel);
+        managed
     };
     let mut running = true;
     let mut finishing = false;
@@ -496,7 +492,7 @@ fn android_main(app: AndroidApp) {
     let mut active = false;
     let mut probe = Instant::now();
     let mut retry_surface = Instant::now();
-    let mut alias = true;
+    let mut dedicated = true;
     let (result_tx, result_rx) = std::sync::mpsc::channel();
     let mut verify_panel = Instant::now() + Duration::from_secs(1);
     while running {
@@ -595,10 +591,8 @@ fn android_main(app: AndroidApp) {
         if moved {
             data.panels.get_mut(&id).unwrap().display = display;
         }
-        let role = data.role(id);
         if !finishing
-            && (duplicate
-                || data.panels[&id].retired
+            && (data.panels[&id].retired
                 || data.model.exit
                 || companion
                     && (moved
@@ -643,6 +637,8 @@ fn android_main(app: AndroidApp) {
             let _ = w.set_frame_rate(hz, FrameRateCompatibility::Default);
             rate = Some(high);
         }
+        // Only a live window about to draw may change the shared link status.
+        let role = data.role(id);
         let t = data.start.elapsed().as_secs_f64();
         data.model.ticks = t;
         let frame = surface.layout(&mut data.model, role, t, &input.keys);
@@ -661,30 +657,30 @@ fn android_main(app: AndroidApp) {
         let paste_serial = data.model.serial;
         let mut launch = false;
         if !companion {
-            for message in result_rx.try_iter() {
-                data.model.display_status = message;
+            for (message, tried_dedicated) in result_rx.try_iter() {
+                dedicated = !tried_dedicated;
+                if !data.model.linked {
+                    data.model.display_status = message;
+                }
             }
             let now = Instant::now();
             let manual = data.model.reconnect;
             if data.model.prefs.dual && data.panels[&id].resumed && (manual || now >= probe) {
                 data.model.reconnect = false;
-                for panel in data.panels.values_mut().filter(|p| p.companion) {
-                    if manual || panel.frames.stale(now) {
-                        panel.retired = true;
-                    }
-                }
-                launch = data.panels.iter().all(|(key, p)| *key == id || p.retired);
+                launch = Panel::reconnect(&mut data.panels, id, manual, now);
                 probe = now + GRACE;
+                if manual || data.model.linked {
+                    dedicated = true;
+                }
                 if manual {
-                    data.model.display_status = "Reconnecting the second display…";
+                    data.model.display_status = "Reconnecting the second display…".into();
                 }
             }
         }
         data.audio();
         drop(lock);
         if launch {
-            open_other(&app, display, alias, result_tx.clone());
-            alias = !alias;
+            open_other(&app, display, dedicated, result_tx.clone());
         }
         if ask_paste {
             let text = paste(&app).unwrap_or_default();

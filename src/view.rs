@@ -241,6 +241,14 @@ impl View {
     }
     pub fn input(&mut self, m: &mut Model, keys: &[Key], ppp: f32, t: f64) {
         m.ticks = t;
+        // Only a previous controls/solo frame with a visible row can unlock
+        // confirmation. The hero, a faded-out frame and stale taps cannot.
+        if m.route == Route::TorBoxReview
+            && self.serial == m.serial
+            && self.hits.iter().any(|(_, _, row)| *row == Some(0))
+        {
+            m.mark_torbox_review_shown();
+        }
         for &k in keys {
             if let Key::Tap(x, y) = k {
                 if self.serial == m.serial {

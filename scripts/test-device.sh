@@ -39,6 +39,29 @@ function capture_display() {
   device_adb exec-out screencap -p > "captures/device/$1.png"
   test "$(wc -c < "captures/device/$1.png")" -gt 30000
 }
+# Android 13 lists each display's activity history from front to back.
+# Looking only at the focused package can accidentally pass on display 0.
+function wait_for_display_top() {
+  local dump top
+  for i in {1..30}; do
+    dump=$(device_adb shell dumpsys activity activities)
+    top=$(awk -v id="#$1" '
+      $1 == "Display" && $2 ~ /^#[0-9]+$/ { selected = ($2 == id) }
+      selected && /Hist[[:space:]]+#[0-9]+: ActivityRecord/ { print; exit }
+    ' <<< "$dump")
+    if [[ "$top" == *" $2/${3:-}"* ]]; then
+      echo "Display $1 top activity: $top"
+      return 0
+    fi
+    sleep 0.25
+  done
+  printf '%s\n' "$dump" > captures/device/activities.txt
+  echo "Expected $2 on display $1, got: $top" >&2
+  return 1
+}
+function frame_count() {
+  device_adb logcat -d -s Romgi:I | grep -Ec "Display $1 presented first frame"
+}
 wait_for_frame 0
 capture_display home
 device_adb logcat -d -s Romgi:I | grep -F 'Keystore round trip passed'
@@ -62,13 +85,39 @@ device_adb shell input keyevent KEYCODE_BACK
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*'
 capture_display dual
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+wait_for_display_top "$secondary" "$package" .Companion
+
+# Simulate a handheld launcher starting a second copy independently, without
+# the app's companion extra. It needs to draw and remain recoverable.
+previous=$(frame_count "$secondary")
+device_adb shell am start --display "$secondary" -f 0x18000000 -n "$package/android.app.NativeActivity"
+wait_for_frame "$secondary" "$((previous + 1))"
+device_adb logcat -d -s Romgi:I | grep -F "Native window on display $secondary, companion=false"
+capture_display independent
+
+# Cover the lower panel without removing the display. Confirm Android is
+# actually on top there, then require a fresh frame and Romgi on that same
+# panel before closing Settings or sending any input to the app.
+device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
+wait_for_display_top "$secondary" com.android.settings
+previous=$(frame_count "$secondary")
+sleep 1
+capture_display covered
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_display_top "$secondary" "$package"
+capture_display restored
+device_adb shell am force-stop com.android.settings
+
 # Reconnect even when a companion Activity already exists. The fresh
 # activity has to present a frame before returning to the carousel.
-previous=$(device_adb logcat -d -s Romgi:I | grep -Ec 'Display [1-9][0-9]* presented first frame')
+previous=$(frame_count "$secondary")
 device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
 device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
-wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_display_top "$secondary" "$package" .Companion
 capture_display retry
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
@@ -79,7 +128,7 @@ device_adb shell settings delete global overlay_display_devices
 sleep 4
 capture_display disconnected
 # Retain prior logs but require a new frame on the reconnected display.
-previous=$(device_adb logcat -d -s Romgi:I | grep -Ec 'Display [1-9][0-9]* presented first frame')
+previous=$(frame_count '[1-9][0-9]*')
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
 capture_display reconnected

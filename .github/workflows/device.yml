@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/device.yml'
       - 'scripts/test-device.sh'
+      - 'android/**'
+      - 'scripts/build-android.sh'
+      - 'src/display.rs'
+      - 'src/view.rs'
       - 'src/android.rs'
       - 'src/vault.rs'
       - 'src/torbox_ui.rs'
