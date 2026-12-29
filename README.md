@@ -47,6 +47,8 @@ cargo run --locked --example dual_test
 cargo run --locked --example capture
 ```
 
+The dual test checks navigation, rapid reversals, role swaps, the transition and settled frames for all 15 screens in three layouts, and surface resizing. The capture command also saves those layouts with synthetic catalog and download entries under `captures/`. No live catalog is needed. The Android emulator workflow installs an x86_64 build and captures selection changes across display attachment, removal and reconnection.
+
 ## Display and performance
 
 Two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. Android must allow launching the second activity on the selected panel. A display can also reject a refresh-rate request. On supported panels the app requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Each frame uses elapsed time for motion. **Reduce motion** disables the moving wallpaper, carousel easing and page transitions.

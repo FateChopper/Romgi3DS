@@ -30,7 +30,8 @@ fn label(p: &Painter, c: Pos2, align: Align2, value: &str, size: f32, color: Col
     } else {
         let mut job = text::LayoutJob::simple_singleline(
             value.to_owned(),
-            FontId::proportional((size * max / text.size().x).max(size * 0.76)),
+            // Leave room for pixel rounding when laying out the smaller font.
+            FontId::proportional((size * max * 0.97 / text.size().x).max(size * 0.76)),
             color,
         );
         job.wrap.max_width = max;
@@ -679,10 +680,14 @@ impl View {
                 "Paste an HTTPS URL or database path".into()
             }
         } else {
-            format!("{}│", m.edit)
+            m.edit.clone()
         };
         let galley = p.layout_no_wrap(text, FontId::proportional(23.), INK);
-        let left = (field.right() - 16. - galley.size().x).min(field.left() + 60.);
+        let left = (field.right() - 22. - galley.size().x).min(field.left() + 60.);
+        if !m.edit.is_empty() {
+            let caret = left + galley.size().x + 3.;
+            p.rect_filled(box_at(caret, 120., 2.5, 25.), 1, TEAL);
+        }
         p.with_clip_rect(Rect::from_min_max(
             field.min + vec2(50., 0.),
             field.max - vec2(12., 0.),

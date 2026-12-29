@@ -189,3 +189,125 @@ pub fn dual_test() {
     drop(shared);
     let _ = fs::remove_dir_all(folder);
 }
+
+/// Exercise populated screens without connecting to a catalog or remote host.
+/// Supplying a directory also records the settled frame for visual review.
+pub fn check_routes(captures: Option<&Path>) {
+    use crate::backend::{Game as Entry, Job, Link, State};
+    use crate::model::{Action, Route::*};
+    std::env::set_var("EGL_PLATFORM", "surfaceless");
+    let root = std::env::temp_dir().join(format!("romgi-routes-{}", std::process::id()));
+    let mut m = Model::new(root.clone());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    while m.backend.loading || m.backend.busy {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        m.poll();
+    }
+    m.poll();
+    m.backend.games = [
+        "Autumn Lake",
+        "Cloud Harbor",
+        "Crystal Caves",
+        "Moonbeam Garden",
+        "Seaside Stories",
+        "Starline Express",
+    ]
+    .into_iter()
+    .map(|title| Entry {
+        slug: title.into(),
+        title: title.into(),
+        platform: "gba".into(),
+        region: "EU,US".into(),
+        art: String::new(),
+    })
+    .collect();
+    m.backend.available = true;
+    m.backend.status = "Catalog ready".into();
+    m.backend.total = m.backend.games.len();
+    m.backend.platforms = vec!["gb".into(), "gba".into()];
+    m.backend.regions = vec!["EU".into(), "US".into()];
+    m.game = m.backend.games[0].clone();
+    m.prefs.stars = vec![m.game.clone()];
+    m.job = 1;
+    for (index, state) in [(0, State::Paused), (2, State::Complete)] {
+        let game = m.backend.games[index].clone();
+        let link = Link {
+            name: game.title.clone(),
+            filename: format!("{}.zip", game.slug),
+            size: 32_000_000,
+            url: "https://example.org/a.zip".into(),
+        };
+        m.backend.jobs.push(Job {
+            id: index as u64 + 1,
+            game,
+            state,
+            done: if state == State::Complete {
+                link.size
+            } else {
+                17_777_777
+            },
+            total: link.size,
+            error: String::new(),
+            path: link.filename.clone().into(),
+            link: link.clone(),
+        });
+        if index == 0 {
+            m.backend.links.push(link);
+        }
+    }
+    let mut time = 2.;
+    for (role, size) in [
+        (Role::Controls, [744, 648]),
+        (Role::Hero, [960, 540]),
+        (Role::Solo, [960, 480]),
+    ] {
+        let mut s = unsafe { Surface::new(std::ptr::null_mut(), size) }.unwrap();
+        m.linked = role != Role::Solo;
+        m.act(Action::Home);
+        m.cursor = 0;
+        for route in [
+            Home, Browse, Platform, Region, Game, Favorite, Source, EditSource, Downloads,
+            Transfer, Confirm, Library, Search, Settings, Music,
+        ] {
+            let old = m.serial;
+            m.act(Action::Go(route));
+            assert_eq!(m.route, route);
+            if route != Home {
+                assert_ne!(old, m.serial);
+            }
+            for (step, delay) in [0., 0.105, 0.31].into_iter().enumerate() {
+                let frame = s.layout(&mut m, role, time + delay, &[]);
+                s.render(frame);
+                s.swap().unwrap();
+                if step > 0 {
+                    let img = s.pixels();
+                    // A transition must contain foreground content at both
+                    // the midpoint and end, even on the pale control surface.
+                    assert!(
+                        img.pixels()
+                            .filter(|p| u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2]) < 540)
+                            .nth(150)
+                            .is_some(),
+                        "empty {role:?} {route:?}"
+                    );
+                    if let (2, Some(dir)) = (step, captures) {
+                        img.save(dir.join(format!("{role:?}-{route:?}.png")))
+                            .unwrap();
+                    }
+                }
+            }
+            time += 1.;
+        }
+        m.act(Action::Home);
+        for (step, sz) in [size, [640, 320], [620, 540], size].into_iter().enumerate() {
+            s.size = sz;
+            let f = s.layout(&mut m, Role::Solo, time + step as f64 / 120., &[]);
+            s.render(f);
+            s.swap().unwrap();
+        }
+        time += 1.;
+    }
+    drop(m);
+    let _ = fs::remove_dir_all(root);
+}
