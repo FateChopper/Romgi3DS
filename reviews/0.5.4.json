@@ -1,0 +1,1052 @@
+{
+  "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+  "completed": 90,
+  "passed": 90,
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "findings": [],
+  "suggestions": [
+    "Add an emulator fixture with a paused partial and a completed library entry before switching window types, then check their persisted sizes after wake and relaunch.",
+    "Measure shared-lock layout time separately from per-panel texture upload and swap time during repeated reconnects with active covers. First-frame logs alone cannot establish sustained frame pacing."
+  ],
+  "audit": {
+    "1": {
+      "reviewer": 1,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "TH54. Reproduced the previous flag exclusion and updated PanelPresentation.canTryWindow with seven Android smoke assertions. Ran the extracted Java predicate on 43008 cases, both bash syntax checks, diff whitespace and five independent host tap geometry checks. Inspected peer code and tests. No CI, physical Thor or signing claim.",
+      "rows": [
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs routes the new Hero footer tap to Reconnect without exposing a row-zero cloud confirmation target. PanelLayout invalidates stale taps on unlink and swap. Read hero_reconnect_keeps_the_active_editor_and_expires_on_unlink and rapid_confirmation_waits_for_the_controls_frame_on_either_display. Both keyboard and provider link actions retain the shared Model.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs keeps lookup busy state and cache on the shared model across window replacement, testing a response after the selection changes. src/backend/torbox.rs cached sends only validated hashes with add_only_if_cached and checks cancellation before posting. Reviewed member_ids_must_be_unique_and_ready_for_both_transfer_types for stale or duplicate cloud members.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "android/AppUpdate.java tracks the initiating activity weakly and refuses a destroyed owner before showing a prompt. Manifest receiver is private. Checked upgrade self-test rejection of a different package, absent signer and same code, plus src/vault.rs smoke credential separation and independent disconnect tests.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend/catalog/registry.rs cleans only canonical incoming staging names from other process IDs. Reviewed interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and refresh_drops_only_filters_missing_from_the_new_catalog, including favorite details after refresh. Reconnect leaves the active backend and import task in the shared session.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/android.rs holds a single export receiver across panel changes. src/export.rs validates the open handle before MediaStore and compares bytes copied to job.total. Reviewed export_checks_completed_length_again_when_worker_opens_file and src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library for activity loss and restart.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/display.rs any_audible excludes retired or unfocused panels and src/android.rs updates one session Audio. src/art.rs both_panels_share_only_the_in_flight_decode checks concurrent sharing without retaining textures. The scale formula in graphics.rs mapped five host tap checks into the new footer.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh syntax passed. The post-wake tap uses display 0 and a new activity-frame baseline distinct from prior Presentation logs. It asserts one new launch and top activities on both displays. Reviewed the separate attached-display Settings cover test and visible Presentation surface checks.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Cargo files and manifest match 0.5.4 code 10. scripts/build-android.sh syntax passed. Smoke fixtures are compiled with the Android bridge only on the emulator path. The original ARM64 CI output stays unsigned and the release workflow checks PanelPresentation, Companion, AppUpdate and signer identity. Original signing remains outstanding.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README and docs/build.md identify the 0.4.1 release, prior captures, separate Hero recovery targets and the Android fallback. The build guide describes the post-wake companion check accurately and distinguishes successful swaps from physical visibility. Release notes match the two supported panel orientations.",
+          "issues": [],
+          "reviewer": 1,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "2": {
+      "reviewer": 2,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Added the Hero Reconnect touch target, retained Swap and the catalog hit area, avoided preference writes while dual mode is already on, and added the editor and stale tap regression. Rechecked the entire diff, version parity, git diff --check, both script syntax checks and 53,361 scale cases. Rust, Java and emulator tests reviewed at source level only.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "PanelPresentation.canTryWindow accepts both unflagged public Thor dimensions and rejects private panels first. Inspected ReleaseFeedTest near-miss and private cases, host focus flag and display.rs can_launch generation checks. A rejected Presentation returns to the activity path in android.rs.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "torbox_ui.rs requires the matching shown serial and elapsed guard before taking a pending cloud selection. Its rapid_confirmation test excludes Hero-only and faded frames. backend/torbox.rs rechecks member ID, size and filename. Inspected grid_ui.rs mismatched-response and retained-cover regressions and both provider shortcut tests.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/model.rs clears key text and focus when leaving a private editor. Reconnect leaves the editor in place without serializing its text. Checked vault.rs distinct service clears, backend/account.rs stale-session test and AppUpdate.java private confirmation path against AndroidManifest.xml.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "The catalog hit region ends at the Reconnect divider. Inspected catalog_ui.rs refresh_drops_only_filters_missing_from_the_new_catalog, including opening a favorite during refresh, and backend/tests.rs interrupted import cleanup and v4 fixture. Reconnecting does not dispatch Source or start an import.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/model.rs keeps queue actions separate from Reconnect. src/export.rs checks the selected completed job length before creating a Downloads entry and before publishing the copy. Reviewed truncation regression plus backend/queue.rs paused restore and cloud-only disconnect tests.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "graphics.rs scale leaves at least 341 logical units for the center catalog area. Reviewed capture.rs swap across concurrent contexts, art.rs shared in-flight decode regression, and display.rs failed-swap audibility test. android.rs retains one session Audio across lower window replacement.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh passed bash -n. Independently checked its PNG-derived tap formula for 53,361 width/height pairs. All fell strictly inside the right button. Reviewed fresh frame, host and lower top activities, exactly one companion attempt, and earlier attached Settings coverage and recovery assertions.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Parsed manifest and both Cargo files and confirmed 0.5.4 code 10. scripts/build-android.sh passed syntax check. Reviewed update_ui.rs separate Check and Download targets, fresh revision guard for permission retries and ReleaseFeedTest rejection of preview releases. Official signing remains an independent gate.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README, docs/build.md and release.yml identify 0.5.4 as the candidate and distinguish the signed 0.4.1 download. Reconnect right, Swap left, Android refusal fallback and prior screenshot caveat agree with the new footer and smoke checks.",
+          "issues": [],
+          "reviewer": 2,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "3": {
+      "reviewer": 3,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Reviewed grid_api unique and cover restrictions, grid_ui connection gating, title-keyed cache, stale session and refresh tests, and backend/torbox cached-only request fields, readiness, ID uniqueness and error handling fixtures. Independently checked 480 path and ordering combinations with a Python oracle over the synthetic pack. Ran both shell syntax checks and git diff --check. No provider traffic or local Rust execution.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "PanelPresentation.canTryWindow broadens the public panel attempt only at the two Thor geometries. ReleaseFeedTest.run rejects the private variants even with a presentation flag. Checked display.rs queued_display_actions_require_the_current_owner_and_generation and android.rs owner check before retiring a window to prevent an old launch from replacing a provider review.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "The new preview hit in view.rs dispatches Reconnect without selecting a cloud row. model.rs retains the editor and cursor in hero_reconnect_keeps_the_active_editor_and_expires_on_unlink. The previous row-zero controls guard and torbox_ui rapid_confirmation_waits_for_the_controls_frame_on_either_display continue to protect the cloud action.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "backend/account.rs clears the live key and signals queue disconnect before retryable vault removal. Checked ended_session_cannot_replace_or_clear_a_newer_key and vault.rs grid_and_torbox_disconnect_independently_without_disk_storage. Reconnect does not read or forward either credential.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "Reviewed backend/tests.rs v4_pack_files_are_public_filtered_and_keep_only_stable_targets including private sources, traversal and excluded formats. active_source_applies_to_details_and_clears_previous_results covers stale links. The preview center still opens Source separately from Reconnect.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "backend/queue.rs cloud_resume_requires_matching_validator_before_appending and signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link protect resumed jobs and link privacy. The new Reconnect arm changes display state alone and leaves pending transfers, saved file identity and export size validation intact.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "art.rs both_panels_share_only_the_in_flight_decode and scroll_cancels_queued_covers_and_discards_hidden_replies protect metadata artwork through panel replacement. Checked display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels and graphics.rs scale against the new footer coordinates.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh exercises both provider key shortcuts and masked captures before the display scenarios. Post-wake it taps display 0 and requires a fresh lower frame and exactly one companion launch. The calculated tap lands in the new preview action. Shell syntax passed.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Manifest version 0.5.4 code 10 agrees with Cargo metadata. ReleaseFeedTest keeps the draft, wrong-package, digest and redirect rejection cases alongside the new window assertions. AppUpdate checks signer and increasing code and rehashes the bytes entering the Android session. Official signing remains an independent gate.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README explains optional title lookup and fallback covers, the 100-torrent list limit and cached-only confirmation consistently with grid_ui and TorBox mock contract assertions. The new Reconnect and Swap locations agree with view.rs, and docs/build.md distinguishes public panel eligibility from Android window approval.",
+          "issues": [],
+          "reviewer": 3,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "4": {
+      "reviewer": 4,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Reviewed src/vault.rs service and smoke separation, bounded authenticated records and cleanup of temporary ciphertext. Traced src/backend/account.rs session ownership checks, key clearing and queue disconnect. Inspected ended_session_cannot_replace_or_clear_a_newer_key and unreadable_key_can_be_removed_after_a_failed_cleanup. Ran Python source and manifest checks for the panel gate, permissions, backup, receiver, package and pin. Both shell syntax checks and git diff --check passed. No live credentials, Rust execution, signing or device verification by D4.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "Verified android/PanelPresentation.java checks FLAG_PRIVATE before either size exception and evaluates canTryWindow before show. Reviewed ReleaseFeedTest.java private and mixed flag exclusions and src/android.rs generation check before queued launch effects.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs maps the new footer to Reconnect, separate from row confirmation. Hero hints and keyboard masking both use private_input. Inspected hero_reconnect_keeps_the_active_editor_and_expires_on_unlink and rapid_confirmation_waits_for_the_controls_frame_on_either_display. The footer cannot satisfy the row-zero review guard.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/backend/torbox.rs cached sends only a validated hash in the magnet with add_only_if_cached. Reviewed match_by_path_and_size_or_fail_closed, cloud_retry_rechecks_member_before_issuing_a_download_link and src/grid_ui.rs stale lookup test. Fixed provider paths in src/android.rs carry no editor data.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/import.rs rejects a symlink inbox, creates a new 0600 staged file and tracks cancellation. Inspected stable_identity_never_overwrites_a_pending_file and src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files. Reconnect leaves import state untouched.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/backend/queue.rs reconstructs paths and rejects duplicate job IDs during restore. Inspected missing_key_pauses_restored_jobs_and_rejects_new_ones and the src/model.rs completed-length regression. src/export.rs validates the opened handle before insertion and checks copied bytes before publication.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/art.rs tests verify the shared in-flight registry drops the URL after workers finish and ignores outdated replies after scroll. src/display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels covers stale audio suppression during a window switch.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "bash -n scripts/test-device.sh passed. The post-wake test reads only the PNG dimensions, sends a host tap, requires a new frame on the same display and exactly one launch. Existing provider smoke handlers use synthetic inputs and check masking separately from the live provider paths.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Checked original package, code 10, disabled backup, private installer receiver, limited permissions and unchanged signing pin. android/AppUpdate.java checks installed and candidate signers and version, requests confirmation and hashes the session copy again. Inspected selfTest rejection of wrong app and missing signer. Actual signing remains a separate gate.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md preserves the official 0.4.1 links and distinguishes 0.5.4 from the public download. docs/build.md correctly limits private-display exclusion to the Presentation path and explains thor-host-reconnect. Release notes retain manual download and Android confirmation.",
+          "issues": [],
+          "reviewer": 4,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "5": {
+      "reviewer": 5,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Ran a Python in-memory SQLite replay of src/backend/tests.rs fixture through gzip. Verified schema v4, three records, two linked sources and original title surviving a separate copy update. Reviewed registry.rs cleanup exclusions, legacy slot zero migration, interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and refresh_drops_only_filters_missing_from_the_new_catalog including favorite detail reload. Ran shell syntax, version consistency, geometry and diff checks. Rust and Android results are separate CI gates.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "PanelPresentation.canTryWindow restricts the missing-flag exception to public Thor geometry and ReleaseFeedTest covers both orientations and private rejection. src/display.rs attach still protects in-flight imports against takeover, exercised by disabled_dual_mode_and_busy_import_preserve_existing_window.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs keeps the source shortcut between swap and reconnect. src/model.rs Reconnect preserves the existing edit buffer and avoids rewriting preferences including stars when dual is on. Inspected hero_reconnect_keeps_the_active_editor_and_expires_on_unlink and torbox_ui.rs rapid confirmation test. A Hero hit is not a review row.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs cover falls back to the catalog artwork on a title without cached cover. Reviewed preferred_cover_keeps_the_correct_original_for_each_screen and src/backend/torbox.rs match_by_path_and_size_or_fail_closed, which protect original art and member identity across a display handoff.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/import.rs staged regular-file cleanup and stale_copy_cleanup_only_removes_staged_regular_files limit the scope of deletion. src/android.rs polls the document task once through the shared session and clears input before offering a catalog. Inspected backend/account.rs stale-session vault guard and ended_session_cannot_replace_or_clear_a_newer_key.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/backend/queue.rs restores a bounded queue independently of catalog selection, with invalid_queue_does_not_replace_or_delete_saved_data covering bad input. src/export.rs checks the open source against the job length before MediaStore insertion. The model export regression includes a truncated library copy.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/view.rs still requests only one Hero row and five controls rows regardless of catalog size. Inspected art.rs scroll_cancels_queued_covers_and_discards_hidden_replies and capture.rs shared-model dual EGL setup. The footer reads existing totals without requesting another catalog query.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Ran bash -n on scripts/test-device.sh and independently replayed its rounded tap math over 53,505 size pairs. Each point stayed strictly in Reconnect, beyond the source button. Reviewed post-wake fresh frame, host and companion top activity, exact launch count and existing covered-activity recovery checks.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Parsed AndroidManifest.xml, Cargo.toml and Cargo.lock and confirmed 0.5.4 agreement. Manifest code 10 retains the original app ID and document handling. Inspected AppUpdate.java sameApp and upgrade checks and same-version rejection self-test. A real signed upgrade with retained data is still outstanding.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README and docs/build.md keep the official 0.4.1 links and distinguish the candidate footer from earlier captures. The optional local catalog command matches check_full_catalog_offline. Release notes correctly identify the right-side recovery action and avoid claiming physical verification.",
+          "issues": [],
+          "reviewer": 5,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "6": {
+      "reviewer": 6,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Reviewed src/backend/queue.rs duplicate and size checks, pause flags around a blocked read, cloud validator matching, cancel_during_completion_never_publishes_partial_file and restore_keeps_paused_data_and_reconciles_library. Traced job.total through src/model.rs, src/android.rs and src/export.rs to handle validation, byte count and pending MediaStore cleanup. Host Python checked the guard ordering and mirrored 169 synthetic before/after-open size pairs. Neither Rust tests nor Android export executed locally. Both bash syntax checks and git diff --check passed.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "android/PanelPresentation.java canTryWindow accepts either public Thor orientation and retains private rejection. Reviewed seven tests/ReleaseFeedTest.java assertions including the off-by-one resolution. src/android.rs checks the launch generation before changing the lower window and keeps the export receiver on the shared session.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/model.rs Reconnect changes neither job selection nor the export request. Verified those source invariants and read hero_reconnect_keeps_the_active_editor_and_expires_on_unlink. src/view.rs still revalidates the action for a changed queue row. src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display requires the actual controls review before enqueue.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/backend/torbox.rs sets add_only_if_cached and disables archive bundling. Reviewed cloud_retry_rechecks_member_before_issuing_a_download_link and match_by_path_and_size_or_fail_closed. src/grid_ui.rs tests retain the previous cover on failure, and src/model.rs verifies job ID before using the original cover.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/backend/account.rs represents cloud links with a target and empty URL. src/vault.rs grid_and_torbox_disconnect_independently_without_disk_storage tests provider separation. Reviewed disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and the signed-URL metadata checks in src/backend/queue.rs.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files distinguishes old incoming databases from active and installed copies. Inspected the synthetic v4 gzip fixture and src/import.rs staged-file cleanup tests. Reconnect does not replace the catalog, favorites or ledger.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/view.rs requests one Hero or five controls rows and checks visible_job ID before painting progress. Reviewed src/capture.rs replacement-job tap regression and src/art.rs in-flight sharing test. src/android.rs keeps Audio in the shared session across a panel switch.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh preserves the covered and restored same-display checks. Verified its post-wake host tap against the src/graphics.rs scale and new footer boundaries for 18,430 synthetic dimensions. Fresh frame, top activities and one launch are required, so tapping the adjacent catalog area cannot satisfy the recovery test.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Checked Cargo.lock, manifest and release workflow version 0.5.4 code 10. scripts/build-android.sh exits with unsigned regular ARM64 output in CI. android/AppUpdate.java verifies increasing version code, package and signer and hashes session bytes. Its self-test rejects the installed version, keeping update staging distinct from queue files. Signing remains a separate gate.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md preserves the official 0.4.1 links and distinguishes display Reconnect from Resume for paused TorBox jobs. docs/build.md correctly identifies thor-host-reconnect.png as the post-wake recovery capture. The release notes retain the in-place guidance for preserving queue and favorites.",
+          "issues": [],
+          "reviewer": 6,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Add an emulator fixture with a paused partial and a completed library entry before switching window types, then check their persisted sizes after wake and relaunch."
+      ]
+    },
+    "7": {
+      "reviewer": 7,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Inspected both render loops. Layout holds the shared model lock, including the bounded 1,400-shape transition history. Tessellation, texture updates and EGL swaps occur after unlock. art.rs shares in-flight decoding but inserts at most one current cover per context pass. Inspected art cancellation tests and stereo gain tests. A source assertion confirmed one session Audio constructor and none in Presentation. Python oracle checked 8,304 visible-row cases and 106,281 footer geometries. Both shell syntax checks and git diff --check passed. No device performance measurements or local Cargo execution.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "PanelPresentation.canTryWindow checks geometry only at window creation, excluding private panels before surface creation. Inspected seven ReleaseFeedTest gate assertions and src/display.rs generation checks. Presentation draw checks owner and token before layout and only reports a frame after EGL swap.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs adds a fixed-size hit and icon, preserving a bounded one-row Hero layout. src/model.rs skips repeat preference writes while dual is on. Inspected hero_reconnect_keeps_the_active_editor_and_expires_on_unlink, swap invalidation, masked key actions and rapid_confirmation_waits_for_the_controls_frame_on_either_display. The footer cannot mark a transfer review row visible.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "src/grid_ui.rs deduplicates lookup requests on a worker and rejects stale title matches. Inspected tests for cached-cover retention on failed refresh and per-screen original covers. src/backend/torbox.rs mock verifies add_only_if_cached and match_by_path_and_size_or_fail_closed covers ambiguous selection. Reconnect does not enqueue a lookup or transfer.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "src/backend/account.rs and grid_ui.rs use workers for account operations. src/vault.rs tests separate production and smoke aliases and independent disconnect. Inspected private installer callback and browser editor failure tests. The new Hero control consumes only geometry and an action, without handling credentials.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "src/backend.rs starts the catalog worker once for the shared backend. catalog_ui.rs polls previews and revisits favorites after a refresh. Inspected interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and the offline manifest round trip. A reconnect keeps the same model and does not restart import or expand the visible-row budget.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "src/model.rs bounds Downloads and Library through large_window, including the empty library placeholder. Inspected restore_keeps_paused_data_and_reconciles_library and the stale-length export test. src/export.rs validates the open handle against the completed total and copies on a worker instead of either renderer.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "scripts/test-device.sh uses the same dimensions and scale as graphics.rs for the post-wake host tap. My 106,281 geometry trials hit the Reconnect region with no catalog overlap. The script requires a new frame on the same display and exactly one companion launch after the visible Presentation, alongside the attached Settings restoration case.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Manifest code 10 and 0.5.4 match both Cargo files. scripts/build-android.sh retains ARM64 alignment checks and separates x86_64 smoke code. AppUpdate.java queues checking and package verification on WORK, with wrong-app and signer self-tests. Host-only polling avoids duplicate installer work. Official signing still pending.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "README.md labels older renderer captures. docs/build.md correctly ties thor-host-reconnect to one companion launch after wake and distinguishes logged swaps from visible output. The release workflow notes describe an attempted window and retain the hardware qualification, consistent with the gate tests.",
+          "issues": [],
+          "reviewer": 7,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": [
+        "Measure shared-lock layout time separately from per-panel texture upload and swap time during repeated reconnects with active covers. First-frame logs alone cannot establish sustained frame pacing."
+      ]
+    },
+    "8": {
+      "reviewer": 8,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Added the post-wake host tap in scripts/test-device.sh. bash -n, git diff --check and three synthetic coordinate checks passed. Independently verified Actions logs 52614205200 retry and 52614205209 at this SHA. 108 Rust tests passed with none ignored. Android 13 emulator restored Companion after Settings covered display 2, switched both ways by controller on 4 and restored a visible portrait Presentation after wake on 5. A tap on display 0 then launched exactly one Companion, presented a fresh frame on 5 and retained the host on 0. Both key-page dispatches, Keystore, update self-test and simulated manual check passed. No physical Thor or production update execution.",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "PanelPresentation.canTryWindow denies private flags before either exact Thor size exception. Inspected seven ReleaseFeedTest assertions and the fall-through to the activity in src/android.rs. Covered same-display and stale launch generation regressions passed in Rust. Emulator evidence does not establish support on unflagged hardware.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "evidence": "src/view.rs places Reconnect at the right edge of the preview with a separate tap rectangle from catalog and swap. Verified passing model::tests::hero_reconnect_keeps_the_active_editor_and_expires_on_unlink plus the TorBox rapid-confirmation and screen-swap target regressions.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/torbox.rs constrains input to a 40-digit hex hash, specifies cached-only and checks cancellation. The unique ready-member regression and grid_ui mismatched-response/deduplication test passed. The reconnect action does not dispatch a lookup or transfer.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "evidence": "Inspected distinct provider and smoke aliases in src/vault.rs and the private AppUpdate receiver in AndroidManifest.xml. Verified vault production/smoke separation test. AppUpdate.java checks signing history, package and version before session setup and verifies the bytes before submitting.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "evidence": "The Reconnect arm in src/model.rs preserves the shared selection and avoids a redundant preference write on already-linked panels. Verified passing interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and catalog_ui refresh tests, including a favorite opened while the catalog refreshes.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "evidence": "Inspected queue restore offsets and paused job handling in src/backend/queue.rs. export.rs checks the open source against the recorded length and requires an exact io::copy count before publication. The truncated-after-completion regression passed. Live MediaStore writes were not exercised.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs holds audio in the shared Session while the Presentation worker uses its own surface. Verified both_panels_share_only_the_in_flight_decode and dual EGL coverage for 30 routes in three layouts with live resizing, role swap and single-screen fallback. No physical panel timing claims.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "evidence": "Confirmed 0.5.4 and code 10 across manifest, Cargo files and the original-package badging in job 162812441278. Inspected release.yml package, alignment and checksum checks. A successful unsigned package check cannot prove signer compatibility.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and docs/build.md locate Swap screens on the left and Reconnect on the right, distinguish earlier captures, and describe thor-wake and thor-host-reconnect. Release notes keep the original 0.4.1 upgrade path and the physical hardware caveat.",
+          "verdict": "pass",
+          "issues": [],
+          "reviewer": 8,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "9": {
+      "reviewer": 9,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Checked manifest, Cargo and lock versions, package identity, five build-selector cases, signing pin and unsigned ARM64 gate. Reran shell syntax and git diff --check. Other teams’ Rust, Java and emulator tests were inspected in source. No authorized signing environment, local SDK, signed upgrade or physical Thor verification.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "PanelPresentation.canTryWindow agrees with src/display.rs on both Thor orientations. Inspected all seven smoke assertions including private flag rejection and the old-size fallback. scripts/build-android.sh compiles the helper with the bridge, adds ReleaseFeedTest only in smoke mode and preserves JNI entry points. src/android.rs still checks can_launch before a queued launch.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "Reviewed Hero's separated swap, catalog and reconnect targets in src/view.rs and conditional persistence in model.rs. hero_reconnect_keeps_the_active_editor_and_expires_on_unlink checks the scaled tap, repeated press, editor and Back. The swap stale-target and torbox_ui rapid_confirmation tests still cover the other panel. Provider access still passes an enum into key_page.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "Inspected the cached-only multipart assertion, ready-file checks, check_member before retry and path/size rejection in backend/torbox.rs. grid_ui's deduplication test models a disconnected lookup and a title change before completion. Neither API path reuses the release download feed or adds credentials to the browser shortcuts.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "Inspected vault.rs isolation tests for smoke and production aliases and separate disconnects, and import.rs stale staged-file cleanup tests. AppUpdate requires matching signer and package plus higher version code and rehashes the bytes entering the installer. release.yml independently checks the private result receiver and certificate pin.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "backend/catalog/registry.rs scopes interrupted recovery to incoming files. The backend/tests.rs fixture keeps installed databases and active imports and exercises offline upgrades. catalog_ui.rs check_full_catalog_offline imports the v4 fixture and reopens without the archive. No change to the original package data namespace or migration version.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "Examined backend/queue.rs cloud_resume_requires_matching_validator_before_appending and invalid_queue_does_not_replace_or_delete_saved_data. Reconnect leaves the shared queue intact. export.rs checks the completed length at open and requires matching copy count before clearing pending. The updater stages to cache separately from the library.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/graphics.rs scale matches the post-wake touch calculation for tested display sizes. capture.rs covers the three layouts with independent dual EGL contexts. Reviewed display.rs audio retirement and recovery tests, single shared Audio initialization in android.rs and art.rs hidden cover response tests. No new native dependencies or second audio stream.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Reran bash -n on test-device.sh and build-android.sh. Checked emulator-only smoke feature wiring, attached Settings overlay recovery, provider page requests, updater self-test, wake window visibility and fresh same-display activity frame after the host tap. The new assertion requires exactly one new companion launch. Device execution remains an independent CI gate.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 10,
+          "verdict": "pass",
+          "evidence": "Reviewed README branch badges, original 0.4.1 release guidance and screenshot age disclosure. docs/build.md names the host reconnect capture and distinguishes signing input from a user upgrade. release.yml notes use 0.5.4 code 10 and align with the flag test, companion fallback and footer geometry. Pin recheck passed after the notes change.",
+          "issues": [],
+          "reviewer": 9,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    },
+    "10": {
+      "reviewer": 10,
+      "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f",
+      "own": "Updated README, build guide and version-specific notes for 0.5.4. Marked earlier renderer captures and retained official 0.4.1 links. Ran git diff --check and both shell syntax checks. Other tests inspected in source. No hardware or signing verification.",
+      "rows": [
+        {
+          "team": 1,
+          "verdict": "pass",
+          "evidence": "PanelPresentation.canTryWindow and src/display.rs agree on both 1240 × 1080 orientations. ReleaseFeedTest.java checks seven flag and size cases including private exclusion. Inspected src/android.rs fallback after a rejected Presentation and the generation check on launch replies. The guide promises a window attempt only.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 2,
+          "verdict": "pass",
+          "evidence": "src/view.rs places Reconnect on the preview right and Swap screens on the left. Inspected model.rs hero_reconnect_keeps_the_active_editor_and_expires_on_unlink, keyboard focus and swap tests. torbox_ui.rs requires the current controls serial and elapsed guard, consistent with the separate transfer confirmation.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 3,
+          "verdict": "pass",
+          "evidence": "backend/torbox.rs sends add_only_if_cached true and allow_zip false. Reviewed ready-member uniqueness and path/size fixtures plus grid_api.rs exact-match rejection of ambiguous titles and grid_ui.rs mismatched replies. Both provider key destinations in android.rs are fixed and agree with the guide.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 4,
+          "verdict": "pass",
+          "evidence": "vault.rs separates both service aliases and smoke files. Inspected backend/account.rs stale-worker and unreadable-key removal tests. AppUpdate.java rechecks package, signing history, newer code and version, then hashes the actual session copy before Android confirmation. The callback remains private.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 5,
+          "verdict": "pass",
+          "evidence": "catalog_ui.rs check_full_catalog_offline reopens the installed v4 copy after deleting generated source files and tests two source filters. Reviewed favorite handling during refresh, private copy confirmation and backend/tests.rs interrupted import cleanup against the offline recovery guidance.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 6,
+          "verdict": "pass",
+          "evidence": "backend/queue.rs reconstructs safe job paths and reconciles sizes. Reviewed disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and the completed-length regression in model.rs. export.rs checks the open source and copy count before publishing under Download/Romgi.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 7,
+          "verdict": "pass",
+          "evidence": "src/android.rs holds one Audio instance in Session. graphics.rs retains shared EGL state on window teardown. Reviewed art.rs shared in-flight decoding, model.rs visible-row tests and examples/dual_test.rs exercising both roles and fallback. The README describes refresh requests without guaranteeing hardware performance.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 8,
+          "verdict": "pass",
+          "evidence": "Ran bash -n scripts/test-device.sh. Compared graphics.rs scale and footer geometry to the new host tap. The script checks attached Settings cover and restoration, portrait wake, one extra companion attempt and a new lower frame before thor-host-reconnect. This matches docs/build.md. Device execution belongs to CI.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        },
+        {
+          "team": 9,
+          "verdict": "pass",
+          "evidence": "Checked AndroidManifest.xml code 10 and 0.5.4 against Cargo.toml and the romgi lock entry. Ran bash -n scripts/build-android.sh. The unsigned CI output remains separate from release.yml signature, package, private receiver and alignment gates. ReleaseFeedTest includes preview and malformed asset rejection. The README keeps the 0.4.1 release links.",
+          "issues": [],
+          "reviewer": 10,
+          "sha": "39d97efda4803e699eda4267b9c35e6dcc64a73f"
+        }
+      ],
+      "findings": [],
+      "suggestions": []
+    }
+  },
+  "branch": "chatgpt/review-054",
+  "base": "22d6078e01865951ac86784454ddc9e3c327030e",
+  "tree": "8ea2f84f8c3566edfc8a8da2efc2c2571cb52a32",
+  "main": "96e0a169eabbf409291c5511210ecbdb8c1bf8e1",
+  "ci": {
+    "build": {
+      "id": 52614205200,
+      "job": 162812441278,
+      "conclusion": "success"
+    },
+    "device": {
+      "id": 52614205209,
+      "job": 162811923961,
+      "conclusion": "success"
+    },
+    "testCount": 108,
+    "buildArchive": {
+      "archive": "sha256:831c16b52befc1424f8dbc71a3a167046a63d330ad441add0509ab7b05e58369",
+      "id": 18183568150
+    },
+    "deviceArchive": {
+      "archive": "sha256:4c2c2118f14a5b61985b67ba7a8fb73ad2584f4e5fcd71b5e305283ec43a529e",
+      "id": 18184601680
+    },
+    "rust": [
+      "test model::tests::hero_reconnect_keeps_the_active_editor_and_expires_on_unlink ... ok",
+      "test result: ok. 108 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+      "Passed all 30 routes in three layouts and live resizing.",
+      "Passed both display roles, screen swap and single-screen fallback.",
+      "package: name='dev.fatechopper.romgi' versionCode='10' versionName='0.5.4' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
+      "c4b6d35693da70c05e91bd59e7b49bc2bd4fc30d1db07d6ebf736bf828302d56  Romgi3Ds-arm64.unsigned"
+    ],
+    "setup": "First attempt stopped while SDK Manager unpacked an unreadable NDK archive. Retry of failed job on the same SHA passed all steps.",
+    "display": {
+      "platform": "Android 13 x86_64 emulator overlay, not hardware",
+      "observations": "Checked screenshots for covered, restored, thor-cold-start, thor-wake, thor-host-reconnect. Android Settings on the secondary display was replaced by the controls. Both display roles were drawn. Post-wake tap on the primary preview produced exactly one companion launch and a new activity frame on display 5. Two visible window checks on display 5 identified distinct Presentation instances before and after sleep.",
+      "probeToFirstSwapMs": {
+        "landscape4": 910,
+        "portrait5": 877,
+        "wake5": 826,
+        "hostReconnectActivity5": 1006
+      },
+      "limitations": "Intervals start at the Android display probe. These are not end-to-end wake latency, steady-state FPS or physical measurements.",
+      "steps": [
+        "home",
+        "torbox",
+        "masked",
+        "steamgriddb",
+        "grid-masked",
+        "updates",
+        "search",
+        "dual",
+        "independent",
+        "covered",
+        "restored",
+        "presentation",
+        "retry",
+        "selection",
+        "disconnected",
+        "reconnected",
+        "resumed",
+        "thor-cold-start",
+        "thor-controller",
+        "thor-presentation-return",
+        "thor-portrait",
+        "thor-wake",
+        "thor-host-reconnect"
+      ]
+    }
+  },
+  "ownerRetests": [
+    {
+      "id": "TH54",
+      "owner": "D1",
+      "reporter": "integrator",
+      "path": "android/PanelPresentation.java",
+      "priority": "high",
+      "risk": "Lower controls remain hidden when the launcher covers an activity and no window alternative is attempted.",
+      "repro": "Public powered secondary 1240 by 1080 mode with neither PRIVATE nor PRESENTATION. Repeat with dimensions reversed.",
+      "expected": "Ask Android whether it will show the window on the public Thor panel. Retain the activity fallback.",
+      "actual": "The original guard rejected both before show().",
+      "resolution": "D1 added canTryWindow and seven smoke assertions in tests/ReleaseFeedTest.java. Only nonprivate displays carrying the flag or matching Thor dimensions pass this gate. Android still controls the result.",
+      "ownerReply": "Extracted the original and updated predicates and compared 43008 flag and geometry combinations in Java. All passed. Exactly 512 more cases qualified, all public Thor dimensions without the flag.",
+      "independentConfirmation": "Integrator repeated python3 audit/TH54.py on the candidate and 0.5.3 baseline. All 43008 passed. D8 verified the smoke suite. No physical panel claim.",
+      "status": "fixed for the eligibility check"
+    }
+  ],
+  "package": {
+    "package": "dev.fatechopper.romgi",
+    "version": "0.5.4",
+    "code": 10,
+    "unsignedSha256": "c4b6d35693da70c05e91bd59e7b49bc2bd4fc30d1db07d6ebf736bf828302d56",
+    "verification": "CI archive and file digests matched. Parsed binary manifests of official 0.4.1 code 5 and unsigned 0.5.4 code 10. Original app ID and label, private installer receiver, ARM64 only, native bridge exports, ZIP offset 16384, all four ELF LOAD alignments 16384. DEX class definitions include AppUpdate, AppUpdate$Result, ReleaseFeed, PanelPresentation and Companion. The ReleaseFeedTest string is a reflection lookup, not a class definition.",
+    "prior": "Official 0.4.1 artifact matched GitHub release digest, jarsigner verification and certificate pin.",
+    "priorDigest": "sha256:b8d091da6e824b086adec5b28debbae352d9431007f04c9dd870c67c6cbd8a61"
+  },
+  "release": {
+    "status": "withheld",
+    "remaining": [
+      "Original signing key and build environment unavailable. No replacement generated.",
+      "Official signature, in-place upgrade with existing data and release asset checks pending.",
+      "Physical AYN Thor panel output and steady frame rate unverified."
+    ]
+  }
+}
