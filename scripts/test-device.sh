@@ -292,6 +292,26 @@ wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$attempts"
 capture_display thor-independent
 
+# The launcher window took over from a Presentation. Cover it while keeping
+# this Thor-sized display attached. Recovery must use the last working route
+# on that display without needing input or the user to close Settings.
+attempts=$(companion_attempts)
+device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
+wait_for_display_top "$secondary" com.android.settings
+previous=$(frame_count "$secondary")
+capture_display thor-covered
+wait_for_frame "$secondary" "$((previous + 1))"
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+# Wait past the next probe to catch duplicate launches and stale overlays.
+sleep 6
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$((attempts + 1))"
+capture_display thor-restored
+device_adb shell am force-stop com.android.settings
+
 # The lower panel can report rotated dimensions after a reboot. Require
 # a new window on that exact panel, not a leftover landscape log entry.
 device_adb shell am force-stop "$package"

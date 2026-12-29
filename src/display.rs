@@ -218,6 +218,17 @@ impl Panel {
         peer == Route::Activity && self.request.take().is_some()
     }
 
+    // A covered companion can stay STARTED with a perfectly usable surface.
+    // Stop renewing its frame lease until Resume and a fresh swap. A host
+    // may still be visible while paused, and a Presentation has no Resume.
+    pub fn update_visibility(&mut self, started: bool) -> bool {
+        let active = started && (!self.companion || self.route != Route::Activity || self.resumed);
+        if !active {
+            self.frames.lost();
+        }
+        active
+    }
+
     pub fn audible(&self, now: Instant) -> bool {
         !self.retired && self.frames.visible(now) && self.focused && self.resumed
     }
@@ -380,6 +391,50 @@ mod tests {
         assert!(!panels[&1].linked(&panels, now + GRACE));
         panels.get_mut(&4).unwrap().frames.presented(now + GRACE);
         assert!(panels[&1].linked(&panels, now + GRACE));
+    }
+
+    #[test]
+    fn paused_companion_cannot_keep_a_covered_surface_linked() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 4, true);
+        let now = Instant::now();
+        panels.get_mut(&1).unwrap().frames.presented(now);
+        let peer = panels.get_mut(&2).unwrap();
+        peer.frames.presented(now);
+        peer.focused = false;
+        assert!(peer.update_visibility(true));
+        assert!(peer.frames.visible(now));
+        peer.resumed = false;
+        assert!(!peer.update_visibility(true));
+        assert!(!panels[&1].linked(&panels, now));
+        assert!(!Panel::reconnect(&mut panels, 1, false, now));
+        assert!(Panel::reconnect(&mut panels, 1, false, now + GRACE));
+        assert!(panels[&2].retired);
+    }
+
+    #[test]
+    fn only_a_resumed_activity_companion_needs_a_fresh_frame_after_pause() {
+        let mut peer = Panel {
+            companion: true,
+            ..Panel::default()
+        };
+        let now = Instant::now();
+        peer.frames.presented(now);
+        assert!(!peer.update_visibility(true));
+        peer.resumed = true;
+        assert!(peer.update_visibility(true));
+        assert!(!peer.frames.visible(now));
+        assert!(peer.frames.presented(now));
+        peer.resumed = false;
+        peer.route = Route::Presentation;
+        assert!(peer.update_visibility(true));
+        peer.route = Route::Activity;
+        peer.companion = false;
+        assert!(peer.update_visibility(true));
+        assert!(peer.frames.visible(now));
+        assert!(!peer.update_visibility(false));
+        assert!(!peer.frames.visible(now));
     }
 
     #[test]

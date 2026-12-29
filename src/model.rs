@@ -1549,8 +1549,20 @@ mod tests {
         assert!(!m.prefs.high);
 
         // A controller activation queued twice still swaps only once.
+        draw(&mut bottom, &lower, &mut m, Role::Hero);
         top.input(&mut m, &[Key::Up, Key::Ok, Key::Ok], 1., 1.04);
         assert!(!m.prefs.swap);
+
+        // The second press can land on the other panel before it redraws.
+        bottom.input(&mut m, &[Key::Ok], 1., 1.05);
+        assert!(!m.prefs.swap);
+        bottom.input(&mut m, &[Key::Submit], 1., 1.06);
+        assert!(!m.prefs.swap);
+        draw(&mut bottom, &lower, &mut m, Role::Controls);
+        bottom.input(&mut m, &[Key::Ok], 1., 1.07);
+        assert!(m.prefs.swap);
+        bottom.input(&mut m, &[Key::Back], 1., 1.08);
+        assert_eq!(m.route, Route::Home);
     }
 
     #[test]

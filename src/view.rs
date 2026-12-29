@@ -278,6 +278,7 @@ impl View {
         m.ticks = t;
         let layout = PanelLayout::current(m);
         self.drawing_layout = Some(layout);
+        let stale_layout = self.hit_layout.is_some_and(|last| last != layout);
         if self.hit_layout != Some(layout) {
             self.hits.clear();
         }
@@ -301,10 +302,11 @@ impl View {
             }
         }
         for &k in keys {
-            // A second queued activation must not undo the swap before
-            // either screen has had a chance to draw the new controls.
+            // The other panel can receive the second press in a separate
+            // batch while it still shows the old layout. Keep Back and
+            // navigation usable, including before the first frame.
             if matches!(k, Key::Tap(..) | Key::Ok | Key::Submit)
-                && PanelLayout::current(m) != layout
+                && (stale_layout || PanelLayout::current(m) != layout)
             {
                 continue;
             }

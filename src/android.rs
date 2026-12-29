@@ -659,6 +659,7 @@ fn android_main(app: AndroidApp) {
     let mut input = Input::default();
     let mut renderer: Option<Surface> = None;
     let mut rate: Option<bool> = None;
+    let mut started = false;
     let mut active = false;
     let mut probe = Instant::now();
     let mut retry_surface = Instant::now();
@@ -672,6 +673,7 @@ fn android_main(app: AndroidApp) {
             Duration::from_millis(100)
         };
         let mut drain = false;
+        let mut discard_input = !active;
         app.poll_events(Some(timeout), |event| {
             let PollEvent::Main(main) = event else { return };
             match main {
@@ -692,14 +694,14 @@ fn android_main(app: AndroidApp) {
                     rate = None;
                 }
                 MainEvent::Destroy => running = false,
-                MainEvent::Start => active = true,
-                MainEvent::Stop => active = false,
+                MainEvent::Start => started = true,
+                MainEvent::Stop => started = false,
                 _ => {}
             }
             let mut lock = mutex.lock().unwrap();
             let data = lock.as_mut().unwrap();
             let panel = data.panels.get_mut(&id).unwrap();
-            if !active || renderer.is_none() {
+            if renderer.is_none() {
                 panel.frames.lost();
             }
             match main {
@@ -727,6 +729,8 @@ fn android_main(app: AndroidApp) {
                 MainEvent::Pause => panel.resumed = false,
                 _ => {}
             }
+            active = panel.update_visibility(started);
+            discard_input |= !active;
             data.audio();
         });
         if !running {
@@ -734,6 +738,10 @@ fn android_main(app: AndroidApp) {
         }
         if drain {
             input.drain(&app);
+        }
+        // Consume queued Android events, but never replay them across a pause.
+        if discard_input {
+            input = Input::default();
         }
         // Android can move a task to the default display instead of destroying
         // it on disconnect. Retire that companion so the original window keeps

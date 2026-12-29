@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-055` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-055) targets **Beta 0.5.5** (Android version code **11**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-056` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-056) targets **Beta 0.5.6** (Android version code **12**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
 
 ## Host checks
 
@@ -49,7 +49,7 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 
 Check the certificate SHA-256 digest against the pin in [release.yml](../.github/workflows/release.yml). Expect `dev.fatechopper.romgi`, `arm64-v8a` and a version matching the release tag. Only install a newer release signed by the original publisher. If verification fails, keep the current installation.
 
-## In-app updates in Beta 0.5.5
+## In-app updates in Beta 0.5.6
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 
@@ -84,6 +84,8 @@ A separate cold launch with a 1240 × 1080 secondary display must produce a visi
 
 Next, the test opens Romgi3Ds directly on the lower panel over the existing Presentation. It checks for a fresh activity frame and verifies that the Presentation disappeared. After six seconds, the lower activity and the original host must still be on top of their displays with no additional automatic launch. See `thor-independent.png` and `log.txt`.
 
+The test then covers that activity with Android Settings while the 1240 × 1080 display stays attached. It requires a fresh frame and exactly one companion launch on the same display. After six seconds, both activities must still be on top with no leftover Presentation. The test captures `thor-covered.png` and `thor-restored.png` before closing Settings. The script discovers the display ID at runtime.
+
 In a `device-smoke` build, look for `Panel timing` in the log. Each EGL surface reports once after 20 successful linked frames with the same role and size. The values `layout_us`, `render_us` and `swap_us` are mean wall times in microseconds on the rendering thread. They include time spent waiting during each call. They cannot establish GPU execution time, sustained frame rate or performance on a physical Thor.
 
 A second cold launch uses a portrait 1080 × 1240 display. The test puts the emulator to sleep with the display attached and wakes it without relaunching the app. It requires fresh frames on both screens and a visible Presentation on the same display. Compare `thor-portrait.png` and `thor-wake.png` with the log.
@@ -105,7 +107,7 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
-The table describes the 0.5.5 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
+The table describes the 0.5.6 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
 
 <p align="center">
   <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">
@@ -116,13 +118,15 @@ The table describes the 0.5.5 candidate. The signed 0.4.1 beta uses a separate a
 | No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
 | Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
 | Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
-| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. In 0.5.5, tap **Reconnect** at the bottom right of the preview to switch display methods or **Swap screens** at the bottom left to recover controls. If Android remains visible, record which panel and which display IDs appear in the status. |
+| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. In 0.5.6, tap **Reconnect** at the bottom right of the preview to switch display methods or **Swap screens** at the bottom left to recover controls. If Android remains visible, record which panel and which display IDs appear in the status. |
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
 ## Display behavior and hardware checks
 
 The main activity and its companion share one model and one audio stream. Each has an independent EGL context and swap interval. On cold start, a 1240 × 1080 panel in either orientation gets priority. The app first tries a touchable Presentation there to keep controller focus on the host. If Android rejects this window, it immediately tries a companion activity. Other panel sizes start with the activity. If the first method never draws, the next attempt switches methods where supported. Manual **Reconnect screen** tries the alternate method even if the last working window stopped drawing. Automatic retries can reuse the last working method. The app waits for a successful frame before treating a display as connected.
+
+When Android pauses a companion activity, Romgi3Ds drops queued input and restores single-screen controls. The companion must resume and draw a fresh frame to rejoin. Losing focus alone leaves it connected. After a screen swap, a panel still showing the previous layout ignores taps and confirmation presses while keeping Back and navigation available.
 
 The renderer requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Android chooses the actual refresh rate. Elapsed time drives animation. The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern, reduced to 1920 × 1080 on GPUs with smaller texture limits. Text and vector icons render at each display’s resolution. Both screens share simultaneous requests for the same cover, including decoding, but keep separate GPU textures. Downloaded covers are limited to 1024 pixels on the longest side. The original 80-second **Tide Pool** loop streams from a local 48 kHz stereo Vorbis file.
 
