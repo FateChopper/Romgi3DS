@@ -6,6 +6,8 @@ on:
       - '.github/workflows/device.yml'
       - 'scripts/test-device.sh'
       - 'src/android.rs'
+      - 'src/vault.rs'
+      - 'src/torbox_ui.rs'
       - 'src/graphics.rs'
       - 'AndroidManifest.xml'
 
@@ -28,7 +30,7 @@ jobs:
         run: |
           rustup target add x86_64-linux-android
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
-          bash scripts/build-android.sh x86_64
+          ROMGI_DEVICE_SMOKE=1 bash scripts/build-android.sh x86_64
       - name: Allow this job to use the runner's KVM device
         run: |
           if ! command -v setfacl >/dev/null; then sudo apt-get update && sudo apt-get install -y acl; fi

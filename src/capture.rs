@@ -242,6 +242,7 @@ pub fn check_routes(captures: Option<&Path>) {
     for (index, state) in [(0, State::Paused), (2, State::Complete)] {
         let game = m.backend.games[index].clone();
         let link = Link {
+            target: None,
             name: game.title.clone(),
             filename: format!("{}.zip", game.slug),
             size: 32_000_000,
@@ -297,9 +298,26 @@ pub fn check_routes(captures: Option<&Path>) {
             ReviewCatalog,
             RemoveCatalog,
             LocalGuide,
+            TorBox,
+            TorBoxKey,
+            TorBoxFiles,
+            TorBoxReview,
+            TorBoxDisconnect,
         ] {
             let old = m.serial;
-            m.act(Action::Go(route));
+            if route == TorBoxReview {
+                let mut link = m.backend.links[0].clone();
+                link.target = Some(crate::backend::Target::Catalog {
+                    hash: "0".repeat(40),
+                    path: link.filename.clone(),
+                });
+                link.url.clear();
+                m.backend.account.connected = true;
+                m.review_torbox(m.game.clone(), link);
+                m.backend.account.connected = false;
+            } else {
+                m.act(Action::Go(route));
+            }
             assert_eq!(m.route, route);
             if route != Home {
                 assert_ne!(old, m.serial);
@@ -330,7 +348,7 @@ pub fn check_routes(captures: Option<&Path>) {
                 let x = size[0] as f32 * 0.5;
                 let high = m.prefs.high;
                 let rail = x + ((x / scale - 40.).min(446.) + 18.) * scale;
-                for (n, (xx, yy, cursor)) in [(x, 285., 2), (x, 285., 2), (rail, 450., 5)]
+                for (n, (xx, yy, cursor)) in [(x, 285., 2), (x, 285., 2), (rail, 450., 7)]
                     .into_iter()
                     .enumerate()
                 {

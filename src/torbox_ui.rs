@@ -1,0 +1,382 @@
+//! Cloud operations are opt-in. Browsing a catalog never submits its hashes.
+use super::{bytes, Action, Game, Model, Route, Row, PAGE};
+use crate::backend::{Link, Target};
+
+#[derive(Default)]
+pub(super) struct TorBoxUi {
+    pub(super) pending: Option<(Game, Link)>,
+    offset: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TorBoxAction {
+    Check,
+    Files,
+    Page(usize),
+    Select(usize),
+    Download,
+    Disconnect,
+}
+
+impl Model {
+    // Never hand the key to the renderer or the font cache.
+    pub fn masked_key(&self) -> String {
+        if self.edit.is_empty() {
+            "Paste your TorBox API key".into()
+        } else {
+            "•".repeat(self.edit.chars().count())
+        }
+    }
+
+    pub(super) fn torbox_shortcut(&self) -> Row {
+        let account = &self.backend.account;
+        Row::new(
+            "TorBox",
+            if account.busy {
+                account.status
+            } else if account.connected {
+                "My files and account settings"
+            } else {
+                "Connect with an API key"
+            },
+            26,
+            Action::Go(Route::TorBox),
+        )
+    }
+
+    pub(super) fn torbox_rows(&self) -> Vec<Row> {
+        use Action::{Back, Cloud, Go};
+        use Route::*;
+        use TorBoxAction::*;
+        let a = &self.backend.account;
+        match self.route {
+            TorBox | TorBoxFiles if a.busy => {
+                vec![Row::new("Please wait", "You can keep browsing", 26, Back)]
+            }
+            TorBox if a.connected => vec![
+                Row::new(
+                    "My files",
+                    "Browse recent completed torrents",
+                    26,
+                    Cloud(Files),
+                ),
+                Row::new(
+                    "Test connection",
+                    "Check your saved API key",
+                    17,
+                    Cloud(Check),
+                ),
+                Row::new(
+                    "Disconnect",
+                    "Remove this device’s saved key",
+                    22,
+                    Go(TorBoxDisconnect),
+                ),
+            ],
+            TorBox => vec![
+                Row::new(
+                    "Enter API key",
+                    "Copy it from Settings on torbox.app",
+                    26,
+                    Go(TorBoxKey),
+                ),
+                Row::new("Back", "Keep using direct downloads", 21, Back),
+            ],
+            TorBoxDisconnect => vec![
+                Row::new("Stay connected", "Return to TorBox", 21, Back),
+                Row::new(
+                    "Disconnect",
+                    "Pause TorBox downloads and forget the key",
+                    22,
+                    Cloud(Disconnect),
+                ),
+            ],
+            TorBoxFiles => {
+                let mut rows = vec![Row::new(
+                    "Refresh",
+                    "Check recent torrents for ready files",
+                    26,
+                    Cloud(Files),
+                )];
+                let start = self.cloud.offset;
+                if start > 0 {
+                    rows.push(Row::new(
+                        "Previous page",
+                        "",
+                        21,
+                        Cloud(Page(start.saturating_sub(PAGE))),
+                    ));
+                }
+                for (i, link) in a.files.iter().enumerate().skip(start).take(PAGE) {
+                    if let Some(Target::Cloud { torrent, file }) = &link.target {
+                        rows.push(Row::new(
+                            &link.name,
+                            format!(
+                                "{}   •   Torrent #{torrent}   •   File #{file}",
+                                bytes(link.size)
+                            ),
+                            20,
+                            Cloud(Select(i)),
+                        ));
+                    }
+                }
+                if a.files.len() > start + PAGE {
+                    rows.push(Row::new("Next page", "", 26, Cloud(Page(start + PAGE))));
+                }
+                rows
+            }
+            TorBoxReview => {
+                let Some((_, link)) = &self.cloud.pending else {
+                    return vec![Row::new("Back", "Select a file first", 21, Back)];
+                };
+                let description = match link.target {
+                    Some(Target::Catalog { .. }) => "Adds the cached torrent to your account",
+                    _ => "Save this file from your TorBox account",
+                };
+                vec![
+                    Row::new(
+                        format!("Download   •   {}", bytes(link.size)),
+                        description,
+                        26,
+                        Cloud(Download),
+                    ),
+                    Row::new("Cancel", "Leave the queue unchanged", 21, Back),
+                ]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    pub fn torbox_heading(&self) -> &str {
+        match self.route {
+            Route::TorBoxReview => self
+                .cloud
+                .pending
+                .as_ref()
+                .map_or("File unavailable", |(_, l)| &l.filename),
+            Route::TorBoxDisconnect => "Your downloaded files will stay on this device",
+            _ => self.backend.account.status,
+        }
+    }
+
+    pub(crate) fn review_torbox(&mut self, game: Game, link: Link) {
+        if !self.backend.account.connected {
+            self.go(Route::TorBox);
+            return;
+        }
+        if self.backend.account.busy {
+            self.hint = self.backend.account.status.into();
+            return;
+        }
+        if self
+            .backend
+            .jobs
+            .iter()
+            .any(|j| j.link.target == link.target)
+        {
+            self.go(Route::Downloads);
+            self.hint = "Already in Downloads or Library.".into();
+            return;
+        }
+        self.cloud.pending = Some((game, link));
+        self.go(Route::TorBoxReview);
+    }
+
+    pub(super) fn torbox_action(&mut self, action: TorBoxAction) {
+        use TorBoxAction::*;
+        if !self.backend.account.connected || self.backend.account.busy {
+            return;
+        }
+        match action {
+            Check => self.backend.account.check(),
+            Disconnect if self.route == Route::TorBoxDisconnect => {
+                self.backend.account.disconnect();
+                self.back();
+                self.cursor = 0;
+            }
+            Files => {
+                self.cloud.offset = 0;
+                self.backend.account.refresh();
+                self.go(Route::TorBoxFiles);
+                self.cursor = 0;
+            }
+            Page(offset) if offset < self.backend.account.files.len() => {
+                self.cloud.offset = offset;
+                self.cursor = 0;
+                self.serial += 1;
+            }
+            Select(i) if self.route == Route::TorBoxFiles => {
+                if let Some(link) = self.backend.account.files.get(i).cloned() {
+                    if let Some(Target::Cloud { torrent, file }) = link.target {
+                        let game = Game {
+                            slug: format!("torbox/{torrent}/{file}"),
+                            title: link.name.clone(),
+                            platform: "TorBox".into(),
+                            ..Game::default()
+                        };
+                        self.review_torbox(game, link);
+                    }
+                }
+            }
+            Download if self.route == Route::TorBoxReview => {
+                if let Some((game, link)) = self.cloud.pending.take() {
+                    self.backend.enqueue(game, link);
+                    self.back();
+                    self.go(Route::Downloads);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{backend::Game, model::Key, vault};
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+        time::{Duration, Instant},
+    };
+
+    fn session(connected: bool) -> (Model, PathBuf) {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "romgi-cloud-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        if connected {
+            vault::save(&root, "synthetic-token").unwrap();
+        }
+        let mut m = Model::new(root.clone());
+        wait(&mut m);
+        assert_eq!(m.backend.account.connected, connected);
+        (m, root)
+    }
+
+    fn wait(m: &mut Model) {
+        let start = Instant::now();
+        while m.backend.account.busy || m.backend.loading {
+            m.poll();
+            assert!(start.elapsed() < Duration::from_secs(8));
+            std::thread::sleep(Duration::from_millis(3));
+        }
+    }
+
+    #[test]
+    fn key_editor_never_displays_or_reuses_a_secret() {
+        let (mut m, root) = session(false);
+        for key in [
+            Key::Left,
+            Key::Ok,
+            Key::Down,
+            Key::Down,
+            Key::Down,
+            Key::Ok,
+            Key::Ok,
+        ] {
+            m.input(key);
+        }
+        assert_eq!(m.route, Route::TorBoxKey);
+        for c in "hidden".chars() {
+            m.input(Key::Char(c));
+        }
+        assert_eq!(m.masked_key(), "••••••");
+        m.input(Key::Submit);
+        assert_eq!(m.route, Route::TorBox);
+        assert!(m.edit.is_empty() && m.query.is_empty());
+        assert!(!m.backend.account.busy && !m.backend.account.connected);
+        assert!(vault::load(&root).unwrap().is_none());
+        assert!(!m.torbox_heading().contains("hidden"));
+        m.input(Key::Ok);
+        m.input(Key::Char('x'));
+        m.act(Action::Key(45));
+        assert!(m.clipboard);
+        m.input(Key::Home);
+        assert!(!m.clipboard && m.edit.is_empty());
+        m.input(Key::Search);
+        assert!(m.edit.is_empty());
+    }
+
+    #[test]
+    fn disconnect_requires_confirmation_and_forgets_the_saved_key() {
+        let (mut m, root) = session(true);
+        m.act(Action::Go(Route::TorBox));
+        for key in [Key::Down, Key::Down, Key::Ok, Key::Ok] {
+            m.input(key);
+        }
+        assert_eq!(m.route, Route::TorBox);
+        assert!(m.backend.account.connected);
+        for key in [Key::Ok, Key::Down, Key::Ok] {
+            m.input(key);
+        }
+        wait(&mut m);
+        assert_eq!(m.route, Route::TorBox);
+        assert!(!m.backend.account.connected);
+        assert!(vault::load(&root).unwrap().is_none());
+        assert_eq!(m.rows()[0].action, Action::Go(Route::TorBoxKey));
+    }
+
+    #[test]
+    fn catalog_requires_connection_and_explicit_review_before_enqueuing() {
+        let (mut m, _) = session(false);
+        m.game = Game {
+            slug: "synthetic".into(),
+            ..Game::default()
+        };
+        m.backend.links.push(Link {
+            target: Some(Target::Catalog {
+                hash: "a".repeat(40),
+                path: "Pack/one.zip".into(),
+            }),
+            filename: "one.zip".into(),
+            size: 6,
+            ..Link::default()
+        });
+        m.act(Action::Go(Route::Game));
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!(m.route, Route::TorBox);
+        m.input(Key::Back);
+        assert_eq!((m.route, m.cursor), (Route::Game, 1));
+        m.backend.account.connected = true;
+        m.input(Key::Ok);
+        assert_eq!(m.route, Route::TorBoxReview);
+        assert_eq!(m.torbox_heading(), "one.zip");
+        m.input(Key::Back);
+        assert!(m.backend.jobs.is_empty() && m.cloud.pending.is_none());
+        assert_eq!((m.route, m.cursor), (Route::Game, 1));
+    }
+
+    #[test]
+    fn cloud_selection_uses_stable_ids_and_returns_to_the_correct_page() {
+        let (mut m, root) = session(true);
+        m.backend.account.files = (0..=PAGE)
+            .map(|i| Link {
+                target: Some(Target::Cloud {
+                    torrent: 27,
+                    file: i as u64,
+                }),
+                name: format!("Item {i}"),
+                filename: format!("file{i}.zip"),
+                size: 6,
+                ..Link::default()
+            })
+            .collect();
+        m.act(Action::Go(Route::TorBoxFiles));
+        m.act(m.rows().last().unwrap().action);
+        assert_eq!(m.rows().len(), 3);
+        m.input(Key::Down);
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!(m.torbox_heading(), "file16.zip");
+        assert_eq!(m.cloud.pending.as_ref().unwrap().0.slug, "torbox/27/16");
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!((m.route, m.cursor), (Route::TorBoxFiles, 2));
+        assert!(m.cloud.pending.is_none() && m.backend.jobs.is_empty());
+        vault::clear(&root).unwrap();
+    }
+}

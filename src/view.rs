@@ -347,7 +347,15 @@ impl View {
         if !home {
             label(p, pos2(w * 0.5, 33.), MIDDLE, m.title(), 25., INK, w - 350.);
         } else if role == Role::Solo {
-            label(p, pos2(w * 0.5, 36.), MIDDLE, "romgi", 32., INK, w - 358.);
+            label(
+                p,
+                pos2(w * 0.5, 36.),
+                MIDDLE,
+                "Romgi3Ds",
+                32.,
+                INK,
+                w - 358.,
+            );
         }
         let tray = box_at(w - 78., 31., 126., 47.);
         panel(p, tray, 14, WHITE);
@@ -588,6 +596,10 @@ impl View {
             art = &m.game.art;
             i = 20;
         }
+        if m.route == Route::TorBoxKey {
+            subtitle = "Paste the API key from your TorBox settings";
+            i = 26;
+        }
         if m.route == Route::Music {
             title = "Tide Pool";
             subtitle = if m.prefs.muted {
@@ -723,9 +735,9 @@ impl View {
         let rail = Rect::from_min_max(r.min, pos2(w, 60.));
         band(p, rail, rgb(255, 255, 255), rgb(235, 232, 218));
         symbol(p, 0, box_at(35., 29., 35., 35.), PRINT);
-        label(p, pos2(61., 29.), LEFT, "romgi", 29., PRINT, 120.);
-        p.vline(154., 14.0..=45.0, Stroke::new(1.3_f32, dark(79)));
-        label(p, pos2(176., 30.), LEFT, m.title(), 22.5, INK, w - 388.);
+        label(p, pos2(61., 29.), LEFT, "Romgi3Ds", 26., PRINT, 134.);
+        p.vline(203., 14.0..=45.0, Stroke::new(1.3_f32, dark(79)));
+        label(p, pos2(221., 30.), LEFT, m.title(), 22.5, INK, w - 420.);
         let audio = if m.prefs.muted { "Muted" } else { "Tide Pool" };
         let bars = pos2(w - 145., 30.);
         for j in 0..4 {
@@ -766,6 +778,10 @@ impl View {
         let has_info = matches!(
             m.route,
             Route::Game
+                | Route::TorBox
+                | Route::TorBoxFiles
+                | Route::TorBoxReview
+                | Route::TorBoxDisconnect
                 | Route::Transfer
                 | Route::Source
                 | Route::Music
@@ -782,6 +798,10 @@ impl View {
             let heading = m.catalog_heading();
             let detail = match m.route {
                 Route::Game => m.game.title.as_str(),
+                Route::TorBox
+                | Route::TorBoxFiles
+                | Route::TorBoxReview
+                | Route::TorBoxDisconnect => m.torbox_heading(),
                 Route::Transfer | Route::Confirm => {
                     job.map(|j| j.game.title.as_str()).unwrap_or("File details")
                 }
@@ -927,7 +947,11 @@ impl View {
         } else if m.route == Route::ReviewCatalog {
             "The previous copy stays until checks pass.".into()
         } else if m.route == Route::Settings {
-            format!("Romgi   •   {}", env!("CARGO_PKG_VERSION"))
+            format!("Romgi3Ds   •   {}", env!("CARGO_PKG_VERSION"))
+        } else if m.route == Route::TorBox {
+            "The key is encrypted on this device.".into()
+        } else if m.route == Route::TorBoxReview {
+            "Only download files you have rights to use.".into()
         } else if rows.len() > count {
             format!("{}  /  {}", m.cursor + 1, rows.len())
         } else {
@@ -956,8 +980,19 @@ impl View {
         let x = r.center().x;
         let field = box_at(x, 121., w, 66.);
         panel(p, field, 13, WHITE);
-        lens(p, field.left_center() + vec2(32., 0.), PRINT);
-        let text = if m.edit.is_empty() {
+        if m.route == Route::TorBoxKey {
+            symbol(
+                p,
+                26,
+                Rect::from_center_size(field.left_center() + vec2(32., 0.), Vec2::splat(35.)),
+                PRINT,
+            );
+        } else {
+            lens(p, field.left_center() + vec2(32., 0.), PRINT);
+        }
+        let text = if m.route == Route::TorBoxKey {
+            m.masked_key()
+        } else if m.edit.is_empty() {
             if m.route == Route::Search {
                 "Enter a title".into()
             } else {

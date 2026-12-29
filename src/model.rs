@@ -2,8 +2,11 @@ use crate::backend::{Backend, Game, State};
 use serde::{Deserialize, Serialize};
 #[path = "catalog_ui.rs"]
 mod catalog_ui;
+#[path = "torbox_ui.rs"]
+mod torbox_ui;
 use catalog_ui::{CatalogAction, CatalogUi};
 use std::{fs, path::PathBuf};
+use torbox_ui::{TorBoxAction, TorBoxUi};
 
 pub const HOME: [(&str, &str); 8] = [
     ("Browse", "Find games by system and region"),
@@ -37,6 +40,11 @@ pub enum Route {
     ReviewCatalog,
     RemoveCatalog,
     LocalGuide,
+    TorBox,
+    TorBoxKey,
+    TorBoxFiles,
+    TorBoxReview,
+    TorBoxDisconnect,
     Downloads,
     Library,
     Favorite,
@@ -98,6 +106,7 @@ pub enum Action {
     Home,
     Edit,
     Catalog(CatalogAction),
+    Cloud(TorBoxAction),
     Open(usize),
     Link(usize),
     Job(u64),
@@ -112,6 +121,7 @@ pub enum Action {
     Toggle,
     Swap,
     Dual,
+    Reconnect,
     Motion,
     Rate,
     Volume(i8),
@@ -165,10 +175,13 @@ pub struct Model {
     pub region: String,
     pub edit: String,
     catalog: CatalogUi,
+    cloud: TorBoxUi,
     pub game: Game,
     pub job: u64,
     pub exit: bool,
     pub linked: bool,
+    pub reconnect: bool,
+    pub display_status: &'static str,
     pub shift: bool,
     pub symbols: bool,
     pub keys: Vec<String>,
@@ -203,10 +216,13 @@ impl Model {
             region: String::new(),
             edit: String::new(),
             catalog: CatalogUi::default(),
+            cloud: TorBoxUi::default(),
             game: Game::default(),
             job: 0,
             exit: false,
             linked: false,
+            reconnect: false,
+            display_status: "Looking for a second display",
             shift: false,
             symbols: false,
             keys: vec![],
@@ -262,7 +278,8 @@ impl Model {
             | Route::RemoveCatalog
             | Route::LocalGuide => 5,
             Route::Music => 6,
-            Route::Settings => 7,
+            Route::Settings | Route::TorBox | Route::TorBoxKey | Route::TorBoxDisconnect => 7,
+            Route::TorBoxReview | Route::TorBoxFiles => 2,
             _ => 0,
         }
     }
@@ -276,6 +293,11 @@ impl Model {
             Route::ReviewCatalog => "Review catalog",
             Route::RemoveCatalog => "Remove catalog?",
             Route::LocalGuide => "Local files",
+            Route::TorBox => "TorBox",
+            Route::TorBoxKey => "TorBox API key",
+            Route::TorBoxFiles => "TorBox files",
+            Route::TorBoxReview => "Download with TorBox?",
+            Route::TorBoxDisconnect => "Disconnect TorBox?",
             Route::Game => "Game details",
             Route::Transfer => "File details",
             Route::Confirm => "Cancel download?",
@@ -288,7 +310,10 @@ impl Model {
         self.prefs.stars.iter().any(|g| g.slug == self.game.slug)
     }
     pub fn editing(&self) -> bool {
-        matches!(self.route, Route::Search | Route::EditSource)
+        matches!(
+            self.route,
+            Route::Search | Route::EditSource | Route::TorBoxKey
+        )
     }
     pub fn rows(&self) -> Vec<Row> {
         use Action::*;
@@ -397,7 +422,12 @@ impl Model {
                 {
                     let mut r = Row::game(&job.game, Job(job.id));
                     r.hint = format!(
-                        "{:?}   {} / {}",
+                        "{}{:?}   {} / {}",
+                        if job.link.target.is_some() {
+                            "TorBox   •   "
+                        } else {
+                            ""
+                        },
                         job.state,
                         bytes(job.done),
                         bytes(job.total)
@@ -415,6 +445,9 @@ impl Model {
                         0,
                         Go(Browse),
                     ))
+                }
+                if self.route == Downloads {
+                    rows.push(self.torbox_shortcut());
                 }
             }
             Game => {
@@ -438,18 +471,31 @@ impl Model {
                     return rows;
                 }
                 for (i, link) in b.links.iter().enumerate() {
-                    rows.push(Row::new(
-                        &link.name,
-                        format!("Download   {}", bytes(link.size)),
-                        2,
-                        Link(i),
-                    ))
+                    if link.target.is_some() {
+                        rows.push(Row::new(
+                            format!("TorBox   •   {}", link.filename),
+                            if b.account.connected {
+                                format!("Cached files only   •   {}", bytes(link.size))
+                            } else {
+                                "Connect your TorBox account".into()
+                            },
+                            26,
+                            Link(i),
+                        ));
+                    } else {
+                        rows.push(Row::new(
+                            &link.name,
+                            format!("Direct download   •   {}", bytes(link.size)),
+                            2,
+                            Link(i),
+                        ))
+                    }
                 }
                 if !b.details_busy && b.links.is_empty() {
                     rows.push(Row::new(
-                        "No direct links",
+                        "No compatible files",
                         if b.filter_id().is_empty() {
-                            "Only public HTTPS files are supported"
+                            "Check the catalog or try another title"
                         } else {
                             "Try a different catalog source"
                         },
@@ -465,6 +511,11 @@ impl Model {
             Transfer => {
                 if let Some(j) = b.jobs.iter().find(|j| j.id == self.job) {
                     match j.state {
+                        State::Paused | State::Failed
+                            if j.link.target.is_some() && !b.account.connected =>
+                        {
+                            rows.push(self.torbox_shortcut())
+                        }
                         State::Paused | State::Failed => rows.push(Row::new(
                             "Resume",
                             or(&j.error, "Continue this download"),
@@ -544,7 +595,7 @@ impl Model {
                     } else if self.linked {
                         "Connected"
                     } else {
-                        "Auto • one screen active"
+                        self.display_status
                     },
                     13,
                     Dual,
@@ -569,6 +620,13 @@ impl Model {
                     15,
                     Rate,
                 ));
+                rows.push(self.torbox_shortcut());
+                rows.push(Row::new(
+                    "Reconnect screen",
+                    "Look for the lower display again",
+                    13,
+                    Reconnect,
+                ));
                 rows.push(Row::new(
                     "Reduce motion",
                     if self.prefs.reduce { "On" } else { "Off" },
@@ -587,7 +645,8 @@ impl Model {
                 ));
                 rows.push(Row::new("Catalog", &b.status, 5, Go(Source)));
             }
-            Search | EditSource => {}
+            TorBox | TorBoxFiles | TorBoxReview | TorBoxDisconnect => return self.torbox_rows(),
+            Search | EditSource | TorBoxKey => {}
         }
         rows
     }
@@ -595,6 +654,15 @@ impl Model {
         if self.route == Route::ReviewCatalog && route != Route::ReviewCatalog {
             self.close_review();
             self.history.retain(|(r, _)| *r != Route::ReviewCatalog);
+        }
+        if self.route == Route::TorBoxKey {
+            self.edit = String::new();
+            self.clipboard = false;
+            self.history.retain(|(r, _)| *r != Route::TorBoxKey);
+        }
+        if self.route == Route::TorBoxReview {
+            self.cloud.pending = None;
+            self.history.retain(|(r, _)| *r != Route::TorBoxReview);
         }
         self.cursor = cursor;
         self.route = route;
@@ -668,7 +736,10 @@ impl Model {
     }
     fn submit(&mut self) {
         let text = self.edit.trim().to_owned();
-        if self.route == Route::EditSource {
+        if self.route == Route::TorBoxKey {
+            self.back();
+            self.backend.account.connect(text);
+        } else if self.route == Route::EditSource {
             if !text.is_empty() {
                 self.back();
                 self.review_catalog(text, None);
@@ -784,6 +855,7 @@ impl Model {
             }
             Edit => self.go(Route::EditSource),
             Catalog(action) => self.catalog_action(action),
+            Cloud(action) => self.torbox_action(action),
             Platform(i) | Region(i) => {
                 if matches!(a, Platform(_)) {
                     self.platform = i
@@ -847,8 +919,12 @@ impl Model {
             }
             Link(i) => {
                 if let Some(link) = self.backend.links.get(i).cloned() {
-                    self.backend.enqueue(self.game.clone(), link);
-                    self.go(Route::Downloads)
+                    if link.target.is_some() {
+                        self.review_torbox(self.game.clone(), link);
+                    } else {
+                        self.backend.enqueue(self.game.clone(), link);
+                        self.go(Route::Downloads)
+                    }
                 }
             }
             Job(id) => {
@@ -863,12 +939,21 @@ impl Model {
                 self.back();
                 self.back()
             }
+            Reconnect => {
+                self.prefs.dual = true;
+                self.reconnect = true;
+                self.display_status = "Looking for a second display";
+                self.persist();
+            }
             Toggle | Swap | Dual | Motion | Rate | Volume(_) => {
                 let p = &mut self.prefs;
                 match a {
                     Toggle => p.muted = !p.muted,
                     Swap => p.swap = !p.swap,
-                    Dual => p.dual = !p.dual,
+                    Dual => {
+                        p.dual = !p.dual;
+                        self.reconnect = p.dual;
+                    }
                     Motion => p.reduce = !p.reduce,
                     Rate => p.high = !p.high,
                     Volume(d) => {
@@ -940,6 +1025,8 @@ fn or<'a>(s: &'a str, fallback: &'a str) -> &'a str {
 fn bytes(v: u64) -> String {
     if v == 0 {
         "—".into()
+    } else if v >= 1 << 30 {
+        format!("{:.2} GiB", v as f64 / (1 << 30) as f64)
     } else if v < 1048576 {
         format!("{:.1} KiB", v as f64 / 1024.)
     } else {

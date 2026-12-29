@@ -1,94 +1,95 @@
-# Romgi for dual-screen handhelds
-
-**Version 0.3.0** is a native Rust preview of [Christian Prado’s Romgi](https://github.com/caprado/romgi) for Android 11 and newer. Browse a compatible catalog, save favorites and manage direct downloads with a controller or the touch screen. The APK includes an original menu soundtrack and no games.
-
+<h1 align="center">Romgi3Ds</h1>
 <p align="center">
-  <img src="docs/Hero-1920-options.webp" alt="Two floating spanners and a shopping bag on the upper display" width="720"><br>
-  <img src="docs/Controls-1240-options.webp" alt="Settings / Other selected in the amber carousel" width="465">
+  Browse Romgi catalogs, save favorites and manage downloads on an Android handheld.<br>
+  Built in Rust for touch and controller input, with optional TorBox support.
 </p>
 
-The images above are offscreen captures from the app. A highlighted tile on the lower panel drives the banner on the upper panel. **Settings → Swap screens** switches their roles. With one available display, the app keeps navigation and all actions together.
+<p align="center">
+  <a href="https://github.com/FateChopper/romgi/actions/workflows/android.yml"><img src="https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=main" alt="Rust and Android build status"></a>
+  <a href="https://github.com/FateChopper/romgi/actions/workflows/device.yml"><img src="https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=main" alt="Android emulator display test status"></a>
+</p>
 
-The bag, tools, controller, cartridges and other menu symbols are drawn from vector paths in [Rust](src/symbols.rs). The orange frame stays in place while the carousel moves. Touching a setting also moves controller focus and updates the upper panel. Tap the scroll track to jump to a row.
+<p align="center">
+  <strong><a href="https://github.com/FateChopper/romgi/releases/download/v0.4.0/Romgi3Ds-arm64.apk">Download Romgi3Ds 0.4.0 · ARM64 APK</a></strong><br>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.0/Romgi3Ds-arm64.apk.sha256">SHA-256 checksum</a> ·
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.4.0">Release notes</a> ·
+  <a href="docs/build.md">Build and test</a><br>
+  <sub>Requires Android 11 or newer, ARM64 and OpenGL ES 3</sub>
+</p>
+
+<p align="center">
+  <img src="docs/Hero-1920-options.webp" width="60%" alt="Settings preview with floating tools and a smiling shopping bag">
+  <img src="docs/Controls-1240-options.webp" width="38.75%" alt="Settings / Other selected in the touchscreen carousel">
+</p>
+
+**Upgrading from Romgi 0.3.0?** Install this signed preview over the previous one. The launcher name changes to Romgi3Ds, while the package and signing certificate stay the same. If Android reports a signature conflict, check which build you installed. Uninstalling can erase your catalogs, favorites and files.
+
+> [!IMPORTANT]
+> **Dual screen is experimental on the AYN Thor.** The lower panel can stay blank or show Android. The reconnect changes still need verification on a physical Thor. [Try reconnecting or use one screen](#using-two-screens).
+
+## Get started
+
+1. Open **Catalog → Romgi catalog**, review the size and title count, then choose **Import catalog**. For your own v4 database, use **Add by address** or open a local `.db` or `.db.gz` file with Romgi3Ds in Android Files.
+2. In **Browse**, filter by system and region. Use **Catalog → Sources** to narrow results to one provider. Open a title and press **Y** to save it to Favorites.
+3. Choose a file. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
+4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
+
+Read the [catalog and storage guide](upstream.md) for offline switching, updates, file limits and recovery.
+
+## Connect TorBox
+
+Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Settings → TorBox → Enter API key → Paste → Done**. The app masks the key during entry and verifies it before saving. Use **Test connection** to check it later.
+
+<p align="center">
+  <img src="docs/torbox.webp" width="46%" alt="TorBox account options in Romgi3Ds">
+  <img src="docs/torbox-review.webp" width="46%" alt="Confirmation screen for a sample catalog file showing the size and cancel option">
+</p>
+
+| Where to start | What happens |
+| --- | --- |
+| **TorBox → My files** | Browse up to 250 compatible files from the 100 most recent torrents on your account. Choose a ready file and confirm its download. No catalog is required. |
+| **Browse → Title → TorBox** | Confirming adds the torrent to your account only if TorBox already has it cached. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
+| **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
+
+Romgi3Ds encrypts your API key using Android Keystore. It sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](upstream.md#torbox-transfers).
+
+## Using two screens
+
+Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
+
+- Turn on **Dual screen**. The app looks for a companion display and retries automatically. It waits for the companion to draw its first frame before moving controls there.
+- If the lower screen stays blank or shows Android, choose **Reconnect screen**. Check that Android allows the app to open on the second display. Turn **Dual screen** off to keep everything on the main display.
+- Once connected, choose **Swap screens** to exchange the preview and controls. **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 
 <details>
-<summary>Browse on both displays</summary>
+<summary>See the Browse menu on both displays</summary>
+
 <p align="center">
-  <img src="docs/Hero-1920-home.webp" alt="Browse banner with the smiling bag" width="720"><br>
-  <img src="docs/Controls-1240-home.webp" alt="Browse, search field and shortcut strip" width="465">
+  <img src="docs/Hero-1920-home.webp" width="60%" alt="Upper Browse preview with the smiling bag">
+  <img src="docs/Controls-1240-home.webp" width="38.75%" alt="Touchscreen with Browse selected, search field and shortcuts">
 </p>
+
 </details>
 
-## Catalogs in 0.3.0
+The screenshots come from the app’s offscreen renderer. The TorBox review uses a sample file.
 
-Open **Catalog → Romgi catalog** to check the weekly database. Review its version, download size and number of titles, then choose **Import catalog**. Once installed, **Catalog → Sources** shows the recorded health and title counts for each source. Pick a source to filter Browse or choose **All sources** to clear that filter. Titles can appear under more than one source.
+## Controls
 
-<p align="center">
-  <img src="docs/sources.webp" alt="Source selection on the lower display, captured using the December 27 catalog" width="465">
-</p>
-
-Use **Saved catalogs** to add another database, switch offline, or remove an inactive copy. An existing 0.2.0 installation retains its database and favorites. **Check for updates** reads a small version file before downloading any new database. The catalog belongs to the upstream project, which does not provide support for this fork.
-
-[Android previews and checksums](https://github.com/FateChopper/romgi/releases)
-
-## Getting started
-
-Install the ARM64 preview on an Android 11+ device with OpenGL ES 3. On a dual-screen handheld such as the AYN Thor, turn on both panels and open Romgi. From **Browse**, press **Left** once to highlight **Settings / Other**, then press **A**. Check **Dual screen** to see whether Android has opened the companion window.
-
-| Status | What it means |
+| Input | Action |
 | --- | --- |
-| Connected | The main display shows the preview and the companion shows the controls by default. Choose **Swap screens** to reverse them. |
-| Auto • one screen active | Romgi is looking for a second display. The menu remains usable on one screen. Check that Android allows apps to open on the other panel. |
-| Off | Press **A** on this row to turn automatic detection back on. |
-
-To use your own v4 database, choose **Add by address**. After the first import you will find it in **Saved catalogs**. Android file managers that grant access to local database files can also use **Open with → Romgi**. Confirm the import inside the app. A failed refresh leaves the previous database in place.
-
-Choose **Browse** to filter by system and region. Open a title, then choose an authorized direct download. **Library → File details → Save to Downloads** copies a completed file to the shared Downloads/Romgi folder. The original stays in app storage and may be removed on uninstall.
-
-| Control | Action |
-| --- | --- |
-| D-pad, stick, swipe | Move through the carousel or list |
-| A, tap | Select the focused tile or activate a row |
-| B, Android Back | Return to the previous screen |
-| X / Y | Open search / toggle a favorite in game details |
-| L / R | Page through results |
+| D-pad, stick or swipe | Move through the carousel or list |
+| A or tap | Select a tile or activate a row |
+| B or Android Back | Return to the previous screen |
+| X / Y | Open search / toggle a favorite in title details |
+| L / R | Change pages in Browse |
 | Select | Return to the main menu |
 | Start, Enter or Done | Submit text |
 | Left / right on volume | Adjust the music level |
 
-Tap the music icon to mute. The Music tile opens the volume controls. The 80-second original track **Tide Pool** streams from a local 48 kHz stereo Vorbis file. Playback fades when both windows lose focus.
+Tap the music icon to mute **Tide Pool**, or open **Music** to adjust the volume. **Settings → Reduce motion** turns off wallpaper motion, carousel easing and page transitions.
 
-## Build and test
+## About this fork
 
-Use current stable Rust, a JDK, zip, Android SDK 36, Build Tools 36.0.0 and NDK 28.2.13676358 on Linux or macOS. Set ANDROID_HOME to the SDK root. The script accepts ANDROID_NDK_HOME for a separate NDK installation.
+Romgi3Ds is an independent Android fork of [Christian Prado’s Romgi](https://github.com/caprado/romgi). The [original Flutter client](https://github.com/FateChopper/romgi/tree/upstream-flutter) is preserved separately. The Rust client uses Android native APIs, SQLite and OpenGL ES. See [build instructions and test coverage](docs/build.md).
 
-```sh
-rustup target add aarch64-linux-android
-cargo test --locked --lib
-bash scripts/build-android.sh
-```
-
-The script verifies NativeActivity linkage, APK signing and 16 KiB alignment. It produces `target/android/Romgi-arm64.apk`. Keep your local development keystore for subsequent updates. Builds from other machines or ephemeral CI runners may have a different signing key.
-
-On Linux with Mesa, EGL and OpenGL ES installed, run the offscreen checks and create captures with these commands.
-
-```sh
-cargo run --locked --example dual_test
-cargo run --locked --example capture
-```
-
-The dual test checks navigation, rapid reversals, role swaps, the transition and settled frames for all 21 screens in three layouts, and surface resizing. The capture command also saves those layouts with synthetic catalog and download entries under `captures/`. No live catalog is needed. The Android emulator workflow installs an x86_64 build and captures selection changes across display attachment, removal and reconnection.
-
-## Display and performance
-
-Two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. Android must allow launching the second activity on the selected panel. A display can also reject a refresh-rate request. On supported panels the app requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Each frame uses elapsed time for motion. **Reduce motion** disables the moving wallpaper, carousel easing and page transitions.
-
-The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern. Text and vector icons render at the resolution of each display. Downloaded covers are limited to 1024 pixels on the longest side. The capture example renders the upper panel at 4K. Sustained frame rate requires a hardware test. Verify timing, panel routing, audio interruptions and suspend/resume on the target hardware before treating this as a release.
-
-## Scope of this port
-
-The app code in this branch is Rust. It uses Android platform APIs, SQLite, embedded GLSL and native dependencies. The [preserved Flutter branch](https://github.com/FateChopper/romgi/tree/upstream-flutter) contains the original client. This preview covers multiple v4 catalogs, source filters, search, public HTTPS files, two concurrent downloads, pause and resume, favorites, export and local library tracking. Torrent transport, account login, automatic archive extraction, per-system public destinations and a persistent Android foreground service remain outside this build. See [catalog compatibility and storage](upstream.md).
-
-## Credits
-
-The original Romgi code is distributed under the [MIT license](LICENSE). Nunito is distributed under the [SIL Open Font License](assets/OFL.txt). The vector symbols, wallpaper and instrumental theme were created for this fork.
+The original code is [MIT licensed](LICENSE). Nunito is distributed under the [SIL Open Font License](assets/OFL.txt). The [vector symbols](src/symbols.rs), wallpaper and original menu music were created for this fork.

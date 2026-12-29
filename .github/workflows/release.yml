@@ -1,11 +1,11 @@
 name: Publish signed Android preview
 # Push one commit on current main to publish/vX.Y.Z. Add only the locally
-# signed dist/Romgi-arm64.apk and dist/Romgi-arm64.apk.sha256. For large
+# signed dist/Romgi3Ds-arm64.apk and dist/Romgi3Ds-arm64.apk.sha256. For large
 # uploads the APK may instead be split into .part0000, .part0001, etc.
 on:
   push:
     branches: ['publish/v*']
-    paths: ['dist/Romgi-arm64.apk*']
+    paths: ['dist/Romgi3Ds-arm64.apk*']
 
 permissions: {}
 concurrency:
@@ -50,10 +50,10 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import hashlib, os, pathlib, re, subprocess
-          name = "Romgi-arm64.apk"
+          name = "Romgi3Ds-arm64.apk"
           files = subprocess.check_output(["git", "diff", "--name-only", "-z", "--no-renames", os.environ["BASE"], "HEAD"]).decode().split("\0")[:-1]
           digest = pathlib.Path("dist", name + ".sha256")
-          parts = sorted(f for f in files if re.fullmatch(r"dist/Romgi-arm64\.apk\.part[0-9]{4}", f))
+          parts = sorted(f for f in files if re.fullmatch(r"dist/Romgi3Ds-arm64\.apk\.part[0-9]{4}", f))
           expected = [f"dist/{name}.part{i:04d}" for i in range(len(parts))]
           if parts != expected:
               raise SystemExit("Use consecutive four-digit parts starting at 0000")
@@ -67,7 +67,7 @@ jobs:
           if sum(pathlib.Path(f).stat().st_size for f in files) > 128 * 1024**2:
               raise SystemExit("Release payload exceeds 128 MiB")
           checksum = digest.read_text().strip()
-          if not re.fullmatch(r"[a-fA-F0-9]{64}(?:\s+\*?Romgi-arm64\.apk)?", checksum):
+          if not re.fullmatch(r"[a-fA-F0-9]{64}(?:\s+\*?Romgi3Ds-arm64\.apk)?", checksum):
               raise SystemExit("Invalid SHA-256 file")
           dest = pathlib.Path(os.environ["RUNNER_TEMP"], "verified")
           dest.mkdir()
@@ -94,12 +94,13 @@ jobs:
           code=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)
           [[ "$code" =~ ^[1-9][0-9]*$ ]]
           cd "$RUNNER_TEMP/verified"
-          apk=Romgi-arm64.apk
+          apk=Romgi3Ds-arm64.apk
           "$tools/zipalign" -c -P 16 4 "$apk"
           signer=$("$tools/apksigner" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
           [[ "$signer" == 04baa52587a49d84095d444ae3cae060a1f2707e3492d24930e3efd3ec8a1598 ]]
           metadata=$("$tools/aapt2" dump badging "$apk")
           grep -Fq "package: name='dev.fatechopper.romgi' versionCode='$code' versionName='$version'" <<< "$metadata"
+          grep -Fq "application-label:'Romgi3Ds'" <<< "$metadata"
           grep -Fxq "native-code: 'arm64-v8a'" <<< "$metadata"
           unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libromgi.so'
           sha256sum "$apk" > "$apk.sha256"
@@ -125,7 +126,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: verified-apk
-          path: ${{ runner.temp }}/verified/Romgi-arm64.apk
+          path: ${{ runner.temp }}/verified/Romgi3Ds-arm64.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -152,16 +153,18 @@ jobs:
           [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$BASE" ]]
           [[ "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" == "$GITHUB_SHA" ]]
           [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  Romgi-arm64.apk\n' "$DIGEST" > Romgi-arm64.apk.sha256
-          sha256sum -c Romgi-arm64.apk.sha256
+          printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" > Romgi3Ds-arm64.apk.sha256
+          sha256sum -c Romgi3Ds-arm64.apk.sha256
           cat > notes.md <<'MD'
-          Install **Romgi-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3.
+          Install **Romgi3Ds-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3.
 
-          **New in 0.3.0** — Save multiple catalogs and switch offline. Check for weekly updates, filter by source and review an import before installing it. A failed refresh keeps your last working copy.
+          **Romgi is now Romgi3Ds.** Install over the signed 0.3.0 preview to keep catalogs, favorites and the download queue.
 
-          Start in **Catalog → Romgi catalog → Import catalog**. For local files, choose **Open with → Romgi** in a compatible Android file manager. This preview supports direct HTTPS files and includes no games.
+          **TorBox is optional.** Choose **Settings → TorBox → Enter API key**, then paste your key and choose **Done**. Browse ready torrent files in **My files**, or choose a TorBox entry in a compatible catalog. Confirming a catalog entry adds the cached torrent to your account and requests the selected file. Uncached packs are skipped.
 
-          On dual-screen handhelds, enable both panels before opening the app. **Settings → Swap screens** switches the controls and preview. Single-screen navigation works without a second panel.
+          Direct downloads still work without an account. Start in **Catalog → Romgi catalog → Import catalog** or open your own database from Android Files. Use only files you have permission to download. No games or credentials are bundled.
+
+          **AYN Thor dual-screen support is experimental.** Enable both panels before opening the app. If the lower screen stays blank or shows Android, try **Settings → Reconnect screen**. The app now waits for a rendered frame and retries hidden or stalled windows. These changes still need testing on a physical Thor. Single-screen controls remain available.
 
           This is a preview. Android updates require the same signing certificate. Export important local files before uninstalling any older build.
           MD
@@ -172,6 +175,6 @@ jobs:
           else
             [[ "$existing" == "$BASE" ]] || { echo "Tag already points elsewhere"; exit 1; }
           fi
-          gh release create "$tag" Romgi-arm64.apk Romgi-arm64.apk.sha256 \
+          gh release create "$tag" Romgi3Ds-arm64.apk Romgi3Ds-arm64.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Romgi $tag · Android ARM64 preview" --notes-file notes.md
+            --title "Romgi3Ds $tag · Android ARM64 preview" --notes-file notes.md

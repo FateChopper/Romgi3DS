@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.fatechopper.romgi"
-    android:versionCode="3"
-    android:versionName="0.3.0">
+    android:versionCode="4"
+    android:versionName="0.4.0">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
@@ -11,7 +11,7 @@
     <uses-feature android:name="android.software.activities_on_secondary_displays"
         android:required="false" />
     <application
-        android:label="Romgi"
+        android:label="Romgi3Ds"
         android:icon="@drawable/icon"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:hasCode="false"
@@ -54,5 +54,13 @@
                 <data android:pathPattern=".*\\..*\\.db\\.gz" />
             </intent-filter>
         </activity>
+        <!-- Give the companion its own explicit component on devices whose
+             launcher routes repeated starts of the main component to one panel. -->
+        <activity-alias
+            android:name=".Companion"
+            android:targetActivity="android.app.NativeActivity"
+            android:exported="false">
+            <meta-data android:name="android.app.lib_name" android:value="romgi" />
+        </activity-alias>
     </application>
 </manifest>

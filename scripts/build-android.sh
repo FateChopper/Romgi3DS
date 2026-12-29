@@ -30,7 +30,12 @@ for path in "$clang" "$tools"/{aapt2,zipalign,apksigner} "$platform"; do
 done
 
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
-cargo build --locked --release --lib --target "$target"
+features=()
+if [[ "${ROMGI_DEVICE_SMOKE:-0}" == 1 ]]; then
+  [[ "$arch" == x86_64 ]] || { echo "Use a fresh x86_64 emulator for smoke tests"; exit 1; }
+  features+=(--features device-smoke)
+fi
+cargo build --locked --release --lib --target "$target" "${features[@]}"
 out="$(cd "$CARGO_TARGET_DIR" && pwd)/android"
 mkdir -p "$out"
 stage=$(mktemp -d "$out/build.XXXXXX")
@@ -61,11 +66,11 @@ if [[ ! -f "$keystore" ]]; then
       -dname "CN=Romgi Development,O=Android,C=US"
   )
 fi
-apk="$stage/Romgi-$arch.apk"
+apk="$stage/Romgi3Ds-$arch.apk"
 "$tools/apksigner" sign --ks "$keystore" --ks-key-alias androiddebugkey \
   --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false \
   --out "$apk" "$stage/aligned.apk"
 "$tools/zipalign" -c -P 16 4 "$apk"
 "$tools/apksigner" verify --verbose "$apk"
-mv "$apk" "$out/Romgi-$arch.apk"
-echo "Verified $out/Romgi-$arch.apk"
+mv "$apk" "$out/Romgi3Ds-$arch.apk"
+echo "Verified $out/Romgi3Ds-$arch.apk"

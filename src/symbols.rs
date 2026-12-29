@@ -262,6 +262,25 @@ pub fn draw(p: &Painter, index: usize, rect: Rect, ink: Color32) {
             g.path(&[(31., 28.), (50., 9.), (69., 28.)], 5., 9., false);
             g.line(&[(42., 73.), (58., 73.)], 6.5);
         }
+        26 => {
+            // Cloud with a short arrow, drawn in the same ink as the bag.
+            let mut outline = Vec::new();
+            for (x, y, r, start, end) in [
+                (24., 60., 17., 90., 263.),
+                (49., 40., 27., 174., 367.),
+                (76., 60., 17., 270., 450.),
+            ] {
+                for n in 0..=32 {
+                    let a = (start + (end - start) * n as f32 / 32.).to_radians();
+                    outline.push(g.pt(x + r * a.cos(), y + r * a.sin()));
+                }
+            }
+            outline.extend([g.pt(66., 77.)]);
+            outline.insert(0, g.pt(34., 77.));
+            g.stroke(outline, 8., false);
+            g.line(&[(50., 43.), (50., 87.)], 8.);
+            g.path(&[(37., 75.), (50., 89.), (63., 75.)], 3., 8., false);
+        }
         _ => {}
     }
 }

@@ -36,6 +36,10 @@ jobs:
           if [ ! -d "$ANDROID_HOME/ndk/28.2.13676358" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
           fi
+      - name: Check formatting and lint
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
       - name: Run Rust tests
         run: cargo test --locked --lib
       - name: Test dual EGL contexts
@@ -47,6 +51,6 @@ jobs:
         run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash scripts/build-android.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: Romgi-arm64-preview
-          path: target/android/Romgi-arm64.apk
+          name: Romgi3Ds-arm64-preview
+          path: target/android/Romgi3Ds-arm64.apk
           if-no-files-found: error

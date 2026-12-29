@@ -123,6 +123,73 @@ fn import_gzip_and_filter_paged_results_and_links() {
 }
 
 #[test]
+fn v4_pack_files_are_public_filtered_and_keep_only_stable_targets() {
+    let dir = Folder::new();
+    let input = fixture(&dir.0, true);
+    let db = Connection::open(&input).unwrap();
+    db.execute_batch("
+        INSERT INTO sources(id,auth_required) VALUES ('packs',0);
+        INSERT INTO links(entry, source_id, requires_auth, type, format, torrent_file_path, size) VALUES
+            ('a','packs',0,'Game','gba','Pack/Folder/Demo!.zip',42),
+            ('a','packs',1,'Game','gba','Pack/Login.zip',42),
+            ('a','locked',0,'Game','gba','Pack/Locked.zip',42),
+            ('a','packs',0,'Disc Key','gba','Pack/Key.zip',42),
+            ('a','packs',0,'Game','pkg/rap','Pack/Licensed.zip',42),
+            ('a','packs',0,'Game','gba','Pack/Keys.dkey',42),
+            ('a','packs',0,'Game','gba','Pack/../Escape.zip',42),
+            ('a','packs',0,'Game','gba','Pack/Oversize.zip',137438953473),
+            ('a','packs',0,'Game','gba','Pack/Unknown.zip',NULL);
+        UPDATE links SET url='https://invalid.example/ignored.torrent?token=redacted',
+            torrent_infohash='ABCDEF0123456789ABCDEF0123456789ABCDEF01'
+            WHERE torrent_file_path IS NOT NULL;
+    ").unwrap();
+    drop(db);
+    let mut b = Backend::new(dir.0.clone());
+    import(&mut b, &input);
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert_eq!(b.links.len(), 2);
+    assert!(b.links[0].target.is_none());
+    let pack = b.links[1].clone();
+    assert_eq!(pack.filename, "Demo.zip");
+    assert_eq!(pack.size, 42);
+    assert!(pack.url.is_empty());
+    assert_eq!(
+        pack.target,
+        Some(Target::Catalog {
+            hash: "abcdef0123456789abcdef0123456789abcdef01".into(),
+            path: "Pack/Folder/Demo!.zip".into()
+        })
+    );
+    b.filter_source("packs".into());
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert_eq!(b.links, [pack]);
+    b.filter_source("live".into());
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert_eq!(b.links.len(), 1);
+    assert!(b.links[0].target.is_none());
+}
+
+#[test]
+fn direct_catalog_without_file_paths_still_opens() {
+    let dir = Folder::new();
+    let input = fixture(&dir.0, false);
+    Connection::open(&input)
+        .unwrap()
+        .execute_batch("ALTER TABLE links DROP COLUMN torrent_file_path;")
+        .unwrap();
+    let mut b = Backend::new(dir.0.clone());
+    import(&mut b, &input);
+    assert!(b.available);
+    b.details("a".into());
+    wait(&mut b, |s| !s.details_busy);
+    assert_eq!(b.links.len(), 1);
+    assert_eq!(b.links[0].filename, "a.zip");
+}
+
+#[test]
 fn failed_refresh_preserves_catalog_and_literal_search_is_safe() {
     let folder = Folder::new();
     let source = fixture(&folder.0, false).display().to_string();

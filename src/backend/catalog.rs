@@ -20,6 +20,22 @@ const LINKS: &str = "
       AND lower(coalesce(l.format,'')) NOT IN ('rap','zrif','rif','torrent','key')
     LIMIT 128";
 
+// Pack URLs can point at an entire torrent, or may be missing altogether.
+// Only retain a public file's hash, exact relative path and expected byte count.
+// Read these separately so old catalogs and direct-link limits still work.
+const PACK_FILES: &str = "
+    SELECT substr(coalesce(l.name,''),1,256), l.torrent_infohash, l.torrent_file_path, l.size
+    FROM links l JOIN sources s ON l.source_id=s.id
+    WHERE l.entry=?1 AND (?2='' OR l.source_id=?2)
+      AND coalesce(l.requires_auth,0)=0 AND coalesce(s.auth_required,0)=0
+      AND lower(coalesce(l.type,'game')) IN ('game','rom','download','')
+      AND lower(coalesce(l.format,'')) NOT IN ('rap','pkg/rap','zrif','rif','key','keys','dkey','lic')
+      AND typeof(l.torrent_infohash)='text' AND length(cast(l.torrent_infohash AS blob))=40
+      AND typeof(l.torrent_file_path)='text'
+      AND length(cast(l.torrent_file_path AS blob)) BETWEEN 1 AND 4096
+      AND typeof(l.size)='integer' AND l.size>0
+    LIMIT 128";
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SourceInfo {
     pub id: String,
@@ -156,6 +172,7 @@ struct Catalog {
     conn: Connection,
     fts: bool,
     region_index: bool,
+    pack_files: bool,
 }
 
 impl Catalog {
@@ -167,6 +184,7 @@ impl Catalog {
             conn,
             fts: false,
             region_index: false,
+            pack_files: false,
         };
         db.deadline(10, None);
         let conn = &db.conn;
@@ -183,6 +201,7 @@ impl Catalog {
         conn.prepare("SELECT slug,title,platform,boxart_url FROM entries")?;
         conn.prepare("SELECT entry,region FROM regions_entries JOIN regions r ON r.id=region")?;
         conn.prepare(LINKS)?;
+        db.pack_files = conn.prepare(PACK_FILES).is_ok();
         db.fts = conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='entries_fts' AND sql LIKE 'CREATE VIRTUAL TABLE%USING fts4%')",
             [], |r| r.get(0))?;
@@ -344,12 +363,32 @@ impl Catalog {
                 url: r.get(1)?,
                 filename: r.get(2)?,
                 size: r.get(3)?,
+                target: None,
             })
         })?;
         let mut links = Vec::new();
         for row in rows {
-            if let Some(link) = queue::direct(row?) {
+            if let Some(link) = queue::validated(row?) {
                 links.push(link);
+            }
+        }
+        if self.pack_files {
+            let mut stmt = self.conn.prepare(PACK_FILES)?;
+            let rows = stmt.query_map([slug, provider], |r| {
+                Ok(Link {
+                    name: r.get(0)?,
+                    size: r.get(3)?,
+                    target: Some(Target::Catalog {
+                        hash: r.get(1)?,
+                        path: r.get(2)?,
+                    }),
+                    ..Link::default()
+                })
+            })?;
+            for row in rows {
+                if let Some(link) = queue::validated(row?) {
+                    links.push(link);
+                }
             }
         }
         Ok(links)

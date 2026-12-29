@@ -7,8 +7,9 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
-const MAX_GAME: u64 = 128 * 1024 * 1024 * 1024;
+pub(super) const MAX_GAME: u64 = 128 * 1024 * 1024 * 1024;
 const PARALLEL: usize = 2;
+const CONNECT: &str = "Connect TorBox in Settings before downloading.";
 
 fn component(name: &str) -> String {
     name.chars()
@@ -29,8 +30,10 @@ fn blocked(name: &str) -> bool {
             | "zrif"
             | "key"
             | "keys"
+            | "dkey"
             | "txt"
             | "lic"
+            | "license"
             | "exe"
             | "apk"
             | "dll"
@@ -43,28 +46,54 @@ fn blocked(name: &str) -> bool {
         || name.contains("/raps/")
 }
 
-/// Only anonymous HTTPS file transfers. No credentials, licenses or torrent links.
-pub(super) fn direct(mut link: Link) -> Option<Link> {
-    let url = https(&link.url)?;
-    if blocked(url.path()) || link.size > MAX_GAME {
-        return None;
-    }
-    if link.filename.is_empty() {
-        link.filename = url.path_segments()?.next_back()?.to_owned();
-    }
-    let file = &link.filename;
+pub(super) fn valid_filename(file: &str) -> Option<String> {
     if file.contains(['/', '\\']) || file.contains("..") || file.chars().any(char::is_control) {
         return None;
     }
     let name = component(file);
-    if name.is_empty() || name.len() > 220 || blocked(&name) {
+    // The sanitized leaf must pass the same checks after a queue restore.
+    (!name.is_empty() && name.len() <= 220 && !name.contains("..") && !blocked(&name))
+        .then_some(name)
+}
+
+/// A durable job has either a public HTTPS URL or a stable TorBox reference.
+/// Never accept both, even when reloading an existing queue.
+pub(crate) fn validated(mut link: Link) -> Option<Link> {
+    if link.size > MAX_GAME {
         return None;
     }
-    if link.name.is_empty() {
-        link.name = name.clone();
+    if let Some(target) = &mut link.target {
+        if !link.url.is_empty() || link.size == 0 {
+            return None;
+        }
+        if let Target::Catalog { hash, path } = target {
+            if hash.len() != 40
+                || !hash.bytes().all(|b| b.is_ascii_hexdigit())
+                || path.len() > 4096
+                || path.contains(['\\', ':', '?'])
+                || path.chars().any(char::is_control)
+                || path.split('/').any(|part| matches!(part, "" | "." | ".."))
+                || blocked(path)
+            {
+                return None;
+            }
+            hash.make_ascii_lowercase();
+            link.filename = path.rsplit('/').next()?.to_owned();
+        }
+    } else {
+        let url = https(&link.url)?;
+        if blocked(url.path()) {
+            return None;
+        }
+        if link.filename.is_empty() {
+            link.filename = url.path_segments()?.next_back()?.to_owned();
+        }
+        link.url = url.into();
     }
-    link.filename = name;
-    link.url = url.into();
+    link.filename = valid_filename(&link.filename)?;
+    if link.name.is_empty() {
+        link.name = link.filename.clone();
+    }
     Some(link)
 }
 
@@ -101,7 +130,7 @@ fn restore(root: &Path) -> io::Result<Vec<Job>> {
     for job in &mut jobs {
         // Never trust a previously serialized path. Reconstruct under the active root.
         job.link =
-            direct(job.link.clone()).ok_or_else(|| io::Error::other("Invalid saved link"))?;
+            validated(job.link.clone()).ok_or_else(|| io::Error::other("Invalid saved link"))?;
         job.path = destination(root, job);
         if let Ok(meta) = job.path.metadata() {
             if meta.is_file() && meta.len() > 0 && (job.total == 0 || meta.len() == job.total) {
@@ -142,6 +171,7 @@ struct Queue {
     tx: Sender<Notice>,
     replies: Sender<Action>,
     http: ureq::Agent,
+    keys: Keys,
 }
 
 pub(super) fn run(
@@ -149,6 +179,7 @@ pub(super) fn run(
     actions: Receiver<Action>,
     tx: Sender<Notice>,
     replies: Sender<Action>,
+    keys: Keys,
 ) {
     let Ok(jobs) = fs::create_dir_all(&root).and_then(|_| restore(&root)) else {
         let _ = tx.send(Notice::Status(
@@ -163,6 +194,7 @@ pub(super) fn run(
         tx,
         replies,
         http: http(),
+        keys,
     };
     dispatch(&mut queue, actions);
 }
@@ -171,6 +203,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
     queue.publish();
     for action in actions {
         match action {
+            Action::Disconnect => queue.pause_torbox(),
             Action::Stop => {
                 for slot in queue.active.values() {
                     slot.stopped.store(true, Ordering::Release);
@@ -190,13 +223,21 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                 continue;
             }
             Action::Add(game, link) => {
-                let Some(link) = direct(link) else {
+                let Some(link) = validated(*link) else {
                     let _ = queue.tx.send(Notice::Status(
-                        "This file isn't a direct HTTPS download.".into(),
+                        "This download link is invalid or unsupported.".into(),
                     ));
                     continue;
                 };
-                if queue.jobs.iter().any(|j| j.link.url == link.url) {
+                if link.target.is_some() && !queue.connected() {
+                    let _ = queue.tx.send(Notice::Status(CONNECT.into()));
+                    continue;
+                }
+                if queue
+                    .jobs
+                    .iter()
+                    .any(|j| j.link.url == link.url && j.link.target == link.target)
+                {
                     let _ = queue
                         .tx
                         .send(Notice::Status("Already in Downloads or Library.".into()));
@@ -241,11 +282,16 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                 }
             }
             Action::Resume(id) => {
+                let connected = queue.connected();
                 if let Some(job) = queue
                     .jobs
                     .iter_mut()
                     .find(|j| j.id == id && matches!(j.state, State::Paused | State::Failed))
                 {
+                    if job.link.target.is_some() && !connected {
+                        let _ = queue.tx.send(Notice::Status(CONNECT.into()));
+                        continue;
+                    }
                     job.state = State::Queued;
                     job.error.clear();
                 }
@@ -270,6 +316,22 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
 }
 
 impl Queue {
+    fn connected(&self) -> bool {
+        self.keys.read().is_ok_and(|key| key.is_some())
+    }
+
+    fn pause_torbox(&mut self) {
+        for job in &mut self.jobs {
+            if job.link.target.is_some() && matches!(job.state, State::Queued | State::Downloading)
+            {
+                job.state = State::Paused;
+                if let Some(slot) = self.active.get(&job.id) {
+                    slot.stopped.store(true, Ordering::Release);
+                }
+            }
+        }
+    }
+
     fn finish(&mut self, id: u64, result: Result<u64, &'static str>) {
         let Some(slot) = self.active.remove(&id) else {
             return;
@@ -304,6 +366,9 @@ impl Queue {
     }
 
     fn publish(&mut self) {
+        if !self.connected() {
+            self.pause_torbox();
+        }
         let mut start = Vec::new();
         for job in &mut self.jobs {
             if self.active.len() + start.len() >= PARALLEL {
@@ -335,6 +400,7 @@ impl Queue {
             let tx = self.replies.clone();
             let stopped = Arc::new(AtomicBool::new(false));
             let http = self.http.clone();
+            let keys = self.keys.clone();
             self.active.insert(
                 job.id,
                 Slot {
@@ -343,11 +409,38 @@ impl Queue {
                 },
             );
             thread::spawn(move || {
-                let result = transfer(&http, &job, &stopped, &tx);
+                let result = download(&http, &job, &stopped, &tx, &keys);
                 let _ = tx.send(Action::Finished(job.id, result));
             });
         }
     }
+}
+
+// Resolve on each attempt, including a retry after process death. The token and
+// short-lived signed URL never enter the Job, events, or queue.json.
+fn download(
+    agent: &ureq::Agent,
+    job: &Job,
+    stopped: &AtomicBool,
+    tx: &Sender<Action>,
+    keys: &Keys,
+) -> Result<u64, &'static str> {
+    let Some(target) = &job.link.target else {
+        return transfer(agent, job, &job.link.url, stopped, tx);
+    };
+    if stopped.load(Ordering::Acquire) {
+        return Err("Paused");
+    }
+    let key = keys.read().ok().and_then(|k| k.clone()).ok_or(CONNECT)?;
+    let url = torbox::resolve(&key, target, job.link.size)?;
+    if stopped.load(Ordering::Acquire) || !keys.read().is_ok_and(|k| k.as_ref() == Some(&key)) {
+        return Err("Paused");
+    }
+    drop(key);
+    let url = https(&url)
+        .filter(|u| !blocked(u.path()))
+        .ok_or("Invalid TorBox file link.")?;
+    transfer(&http(), job, url.as_str(), stopped, tx)
 }
 
 fn range_total(header: &str, start: u64) -> Option<u64> {
@@ -360,9 +453,37 @@ fn range_total(header: &str, start: u64) -> Option<u64> {
         .then_some(total)
 }
 
+// Never persist arbitrary CDN header content (for instance a signed URL
+// reflected in an ETag). Keep conventional hex tags or HTTP dates only.
+fn cloud_validator<'a>(tag: &'a str, date: &'a str, url: &str) -> &'a str {
+    if let Some(id) = tag.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+        if (8..=128).contains(&id.len())
+            && id.bytes().all(|b| b.is_ascii_hexdigit())
+            && !url.contains(id)
+        {
+            return tag;
+        }
+    }
+    let pattern = b"aaa, 00 aaa 0000 00:00:00 GMT";
+    if date.len() == pattern.len()
+        && date
+            .bytes()
+            .zip(pattern)
+            .all(|(byte, pattern)| match pattern {
+                b'a' => byte.is_ascii_alphabetic(),
+                b'0' => byte.is_ascii_digit(),
+                _ => byte == *pattern,
+            })
+    {
+        return date;
+    }
+    ""
+}
+
 fn transfer(
     http: &ureq::Agent,
     job: &Job,
+    url: &str,
     stopped: &AtomicBool,
     tx: &Sender<Action>,
 ) -> Result<u64, &'static str> {
@@ -376,9 +497,7 @@ fn transfer(
     if previous.is_empty() || (job.total != 0 && offset >= job.total) {
         offset = 0;
     }
-    let mut req = http
-        .get(&job.link.url)
-        .header("Accept-Encoding", "identity");
+    let mut req = http.get(url).header("Accept-Encoding", "identity");
     if offset > 0 {
         req = req
             .header("Range", format!("bytes={offset}-"))
@@ -411,7 +530,9 @@ fn transfer(
     }
     let len = header("Content-Length").parse::<u64>().ok();
     let tag = header("ETag");
-    let strong = if tag.starts_with('"') {
+    let strong = if job.link.target.is_some() {
+        cloud_validator(tag, header("Last-Modified"), url)
+    } else if tag.starts_with('"') {
         tag
     } else {
         header("Last-Modified")
@@ -506,6 +627,7 @@ mod tests {
                 filename: "data.zip".into(),
                 url: "https://example.org/data.zip".into(),
                 size: 6,
+                target: None,
             },
             done: 0,
             total: 6,
@@ -545,7 +667,13 @@ mod tests {
             .timeout_global(Some(Duration::from_secs(5)))
             .build()
             .into();
-        let result = transfer(&http, &job, &AtomicBool::new(false), &mpsc::channel().0);
+        let result = transfer(
+            &http,
+            &job,
+            &job.link.url,
+            &AtomicBool::new(false),
+            &mpsc::channel().0,
+        );
         server.join().unwrap();
         result
     }
@@ -607,10 +735,11 @@ mod tests {
             "a\\b",
             "game.rap",
             "game.apk",
+            "game.!.zip",
             "game.torrent",
             "file.key",
         ] {
-            assert!(direct(Link {
+            assert!(validated(Link {
                 filename: value.into(),
                 ..link.clone()
             })
@@ -622,13 +751,182 @@ mod tests {
             "magnet:?xt=test",
             "file:///tmp/x",
         ] {
-            assert!(direct(Link {
+            assert!(validated(Link {
                 url: value.into(),
                 ..link.clone()
             })
             .is_none());
         }
-        assert!(direct(link).is_some());
+        assert!(validated(link).is_some());
+    }
+
+    #[test]
+    fn pack_targets_reject_traversal_bad_hashes_and_signed_urls() {
+        let target = |hash: &str, path: &str| Link {
+            size: 6,
+            target: Some(Target::Catalog {
+                hash: hash.into(),
+                path: path.into(),
+            }),
+            ..Link::default()
+        };
+        let hash = "a".repeat(40);
+        for path in [
+            "",
+            "/absolute.zip",
+            "dir/../x.zip",
+            "dir/./x.zip",
+            "file/",
+            "dir//x.zip",
+            "dir\\x.zip",
+            "dir/bad\0file.zip",
+            "dir/raps/file.zip",
+            "dir/file.key",
+            "dir/file.torrent",
+            "dir/file.zip?token=redacted",
+        ] {
+            assert!(validated(target(&hash, path)).is_none(), "{path:?}");
+        }
+        for bad in ["", "abc", &"z".repeat(40), &"1".repeat(41)] {
+            assert!(validated(target(bad, "data.zip")).is_none());
+        }
+        let mut link = target(&hash, "dir/data.zip");
+        assert!(validated(link.clone()).is_some());
+        link.url = "https://example.org/data.zip?token=redacted".into();
+        assert!(validated(link).is_none());
+    }
+
+    fn cloud(file: u64) -> Link {
+        Link {
+            target: Some(Target::Cloud { torrent: 10, file }),
+            filename: "data.zip".into(),
+            size: 6,
+            ..Link::default()
+        }
+    }
+
+    #[test]
+    fn disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files() {
+        let folder = Folder::new();
+        let direct = fixture(&folder.0);
+        let mut remote = direct.clone();
+        remote.id += 1;
+        remote.link = cloud(0);
+        remote.path = destination(&folder.0, &remote);
+        let active = [&direct, &remote].map(|j| {
+            (
+                j.id,
+                Slot {
+                    stopped: Arc::new(AtomicBool::new(false)),
+                    path: j.path.clone(),
+                },
+            )
+        });
+        let (tx, rx) = mpsc::channel();
+        let mut queue = Queue {
+            root: folder.0.clone(),
+            jobs: vec![direct, remote],
+            active: HashMap::from(active),
+            tx,
+            replies: mpsc::channel().0,
+            http: http(),
+            keys: Arc::new(std::sync::RwLock::new(Some("private-test-key".into()))),
+        };
+        // Simulate two occupied slots so no external requests are possible.
+        let (cmd, actions) = mpsc::channel();
+        for file in [0, 1, 1] {
+            cmd.send(Action::Add(Game::default(), Box::new(cloud(file))))
+                .unwrap();
+        }
+        cmd.send(Action::Disconnect).unwrap();
+        drop(cmd);
+        dispatch(&mut queue, actions);
+        assert_eq!(
+            rx.try_iter()
+                .filter(|n| matches!(n, Notice::Status(_)))
+                .count(),
+            2
+        );
+        assert!(!queue.active[&8].stopped.load(Ordering::Acquire));
+        assert!(queue.active[&9].stopped.load(Ordering::Acquire));
+        assert_eq!(queue.jobs[0].state, State::Downloading);
+        let saved = fs::read_to_string(folder.0.join("queue.json")).unwrap();
+        assert!(!saved.contains("private-test-key"));
+        let restored = restore(&folder.0).unwrap();
+        assert_eq!(restored.len(), 3);
+        for (job, file) in restored[1..].iter().zip([0, 1]) {
+            assert_eq!(job.state, State::Paused);
+            assert_eq!(job.link.target, cloud(file).target);
+            assert!(job.link.url.is_empty());
+        }
+    }
+
+    #[test]
+    fn missing_key_pauses_restored_jobs_and_rejects_new_ones() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        job.link = cloud(0);
+        save(
+            &folder.0.join("queue.json"),
+            &serde_json::to_vec(&[job]).unwrap(),
+        )
+        .unwrap();
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        cmd.send(Action::Resume(8)).unwrap();
+        cmd.send(Action::Add(Game::default(), Box::new(cloud(1))))
+            .unwrap();
+        cmd.send(Action::Stop).unwrap();
+        run(folder.0.clone(), actions, tx, cmd, Keys::default());
+        assert_eq!(
+            rx.try_iter()
+                .filter(|n| matches!(n, Notice::Status(text) if text == CONNECT))
+                .count(),
+            2
+        );
+        let jobs = restore(&folder.0).unwrap();
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].state, State::Paused);
+    }
+
+    #[test]
+    fn signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link() {
+        use ureq::{http::Request, middleware::MiddlewareNext, Body, SendBody};
+        const SIGNED: &str = "https://cdn.example.org/data.zip?token=short-lived";
+        let http = ureq::Agent::config_builder()
+            .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                assert_eq!(req.uri().to_string(), SIGNED);
+                assert!(!req.headers().contains_key("Authorization"));
+                Ok(ureq::http::Response::builder()
+                    .header("Content-Length", "6")
+                    .header("ETag", format!("\"{SIGNED}\""))
+                    .body(Body::builder().data("abcdef"))
+                    .unwrap())
+            })
+            .build()
+            .into();
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        job.link = cloud(0);
+        let (tx, _) = mpsc::channel();
+        assert_eq!(
+            transfer(&http, &job, SIGNED, &AtomicBool::new(false), &tx),
+            Ok(6)
+        );
+        assert_eq!(fs::read(partial(&job.path)).unwrap(), b"abcdef");
+        assert!(fs::read(validator(&job.path)).unwrap().is_empty());
+        assert!(!serde_json::to_string(&job).unwrap().contains("short-lived"));
+    }
+
+    #[test]
+    fn cloud_resume_metadata_omits_signed_urls() {
+        let url = "https://example.org/data?token=deadbeef";
+        assert_eq!(cloud_validator("\"deadbeef\"", "", url), "");
+        assert_eq!(cloud_validator(&format!("\"{url}\""), url, url), "");
+        let tag = "\"0123456789abcdef\"";
+        let date = "Tue, 29 Dec 2026 10:00:00 GMT";
+        assert_eq!(cloud_validator(tag, date, url), tag);
+        assert_eq!(cloud_validator("W/\"weak\"", date, url), date);
     }
 
     #[test]
@@ -655,6 +953,7 @@ mod tests {
             tx,
             replies: cmd.clone(),
             http: http(),
+            keys: Keys::default(),
         };
         for action in [
             Action::Progress(id, 3, 6),

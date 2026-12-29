@@ -1,4 +1,4 @@
-//! Romgi's two display roles share navigation, downloads, and input.
+//! Romgi3Ds' two display roles share navigation, downloads, and input.
 //! Each native window has its own EGL context, renderer and swap cadence.
 #[cfg(target_os = "android")]
 mod android;
@@ -8,6 +8,8 @@ mod audio;
 mod backend;
 #[cfg(not(target_os = "android"))]
 pub mod capture;
+#[cfg(any(test, target_os = "android"))]
+mod display;
 #[cfg(target_os = "android")]
 mod export;
 mod graphics;
@@ -15,4 +17,5 @@ mod graphics;
 mod import;
 mod model;
 mod symbols;
+mod vault;
 mod view;

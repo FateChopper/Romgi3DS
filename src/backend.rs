@@ -15,7 +15,17 @@ use std::{
 };
 use url::Url;
 
+mod account;
 mod catalog;
+mod torbox;
+pub(crate) use account::Account;
+type Keys = Arc<std::sync::RwLock<Option<String>>>;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub(crate) enum Target {
+    Catalog { hash: String, path: String },
+    Cloud { torrent: u64, file: u64 },
+}
 mod queue;
 pub use catalog::{belongs_to, preview, Manifest, SourceInfo};
 
@@ -30,6 +40,8 @@ pub struct Game {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Target>,
     pub name: String,
     pub url: String,
     pub filename: String,
@@ -59,6 +71,7 @@ pub struct Job {
 }
 
 pub struct Backend {
+    pub account: Account,
     pub games: Vec<Game>,
     pub platforms: Vec<String>,
     pub regions: Vec<String>,
@@ -106,12 +119,13 @@ enum Request {
 }
 
 enum Action {
-    Add(Game, Link),
+    Add(Game, Box<Link>),
     Pause(u64),
     Resume(u64),
     Cancel(u64),
     Progress(u64, u64, u64),
     Finished(u64, Result<u64, &'static str>),
+    Disconnect,
     Stop,
 }
 
@@ -158,8 +172,14 @@ impl Backend {
             thread::spawn(move || catalog::run(folder, requests, tx, current));
         }
         let replies = queue.clone();
-        thread::spawn(move || queue::run(root, actions, deliver, replies));
+        let (account, init) = Account::start(root.clone(), queue.clone());
+        thread::spawn(move || {
+            // Recover the key before restarting any interrupted cloud transfers.
+            let keys = init.recv().unwrap_or_default();
+            queue::run(root, actions, deliver, replies, keys)
+        });
         Self {
+            account,
             games: Vec::new(),
             platforms: Vec::new(),
             regions: Vec::new(),
@@ -197,6 +217,7 @@ impl Backend {
     }
 
     pub fn poll(&mut self) {
+        self.account.poll();
         while let Ok(message) = self.inbox.try_recv() {
             match message {
                 Notice::ImportProgress(text) => self.status = text,
@@ -307,7 +328,7 @@ impl Backend {
         self.loading = true;
         self.busy = true;
         if self.catalog.send(command).is_err() {
-            self.status = "Catalog unavailable. Restart Romgi.".into();
+            self.status = "Catalog unavailable. Restart Romgi3Ds.".into();
             self.catalog_error = true;
             self.busy = false;
             self.loading = false;
@@ -372,7 +393,7 @@ impl Backend {
     }
 
     pub fn enqueue(&mut self, game: Game, link: Link) {
-        let _ = self.queue.send(Action::Add(game, link));
+        let _ = self.queue.send(Action::Add(game, Box::new(link)));
     }
     pub fn pause(&mut self, id: u64) {
         let _ = self.queue.send(Action::Pause(id));

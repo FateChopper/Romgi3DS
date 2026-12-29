@@ -138,7 +138,7 @@ impl Model {
             Source if b.loading => {
                 rows.push(Row::new(
                     "Import in progress",
-                    "You can leave this page while Romgi works",
+                    "You can leave this page while Romgi3Ds works",
                     2,
                     Nothing,
                 ));
@@ -176,7 +176,7 @@ impl Model {
                 if Path::new(&b.source).parent() == Some(self.root.join("inbox").as_path()) {
                     rows.push(Row::new(
                         "Update from Files",
-                        "Open the original file again in Romgi",
+                        "Open the original file again in Romgi3Ds",
                         2,
                         Go(LocalGuide),
                     ));
@@ -256,14 +256,14 @@ impl Model {
                     Nothing,
                 ));
                 rows.push(Row::new(
-                    "2. Open with Romgi",
+                    "2. Open with Romgi3Ds",
                     "Review the local copy, then choose Import",
                     5,
                     Nothing,
                 ));
                 rows.push(Row::new(
                     "Enter a path instead",
-                    "Use a file Romgi can read",
+                    "Use a file Romgi3Ds can read",
                     19,
                     Edit,
                 ));

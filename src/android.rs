@@ -1,6 +1,7 @@
 //! NativeActivity implementation for both physical panels. No app-specific JVM code.
 use crate::{
     audio::Audio,
+    display::{destinations, Display, Frames, GRACE},
     graphics::Surface,
     model::{Key, Model, Role},
 };
@@ -32,7 +33,7 @@ struct Session {
 #[derive(Default)]
 struct Panel {
     display: i32,
-    visible: bool,
+    frames: Frames,
     focused: bool,
     resumed: bool,
     companion: bool,
@@ -44,15 +45,20 @@ impl Session {
         let enabled = self
             .panels
             .values()
-            .any(|p| p.visible && p.focused && p.resumed);
+            .any(|p| !p.retired && p.frames.visible(Instant::now()) && p.focused && p.resumed);
         let pref = &self.model.prefs;
         self.audio
             .set(pref.volume as f32 / 100., enabled && !pref.muted);
     }
     fn role(&mut self, id: usize) -> Role {
         let here = self.panels[&id].display;
-        let linked =
-            self.model.prefs.dual && self.panels.values().any(|p| p.visible && p.display != here);
+        let now = Instant::now();
+        let linked = self.model.prefs.dual
+            && self.panels[&id].frames.visible(now)
+            && self
+                .panels
+                .values()
+                .any(|p| !p.retired && p.frames.visible(now) && p.display != here);
         self.model.linked = linked;
         if !linked {
             Role::Solo
@@ -141,10 +147,15 @@ fn panel_hz(app: &AndroidApp, high: bool) -> f32 {
     })
     .unwrap_or(0.)
 }
-fn open_other(app: &AndroidApp, here: i32) {
+fn open_other(
+    app: &AndroidApp,
+    here: i32,
+    alias: bool,
+    status: std::sync::mpsc::Sender<&'static str>,
+) {
     let cloned = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
-        with_activity(&cloned, |e, a| {
+        let result = with_activity(&cloned, |e, a| {
             let service = e.new_string("display")?;
             let manager = e
                 .call_method(
@@ -158,8 +169,10 @@ fn open_other(app: &AndroidApp, here: i32) {
                 e.call_method(manager, "getDisplays", "()[Landroid/view/Display;", &[])?
                     .l()?,
             );
+            let mut choices = Vec::new();
             for i in 0..e.get_array_length(&screens)? {
-                let display = e.get_object_array_element(&screens, i)?;
+                let object = e.get_object_array_element(&screens, i)?;
+                let display = e.auto_local(object);
                 let dest = e.call_method(&display, "getDisplayId", "()I", &[])?.i()?;
                 if dest == here
                     || (here != 0 && dest != 0)
@@ -167,12 +180,40 @@ fn open_other(app: &AndroidApp, here: i32) {
                 {
                     continue;
                 }
+                let mode = e
+                    .call_method(&display, "getMode", "()Landroid/view/Display$Mode;", &[])?
+                    .l()?;
+                let mode = e.auto_local(mode);
+                choices.push(Display {
+                    id: dest,
+                    width: e.call_method(&mode, "getPhysicalWidth", "()I", &[])?.i()?,
+                    height: e.call_method(&mode, "getPhysicalHeight", "()I", &[])?.i()?,
+                });
+            }
+            destinations(here, &mut choices);
+            let mut message = "No active second display found";
+            for screen in choices.into_iter().take(6) {
+                let dest = screen.id;
+                log::info!(
+                    "Checking display {dest} ({} x {})",
+                    screen.width,
+                    screen.height
+                );
                 let class = e.get_object_class(a)?;
                 let intent = e.new_object(
                     "android/content/Intent",
                     "(Landroid/content/Context;Ljava/lang/Class;)V",
                     &[a.into(), (&class).into()],
                 )?;
+                if alias {
+                    let name = e.new_string("dev.fatechopper.romgi.Companion")?;
+                    e.call_method(
+                        &intent,
+                        "setClassName",
+                        "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+                        &[a.into(), (&name).into()],
+                    )?;
+                }
                 // NEW_TASK | MULTIPLE_TASK | EXCLUDE_FROM_RECENTS
                 e.call_method(
                     &intent,
@@ -205,6 +246,7 @@ fn open_other(app: &AndroidApp, here: i32) {
                     )?
                     .z()?;
                 if !allowed {
+                    message = "Android declined the second window";
                     log::info!("Android declined activity launch on display {dest}");
                     continue;
                 }
@@ -232,10 +274,11 @@ fn open_other(app: &AndroidApp, here: i32) {
                     "(Landroid/content/Intent;Landroid/os/Bundle;)V",
                     &[(&intent).into(), (&bundle).into()],
                 )?;
-                break;
+                return Ok("Waiting for the first frame");
             }
-            Ok(())
+            Ok(message)
         });
+        let _ = status.send(result.unwrap_or("Could not open the second window"));
     }));
 }
 fn paste(app: &AndroidApp) -> Option<String> {
@@ -379,11 +422,18 @@ impl Input {
 
 #[no_mangle]
 fn android_main(app: AndroidApp) {
+    crate::vault::init(&app);
     android_logger::init_once(
         android_logger::Config::default()
             .with_tag("Romgi")
             .with_max_level(log::LevelFilter::Info),
     );
+    #[cfg(feature = "device-smoke")]
+    if crate::vault::smoke_test() {
+        log::info!("Keystore round trip passed");
+    } else {
+        log::error!("Keystore round trip failed");
+    }
     let mutex = SESSION.get_or_init(|| Mutex::new(None));
     let id = app.activity_as_ptr() as usize;
     let (mut display, mut companion) = display_info(&app);
@@ -445,6 +495,9 @@ fn android_main(app: AndroidApp) {
     let mut rate: Option<bool> = None;
     let mut active = false;
     let mut probe = Instant::now();
+    let mut retry_surface = Instant::now();
+    let mut alias = true;
+    let (result_tx, result_rx) = std::sync::mpsc::channel();
     let mut verify_panel = Instant::now() + Duration::from_secs(1);
     while running {
         let timeout = if renderer.is_some() && active && !finishing {
@@ -457,17 +510,9 @@ fn android_main(app: AndroidApp) {
             let PollEvent::Main(main) = event else { return };
             match main {
                 MainEvent::InitWindow { .. } => {
-                    if let Some(w) = app.native_window() {
-                        rate = None;
-                        renderer = unsafe {
-                            Surface::new(
-                                w.ptr().as_ptr().cast(),
-                                [w.width() as u32, w.height() as u32],
-                            )
-                        }
-                        .map_err(|e| log::error!("EGL: {e}"))
-                        .ok();
-                    }
+                    // Drop the previous context before making its replacement current.
+                    renderer = None;
+                    retry_surface = Instant::now();
                 }
                 MainEvent::TerminateWindow { .. } => {
                     renderer = None;
@@ -485,7 +530,9 @@ fn android_main(app: AndroidApp) {
             let mut lock = mutex.lock().unwrap();
             let data = lock.as_mut().unwrap();
             let panel = data.panels.get_mut(&id).unwrap();
-            panel.visible = active && renderer.is_some();
+            if !active || renderer.is_none() {
+                panel.frames.lost();
+            }
             match main {
                 MainEvent::GainedFocus => panel.focused = true,
                 MainEvent::LostFocus => panel.focused = false,
@@ -518,6 +565,20 @@ fn android_main(app: AndroidApp) {
         // Android can move a task to the default display instead of destroying
         // it on disconnect. Retire that companion so the original window keeps
         // accepting input and can discover a new panel later.
+        if active && !finishing && renderer.is_none() && Instant::now() >= retry_surface {
+            retry_surface = Instant::now() + Duration::from_millis(750);
+            if let Some(w) = app.native_window() {
+                rate = None;
+                renderer = unsafe {
+                    Surface::new(
+                        w.ptr().as_ptr().cast(),
+                        [w.width().max(1) as u32, w.height().max(1) as u32],
+                    )
+                }
+                .map_err(|e| log::error!("EGL on display {display}: {e}"))
+                .ok();
+            }
+        }
         let mut moved = false;
         if !finishing && Instant::now() >= verify_panel {
             verify_panel = Instant::now() + Duration::from_secs(1);
@@ -542,9 +603,10 @@ fn android_main(app: AndroidApp) {
                 || companion
                     && (moved
                         || !data.model.prefs.dual
-                        || !data.panels.values().any(|p| !p.companion)))
+                        || !data.panels.values().any(|p| !p.companion && !p.retired)))
         {
             finishing = true;
+            data.panels.get_mut(&id).unwrap().retired = true;
             drop(lock);
             with_activity(&app, |e, a| {
                 e.call_method(a, "finish", "()V", &[]).map(|_| ())
@@ -554,7 +616,7 @@ fn android_main(app: AndroidApp) {
         if !active || finishing {
             continue;
         }
-        let Some(renderer) = renderer.as_mut() else {
+        let Some(surface) = renderer.as_mut() else {
             continue;
         };
         let Some(w) = app.native_window() else {
@@ -573,7 +635,7 @@ fn android_main(app: AndroidApp) {
             input = Input::default();
         }
         let wh = [w.width().max(1) as u32, w.height().max(1) as u32];
-        renderer.size = wh;
+        surface.size = wh;
         let high = data.model.prefs.high;
         if Some(high) != rate {
             let hz = panel_hz(&app, high);
@@ -583,7 +645,7 @@ fn android_main(app: AndroidApp) {
         }
         let t = data.start.elapsed().as_secs_f64();
         data.model.ticks = t;
-        let frame = renderer.layout(&mut data.model, role, t, &input.keys);
+        let frame = surface.layout(&mut data.model, role, t, &input.keys);
         input.keys.clear();
         if let Some(path) = data.model.export.take() {
             if data.export.is_none() {
@@ -596,31 +658,58 @@ fn android_main(app: AndroidApp) {
             data.export = None;
         }
         let ask_paste = std::mem::take(&mut data.model.clipboard);
-        let launch = !companion
-            && data.model.prefs.dual
-            && data.panels.len() == 1
-            && Instant::now() >= probe
-            && data.panels[&id].resumed;
+        let paste_serial = data.model.serial;
+        let mut launch = false;
+        if !companion {
+            for message in result_rx.try_iter() {
+                data.model.display_status = message;
+            }
+            let now = Instant::now();
+            let manual = data.model.reconnect;
+            if data.model.prefs.dual && data.panels[&id].resumed && (manual || now >= probe) {
+                data.model.reconnect = false;
+                for panel in data.panels.values_mut().filter(|p| p.companion) {
+                    if manual || panel.frames.stale(now) {
+                        panel.retired = true;
+                    }
+                }
+                launch = data.panels.iter().all(|(key, p)| *key == id || p.retired);
+                probe = now + GRACE;
+                if manual {
+                    data.model.display_status = "Reconnecting the second display…";
+                }
+            }
+        }
         data.audio();
         drop(lock);
         if launch {
-            probe = Instant::now() + Duration::from_secs(5);
-            open_other(&app, display);
+            open_other(&app, display, alias, result_tx.clone());
+            alias = !alias;
         }
         if ask_paste {
             let text = paste(&app).unwrap_or_default();
             let mut lock = mutex.lock().unwrap();
             let model = &mut lock.as_mut().unwrap().model;
-            if model.editing() {
+            if model.editing() && model.serial == paste_serial {
                 for c in text.trim().chars().take(2048) {
                     model.input(Key::Char(c))
                 }
             }
         }
-        renderer.render(frame);
-        if let Err(e) = renderer.swap() {
-            log::warn!("Swap failed: {e}");
-            std::thread::sleep(Duration::from_millis(64));
+        surface.render(frame);
+        let swapped = surface.swap();
+        if let Err(e) = &swapped {
+            log::warn!("Swap failed on display {display}: {e}");
+            renderer = None;
+            retry_surface = Instant::now() + Duration::from_millis(750);
+        }
+        let mut lock = mutex.lock().unwrap();
+        let data = lock.as_mut().unwrap();
+        let panel = data.panels.get_mut(&id).unwrap();
+        if swapped.is_err() {
+            panel.frames.lost();
+        } else if !panel.retired && panel.frames.presented(Instant::now()) {
+            log::info!("Display {display} presented first frame");
         }
     }
     let mut lock = mutex.lock().unwrap();

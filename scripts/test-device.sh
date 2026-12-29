@@ -15,7 +15,7 @@ function save_log_and_reset_display() {
   device_adb shell settings delete global overlay_display_devices
 }
 trap save_log_and_reset_display EXIT
-device_adb install -r target/android/Romgi-x86_64.apk
+device_adb install -r target/android/Romgi3Ds-x86_64.apk
 device_adb logcat -c
 # The app's first frame and a screenshot are the readiness signals. The
 # activity manager's synchronous -W wait can stall on a cold virtual device.
@@ -25,7 +25,7 @@ function wait_for_frame() {
   for i in {1..45}; do
     local lines
     lines=$(device_adb logcat -d -s Romgi:I)
-    if grep -E "Display $1 requesting" <<< "$lines" | sed -n "${number}p" | grep .; then
+    if grep -E "Display $1 presented first frame" <<< "$lines" | sed -n "${number}p" | grep .; then
       sleep 2
       return 0
     fi
@@ -41,6 +41,20 @@ function capture_display() {
 }
 wait_for_frame 0
 capture_display home
+device_adb logcat -d -s Romgi:I | grep -F 'Keystore round trip passed'
+# Navigate with a controller, type three synthetic digits and discard them.
+device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+sleep 1
+capture_display torbox
+device_adb shell input keyevent KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
+sleep 1
+capture_display masked
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
+sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_X
 sleep 2
 capture_display search
@@ -48,14 +62,24 @@ device_adb shell input keyevent KEYCODE_BACK
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*'
 capture_display dual
+# Reconnect even when a companion Activity already exists. The fresh
+# activity has to present a frame before returning to the carousel.
+previous=$(device_adb logcat -d -s Romgi:I | grep -Ec 'Display [1-9][0-9]* presented first frame')
+device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
+capture_display retry
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
+sleep 1
 device_adb shell input keyevent KEYCODE_DPAD_RIGHT
 sleep 2
 capture_display selection
 device_adb shell settings delete global overlay_display_devices
 sleep 4
 capture_display disconnected
-# Retain prior logs but require a new frame request on the reconnected display.
-previous=$(device_adb logcat -d -s Romgi:I | grep -Ec 'Display [1-9][0-9]* requesting')
+# Retain prior logs but require a new frame on the reconnected display.
+previous=$(device_adb logcat -d -s Romgi:I | grep -Ec 'Display [1-9][0-9]* presented first frame')
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
 capture_display reconnected

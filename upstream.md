@@ -1,37 +1,57 @@
-# Using Romgi catalogs
+# Catalogs, downloads and storage
 
-This Rust client reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The [original app](https://github.com/caprado/romgi) is by Christian Prado. See [LICENSE](LICENSE). The upstream project does not support third-party clients. Its schema and hosted files can change.
+[Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-## First use
+## Add a catalog
 
-1. For the weekly database, choose **Catalog → Romgi catalog**. For a trusted private collection, use **Add by address** and supply an accessible local path or HTTPS URL. Accepted formats are a v4 SQLite database, a gzip archive of that database, or a version.json file with a sibling romdb.db.gz. Once you have a catalog, additional imports are under **Saved catalogs**.
-2. Review the catalog, select **Import catalog** and wait for validation and indexing. Use **Check for updates** for a versioned database or **Refresh catalog** for a direct address. The manifest check reads metadata only. Romgi checks the schema, compatibility, expected sizes and title count during installation. A manifest is not a digital signature. Choose a trusted source.
-3. Choose **Browse** and combine system, region and source filters with a title search. Source status and counts come from the database publisher and can include unavailable files. They are not live probes. Only use direct links for content you have permission to access.
-4. Use **Downloads** to pause, resume or cancel. Open **Library** to find completed files and their on-device paths.
+On a fresh install, open **Catalog**. If you already have a database, open **Catalog → Saved catalogs** to find the same import options.
 
-## Saved copies
+| Source | How to import | How to refresh |
+| --- | --- | --- |
+| Weekly Romgi database | Choose **Romgi catalog** and review the version, size and title count. | Choose **Check for updates**. |
+| Your own versioned database | Use **Add by address** with a trusted HTTPS URL or accessible local path to `version.json`. Put `romdb.db.gz` alongside it. | Choose **Check for updates**. |
+| Direct database | Use **Add by address** with a v4 SQLite database or gzip archive. | Choose **Refresh catalog**. |
+| Android Files | Open a local `.db` or `.db.gz` and select **Open with → Romgi3Ds**. | Reopen the original file from Files. |
 
-- For local files, open a .db or .db.gz in the Android Files app and select **Open with → Romgi**. Confirm or cancel the import. The file manager must grant access to a regular local file. For a cloud-only document, first save a local copy. Some file managers omit the file type or hide its name. In that case Romgi may be missing from the chooser.
-- Reopen the same file from Files to refresh it. Changing its address or filename may create a separate entry. The app removes the temporary input after processing or cancellation.
-- Select an inactive database in **Saved catalogs** to switch to it offline. Selecting **Remove saved copy** requires confirmation and leaves the original file alone. Switch to another catalog before removing the active one.
-- Favorites are associated with their original installed catalog. Matching titles from a different catalog cannot supply download links for an old favorite. Removing and later re-adding a catalog gives it a new identity.
+Confirm **Import catalog** after checking the details. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
 
-## What to expect
+The uncompressed limit is **1 GiB per catalog**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
 
-- The APK contains no games. Catalog import is manual. On refresh the previous catalog stays on disk until the new copy passes schema and SQLite checks. Indexes are built on the staging copy. Keep space for both copies and their indexes. The uncompressed import limit is 1 GiB.
-- Network sources, artwork and downloads use HTTPS. Use public links without credentials. Catalog addresses and queue URLs are stored on device. Keep tokens out of these URLs.
-- The queue runs up to two direct downloads at a time. A partial download can resume when the server supports ranges and supplies a strong ETag or Last-Modified date. Otherwise a retry starts at the beginning. Downloads interrupted by process termination requeue on launch. Paused downloads stay paused.
-- Files live under `Roms/<platform>/<job-id>/` in the app’s files directory. Android may restrict other apps’ access and remove these files on uninstall. Use **Save to Downloads** on a completed file to keep a separate copy in Downloads/Romgi.
-- Some titles have no usable links. This build skips account-protected sources, license files and torrents. It leaves archives intact. The original app’s account login, custom public download folders and Android foreground service are outside this build.
+## Find a source
 
-## Verification
+<p align="center">
+  <img src="docs/sources.webp" width="465" alt="Catalog sources with publisher status and title counts">
+</p>
 
-Run `cargo test --lib backend::` on a desktop host. Tests create a small v4 SQLite fixture, gzip it, exercise FTS4 and fallback search, and check that a failed refresh preserves the previous database. Loopback tests use six synthetic bytes to exercise range handling. Additional checks cover path validation, queue recovery and a cancellation racing the last packet. The tests require no live catalogs or game downloads.
+**Catalog → Sources** lists the status and counts recorded by the database publisher. A source may be unavailable even when its recorded status looks healthy. One title can appear in several sources, so counts can overlap.
 
-For a full offline import check, put version.json and romdb.db.gz in the same folder and run the test below. It imports the database into temporary storage, verifies the source filters, performs a search and reopens the saved copy. It requires a populated v4 catalog with entries under each source. It never requests game data.
+Choose a source to filter **Browse** and title details. System, region and text filters work alongside it. Choose **All sources** to remove only the source filter. If a title has no compatible files, try a different source.
 
-```sh
-ROMGI_TEST_MANIFEST=/path/to/version.json cargo test --locked --lib check_full_catalog_offline -- --ignored --nocapture
-```
+## Switch or remove a saved copy
 
-Before relying on a new source, verify a small authorized file on your device. Check its size, pause and restart the app mid-transfer, then confirm that the completed file appears once in **Library**.
+In **Saved catalogs**, select an inactive copy and choose **Use this catalog** to switch offline. To remove it, confirm **Remove saved copy**. This leaves your original file, downloads and favorites in place. Switch to another catalog before removing the active one.
+
+A favorite belongs to the catalog where you saved it. Refreshing the same address keeps this association. Changing the address or filename can create a separate entry. Removing a catalog and adding it again gives it a new identity, so old favorites cannot silently pick up links from another copy.
+
+## TorBox transfers
+
+[Connect TorBox in Settings](README.md#connect-torbox) to browse recent completed torrents or use compatible catalog entries. Your account plan, service limits and cached file availability still apply.
+
+- **My files** requests up to 100 recent torrents and shows up to 250 eligible files. Use **Refresh** to check again. Torrent and file IDs distinguish similar filenames. Entries flagged as infected or packaged as a whole-torrent ZIP are skipped.
+- **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. After confirmation, Romgi3Ds asks TorBox to add the torrent only if cached. No uncached torrent starts. A cached pack can appear in your TorBox account even if file matching later fails.
+- **File selection** checks the torrent identity, filename, path and size. A pack’s outer folder may be present in only one listing. If more than one file matches, the app stops instead of guessing. Only the chosen file transfers to Android.
+- **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
+
+The app encrypts the saved API key in private storage using Android Keystore. It uses TorBox’s authenticated API for account checks, listing and cached adds. TorBox requires the key as an HTTPS query parameter for its download-link request. The app disables redirects for that request and fetches the returned file separately. Saved jobs contain a torrent hash and file path or a pair of TorBox IDs. The key and temporary link stay out of the queue. See TorBox’s [authentication](https://api-docs.torbox.app/docs/authentication) and [torrent](https://api-docs.torbox.app/docs/torrents) references.
+
+## Download queue
+
+Up to **two files** can transfer at once. The limit is **128 GiB per file**. Catalog addresses and direct HTTPS URLs are stored on the device, so keep credentials and tokens out of these addresses.
+
+- A partial download can resume if the server supports ranges and supplies a usable strong ETag or Last-Modified date. Otherwise a retry starts from the beginning. TorBox links are requested again for each attempt.
+- Interrupted transfers requeue on launch. Paused downloads stay paused. Android can suspend the app in the background because this preview has no persistent foreground download service.
+- Completed files live under `Roms/<platform>/<job-id>/` in the app’s files directory. Android may restrict other apps’ access and remove these files on uninstall. Select **Library → File details → Save to Downloads** to keep a separate copy in `Downloads/Romgi`.
+
+This preview supports public HTTPS files and TorBox torrents. It skips source-specific account logins and license files. It leaves downloaded archives intact. On-device BitTorrent, TorBox Usenet and web downloads, automatic extraction and per-system shared folders are outside this build.
+
+For a new source, try a small authorized file. Check its size, pause the transfer, restart the app and confirm that the completed file appears once in **Library**. For automated catalog and queue checks, see [Build and test](docs/build.md).
