@@ -177,10 +177,21 @@ mod tests {
             // expose the other panel instead of reporting no destination.
             let mut screens = vec![
                 Display { id: 2, ..hdmi },
-                Display { id: 9, width, height },
+                Display {
+                    id: 9,
+                    width,
+                    height,
+                },
             ];
             destinations(2, &mut screens);
-            assert_eq!(screens, [Display { id: 9, width, height }]);
+            assert_eq!(
+                screens,
+                [Display {
+                    id: 9,
+                    width,
+                    height
+                }]
+            );
         }
     }
 
