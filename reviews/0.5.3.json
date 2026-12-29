@@ -1,0 +1,828 @@
+{
+  "baseline": "4dea3b03425c7c42fab65b059b880386924b54f0",
+  "candidate": "22d6078e01865951ac86784454ddc9e3c327030e",
+  "initial": "0.5.3-first.json",
+  "final": {
+    "1": {
+      "reviewer": 1,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 2,
+          "evidence": "Rechecked src/model.rs GetKeys clearing stale browser errors and src/view.rs showing recovery status on keyboards and the upper display. browser_failure_reaches_both_keyboards_without_exposing_the_key covers all three roles. ApplyUpdate still requires fresh revision and timed input.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "android/ReleaseFeed.java latest rejects non-original packages before connecting. versionName now throws IOException for unexpected packages, caught by AppUpdate.prepare. tests/ReleaseFeedTest.java rejects Test, mixed tags, invalid assets and bad checksums, and retains numeric 0.5.10 > 0.5.9 ordering.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "The final android/AppUpdate.java stub run refused a different signer before Android permissions, ignored another session's callback and rejected altered cache content. src/android.rs key_page still uses only a typed provider and fixed URI, with new browser-failure masking coverage on both key editors.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Rechecked src/model.rs Prefs serde defaults, favorites and persisted opt-out. Recreating the Model sends the automatic operation only when enabled. Catalog import status remains separate from the updater and row 4 still reconnects the second display.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "In the final host run I confirmed download requests collapse while busy, the permission retry survives a stale timer, altered staged content aborts the Android session and clean attempts complete. Cache staging in AppUpdate uses the private cache outside the queue and export directories.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Retested slow installer launch in a separate callback harness. Native poll finished while startActivity was blocked. src/android.rs still drops the shared session lock before host-only JNI operations, with 500 ms polling limited to busy and installation. Dual layout count remains 30 routes.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n scripts/test-device.sh passed. I retraced its x86 gate against AppUpdate op5 timing tests, package rejection fixtures, provider dispatch and settings rows 3, 5, 9. Simulated display 4 visibility checks remain independent of installer status.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "bash -n scripts/build-android.sh passed. CI now exports only the original ARM64 unsigned payload plus digest and isolates the emulator ID. release.yml limits the APK or combined parts to 64 MiB, checks private installer receiver, bridge descriptors and original signing certificate.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "docs/build.md now distinguishes unsigned original-package input and disposable emulator identity. README.md labels 0.5.3 under review, keeps the signed 0.4.1 release link and explains permission retry and physical Thor limitations. The startup timing guidance now matches the expiry fix.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R1-1": "Ran python peer53/final-life1/host/harness.py against the clean final AppUpdate.java. A new startup after a simulated 13 hours returned busy and triggered one fetch from current and from error. Recent and active permission states did not trigger a fetch. Java Android and feed stubs only."
+      },
+      "fixes": {
+        "R1-1": "Replaced idle-only dispatch with canRefresh and an asynchronous due test. The final host harness observed one eligible fetch after an up-to-date response at a simulated 13 hours, compared with zero initially.",
+        "R3-1": "AppUpdate allows completed current and error states through the persistent timer check. The host harness simulated offline failure followed by a new startup 13 hours later and confirmed exactly one request.",
+        "R4-4": "Kept recent offers intact when the worker skips a refresh and left pending permission and install flows protected. Cold model recreation in the host harness preserved an actionable offer without downloading anything.",
+        "R8-4": "AppUpdate.selfTest now asserts exact 12-hour eligibility, the preceding millisecond, no timestamp, clock rollback and the inactive versus active state guards. The final harness passed op5 and ordinary startup retry fixtures.",
+        "R7-1": "Moved installer prompt launch and foreground window checks outside the shared monitor. Session ID is rechecked on failure. python peer53/final-life1/callback/check.py update observed a completed status poll within 250 ms before releasing the simulated slow launch."
+      }
+    },
+    "2": {
+      "reviewer": 2,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Rechecked src/android.rs main-window polling and key_page dispatch after releasing the session lock. Its exact browser failure message matches the masked editor test. AppUpdate.Result now checks the session and opens confirmation outside synchronization.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Recompiled android/ReleaseFeed.java with tests/ReleaseFeedTest.java, the independent Preview.java fixture and offline stubs. The previous preview offer is rejected. ReleaseFeed.selfTest passed including numeric ordering, channel isolation and malformed asset tests. latest checks the package before opening a connection.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Rechecked src/torbox_ui.rs and grid_ui.rs provider actions and AppUpdate.sameApp and upgrade. The model tests reject mismatched provider routes, preserve masked edits on retry and erase them on Back. No secret appeared in the captured editor or Hero text.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Rechecked src/model.rs Prefs defaults and src/update_ui.rs settings_positions_manual_retry_and_persisted_opt_out. Both host test modes preserved Settings focus at 9 after Back, stored the opt-out and permitted a manual check after reopening. Catalog remains at 8.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Traced AppUpdate.prepare and session writing from the app cache through ReleaseFeed.verify on both download and retry. The offline feed tests rejected short, modified and oversized input. The separate Rust export-length regression passed in both test modes.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Rechecked graphics.rs layout and view.rs input and move_targets. Host controls tests rejected stale targets on swaps, changed offers and hidden controls. AppUpdate foreground and installer prompt no longer hold the status lock while calling Android UI methods.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n scripts/test-device.sh passed. Checked its provider log assertions and the four Down presses to App updates against Settings positions, plus Updates in src/capture.rs against the 30-route count in examples/dual_test.rs. Both host harness runs passed 14 tests. No device claim.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "bash -n scripts/build-android.sh passed. Checked version 0.5.3 code 9 in AndroidManifest.xml and the package paths in android.yml and build-android.sh. Only x86_64 CI uses the separate package, ARM64 CI emits an unsigned signing input and release.yml checks the 64 MiB limit.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Rechecked README.md button labels and Up then A instructions against src/view.rs and model.rs. docs/build.md now distinguishes the unsigned ARM64 input from the emulator package and documents the same APK limit as release.yml and ReleaseFeed.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R2-1": "Regenerated the isolated controls harness with prepare.py. cargo test --offline --locked --lib passed 14/14 both by default and with --features device-smoke. browser_failure_reaches_both_keyboards_without_exposing_the_key injected the Android failure on both providers and captured the hint for Controls, Solo and Hero. Retry and Back cleared it. This used extracted rendering branches and a stand-in painter, not hardware.",
+        "R2-2": "Recompiled Preview.java with current ReleaseFeed.java, feed stubs and ReleaseFeedTest.java. Selecting test-v0.5.4 from the preview package at Beta 0.5.3 now reports Preview blocked. Ran Runner separately and ReleaseFeed.selfTest passed. Checked latest rejects unsupported packages before network access."
+      },
+      "fixes": {
+        "R2-1": "Added the keyboard footer and Hero subtitle in view.rs. Valid retry in model.rs clears the hint and change clears it on leave. Browser failure regression passed for both providers in the isolated host harness.",
+        "R4-1": "The same footer draws only the recovery message while the field remains masked. The captured-text assertions rejected any appearance of the synthetic secret across both editors and all three roles.",
+        "R7-2": "Both panels use the same error text. Host regression captured the Hero subtitle and Controls and Solo footer at 686 by 540. Footer top at 499 clears the last key.",
+        "R8-3": "The keyboard now shows a local status footer without relying on list rendering. Device-smoke host regression verified the injected failure, retry with retained edit and Back with cleared edit and hint."
+      }
+    },
+    "3": {
+      "reviewer": 3,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "AppUpdate.action op1 now evaluates canRefresh plus persisted due on the worker. FinalCheck reproduced R3-1 against retained current, ready and error at exactly 12h. All now refresh. Pending permission and install statuses remain isolated.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/model.rs clears stale key_page hints on retry. Both keyboard footer and hero subtitle now show missing-browser recovery. src/update_ui.rs still validates semver and serial before offering ApplyUpdate and guards rapid presses.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "AppUpdate.sameApp checks the installed certificate plus package before preparing the installer. Both key editors pass only an ApiProvider to src/android.rs::key_page, and browser_failure_reaches_both_keyboards_without_exposing_the_key checks no plaintext is rendered on either screen.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/model.rs preserves serde(default) and Prefs.auto_updates independently of catalog and stars. src/update_ui.rs tests keep App updates at index 9 after Catalog, reload a disabled preference and still allow manual checks.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "AppUpdate verifies bytes in private cache and again during PackageInstaller session writes. Transfer in FinalCheck confirmed exact multi-buffer payload and rejected truncated, surplus and same-length altered bytes for original releases.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "AppUpdate.Result starts the confirmation prompt outside the updater lock. The 500 ms busy and installing polls in src/android.rs cannot block on startActivity under that lock. The host drains operations once and never under both panel windows.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh waits for update self-test and both provider destinations. tests/ReleaseFeedTest.java mixed-channel, malformed version and corruption fixtures passed standalone with FinalCheck. op5 includes timer regression checks.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "scripts/build-android.sh uses the preview identifier only for CI x86_64. ARM64 job provides unsigned input only. release.yml requires original certificate, package and exact release asset, and its 64 MiB cap matches Check results for 64 and 65 MiB metadata.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "docs/build.md now identifies the original-package unsigned CI input, 64 MiB limit and emulator-only preview. README.md separates the existing 0.4.1 release, auto checks in the candidate and Android permission retry, consistent with the final code.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R3-1": "Compiled the actual AppUpdate canRefresh and due methods plus INTERVAL in an isolated host harness. java -cp classes dev.fatechopper.romgi.FinalCheck tested six elapsed times across four retained states. Original current/error/ready gate failed at 12h. New gate allowed checks at 12h or later, declined at 12h minus 1ms and preserved active operations. Also inspected action to check and previous offer retention."
+      },
+      "fixes": {
+        "R2-2": "ReleaseFeed.latest rejects unsupported apps before any package lookup or HTTP. Recompiled Preview.java in FinalCheck and confirmed the previous synthetic preview offer now prints Preview blocked.",
+        "R4-2": "ReleaseFeed.select now requires the original package and vX.Y.Z stream. Check.java rejected the preview and accepted valid v0.5.4 metadata at 64 MiB while rejecting 65 MiB.",
+        "R5-1": "Removed preview selection from ReleaseFeed. FinalCheck ran the Preview fixture and mixed-channel ReleaseFeedTest, which rejects a Test-only list while choosing the newest original in a mixed response.",
+        "R6-1": "Only Romgi3Ds-arm64.apk on an original release is accepted. FinalCheck ran Transfer.java, rejecting the preview and retaining exact, multi-buffer, corruption and length checks.",
+        "R7-3": "Replaced the preview success case with original release selection. FinalCheck used a throwing package manager stub and confirmed preview, null and unknown IDs are rejected before metadata or network access.",
+        "R8-2": "Recompiled Verify.java with the new feed and ReleaseFeedTest. The offline self-test passed and Verify explicitly rejected the synthetic preview release.",
+        "R9-3": "Removed Test tag and version normalization. ReleaseFeedTest now checks original v0.5.10 beats v0.5.9, skips newer test-v0.7.0 and rejects preview IDs, including numeric versions. FinalCheck passed.",
+        "R10-2": "versionName and select enforce original package and version. FinalCheck passed the negative Test-only tag and Romgi3Ds-Test-arm64.apk fixtures, plus valid original digest, size and release version checks."
+      }
+    },
+    "4": {
+      "reviewer": 4,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs still opens only fixed provider HTTPS pages. AppUpdate.java now checks expiry from current, error and ready states. The mock lifecycle harness rejected a different signer and stale session callback, and confirmed one fresh check after 13 hours.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/view.rs renders the error in the keyboard footer and Hero subtitle, while masked_key supplies the field. src/model.rs clears the hint on retry. Both editors passed the isolated selection and retry test. The update revision and visibility guard in src/update_ui.rs is unchanged.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "android/ReleaseFeed.java rejects unsupported packages before opening a connection and selects original app releases only. The preview fixture was refused and tests/ReleaseFeedTest.java passed with local host stubs. No provider credentials enter the request.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "The model.rs diff only changes hint clearing and adds a browser regression test. Legacy Prefs defaults, persisted auto_updates and the Settings indices for Catalog, SteamGridDB and TorBox remain unchanged. The opt-out test in src/update_ui.rs is intact.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "AppUpdate stages romgi-update.apk in private cache and verifies the bytes sent to PackageInstaller. The host harness again rejected a modified staged file. src/backend/queue.rs and src/export.rs remain separate and byte-identical to the reviewed candidate.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "AppUpdate.Result now checks the active session before launching Android UI outside the status lock. The shared browser request and update operations in src/android.rs still drain on the host outside rendering JNI locks. Stale callbacks were ignored in the simulated installer test.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh still exercises both provider identifiers without a live browser. src/capture.rs simulates updater status. The new timer self-check and original-only ReleaseFeed smoke fixtures passed in local Java harnesses, with no physical device claims.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "scripts/build-android.sh exits before development signing on ARM64 CI and produces an unsigned original-package input. release.yml retains the pinned signer and private receiver checks and now applies the 64 MiB limit to the APK or combined parts independently from its checksum.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "docs/build.md now identifies the non-installable CI signing input and the original release certificate requirement and size cap. README.md keeps the separate candidate and current release instructions and the correct TorBox and SteamGridDB destinations.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "fixes": {},
+      "retests": {
+        "R4-1": "Compiled the extracted masked value, Hero subtitle, keyboard hint selection and retry action in peer53/privacy-final/browser.rs with rustc --test. The mock label test passed for both editors. Each emitted the error and bullets only, and retry cleared the error while keeping the entered value. Inspected the new egui test separately.",
+        "R4-2": "Recompiled peer53/privacy-final/feed/Check.java with the updated ReleaseFeed and local Android and JSON stubs. The original test-v0.5.4 preview fixture was rejected. Verified latest rejects unsupported packages before connecting. ReleaseFeed.selfTest also passed offline.",
+        "R4-3": "Executed the release.yml size checks on synthetic sparse files with a separate 64-byte checksum. Single 64 MiB and split 32+32 MiB passed. Single 65 MiB and split 32+33 MiB were rejected. The independent Java feed test also accepted 64 and rejected 65 MiB.",
+        "R4-4": "python3 peer53/privacy-final/installer/harness.py ran the candidate AppUpdate with simulated Android and feed operations. A startup 13 hours after current triggered exactly one request. A prior offline error recovered on an expired timer. A recent offer and pending permission remained intact."
+      }
+    },
+    "5": {
+      "reviewer": 5,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs still delivers a single staged Files result and clears pending panel input before offer_catalog. AppUpdate.java now checks elapsed time for current, error and ready states when a process survives. The offline Rust test kept a catalog review open while the updater changed to ready.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Ran bash peer53/final5/run.sh using the current model.rs, catalog_ui.rs and update_ui.rs with stubbed rendering and workers. A legacy preference file retained a slot 7 favorite, volume and display options. Catalog opened at index 8 and App updates at 9. Back canceled only the staged import, and auto-update opt-out survived restart.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Recompiled android/ReleaseFeed.java and the original preview reproduction in a separate directory. It now reports Preview blocked. A new RejectedApps fixture rejected four unsupported identities before package or network lookup. The candidate mixed-tag and asset-validation self-test passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "src/model.rs still limits GetKeys to the matching provider and clears stale hints on retry. src/view.rs displays failure hints in the masked inputs without adding provider controls to EditSource or Search. The provider_links_use_the_correct_editor_and_keep_keyboard_focus harness test passed. AppUpdate still checks installer package and signer.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Rechecked android/AppUpdate.java against the prior review. Its cached romgi-update.apk stays separate from the catalog inbox, queue and export. ReleaseFeed.verify still checks each installer copy. The offline Java fixtures rejected short, corrupted and oversized streams.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "AppUpdate.Result now releases the class monitor before requesting the Android confirmation interface. src/android.rs still takes one shared update operation, unlocks before JNI and polls busy or installing state at 500 ms intervals. No catalog worker or renderer acquired new network responsibilities.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "The isolated Rust tests for persisted games, missing-catalog navigation and manual retry with disabled automatic checks passed on the candidate. src/capture.rs still covers Updates and the catalog routes. The offline Java feed suite passed and scripts/test-device.sh passed bash -n.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Verified all nine retest.diff target blob hashes against the working snapshot. AndroidManifest.xml preserves the original application ID and SQLite and gzip document filters. scripts/build-android.sh passed bash -n. ARM64 CI emits unsigned signing input, emulator CI retains its separate ID and release.yml checks the original signer and the 64 MiB limit.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "docs/build.md now describes the non-installable signing input, separate emulator identity and 64 MiB limit. README.md still warns against deleting local data after signer conflicts. The optional ROMGI_TEST_MANIFEST instructions continue to match check_full_catalog_offline in src/catalog_ui.rs.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R5-1": "Compiled the candidate ReleaseFeed, ReleaseFeedTest and the original Preview.java reproduction with local Android and JSON stubs under peer53/final5/classes. The synthetic test-v0.5.4 offer now produced Preview blocked. Runner passed the original-app and mixed-tag cases. A separate RejectedApps.java test called latest with four unsupported package names and a package manager that would fail on access. All four were rejected before lookup."
+      },
+      "fixes": {}
+    },
+    "6": {
+      "reviewer": 6,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Confirmed src/android.rs host-only dispatch after the independent export path and lock release before JNI. In AppUpdate.java the new canRefresh and due logic preserves a recent offer or in-progress permission flow. Result checks the session before opening the Android prompt.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Rechecked src/update_ui.rs revision and displayed-action guards against its permission-retry test. The changed src/view.rs keyboard now displays failure hints. The extracted src/model.rs open_export_source regression still accepted only the correct nonzero source length.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "The real ReleaseFeed.java select now requires the original ID, v-tag and original APK filename. My offline Transfer and Preflight fixtures rejected a preview offer and unsupported package access on the candidate. Original-app byte validation and ReleaseFeed.selfTest passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Rechecked AppUpdate.prepare and install for package, signer, advertised version and higher version code plus rehashing on retry. Both key UIs still use typed providers. Reviewed the new src/model.rs test for visible errors and secret masking in all three display roles.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "The src/model.rs diff leaves defaulted auto_updates, stars and Settings positions intact. Its GetKeys change resets only the previous hint. Confirmed the opt-out/reopen test in src/update_ui.rs and unchanged catalog, queue and export storage paths.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "AppUpdate.Result now calls startActivity outside the synchronized block. src/android.rs still polls at 500 ms for busy and installer operations and the updater uses one worker. Compared the unchanged src/export.rs worker and host model dispatch against the baseline.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n passed for scripts/test-device.sh. Compared the unchanged src/capture.rs fixtures for current status and reordered downloads. Ran ReleaseFeed.selfTest with host stubs and independently verified queue filename rejection of romgi-update.apk and Romgi3Ds-arm64.APK.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "bash -n passed for scripts/build-android.sh. Checked the original-package unsigned ARM64 input, x86-only CI test ID, examples trigger and the release.yml combined 64 MiB limit matching ReleaseFeed.MAX_APK. The release signer, ABI and private receiver checks remain in place.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md and docs/build.md with the current release workflow. The new CI guidance matches the unsigned artifact and 64 MiB limit. Download update, Continue installation and Save to Downloads remain distinct documented actions, consistent with app cache and Library storage.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R6-1": "Ran bash test.sh and java -cp classes dev.fatechopper.romgi.Preflight in peer53/queue6 with local stubs. The original source offered synthetic test-v0.5.4 and attempted metadata lookup. Candidate rejected that offer and rejected preview, unknown and empty package IDs before metadata or network access. The original-app 65,555-byte fixture still accepted exact bytes and rejected an extra byte, a missing byte and same-size corruption."
+      },
+      "fixes": {}
+    },
+    "7": {
+      "reviewer": 7,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "AppUpdate.Result drops its monitor before foreground checks and startActivity and verifies the session again after a failed launch. The blocked-launch simulation now returns the host poll before the prompt. src/android.rs still releases SESSION before JNI. All 12 standalone src/display.rs tests and the gain and swap simulation passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/view.rs now presents the browser recovery hint on both masked keyboards and the hero. src/model.rs clears it on a new request and route exit. The isolated browser failure test and all three src/update_ui.rs tests passed. I checked six frame sizes and found at least 6.5 layout points between the bottom key and footer.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "android/ReleaseFeed.java rejects unsupported packages before reading package metadata or requesting a feed. My synthetic mixed feed rejected the preview and selected original v0.5.4. ReleaseFeed.selfTest passed with the updated tests/ReleaseFeedTest.java. src/android.rs still opens only the provider enum's fixed destination.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "src/grid_ui.rs and src/torbox_ui.rs have unchanged typed actions. The isolated masked-editor test checked both providers across controls, solo and hero layouts without exposing synthetic input. AppUpdate.java still verifies package, version and signer off the rendering thread before permission or installation.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/model.rs keeps serde defaults for auto_updates and all existing volume and display preferences. The copied offline settings_positions_manual_retry_and_persisted_opt_out test passed, including slot 4 for Reconnect and 9 for Updates. src/catalog_ui.rs and the two-panel import input reset remain unchanged.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "AppUpdate.java uses one worker and private cache staging. ReleaseFeed.verify still checks each installer copy. The offline feed test rejected changed, short and surplus data. src/backend/queue.rs and src/export.rs were byte-identical to the reviewed baseline, as were src/art.rs, src/audio.rs and src/graphics.rs.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Counted 30 unique routes including Updates in src/capture.rs against examples/dual_test.rs. The route matrix still checks nonblank transitions in three roles. scripts/test-device.sh passed bash syntax checking and retains provider, updater and display recovery checks. No independent live emulator execution.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "I matched all eight graphics, bridge, example and fixture paths against both Android workflows. scripts/build-android.sh passed syntax checking. ARM64 CI preserves the original app ID and emits unsigned signing input, with separate ID confined to emulator CI. release.yml now matches the 64 MiB limit in ReleaseFeed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "docs/build.md now distinguishes the unsigned ARM64 input from the emulator and signed release. Its 30-route count, dual EGL descriptions and hardware caveats agree with src/capture.rs and src/graphics.rs. README.md retains the original app update instructions and browser controls.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R7-1": "python peer53/perf/callback-final/check.py update passed. A matching installer callback held the stub activity launch open. The concurrent status poll finished within 250 ms, before launch returned, and reported install. The same poll was BLOCKED on the baseline.",
+        "R7-2": "Ran browser_failure_reaches_both_keyboards_without_exposing_the_key in a private offline Rust harness using the candidate model and extracted keyboard and hero text with a simulated painter. The message appeared for both providers in all three roles. Retry cleared the message and retained masked input. Back cleared both.",
+        "R7-3": "Compiled candidate ReleaseFeed.java and ReleaseFeedTest.java with my PerfFeed.java and local Android and JSON stubs. The preview package was rejected for both version formats and before package manager access. A mixed feed ignored test-v0.5.10 and returned v0.5.4 for the original app. The offline self-test passed."
+      },
+      "fixes": {}
+    },
+    "8": {
+      "reviewer": 8,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Retested android/AppUpdate.java against an isolated host mock for 13-hour startup refresh, preserved offers, permission retry, stale callbacks and cancellation. The callback no longer holds the class lock across startActivity. Matched the Keystore, update, manual check and both provider messages to the actual src/android.rs bridge.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Rechecked src/model.rs Up/A/Down and retained Settings selection against scripts/test-device.sh. The new src/view.rs keyboard footer and Hero subtitle both use the browser hint, and the isolated Rust recovery test passed for both editors. Reviewed the added egui regression for all three layouts.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Recompiled the original preview-channel reproduction with current android/ReleaseFeed.java, tests/ReleaseFeedTest.java and local JSON and Android stubs. The feed self-test passed and the synthetic preview was rejected. Verified latest checks the package before the network call. Both provider URLs remain fixed constants.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "The isolated Java harness passed the wrong signer scenario and the smoke self-test. Confirmed src/grid_ui.rs private_input maps both editors, src/torbox_ui.rs emits only bullets and src/android.rs logs only the provider. The recovery test retained synthetic editor text without exposing it in the label.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Rechecked src/model.rs serde defaults, automatic check opt-out test and Settings ordering. The catalog entry is still immediately before App updates. src/backend/tests.rs failed refresh recovery and queue coverage are unchanged from the baseline.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "The feed fixtures rejected short, oversized and changed content. The isolated AppUpdate.java mock rejected modified staged bytes after permission retry and abandoned the uncommitted installer session. Confirmed the private update cache file is separate from src/export.rs and queue storage.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "A local parser matched all 30 variants in src/model.rs to 30 unique src/capture.rs routes, including Updates. The three-role rendering pass remains in examples/dual_test.rs. src/android.rs releases the model lock before polling Java and the installer callback releases its monitor before invoking system UI.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "bash -n passed for both scripts. Verified examples/** now triggers the job running dual_test, and executed release.yml size checks against single and split payloads. scripts/build-android.sh retains the original package for unsigned CI ARM64 input and the preview package for the CI x86_64 emulator.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared docs/build.md and README.md with the 0.5.3 code 9 manifest, original package, non-installable signing input, 64 MiB limit, controller key shortcuts and manual update flow. The guide still separates emulator results from physical Thor testing.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R8-1": "Compared android.yml push paths using fnmatchcase plus the command invoking dual_test in both revisions. The baseline missed examples/dual_test.rs and examples/capture.rs. The candidate matched both and retained cargo run --locked --example dual_test.",
+        "R8-2": "Recompiled qa8/Verify.java against the current ReleaseFeed and test class with isolated host stubs. The self-test passed, and the preview 0.5.3 to test-v0.5.4 case returned Preview rejected. Confirmed latest checks the package before opening any connection.",
+        "R8-3": "Compared old and new keyboard functions directly. Verified the footer label and Hero subtitle read m.hint, the key field remains masked and GetKeys clears the stale hint. Recompiled a private copy of the isolated Rust error_recovery test and passed both provider routes.",
+        "R8-4": "Ran python peer53/qa8/installer/harness.py in an isolated copy using actual AppUpdate.java and fake platform and feed classes. After 13 hours op 1 fetched exactly once. Expired error retry also passed, recent offers remained usable and pending permission remained intact.",
+        "R8-5": "Executed the Python size guard extracted from release.yml against temporary one-part and two-part sparse payloads with separate checksums. Exactly 64 MiB passed both layouts. Both 64 MiB plus one byte and 65 MiB failed for each. The threshold agrees with ReleaseFeed.MAX_APK."
+      },
+      "fixes": {}
+    },
+    "9": {
+      "reviewer": 9,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Compared the unchanged AndroidManifest.xml and src/android.rs bridge to AppUpdate.action. The private AppUpdate$Result receiver and install permission remain required in the release manifest. AppUpdate refreshes expired state and validates pending callbacks against the active session.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 2,
+          "evidence": "src/model.rs still appends App updates at index 9 and src/update_ui.rs retains the visible-revision guard. src/view.rs now shows failed provider launches on the keyboard and Hero. Reviewed the added model test for both key providers, including retry and masked editor output.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 3,
+          "evidence": "Independently compiled android/ReleaseFeed.java, tests/ReleaseFeedTest.java and a separate package rejection probe against local Android and JSON stubs. The preview ID was rejected before package lookup, regular selection refused a Test-only list, and the complete offline feed test passed.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 4,
+          "evidence": "AppUpdate.sameApp continues to compare the installed signer and package. release.yml retains its original production certificate pin. Unchanged TorBox/SteamGridDB button handlers still provide only the provider enum to the fixed browser destinations in src/android.rs.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 5,
+          "evidence": "The model diff adds browser recovery handling and tests without changing preference deserialization or account data. The ARM64 CI manifest-selection simulation produced the original package name and version code 9, consistent with retaining regular app storage on a correctly signed upgrade.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 6,
+          "evidence": "AppUpdate.staged and ReleaseFeed.verify remain separate from queue and export storage. Executed release.yml assembly on temporary files to confirm that the complete APK now fits the same 64 MiB limit as ReleaseFeed, independently of the checksum sidecar.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 7,
+          "evidence": "The session still drains pending operations on the host outside the render lock. AppUpdate now releases the class monitor before launching the system activity. src/capture.rs retained its offscreen Updates coverage. Checked source paths and threading, without hardware performance measurements.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 8,
+          "evidence": "Confirmed scripts/test-device.sh still targets the preview ID and the isolated emulator shell selects that ID. The regular CI job now includes examples/** and runs the dual_test example. Verified the example-only trigger with direct YAML path matching.",
+          "issues": [],
+          "verdict": "pass"
+        },
+        {
+          "team": 10,
+          "evidence": "Rechecked docs/build.md against the two Actions artifacts and release guard. It distinguishes the unsigned ARM64 input from the emulator test ID, records 0.5.3 code 9, requires the original signer, and names the 64 MiB ceiling. Release notes agree with the update and provider controls.",
+          "issues": [],
+          "verdict": "pass"
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R9-1": "python peer53/final9-run/check.py executed the real release assembly code with temporary sparse files and a mocked Git file list. Both 64 MiB single and split APKs passed. A 65 MiB single APK, 64 MiB plus one byte in split parts, and 1025-byte checksum were rejected.",
+        "R9-2": "The independent Python harness exercised the build script manifest and output branches with simulated AAPT metadata. ARM64 selected dev.fatechopper.romgi 0.5.3, emitted an unsigned input and matching checksum, and exited before signing. Only the x86_64 CI branch selected the separate ID. Verified the upload list contains only those two signing input files.",
+        "R9-3": "Compiled the candidate ReleaseFeed, its Java test and my Check.java with local stubs. java -cp peer53/final9-run/classes dev.fatechopper.romgi.Check rejected the preview package before package lookup, rejected a Test-only release list for the original app and passed ReleaseFeedTest.run()."
+      },
+      "fixes": {
+        "R9-1": "Set the release assembly ceiling to 64 MiB for all APK parts combined. The independent single and split checks accepted the exact ceiling and rejected oversize inputs.",
+        "R4-3": "Excluded the checksum from the APK total and limited it independently to 1 KiB. A 1024-byte sidecar with an exact 64 MiB split APK passed. A 1025-byte sidecar failed before parsing.",
+        "R8-5": "The release gate now matches ReleaseFeed.MAX_APK. Replayed the reported 65 MiB payload and confirmed rejection at the size gate.",
+        "R9-2": "The integrator changed the ARM64 CI output to an unsigned original-package input and checksum. I independently exercised the actual shell output branch using a fixture and simulated metadata, verified sha256sum -c succeeded, and confirmed the exit preceded signing.",
+        "R10-1": "Verified the integrator’s artifact allowlist contains exactly the .unsigned and .unsigned.sha256 paths. The emulator branch selected dev.fatechopper.romgi.preview, while ARM64 selected the original identity and emitted no .apk file in the simulated build.",
+        "R8-1": "Added examples/** to the Rust/Android workflow. Compared YAML paths for dual_test.rs, capture.rs and a nested examples path. All three now match the workflow that runs the dual test."
+      }
+    },
+    "10": {
+      "reviewer": 10,
+      "sha": "22d6078e01865951ac86784454ddc9e3c327030e",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Checked src/android.rs and manifest unchanged, including fixed provider URL dispatch and private installer receiver. AppUpdate.java now uses canRefresh and due for new sessions, with an explicit 12-hour boundary self-test. A cached completed result no longer suppresses every later startup check.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Matched all four update controls in src/update_ui.rs to both guides. The Up then A provider action is retained. The new src/view.rs keyboard footer and hero subtitle display browser failures. src/model.rs verifies hidden key text across both editors and all three display roles.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Ran the candidate ReleaseFeed.java and ReleaseFeedTest.java offline with copied Android/JSON stubs plus an independent Check10.java. The previous positive Test fixture now fails closed. An original release is selected from mixed tags, and the two README provider URLs still match src/android.rs.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Compared unchanged src/torbox_ui.rs and src/grid_ui.rs with the prior review. Provider actions remain separate, and the masked editor test covers the new failure hint. Rechecked AppUpdate.sameApp and upgrade require the installed signer, package, advertised version and higher version code.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Checked Prefs remains backward compatible with auto_updates defaulting to true. Unchanged src/update_ui.rs tests restore opt-out and keep App updates at position 9. src/catalog_ui.rs is unchanged and separately handles catalog updates and filters.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Ran ReleaseFeed.selfTest including shortened, altered and oversized byte streams. Confirmed AppUpdate still stages privately and verifies bytes during installer writes, while src/backend/queue.rs and src/export.rs retain their distinct queue and MediaStore paths.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Reviewed AppUpdate.java callback changes. The active session is checked before invoking startActivity outside the synchronized block. src/android.rs still polls from the host only, downloads stay on WORK and src/display.rs retains shared audio recovery coverage.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Counted 30 routes in src/capture.rs against the guide and example. Rechecked scripts/test-device.sh unchanged for both keyboard requests, the offline update self-test, controller handoff and wake checks. Android workflow now also covers examples/**. No live emulator claims.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Ran the exact shell manifest selection and unsigned-output blocks with synthetic input. ARM64 selected the original ID, 0.5.3 code 9, and exited before signing. Only the emulator switched IDs. android.yml uploads only unsigned bytes and checksum. release.yml retains the pin and matches the guide and feed at 64 MiB. Checked 21 local text links and shell syntax.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "fixes": {},
+      "retests": {
+        "R10-1": "python peer53/doc10/buildcheck.py confirmed the original APK upload in baseline and executed candidate build-android.sh manifest and CI-output branches in scratch. ARM64 kept dev.fatechopper.romgi and 0.5.3/9. Its only simulated outputs were .unsigned and .unsigned.sha256 matching android.yml. sha256sum -c passed. No APK was built or signed in this test.",
+        "R10-2": "Compiled baseline and candidate ReleaseFeed.java in isolation and ran Check10.java. Reproduced the baseline 0.5.10 Test offer. Candidate rejected both Test version forms, a test-only feed, and a Test-named official asset. Mixed tags selected the original 0.5.4. latest rejected the preview before package lookup, and ReleaseFeed.selfTest passed with offline Android/JSON stubs."
+      }
+    }
+  },
+  "groups": {
+    "Repeat checks after Android reuses a process": [
+      "R1-1",
+      "R3-1",
+      "R4-4",
+      "R8-4"
+    ],
+    "Keep the display responsive during installer confirmation": [
+      "R7-1"
+    ],
+    "Show a browser error inside both masked editors": [
+      "R2-1",
+      "R4-1",
+      "R7-2",
+      "R8-3"
+    ],
+    "Limit update checks and offers to the original app": [
+      "R2-2",
+      "R4-2",
+      "R5-1",
+      "R6-1",
+      "R7-3",
+      "R8-2",
+      "R9-3",
+      "R10-2"
+    ],
+    "Match the 64 MiB limit in the publisher and updater": [
+      "R4-3",
+      "R8-5",
+      "R9-1"
+    ],
+    "Use the original ARM64 identity and withhold unverified APKs": [
+      "R9-2",
+      "R10-1"
+    ],
+    "Run rendering tests on example-only changes": [
+      "R8-1"
+    ]
+  },
+  "verification": {
+    "branch": "chatgpt/review-053",
+    "source": "22d6078e01865951ac86784454ddc9e3c327030e",
+    "versionName": "0.5.3",
+    "versionCode": 9,
+    "appId": "dev.fatechopper.romgi",
+    "teams": [
+      "Android lifecycle and displays",
+      "Controls and UI",
+      "Release feed and integrations",
+      "Credential security",
+      "Catalogs and migration",
+      "Transfers and export",
+      "Graphics and performance",
+      "Quality assurance and emulator",
+      "Build and packaging",
+      "Release documentation"
+    ],
+    "initialReports": 23,
+    "distinctProblems": 7,
+    "finalPassed": 90,
+    "unresolvedReviewFindings": 0,
+    "publication": "blocked_pending_original_signing_environment",
+    "official": {
+      "tag": "v0.4.1",
+      "versionCode": 5,
+      "apkSha256": "b8d091da6e824b086adec5b28debbae352d9431007f04c9dd870c67c6cbd8a61",
+      "certificateSha256": "04baa52587a49d84095d444ae3cae060a1f2707e3492d24930e3efd3ec8a1598"
+    },
+    "android": {
+      "run": 52601923839,
+      "job": 162769761370,
+      "conclusion": "success",
+      "format": true,
+      "clippy": true,
+      "libraryTestsPassed": 107,
+      "libraryTestsFailed": 0,
+      "screenRoutes": 30,
+      "layouts": 3,
+      "signingInputId": 18179001987,
+      "signingInputBytes": 11876426,
+      "signingInputSha256": "9377fdfde26cb0a50608ad70b1d55523294218f95d6acc88923abc982098b727",
+      "archiveDigest": "sha256:eda421e0a66a84c7c5d955f9490f63cb9757fb02ea93cd7411ac7d8aabe8f7c4",
+      "signed": false,
+      "independentChecks": [
+        "manifest package, version, launcher and private receiver",
+        "DEX bridge declarations, native methods and display exports",
+        "ABI, ZIP and ELF alignment",
+        "both provider URLs and automatic update controls",
+        "no smoke-test fixtures or temporary signature"
+      ]
+    },
+    "feedReplay": {
+      "method": "Offline Java selector and digest check using actual release fields and the official APK",
+      "validUpgradeFrom": [
+        "0.3.0",
+        "0.4.0"
+      ],
+      "target": "0.4.1",
+      "bytesVerified": 11612749,
+      "noNewerReleaseFor": [
+        "0.4.1",
+        "0.5.3"
+      ],
+      "testReleaseIgnored": true
+    },
+    "remainingChecks": [
+      "Sign the original ARM64 app in the existing authorized signing environment",
+      "Verify a real in-place update with retained data",
+      "Physical AYN Thor and provider accounts"
+    ],
+    "emulator": {
+      "run": 52601923887,
+      "job": 162769824594,
+      "conclusion": "success",
+      "api": 33,
+      "abi": "x86_64",
+      "captureId": 18179750762,
+      "archiveDigest": "sha256:15b6dc6c370016dfde851541b22f6290a76bf3160e6aa8f22007a60ad6f0f8bb",
+      "screenshotCount": 22,
+      "checks": [
+        "Android Keystore round trip",
+        "offline feed and Android package validation self-test",
+        "masked TorBox and SteamGridDB input and captured provider requests",
+        "manual update check on unsupported ABI",
+        "landscape first frames on displays 0 and 4",
+        "controller switch to lower activity and back to visible presentation on 4",
+        "portrait display 5 visible before and after sleep",
+        "fresh frames on 0 and 5 after wake"
+      ]
+    }
+  }
+}
