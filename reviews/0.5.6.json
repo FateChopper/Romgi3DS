@@ -1,0 +1,880 @@
+{
+  "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+  "completed": 90,
+  "passed": 90,
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "findings": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran audit/I56.py on parent and candidate. Only the candidate retains a swap on consecutive cross-panel OK. src/view.rs stale_layout and model.rs swapping_retires_both_panels_old_tap_targets cover Submit too, preserving Back while returning from a hidden companion.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/grid_ui.rs deduplicates_lookups_and_keeps_mismatched_results_off_the_current_game rejects stale title substitution on return. backend/torbox.rs cached sets add_only_if_cached and match_by_path_and_size_or_fail_closed blocks ambiguous resumed file selection. torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display covers review reentry.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/vault.rs separates provider aliases and grid_and_torbox_disconnect_independently_without_disk_storage tests isolation. Host-only key_page constructs a fixed BROWSABLE Intent. android/AppUpdate.java prepare rechecks identity and increasing version on permission return. test-device.sh checks masked provider dispatch and offline manual checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs keeps data.opening in Session and polls on the host while the covered peer sleeps. The resulting offer clears every panel's pending input. backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files protects installed and same-process files and v4_pack_files_are_public_filtered_and_keep_only_stable_targets covers v4 filters.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs retains the export receiver across companion retirement, polled by the active host. model.rs export_checks_completed_length_again_when_worker_opens_file guards late opens. backend/queue.rs restore_keeps_paused_data_and_reconciles_library and cancel_during_completion_never_publishes_partial_file protect queue state separately from Activity pause.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs switches to 100 ms polling and reevaluates the session audio stream when a companion is paused. graphics.rs panel_timing_reports_only_one_stable_linked_sample excludes Solo fallback and role/size changes. art.rs scroll_cancels_queued_covers_and_discards_hidden_replies protects hidden content.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. The new Settings cover after independent takeover requires an extra frame and exactly one Companion launch on the existing secondary, checks no Presentation and rechecks both top windows after six seconds before dismissing Settings. CI execution assessed separately.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Verified git write-tree dd53b0ce against the brief. AndroidManifest.xml preserves standard NativeActivity and private Companion task affinity with regular package code 12. Cargo.toml and lock agree on 0.5.6. release.yml retains zipalign -P 16, ARM64 and exact signer checks before any upgrade. Signing still unavailable.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Compared README and docs/build.md with display.rs pause semantics, test-device.sh thor-covered and thor-restored captures and local docs/reconnect.webp. The instructions distinguish frame logs from visibility, retain host-only escape controls and label 0.4.1 as the signed release.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs drains and discards queued input on companion pause. src/display.rs paused_companion_cannot_keep_a_covered_surface_linked distinguishes focus loss from pause. I traced Session::role returning Solo until only_a_resumed_activity_companion_needs_a_fresh_frame_after_pause permits fresh swaps, keeping host input reachable.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/torbox.rs cached sends add_only_if_cached and match_by_path_and_size_or_fail_closed tests ambiguous names. src/grid_ui.rs deduplicates_lookups_and_keeps_mismatched_results_off_the_current_game avoids showing the previous selection. src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display requires the current controls serial before controller activation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/vault.rs production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files isolates provider credentials. src/model.rs provider_links_use_the_correct_editor_and_keep_keyboard_focus tests masked entry. src/update_ui.rs update_and_permission_retry_each_require_a_fresh_visible_action gates both actions for 200 ms, and android/AppUpdate.java rechecks bytes before session commit.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs sets clear_input on every panel at catalog offer. src/catalog_ui.rs offer_catalog only reviews staged inbox files, so the restored panel cannot turn a stale selection into an import. src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files retains active and installed sources, alongside the v4 stable-target test.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs keeps export receiver in Session across role changes. src/model.rs export_checks_completed_length_again_when_worker_opens_file guards a selected library entry. src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library and cancel_during_completion_never_publishes_partial_file support safe navigation back to Downloads.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/graphics.rs dispatches input before drawing and offsets or clears transitioning hit targets. src/view.rs requests one Hero or five Controls rows. src/android.rs uses a single Session audio setter and a 100 ms inactive poll. src/display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels covers muting after loss, and panel_timing_reports_only_one_stable_linked_sample excludes solo timing.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "bash -n scripts/test-device.sh passed. I checked that thor-covered keeps the existing display attached after independent launch and that thor-restored requires a new frame, companion on that exact display, host still on 0, and a single retry after six seconds without manual keys. This verifies recovery independently of controller focus.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "AndroidManifest.xml code 12 and version 0.5.6 match Cargo.toml and Cargo.lock for the regular package. .github/workflows/release.yml verifies signer pin, package, ARM64 and zipalign -P 16 before publishing, keeping the in-app update prompt tied to the original identity. Reviewed configuration only, signing remains gated.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "README.md separates 0.5.6 under review from signed 0.4.1. I compared the bottom-left Swap and bottom-right Reconnect instructions with src/view.rs hit targets, and docs/build.md thor-covered and thor-restored expectations with scripts/test-device.sh. The release notes describe the stale controller press without promising hardware success.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs drains and discards queued events at companion pause before layout. src/display.rs paused_companion_cannot_keep_a_covered_surface_linked checks grace retirement, preventing hidden controls from keeping a TorBox review interactive.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/view.rs clears mismatched hits before mark_torbox_review_shown and rejects stale Submit and OK. Checked swapping_retires_both_panels_old_tap_targets and rapid_confirmation_waits_for_the_controls_frame_on_either_display. Ran audit/I56.py, parent reversed swap and patch retained it.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs key_page uses two fixed provider URLs, no credential interpolation. src/vault.rs separates service and smoke aliases. scripts/test-device.sh exercises both dispatch labels and Keystore round trip.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs polls the shared import and sets clear_input on both panels before offering results. src/backend/tests.rs v4_pack_files_are_public_filtered_and_keep_only_stable_targets retains normalized hash, original path and size, discarding protected rows and the torrent URL.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs stores the export receiver on the session so an active panel can poll it after fallback. src/backend/queue.rs disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and cloud_resume_requires_matching_validator_before_appending cover file identity across pauses.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/graphics.rs limits timing to successful linked swaps in smoke builds. src/art.rs both_panels_share_only_the_in_flight_decode and scroll_cancels_queued_covers_and_discards_hidden_replies protect cover work when one panel stops rendering. Checked preferred_cover_keeps_the_correct_original_for_each_screen for SteamGridDB fallback.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. The new attached Settings test requires a fresh frame, same-display activity, no Presentation and one retry after six seconds. Existing exercise_key_page requests both providers through a smoke bridge without opening a browser.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "AndroidManifest.xml and Cargo manifests agree on 0.5.6, Android code 12. No provider dependency changes. .github/workflows/release.yml retains the package, certificate, zipalign and ARM64 assertions required for upgrades retaining private provider storage. Signed install remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "README.md distinguishes candidate 0.5.6 from official 0.4.1. Compared provider button destinations to android.rs key_page and cached-only transfer wording to backend/torbox.rs verify_list_and_download_only_ready_files and match_by_path_and_size_or_fail_closed. docs/build.md specifies the simulated recovery test.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/display.rs update_visibility drops frame readiness for a paused Activity companion. src/android.rs discards queued input before layout, preventing covered-window commands. Inspected paused_companion_cannot_keep_a_covered_surface_linked and reran audit/replay.py, 224 modeled transitions per revision, background swaps removed.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/view.rs rejects stale Tap, Ok and Submit across panel roles before applying actions. Inspected swapping_retires_both_panels_old_tap_targets in src/model.rs including Back after the swap. Reran audit/I56.py and replay.py. Stale controller input no longer undoes the swap in either model.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/torbox.rs cached sends a 40-hex hash with add_only_if_cached. match_by_path_and_size_or_fail_closed rejects ambiguous names and size mismatch. src/grid_ui.rs paths_and_signed_links_stay_local_even_on_refresh checks private titles are withheld from metadata requests. Pause handling adds no provider data channel.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs clears all panels' pending input before offer_catalog. src/import.rs rejects_oversize_cancelled_and_redirected_copies covers cancellation and symlink redirection. src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files protects installed copies across lifecycle recovery.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/model.rs open_export_source checks the opened regular file and expected positive length again, exercised by export_checks_completed_length_again_when_worker_opens_file. The shared session retains the export receiver. src/backend/queue.rs cloud_resume_metadata_omits_signed_urls and missing_key_pauses_restored_jobs_and_rejects_new_ones guard privacy on recovery.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/graphics.rs panel_timing_reports_only_one_stable_linked_sample checks one bounded sample per surface with no titles or credentials. src/display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels and Session::audio tie the shared stream to focused resumed visible panels, excluding a covered companion.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. The new Settings overlay assertions require a fresh frame, top companion and no Presentation across six seconds before dismissing Settings. exercise_key_page uses smoke-only provider acknowledgments, so no browser key session is present in those captures.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "AndroidManifest.xml and Cargo files advance to 0.5.6 code 12 with the regular package unchanged. Reviewed .github/workflows/release.yml checks for the original signer, private update receiver, 16 KiB zipalign and ARM64. Diff alters notes only there. No signing approval inferred.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "README.md names 0.4.1 as the signed release and explains retaining installed data on signer mismatch. Provider URLs match src/android.rs fixed dispatch. docs/build.md describes simulated coverage and stale activation filtering consistent with test-device.sh and the swap test, without implying a verified physical upgrade.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs still consumes a local document just once on Resume and the active host polls data.opening when the companion pauses. src/display.rs paused_companion_cannot_keep_a_covered_surface_linked checks fallback and retry without replacing the session that owns that import.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Reran audit/I56.py, parent reversed swap and candidate retained it. src/view.rs filters stale Ok, Submit and taps before catalog row dispatch. The extended swapping_retires_both_panels_old_tap_targets regression keeps Back and fresh confirmation active.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/torbox.rs cached validates the catalog hash and builds a cached-only request. verify_list_and_download_only_ready_files exercises mock ready members. src/grid_ui.rs preferred_cover_keeps_the_correct_original_for_each_screen checks catalog fallback art remains specific to each entry.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/vault.rs production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files checks both providers and staging names. They do not overlap catalogs/incoming files. android/AppUpdate.java revalidates the package signer on the permission retry before an update can inherit local catalogs.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library checks stale ledger totals never override catalog size or promote short files. src/android.rs keeps the export receiver on the shared session while the paused panel skips layout.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/model.rs large_window still derives Favorite size from stored stars and src/view.rs rechecks just the tapped row. The smoke-only panel_timing_reports_only_one_stable_linked_sample regression in src/graphics.rs keeps timing collection bounded during a role change.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "bash -n scripts/test-device.sh passed. Inspected thor-covered to thor-restored assertions requiring the same attached panel, single retry and host still on 0 before closing Settings, preserving the activity that owns catalog navigation.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "AndroidManifest.xml retains dev.fatechopper.romgi and advances 11 to 12 with Cargo.toml and Cargo.lock at 0.5.6. .github/workflows/release.yml still tests the original signer and 16 KiB alignment before a data-preserving release. Actual signing remains pending.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "README.md retains v4 local database and gzip import guidance, warns against uninstalling and links only the official 0.4.1 APK. Verified all local screenshot references exist. docs/build.md correctly distinguishes the new cover test from a physical Thor result.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/display.rs paused_companion_cannot_keep_a_covered_surface_linked tests fallback and GRACE retirement. In src/android.rs the paused companion discards drained events before layout while the host still polls the shared export receiver, avoiding a queued action on rejoin.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran python3 audit/I56.py and saw parent False, current True for swap retention. Inspected swapping_retires_both_panels_old_tap_targets in src/model.rs and src/view.rs stale_layout. Stale OK, Submit and taps cannot dispatch queue actions on a changed layout. Back remains usable.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/torbox.rs cloud_retry_rechecks_member_before_issuing_a_download_link rejects a renamed or resized member before URL generation. Reviewed match_by_path_and_size_or_fail_closed and src/grid_ui.rs mismatched result and session-end tests. Cover metadata cannot substitute a different transfer target.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/vault.rs tests distinct live and smoke aliases and independent disconnect. src/update_ui.rs update_and_permission_retry_each_require_a_fresh_visible_action plus android/AppUpdate.java upgrade and ReleaseFeed.verify keep installer retries separate from queue resumes and prevent replacing the library under a different signer.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/tests.rs v4_pack_files_are_public_filtered_and_keep_only_stable_targets rejects traversal and locked sources. Interrupted import cleanup preserves installed and active copies. src/android.rs still clears input on a catalog offer before a row can enqueue a file.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/view.rs requests one Hero or five control rows. src/model.rs large_lists_format_only_the_requested_window_without_changing_indices protects job selection. Reviewed src/graphics.rs stable timing sample and src/display.rs audio retirement test. Paused loop timeout avoids busy polling while queue workers run.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. The new thor-covered path requires Android Settings in front, a fresh same-display companion frame and only one launch through a six-second retry. The host remains foreground on display 0 so recovery keeps the shared queue session.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Verified git write-tree against the frozen tree and inspected AndroidManifest.xml, Cargo.toml and Cargo.lock versions. .github/workflows/release.yml still checks original dev.fatechopper.romgi signer, ARM64 and zipalign -P 16 before an upgrade can preserve app-private downloads. Actual signing remains a separate gate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "README.md retains the official 0.4.1 APK and checksum, advises retaining existing data on signature conflict, and describes completed Library exports and manual Resume after disconnect. Checked 0.5.6 fallback guidance against docs/build.md and scripts/test-device.sh recovery assertions.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/display.rs update_visibility and src/android.rs active guard invalidate paused companion frames before the audio refresh, skip layout and swap and restore the 100 ms idle wait. Reviewed paused_companion_cannot_keep_a_covered_surface_linked and the resumed fresh-frame test against host and Presentation exceptions.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/view.rs compares the previous panel hit layout once per input pass before activating queued keys. Reviewed swapping_retires_both_panels_old_tap_targets in src/model.rs including a redraw that restores OK and a stale Back. Ran audit/I56.py, which reproduced the reversal on the parent and retained the swap on this tree.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/grid_ui.rs poll inserts delayed metadata under the returned title. Reviewed the Original/Different synthetic response and preferred_cover_keeps_the_correct_original_for_each_screen with src/view.rs cover fallback. The TorBox rapid confirmation and ready-file tests exercise visible controls and usable members without relying on hero artwork.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs dispatches updates on the host after releasing the session mutex. android/AppUpdate.java uses a worker for verification. Reviewed update_and_permission_retry_each_require_a_fresh_visible_action with src/view.rs hit clearing and isolated src/vault.rs aliases. Stale panel input cannot count as a visible update row.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs keeps import polling available to the solo host while the other activity skips rendering and clears both input queues before drawing a new offer. Reviewed src/import.rs worker polling and src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files alongside v4 filtering, preserving the active catalog during redraw.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs keeps the export receiver in the shared session and uses try_recv before rendering. Reviewed src/model.rs export_checks_completed_length_again_when_worker_opens_file and src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library. Neither a role change nor the skipped companion layout starts another export worker.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. The new thor-covered path combines a fresh same-display frame with top activity and no-Presentation window checks, then repeats the visibility checks six seconds later. This distinguishes a successful swap behind Android from restored controls and catches repeated launch work.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Verified 0.5.6 code 12 in AndroidManifest.xml with matching crate versions. scripts/build-android.sh checks 16 KiB ELF and ZIP alignment and gates device-smoke. Reviewed audit/package.py exclusion of the panel timing string and release.yml certificate check. Signing remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Verified all six README image references against WebP headers. README distinguishes requesting refresh from actual device mode, and docs/build.md correctly ties the six-second stability check to the emulator script and advises reconnect if frame reports persist behind a dashboard. Release notes describe activity pause rather than focus loss.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran audit/replay.py on both revisions. In 224 modeled transitions per revision, a started but paused activity stops updating its last swap only on the candidate. Checked src/android.rs input reset before active gate and src/display.rs paused_companion_cannot_keep_a_covered_surface_linked plus resume test for immediate unlink, five-second retry and fresh-frame relink.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran audit/I56.py and the I56 cases in audit/replay.py. Opposite-panel OK no longer reverses a swap. In src/view.rs stale_layout gates taps, OK and Submit only. src/model.rs swapping_retires_both_panels_old_tap_targets covers redraw and Back. src/torbox_ui.rs rapid_confirmation_waits_for_the_controls_frame_on_either_display requires the review to stay pending across rapid presses.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Reviewed src/backend/torbox.rs mock enforcing add_only_if_cached and resolve rechecking cloud file size, ID and name against the current item before issuing a link. src/grid_ui.rs late_reply_loses_storage_access_when_its_session_ends and mismatched-results test exercise stale provider replies independently of a lower screen repaint.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Traced the two constant provider URLs in src/android.rs to the keyboard focus and browser failure tests in src/model.rs, with distinct provider and smoke aliases in src/vault.rs. android/AppUpdate.java prepare rechecks sameApp, newer code and name then install verifies bytes during session copy, including after permission return. Installation on the original signer is still a separate gate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs polls the shared opening task after the active gate and clears input for all panels before catalog confirmation. Thus an active host can still process the offer with the companion paused. Reviewed src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and the v4 fixture filtering authenticated and traversal paths.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs stores the export receiver on the shared session, so pausing the initiating display leaves the live host able to receive completion. Reviewed src/model.rs export_checks_completed_length_again_when_worker_opens_file and src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library and cancellation during completion for partial-file exclusion.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Verified src/android.rs inactive path waits up to 100 ms and skips layout and swap, while audible in src/display.rs requires resumed focus and a live frame. Checked audio_tracks_failed_swaps_retirement_and_recovery_across_panels and src/graphics.rs stable timing sample test. src/view.rs still requests one hero or five control rows on relink.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Compared AndroidManifest.xml code 12 and version 0.5.6 with Cargo.toml and Cargo.lock. Checked release.yml signer digest, package check and zipalign -P 16 are unchanged, and android.yml runs locked unit and dual tests. The device workflow remains isolated on API 33 x86_64. This is a pipeline review only, no signed artifact approved.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Checked README.md points to review-056 and distinguishes official 0.4.1. docs/build.md correctly describes the exact thor-covered and thor-restored capture names, dynamic display ID, delayed retry check and limits of simulated devices. The reconnect screenshot exists and is captioned 0.4.1. release.yml notes match paused activity and swap test expectations.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs calls Panel::update_visibility after Pause and before the renderer. src/display.rs paused_companion_cannot_keep_a_covered_surface_linked tests the grace period independently of Java activity type. Ran audit/replay.py with 224 modeled transitions per revision, preserving the host and Presentation path in both ABI builds.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/view.rs guards stale Ok, Submit and taps after layout changes. Reviewed src/model.rs swapping_retires_both_panels_old_tap_targets including Back and restored activation. Ran audit/I56.py, which reproduced the reversal on the parent and retained the swap on this tree. The control path is shared by emulator and ARM64.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/torbox.rs mock checks add_only_if_cached and rejects queued fallback. Reviewed match_by_path_and_size_or_fail_closed and src/grid_ui.rs late_reply_loses_storage_access_when_its_session_ends. Provider contract tests stay offline in the host suite and the swap change introduces no new Android transport.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "android/AppUpdate.java prepare checks installed signer and package plus higher version code again on retry before install streams through ReleaseFeed.verify. src/vault.rs production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files covers credential separation. src/android.rs key_page builds constant URIs and confines the simulated launch to device-smoke.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs polls data.opening on the active host and clears all pending panel inputs before offering imports. src/backend/tests.rs interrupted_import_cleanup_keeps_installed_active_and_unrelated_files and the v4 pack test exercise retained files and filtering. The unchanged Android package keeps the same private data directory.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs retains the export receiver on the session through companion pause. Reviewed src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library and src/model.rs export_checks_completed_length_again_when_worker_opens_file. The upgrade diff leaves queue paths, saved states and export size verification intact.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/graphics.rs panel_timing_reports_only_one_stable_linked_sample verifies stable dimensions and role before reporting. scripts/build-android.sh permits device-smoke only on x86_64. The inactive 100 ms timeout and shared Session::audio in src/android.rs preserve the single-stream design without production timing telemetry.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. The new thor-covered and thor-restored block checks Android Settings on the detected display, a fresh frame, top Companion and host, no Presentation and exactly one launch after six seconds. .github/workflows/device.yml runs that path on the disposable x86_64 build and keeps it separate from the signing input.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "README.md badges use review-056 and docs/build.md labels code 12 and separates virtual display captures from hardware validation. Verified local WebP paths and ran git diff --check HEAD. .github/workflows/release.yml changes only user notes and still requires the pinned signer and signed 0.4.1 upgrade path.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/display.rs update_visibility and paused_companion_cannot_keep_a_covered_surface_linked distinguish a paused companion from focus loss. I independently ran audit/replay.py over 224 transitions per revision, confirming the paused activity stops swapping. The troubleshooting advice retains manual recovery for Android overlays.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/view.rs stale_layout and src/model.rs swapping_retires_both_panels_old_tap_targets cover stale OK and Submit, fresh OK and Back. I reran audit/I56.py and replay.py. The new guard retains the swap in the modeled opposite-panel double press described in README.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/backend/torbox.rs cached sets add_only_if_cached and checks hash and ID. Inspected member_ids_must_be_unique_and_ready_for_both_transfer_types and src/torbox_ui.rs back_and_reopen_require_a_fresh_review_even_for_the_same_file. src/grid_ui.rs associates results by title, consistent with the separate SteamGridDB cover and TorBox opt-in instructions.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs maps the two provider links to fixed pages. src/vault.rs tests distinct aliases and files across smoke and production. android/AppUpdate.java prepare checks app identity and version again after permission and install verifies the stream. The documented Continue installation flow retains Android confirmation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs consumes a pending catalog once and clears both panels' inputs before the offer. src/backend/tests.rs v4_pack_files_are_public_filtered_and_keep_only_stable_targets and interrupted_import_cleanup_keeps_installed_active_and_unrelated_files support the import and recovery guide without replacing installed copies on pause.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/android.rs shares the pending export receiver across the session. src/export.rs uses MediaStore Download/Romgi. Reviewed src/backend/queue.rs restore_keeps_paused_data_and_reconciles_library and cancel_during_completion_never_publishes_partial_file against the README distinction between a completed library entry and a saved copy.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "src/graphics.rs panel_timing_reports_only_one_stable_linked_sample resets on role or size change and excludes Solo. src/android.rs keeps the 100 ms inactive timeout and a single Session audio stream. The build guide describes 20-frame thread timings without promising physical 120 Hz.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Ran bash -n scripts/test-device.sh. Compared the new Settings cover sequence and thor-covered and thor-restored capture names to docs/build.md. The script checks a fresh frame, top companion and no Presentation on the attached display, one launch and host on 0 through another probe before closing Settings.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "2d2f7aab9142837a1ec132e2b85eab88f8a993ab",
+      "evidence": "Checked git write-tree dd53b0cead0ed85a17832b182b0d8f7772d8629a and git diff --check HEAD. Manifest and both Cargo files match the 0.5.6 code 12 heading. .github/workflows/release.yml verifies the pinned 0.4.1 certificate, arm64-v8a and zipalign -P 16. The candidate remains labeled under review with no new APK link.",
+      "verdict": "pass"
+    }
+  ],
+  "base": "4857b7a8cd3c0231aa25e231a8af07daca6e2e7f",
+  "tree": "dd53b0cead0ed85a17832b182b0d8f7772d8629a",
+  "main": "96e0a169eabbf409291c5511210ecbdb8c1bf8e1",
+  "branch": "chatgpt/review-056",
+  "outputs": [
+    "D1 lifecycle L56 android.rs and display.rs: paused activity companion no longer draws, input cleared, first swap on resume, tests paused_companion and only_a_resumed. Owner reproduced via 7s trace.",
+    "D2 input I56 model.rs and view.rs stale controller confirmation across swap, Back preserved. audit/I56.py and swapping_retires test.",
+    "D3 API inspected synthetic provider tests, TorBox exact file cached only, SGDB stale responses, guard re-entry.",
+    "D4 security inspected fixed provider links, isolated key aliases, Android install confirmation recheck after permission and stale input.",
+    "D5 catalogs verified host polls pending import, input clear on offer, v4 and interrupted recovery, favorites.",
+    "D6 queue verified host retains shared export receiver, cancellation/paused data and interrupted job recovery.",
+    "D7 graphics verified 100ms paused timeout, single stream, 1/5 visible rows, cover fallback, 20-frame emulator timings.",
+    "D8 QA test-device.sh added physical-size simulated panel Settings cover after independent takeover, same display restoration, host, no duplicate attempt. bash -n and five simulated cases.",
+    "D9 build manifest and Cargo versions 0.5.6 code 12, signer pin and package, alignment gates unchanged. Signer unavailable.",
+    "D10 README, docs/build and release notes current candidate and fallback guidance, screenshot paths, official 0.4.1."
+  ],
+  "suggestions": [
+    "Check overlays that keep the lower activity resumed on Thor hardware. Compare actual visibility with the frame status during a dashboard overlay."
+  ],
+  "ownerRetests": [
+    {
+      "id": "L56",
+      "reporter": "D1",
+      "owner": "D1",
+      "priority": "high",
+      "risk": "Lower UI unavailable even though frames keep swapping. Paused but visible companions on multi-window firmware may now fall back.",
+      "path": "src/android.rs and src/display.rs",
+      "reproduction": "Start the host on 0 and activity companion on 4. Pause the peer without Stop or surface loss. Allow swaps for seven seconds.",
+      "expected": "Release the controls to the host. Require Resume and a fresh swap to link, or allow the next stale-window probe to retry.",
+      "actual": "The STARTED companion could keep renewing the last frame behind Android indefinitely.",
+      "ownerReply": "Separate started from active in android_main. Panel::update_visibility invalidates a paused activity companion. Skip layout and swaps, discard queued input, retain primary and Presentation. Replayed 28 modeled transitions and ran git diff --check.",
+      "tests": [
+        "paused_companion_cannot_keep_a_covered_surface_linked",
+        "only_a_resumed_activity_companion_needs_a_fresh_frame_after_pause"
+      ],
+      "retest": "D1 repeated the seven-second lifecycle trace on the frozen diff. Integrator independently modeled 224 transitions per version across focus, route, start, resume and companion state. Only the new code let a paused but started companion expire."
+    },
+    {
+      "id": "I56",
+      "reporter": "D2",
+      "owner": "D2",
+      "priority": "medium",
+      "risk": "Two rapid activations can silently reverse a screen swap. Guard must retain Back and fresh confirmation.",
+      "path": "src/view.rs and src/model.rs",
+      "reproduction": "Draw both panels in one layout. Activate Swap screens on the first. Before the other panel redraws, send a second OK to it with Swap still selected.",
+      "expected": "The second press is ignored until the other panel has drawn its current layout.",
+      "actual": "The second controller event reversed the swap across batches. Stale taps alone were blocked.",
+      "ownerReply": "Compare the last hit layout to the current panel layout for Tap, OK and Submit. Extend the regression with an explicitly drawn intermediate Hero layout, a stale OK and Submit, a fresh activation and Back. Python model reproduced old and new results. git diff --check passed.",
+      "tests": [
+        "swapping_retires_both_panels_old_tap_targets"
+      ],
+      "retest": "D2 repeated the two-panel activation model. Integrator independently replayed both swap directions with Tap, OK, Submit and Back on both versions. D1 and D3 also reran the model."
+    }
+  ],
+  "ci": {
+    "build": {
+      "id": 52633611707,
+      "job": 162877819615,
+      "conclusion": null
+    },
+    "device": {
+      "id": 52633611670,
+      "job": 162877834527,
+      "conclusion": null
+    },
+    "buildReport": "Formatting, Clippy, Rust tests and dual EGL passed. ARM64 build pending.",
+    "deviceReport": "Emulator test running on Android 13 x86_64."
+  },
+  "package": {
+    "package": "dev.fatechopper.romgi",
+    "version": "0.5.6",
+    "code": 12,
+    "verification": "Unsigned checks pending.",
+    "prior": "Official 0.4.1 APK digest unchanged since 0.5.5 certificate verification.",
+    "priorDigest": "sha256:b8d091da6e824b086adec5b28debbae352d9431007f04c9dd870c67c6cbd8a61"
+  },
+  "release": {
+    "status": "withheld",
+    "remaining": [
+      "Original signing key and build environment unavailable. No replacement generated.",
+      "Official signature, in-place upgrade with existing data and release asset checks pending.",
+      "Physical AYN Thor panel output and steady frame rate unverified."
+    ]
+  }
+}
