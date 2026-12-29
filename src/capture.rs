@@ -303,6 +303,9 @@ pub fn check_routes(captures: Option<&Path>) {
             TorBoxFiles,
             TorBoxReview,
             TorBoxDisconnect,
+            GridSettings,
+            GridKey,
+            GridDisconnect,
         ] {
             let old = m.serial;
             if route == TorBoxReview {

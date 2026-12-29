@@ -13,6 +13,8 @@ mod display;
 #[cfg(target_os = "android")]
 mod export;
 mod graphics;
+mod grid_api;
+mod grid_cache;
 #[cfg(any(target_os = "android", all(test, unix)))]
 mod import;
 mod model;

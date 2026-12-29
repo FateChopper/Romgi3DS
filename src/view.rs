@@ -213,9 +213,22 @@ fn badge(p: &Painter, c: Pos2, s: &str) {
     label(p, c, MIDDLE, s, 16., WHITE, 20.);
 }
 
+#[derive(Clone, Copy)]
+enum TapTarget {
+    Button(Action),
+    Row(usize, Action),
+    Scrollbar(usize),
+}
+
+fn scrollbar_index(y_from_top: f32, height: f32, rows: usize) -> usize {
+    // The bottom edge is inclusive. A shared boundary selects the later row,
+    // matching the former reverse search through the individual row targets.
+    ((y_from_top * rows as f32 / height) as usize).min(rows.saturating_sub(1))
+}
+
 pub struct View {
     art: Art,
-    hits: Vec<(Rect, Action, Option<usize>)>,
+    hits: Vec<(Rect, TapTarget)>,
     first_row: usize,
     serial: u64,
 }
@@ -245,29 +258,37 @@ impl View {
         // confirmation. The hero, a faded-out frame and stale taps cannot.
         if m.route == Route::TorBoxReview
             && self.serial == m.serial
-            && self.hits.iter().any(|(_, _, row)| *row == Some(0))
+            && self
+                .hits
+                .iter()
+                .any(|(_, target)| matches!(target, TapTarget::Row(0, _)))
         {
             m.mark_torbox_review_shown();
         }
         for &k in keys {
             if let Key::Tap(x, y) = k {
                 if self.serial == m.serial {
-                    if let Some((_, a, row)) = self
-                        .hits
-                        .iter()
-                        .rev()
-                        .find(|(r, _, _)| r.contains(pos2(x / ppp, y / ppp)))
+                    let point = pos2(x / ppp, y / ppp);
+                    if let Some(&(rect, target)) =
+                        self.hits.iter().rev().find(|(r, _)| r.contains(point))
                     {
-                        if let Some(i) = *row {
-                            // Dispatch only if the asynchronous list still matches
-                            // the frame tapped. Focus, history and preview agree.
-                            if !m.rows().get(i).is_some_and(|r| r.action == *a) {
-                                continue;
+                        match target {
+                            TapTarget::Button(a) => m.act(a),
+                            TapTarget::Row(i, a) => {
+                                // The async list may have changed since the tap.
+                                if !m.rows().get(i).is_some_and(|r| r.action == a) {
+                                    continue;
+                                }
+                                m.cursor = i;
+                                m.direction = 0.;
+                                m.act(a);
                             }
-                            m.cursor = i;
-                            m.direction = 0.;
+                            TapTarget::Scrollbar(rows) => m.act(Action::Focus(scrollbar_index(
+                                point.y - rect.top(),
+                                rect.height(),
+                                rows,
+                            ))),
                         }
-                        m.act(*a)
                     }
                 }
             } else {
@@ -276,13 +297,13 @@ impl View {
         }
     }
     fn hit(&mut self, r: Rect, a: Action) {
-        self.hits.push((r, a, None))
+        self.hits.push((r, TapTarget::Button(a)))
     }
     pub fn move_targets(&mut self, offset: f32, opacity: f32) {
         if opacity < 0.3 {
             self.hits.clear();
         } else {
-            for (r, _, _) in &mut self.hits {
+            for (r, _) in &mut self.hits {
                 *r = r.translate(vec2(offset, 0.));
             }
         }
@@ -598,14 +619,26 @@ impl View {
             .unwrap_or("Use the on-screen keyboard");
         let mut i = row.map(|i| i.icon).unwrap_or(m.icon());
         let mut art = row.map(|i| i.art.as_str()).unwrap_or_default();
+        let game_hint;
         if m.route == Route::Game {
             title = &m.game.title;
             subtitle = &m.game.platform;
-            art = &m.game.art;
+            if let Some(data) = m.metadata(&m.game) {
+                title = &data.name;
+                if let Some(year) = data.year {
+                    game_hint = format!("{}   •   {year}", m.game.platform);
+                    subtitle = &game_hint;
+                }
+            }
+            art = m.cover(&m.game);
             i = 20;
         }
-        if m.route == Route::TorBoxKey {
-            subtitle = "Paste the API key from your TorBox settings";
+        if m.private_input() {
+            subtitle = if m.route == Route::GridKey {
+                "Paste your SteamGridDB API key"
+            } else {
+                "Paste the API key from your TorBox settings"
+            };
             i = 26;
         }
         if m.route == Route::Music {
@@ -806,6 +839,8 @@ impl View {
         let has_info = matches!(
             m.route,
             Route::Game
+                | Route::GridSettings
+                | Route::GridDisconnect
                 | Route::TorBox
                 | Route::TorBoxFiles
                 | Route::TorBoxReview
@@ -825,7 +860,10 @@ impl View {
             let job = m.backend.jobs.iter().find(|j| j.id == m.job);
             let heading = m.catalog_heading();
             let detail = match m.route {
-                Route::Game => m.game.title.as_str(),
+                Route::Game => m
+                    .metadata(&m.game)
+                    .map_or(m.game.title.as_str(), |data| data.name.as_str()),
+                Route::GridSettings | Route::GridDisconnect => m.grid_status(),
                 Route::TorBox
                 | Route::TorBoxFiles
                 | Route::TorBoxReview
@@ -927,7 +965,7 @@ impl View {
                 1.,
                 if focused { ORANGE } else { dark(110) },
             );
-            self.hits.push((q, row.action, Some(i)));
+            self.hits.push((q, TapTarget::Row(i, row.action)));
         }
         if rows.len() > count {
             let track = box_at(
@@ -938,15 +976,10 @@ impl View {
             );
             p.rect_filled(track, 3, dark(22));
             let dy = track.height() / rows.len() as f32;
-            for index in 0..rows.len() {
-                let r = box_at(
-                    track.center().x,
-                    track.top() + dy * (index as f32 + 0.5),
-                    36.,
-                    dy,
-                );
-                self.hit(r, Action::Focus(index));
-            }
+            self.hits.push((
+                track.expand2(vec2(15., 0.)),
+                TapTarget::Scrollbar(rows.len()),
+            ));
             p.rect_filled(
                 Rect::from_min_size(
                     track.min + vec2(0., start as f32 * dy),
@@ -976,6 +1009,8 @@ impl View {
             "The previous copy stays until checks pass.".into()
         } else if m.route == Route::Settings {
             format!("Romgi3Ds   •   {}", env!("CARGO_PKG_VERSION"))
+        } else if m.route == Route::GridSettings {
+            "Sends opened game titles for matching.".into()
         } else if m.route == Route::TorBox {
             "The key is encrypted on this device.".into()
         } else if m.route == Route::TorBoxReview {
@@ -1008,7 +1043,7 @@ impl View {
         let x = r.center().x;
         let field = box_at(x, 121., w, 66.);
         panel(p, field, 13, WHITE);
-        if m.route == Route::TorBoxKey {
+        if m.private_input() {
             symbol(
                 p,
                 26,
@@ -1018,7 +1053,7 @@ impl View {
         } else {
             lens(p, field.left_center() + vec2(32., 0.), PRINT);
         }
-        let text = if m.route == Route::TorBoxKey {
+        let text = if m.private_input() {
             m.masked_key()
         } else if m.edit.is_empty() {
             if m.route == Route::Search {
@@ -1140,4 +1175,27 @@ fn floating_tile(
         mesh.add_triangle(0, (i + 1) as u32, ((i + 1) % points.len() + 1) as u32);
     }
     p.add(mesh);
+}
+
+#[cfg(test)]
+mod scrollbar_tests {
+    use super::scrollbar_index;
+
+    #[test]
+    fn edges_and_shared_boundaries_pick_the_correct_row() {
+        assert_eq!(scrollbar_index(0., 380., 10), 0);
+        assert_eq!(scrollbar_index(37.99, 380., 10), 0);
+        assert_eq!(scrollbar_index(38., 380., 10), 1);
+        assert_eq!(scrollbar_index(380., 380., 10), 9);
+    }
+
+    #[test]
+    fn row_centers_map_back_to_their_indices_even_on_long_lists() {
+        for (height, rows) in [(300., 5), (380., 17), (300., 65_536)] {
+            let step = height / rows as f32;
+            for i in 0..rows {
+                assert_eq!(scrollbar_index(step * (i as f32 + 0.5), height, rows), i);
+            }
+        }
+    }
 }

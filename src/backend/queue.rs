@@ -122,25 +122,27 @@ fn clear_partial(path: &Path) {
 }
 
 fn restore(root: &Path) -> io::Result<Vec<Job>> {
-    let path = root.join("queue.json");
-    if !path.exists() {
-        return Ok(Vec::new());
-    }
-    let mut jobs: Vec<Job> = serde_json::from_reader(File::open(path)?.take(64 * 1024 * 1024))?;
+    let file = match File::open(root.join("queue.json")) {
+        Ok(file) => file,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    // serde_json reads individual bytes from a reader. Buffer the bounded
+    // stream so restoring a large library doesn't issue a syscall per byte.
+    let mut jobs: Vec<Job> =
+        serde_json::from_reader(io::BufReader::new(file.take(64 * 1024 * 1024)))?;
     for job in &mut jobs {
         // Never trust a previously serialized path. Reconstruct under the active root.
-        job.link =
-            validated(job.link.clone()).ok_or_else(|| io::Error::other("Invalid saved link"))?;
+        job.link = validated(std::mem::take(&mut job.link))
+            .ok_or_else(|| io::Error::other("Invalid saved link"))?;
         job.path = destination(root, job);
+        // Use the catalog size for both completed and partial files. A stale
+        // smaller total otherwise makes transfer() discard a valid resume offset.
+        if job.link.size > 0 {
+            job.total = job.link.size;
+        }
         if let Ok(meta) = job.path.metadata() {
-            // The catalog's size is authoritative when present. A stale
-            // queue.total must never promote a mismatched file into Library.
-            let expected = if job.link.size > 0 {
-                job.link.size
-            } else {
-                job.total
-            };
-            if meta.is_file() && meta.len() > 0 && (expected == 0 || meta.len() == expected) {
+            if meta.is_file() && meta.len() > 0 && (job.total == 0 || meta.len() == job.total) {
                 job.state = State::Complete;
                 job.done = meta.len();
                 job.total = meta.len();
@@ -736,6 +738,34 @@ mod tests {
         let valid = "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\nETag: \"01234567\"\r\n\r\ndef";
         assert_eq!(local_transfer(&job, valid), Ok(6));
         assert_eq!(fs::read(&part).unwrap(), b"abcdef");
+    }
+
+    #[test]
+    fn restore_recovers_resume_offset_when_saved_total_is_stale() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        let ledger = folder.0.join("queue.json");
+        let part = partial(&job.path);
+        fs::write(&part, b"abc").unwrap();
+        fs::write(validator(&job.path), b"\"test\"").unwrap();
+        job.total = 3;
+        save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
+
+        let restored = restore(&folder.0).unwrap().remove(0);
+        assert_eq!(restored.state, State::Queued);
+        assert_eq!((restored.done, restored.total), (3, 6));
+        let valid = "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\n\r\ndef";
+        assert_eq!(local_transfer(&restored, valid), Ok(6));
+        assert_eq!(fs::read(&part).unwrap(), b"abcdef");
+
+        // A direct link without a catalog size still uses the saved HTTP total.
+        job.link.size = 0;
+        job.total = 9;
+        job.state = State::Paused;
+        save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
+        let paused = restore(&folder.0).unwrap().remove(0);
+        assert_eq!(paused.state, State::Paused);
+        assert_eq!((paused.done, paused.total), (6, 9));
     }
 
     #[test]

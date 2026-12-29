@@ -79,6 +79,15 @@ sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
 sleep 1
 capture_display masked
+# The two providers must have separate masked keyboards and independent keys.
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+sleep 1
+capture_display steamgriddb
+device_adb shell input keyevent KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input keyevent KEYCODE_BUTTON_A KEYCODE_BUTTON_A KEYCODE_BUTTON_A
+sleep 1
+capture_display grid-masked
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_X

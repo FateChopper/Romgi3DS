@@ -28,7 +28,7 @@ rustup target add aarch64-linux-android
 bash scripts/build-android.sh
 ```
 
-The [build script](../scripts/build-android.sh) compiles [Companion.java](../android/Companion.java) with the JDK compiler and packages it with Android’s D8 tool. This small `NativeActivity` subclass gives the lower screen its own Android task. Both windows load the same Rust library.
+The [build script](../scripts/build-android.sh) compiles [Companion.java](../android/Companion.java) with the JDK compiler and packages it with Android’s D8 tool. This small `NativeActivity` subclass gives the lower screen its own Android task. The [Presentation bridge](../android/PanelPresentation.java) can instead attach a touchable SurfaceView to a public presentation display. Both paths use the same Rust model and a dedicated EGL context.
 
 The script checks the NativeActivity entry point, ELF segment alignment, APK alignment for 16 KiB pages and the Android signature. The default output is `target/android/Romgi3Ds-arm64.apk`. If you set `CARGO_TARGET_DIR`, look under its `android/` directory instead.
 
@@ -52,7 +52,7 @@ cargo run --locked --example dual_test
 cargo run --locked --example capture
 ```
 
-The dual test checks two EGL contexts, navigation, rapid reversals, swapped roles, resizing and single-screen fallback. It also checks transition and settled frames for **26 routes** in preview, controls and single-screen layouts. The capture example writes images under `captures/` using the app renderer and sample data, including a 3840 × 2160 upper-screen capture.
+The dual test checks two EGL contexts, navigation, rapid reversals, swapped roles, resizing and single-screen fallback. It also checks transition and settled frames for **29 routes** in preview, controls and single-screen layouts. The capture example writes images under `captures/` using the app renderer and sample data, including a 3840 × 2160 upper-screen capture.
 
 ## Android emulator
 
@@ -66,7 +66,7 @@ bash scripts/test-device.sh
 
 The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on the masked key screen. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
 
-The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. It also removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
+The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. Two presses on Reconnect must present a frame first through the Presentation and then through the activity on the same display. The test also removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
 
 ## Optional full catalog check
 
@@ -91,14 +91,14 @@ Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and
 | --- | --- |
 | No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
 | Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
-| Lower task or Fallback waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
-| Frames on displays | Both windows presented a frame. Try **Swap screens** if the controls are on the wrong panel. If Android remains visible, record which panel and which display IDs appear in the status. |
+| Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
+| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. Tap **Swap screens** on the preview to recover controls. Try **Swap screens** if the controls are on the wrong panel. If Android remains visible, record which panel and which display IDs appear in the status. |
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
 ## Display behavior and hardware checks
 
-The two Android NativeActivity windows share one model and one audio stream. Each has an independent EGL context and swap interval. When the main window looks for a companion, it prefers the Thor’s 1240 × 1080 panel in either orientation. Android must allow the second activity to launch. The app waits for a successful frame before treating a display as connected.
+The main activity and its companion share one model and one audio stream. Each has an independent EGL context and swap interval. When the main window looks for a companion, it prefers the Thor’s 1240 × 1080 panel in either orientation. If the activity never draws, the next attempt uses a Presentation on supported displays. Reconnect also switches methods when a window is drawing behind another layer. The app waits for a successful frame before treating a display as connected.
 
 The renderer requests a native-resolution mode up to 120 Hz, or up to 60 Hz with the rate preference lowered. Android chooses the actual refresh rate. Elapsed time drives animation. The ES 3 background shader uses a mipmapped 3840 × 2160 single-channel pattern. Text and vector icons render at each display’s resolution. Downloaded covers are limited to 1024 pixels on the longest side. The original 80-second **Tide Pool** loop streams from a local 48 kHz stereo Vorbis file.
 

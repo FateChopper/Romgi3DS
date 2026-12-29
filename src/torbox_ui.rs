@@ -23,7 +23,11 @@ impl Model {
     // Never hand the key to the renderer or the font cache.
     pub fn masked_key(&self) -> String {
         if self.edit.is_empty() {
-            "Paste your TorBox API key".into()
+            if self.route == Route::GridKey {
+                "Paste your SteamGridDB API key".into()
+            } else {
+                "Paste your TorBox API key".into()
+            }
         } else {
             "•".repeat(self.edit.chars().count())
         }

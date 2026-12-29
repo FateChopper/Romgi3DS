@@ -2,6 +2,9 @@ use crate::backend::{Backend, Game, State};
 use serde::{Deserialize, Serialize};
 #[path = "catalog_ui.rs"]
 mod catalog_ui;
+#[path = "grid_ui.rs"]
+mod grid_ui;
+use grid_ui::GridUi;
 #[path = "torbox_ui.rs"]
 mod torbox_ui;
 use catalog_ui::{CatalogAction, CatalogUi};
@@ -42,6 +45,9 @@ pub enum Route {
     LocalGuide,
     TorBox,
     TorBoxKey,
+    GridSettings,
+    GridKey,
+    GridDisconnect,
     TorBoxFiles,
     TorBoxReview,
     TorBoxDisconnect,
@@ -122,6 +128,8 @@ pub enum Action {
     Swap,
     Dual,
     Reconnect,
+    GridRefresh,
+    GridForget,
     Motion,
     Rate,
     Volume(i8),
@@ -149,14 +157,14 @@ impl Row {
             action,
         }
     }
-    fn game(g: &Game, a: Action) -> Self {
+    fn game(g: &Game, a: Action, cover: &str) -> Self {
         let mut r = Self::new(
             &g.title,
             format!("{}   {}", g.platform.to_uppercase(), g.region),
             20,
             a,
         );
-        r.art.clone_from(&g.art);
+        cover.clone_into(&mut r.art);
         r
     }
 }
@@ -176,6 +184,7 @@ pub struct Model {
     pub edit: String,
     catalog: CatalogUi,
     cloud: TorBoxUi,
+    grid: GridUi,
     pub game: Game,
     pub job: u64,
     pub exit: bool,
@@ -202,6 +211,7 @@ impl Model {
         let mut backend = Backend::new(root.clone());
         backend.search(String::new(), String::new(), String::new(), 0, PAGE);
         Self {
+            grid: GridUi::new(root.clone()),
             backend,
             prefs,
             root,
@@ -239,6 +249,8 @@ impl Model {
         let slot = self.backend.slot;
         self.backend.poll();
         self.poll_catalog(revision, slot);
+        self.grid
+            .poll((self.route == Route::Game).then_some(self.game.title.as_str()));
     }
     fn persist(&mut self) {
         let tmp = self.root.join("preferences.tmp");
@@ -278,6 +290,7 @@ impl Model {
             | Route::RemoveCatalog
             | Route::LocalGuide => 5,
             Route::Music => 6,
+            Route::GridSettings | Route::GridKey | Route::GridDisconnect => 7,
             Route::Settings | Route::TorBox | Route::TorBoxKey | Route::TorBoxDisconnect => 7,
             Route::TorBoxReview | Route::TorBoxFiles => 2,
             _ => 0,
@@ -293,6 +306,9 @@ impl Model {
             Route::ReviewCatalog => "Review catalog",
             Route::RemoveCatalog => "Remove catalog?",
             Route::LocalGuide => "Local files",
+            Route::GridSettings => "SteamGridDB",
+            Route::GridKey => "SteamGridDB API key",
+            Route::GridDisconnect => "Disconnect SteamGridDB?",
             Route::TorBox => "TorBox",
             Route::TorBoxKey => "TorBox API key",
             Route::TorBoxFiles => "TorBox files",
@@ -312,7 +328,7 @@ impl Model {
     pub fn editing(&self) -> bool {
         matches!(
             self.route,
-            Route::Search | Route::EditSource | Route::TorBoxKey
+            Route::Search | Route::EditSource | Route::TorBoxKey | Route::GridKey
         )
     }
     pub fn rows(&self) -> Vec<Row> {
@@ -364,7 +380,7 @@ impl Model {
                         ));
                     }
                     for (i, g) in b.games.iter().enumerate() {
-                        rows.push(Row::game(g, Open(i)))
+                        rows.push(Row::game(g, Open(i), self.cover(g)))
                     }
                     if !b.busy && b.games.is_empty() {
                         rows.push(Row::new("No matches", "Clear search and filters", 1, Clear));
@@ -398,7 +414,7 @@ impl Model {
             }
             Favorite => {
                 for (i, g) in self.prefs.stars.iter().enumerate() {
-                    let mut row = Row::game(g, Open(i));
+                    let mut row = Row::game(g, Open(i), self.cover(g));
                     if !crate::backend::belongs_to(&g.slug, b.slot) {
                         row.hint = "Saved in another catalog".into();
                     }
@@ -420,7 +436,7 @@ impl Model {
                     .rev()
                     .filter(|j| self.route == Downloads || j.state == State::Complete)
                 {
-                    let mut r = Row::game(&job.game, Job(job.id));
+                    let mut r = Row::game(&job.game, Job(job.id), self.cover(&job.game));
                     r.hint = format!(
                         "{}{:?}   {} / {}",
                         if job.link.target.is_some() {
@@ -461,6 +477,7 @@ impl Model {
                     4,
                     Save,
                 ));
+                rows[0].art = self.cover(&self.game).to_owned();
                 if !crate::backend::belongs_to(&self.game.slug, b.slot) {
                     rows.push(Row::new(
                         "Open saved catalogs",
@@ -468,6 +485,7 @@ impl Model {
                         5,
                         Go(Catalogs),
                     ));
+                    rows.push(self.metadata_row());
                     return rows;
                 }
                 for (i, link) in b.links.iter().enumerate() {
@@ -507,6 +525,7 @@ impl Model {
                         },
                     ))
                 }
+                rows.push(self.metadata_row());
             }
             Transfer => {
                 if let Some(j) = b.jobs.iter().find(|j| j.id == self.job) {
@@ -632,6 +651,12 @@ impl Model {
                     Reconnect,
                 ));
                 rows.push(Row::new(
+                    "SteamGridDB",
+                    self.grid_status(),
+                    20,
+                    Go(GridSettings),
+                ));
+                rows.push(Row::new(
                     "Reduce motion",
                     if self.prefs.reduce { "On" } else { "Off" },
                     16,
@@ -650,7 +675,8 @@ impl Model {
                 rows.push(Row::new("Catalog", &b.status, 5, Go(Source)));
             }
             TorBox | TorBoxFiles | TorBoxReview | TorBoxDisconnect => return self.torbox_rows(),
-            Search | EditSource | TorBoxKey => {}
+            GridSettings | GridDisconnect => return self.grid_rows(),
+            Search | EditSource | TorBoxKey | GridKey => {}
         }
         rows
     }
@@ -659,10 +685,11 @@ impl Model {
             self.close_review();
             self.history.retain(|(r, _)| *r != Route::ReviewCatalog);
         }
-        if self.route == Route::TorBoxKey {
+        if self.private_input() {
             self.edit = String::new();
             self.clipboard = false;
-            self.history.retain(|(r, _)| *r != Route::TorBoxKey);
+            self.history
+                .retain(|(r, _)| !matches!(r, Route::TorBoxKey | Route::GridKey));
         }
         if self.route == Route::TorBoxReview {
             self.cloud.pending = None;
@@ -740,7 +767,10 @@ impl Model {
     }
     fn submit(&mut self) {
         let text = self.edit.trim().to_owned();
-        if self.route == Route::TorBoxKey {
+        if self.route == Route::GridKey {
+            self.back();
+            self.grid.connect(text);
+        } else if self.route == Route::TorBoxKey {
             self.back();
             self.backend.account.connect(text);
         } else if self.route == Route::EditSource {
@@ -943,6 +973,11 @@ impl Model {
                 self.back();
                 self.back()
             }
+            GridRefresh => self.grid.lookup(&self.game.title, true),
+            GridForget => {
+                self.back();
+                self.grid.disconnect();
+            }
             Reconnect => {
                 self.prefs.dual = true;
                 self.reconnect = true;
@@ -1043,7 +1078,7 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     static NEXT: AtomicUsize = AtomicUsize::new(0);
-    fn fixture() -> Model {
+    pub(super) fn fixture() -> Model {
         let dir = std::env::temp_dir().join(format!(
             "romgi-nav-{}-{}",
             std::process::id(),

@@ -66,7 +66,20 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-opti
 "$tools/d8" --min-api 30 --lib "$platform" --output "$stage" \
   "$stage"/dev/fatechopper/romgi/*.class
 "$tools/aapt2" compile --dir res -o "$stage/res.zip"
-"$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$stage/base.apk" "$stage/res.zip"
+# CI preview keys are temporary. Keep the signed app and its data intact
+# when testing this branch on a handheld. Do not change emulator/release IDs.
+manifest=AndroidManifest.xml
+if [[ "$arch" == arm64 && "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 && "${GITHUB_REF:-}" == refs/heads/chatgpt/* ]]; then
+  manifest="$stage/AndroidManifest.xml"
+  sed -e 's/package="dev.fatechopper.romgi"/package="dev.fatechopper.romgi.preview"/' \
+      -e 's/android:name="\.Companion"/android:name="dev.fatechopper.romgi.Companion"/' \
+      -e 's/android:taskAffinity="dev.fatechopper.romgi.lower"/android:taskAffinity="dev.fatechopper.romgi.preview.lower"/' \
+      -e 's/android:label="Romgi3Ds"/android:label="Romgi3Ds Test"/' AndroidManifest.xml > "$manifest"
+fi
+"$tools/aapt2" link -I "$platform" --manifest "$manifest" -o "$stage/base.apk" "$stage/res.zip"
+if [[ "$manifest" != AndroidManifest.xml ]]; then
+  "$tools/aapt2" dump badging "$stage/base.apk" | grep -F "package: name='dev.fatechopper.romgi.preview'"
+fi
 (cd "$stage" && zip -q -0 base.apk "$lib" classes.dex)
 "$tools/zipalign" -P 16 4 "$stage/base.apk" "$stage/aligned.apk"
 

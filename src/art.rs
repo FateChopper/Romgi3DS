@@ -3,11 +3,11 @@
 use egui::{ColorImage, Context, TextureFilter, TextureHandle, TextureId, TextureOptions};
 use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageReader, Limits};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     io::Cursor,
     sync::{
         mpsc::{self, Receiver, SyncSender},
-        Arc, Mutex,
+        Arc, Mutex, Weak,
     },
     thread,
     time::{Duration, Instant},
@@ -28,10 +28,55 @@ struct Cover {
 
 type ResultItem = (Arc<str>, Option<ColorImage>);
 
+// Workers receive weak references so that scrolling past a queued cover can
+// cancel it without locking the render thread or waiting for the network.
+#[derive(Default)]
+struct Pending {
+    requested: HashMap<Arc<str>, u64>,
+    full: bool,
+}
+
+impl Pending {
+    fn begin_pass(&mut self, pass: u64) {
+        self.full = false;
+        // The current pass has not visited its rows yet. Keep requests from
+        // the previous pass until we know which covers are still on screen.
+        // A worker or its queued answer holds a second strong reference.
+        // Reuse that in-flight fetch if the user scrolls back to the row.
+        self.requested
+            .retain(|key, seen| pass.saturating_sub(*seen) <= 1 || Arc::strong_count(key) > 1);
+    }
+
+    fn request(&mut self, jobs: &SyncSender<Weak<str>>, url: &str, pass: u64) {
+        if let Some(seen) = self.requested.get_mut(url) {
+            *seen = pass;
+        } else if !self.full {
+            let key: Arc<str> = Arc::from(url);
+            if jobs.try_send(Arc::downgrade(&key)).is_ok() {
+                self.requested.insert(key, pass);
+            } else {
+                // Avoid copying every other URL into an already full queue.
+                self.full = true;
+            }
+        }
+    }
+
+    fn complete(&mut self, key: &Arc<str>, pass: u64) -> bool {
+        // An answer from a previous renderer must never satisfy a newer job.
+        self.requested
+            .get_key_value(key)
+            .is_some_and(|(current, _)| Arc::ptr_eq(current, key))
+            && self
+                .requested
+                .remove(key)
+                .is_some_and(|seen| pass.saturating_sub(seen) <= 1)
+    }
+}
+
 pub struct Art {
-    jobs: SyncSender<Arc<str>>,
+    jobs: SyncSender<Weak<str>>,
     ready: Receiver<ResultItem>,
-    pending: HashSet<Arc<str>>,
+    pending: Pending,
     cache: HashMap<Arc<str>, Cover>,
     bytes: usize,
     owner: Option<Context>,
@@ -42,7 +87,7 @@ impl Art {
     pub fn new() -> Self {
         // Small queues limit memory and keep a quick page flip from generating
         // a long backlog. The render thread only uses try_send and try_recv.
-        let (jobs, requests) = mpsc::sync_channel::<Arc<str>>(4);
+        let (jobs, requests) = mpsc::sync_channel::<Weak<str>>(4);
         let (answers, ready) = mpsc::sync_channel(2);
         let requests = Arc::new(Mutex::new(requests));
         for n in 0..2 {
@@ -58,7 +103,10 @@ impl Art {
                             Ok(rx) => rx.recv(),
                             Err(_) => break,
                         };
-                        let Ok(key) = request else { break };
+                        let Ok(request) = request else { break };
+                        let Some(key) = request.upgrade() else {
+                            continue;
+                        };
                         let pixels = fetch(&http, &key);
                         if answers.send((key, pixels)).is_err() {
                             break;
@@ -69,7 +117,7 @@ impl Art {
         Self {
             jobs,
             ready,
-            pending: HashSet::new(),
+            pending: Pending::default(),
             cache: HashMap::new(),
             bytes: 0,
             owner: None,
@@ -81,6 +129,7 @@ impl Art {
         if self.owner.as_ref() != Some(ctx) {
             // Texture IDs are scoped to a single egui texture manager.
             self.cache.clear();
+            self.pending = Pending::default();
             self.bytes = 0;
             self.pass = None;
             self.owner = Some(ctx.clone());
@@ -88,10 +137,13 @@ impl Art {
         let pass = ctx.cumulative_pass_nr();
         if self.pass != Some(pass) {
             self.pass = Some(pass);
-            // At most one texture upload per pass, even on a full grid.
-            if let Ok((key, pixels)) = self.ready.try_recv() {
-                self.pending.remove(&key);
-                self.insert(ctx, key, pixels, pass);
+            self.pending.begin_pass(pass);
+            // Discard stale answers without spending the one upload per pass.
+            while let Ok((key, pixels)) = self.ready.try_recv() {
+                if self.pending.complete(&key, pass) {
+                    self.insert(ctx, key, pixels, pass);
+                    break;
+                }
             }
         }
         if url.is_empty() || url.len() > 8192 {
@@ -108,12 +160,7 @@ impl Art {
             }
             self.cache.remove(url);
         }
-        if !self.pending.contains(url) {
-            let key: Arc<str> = Arc::from(url);
-            if self.jobs.try_send(key.clone()).is_ok() {
-                self.pending.insert(key);
-            }
-        }
+        self.pending.request(&self.jobs, url, pass);
         None
     }
 
@@ -190,9 +237,10 @@ fn allowed(url: &Url) -> bool {
 
 fn fetch(http: &ureq::Agent, key: &str) -> Option<ColorImage> {
     let mut url = Url::parse(key).ok()?;
+    let grid = crate::grid_api::valid_cover(key);
     let deadline = Instant::now() + Duration::from_secs(15);
     for _ in 0..=4 {
-        if !allowed(&url) {
+        if !allowed(&url) || grid && !crate::grid_api::valid_cover(url.as_str()) {
             return None;
         }
         url.set_fragment(None);
@@ -260,6 +308,52 @@ fn decode(data: &[u8]) -> Option<ColorImage> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scroll_cancels_queued_covers_and_discards_hidden_replies() {
+        let (jobs, requests) = mpsc::sync_channel(2);
+        let mut pending = Pending::default();
+        pending.request(&jobs, "fetching", 1);
+        let old = requests.try_recv().unwrap().upgrade().unwrap();
+        pending.request(&jobs, "queued", 1);
+        pending.begin_pass(2);
+        pending.begin_pass(3);
+        assert!(requests.try_recv().unwrap().upgrade().is_none());
+        assert!(!pending.complete(&old, 3));
+        pending.request(&jobs, "fetching", 3);
+        assert!(!pending.complete(&old, 3));
+        let current = requests.try_recv().unwrap().upgrade().unwrap();
+        assert!(pending.complete(&current, 3));
+    }
+
+    #[test]
+    fn return_to_an_in_flight_cover_reuses_the_original_fetch() {
+        let (jobs, requests) = mpsc::sync_channel(1);
+        let mut pending = Pending::default();
+        pending.request(&jobs, "cover", 1);
+        let fetching = requests.try_recv().unwrap().upgrade().unwrap();
+        pending.begin_pass(5);
+        pending.request(&jobs, "cover", 5);
+        assert!(requests.try_recv().is_err());
+        assert!(pending.complete(&fetching, 5));
+    }
+
+    #[test]
+    fn visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass() {
+        let (jobs, requests) = mpsc::sync_channel(1);
+        let mut pending = Pending::default();
+        pending.request(&jobs, "visible", 1);
+        pending.begin_pass(2);
+        pending.request(&jobs, "next", 2);
+        pending.request(&jobs, "visible", 2);
+        let visible = requests.try_recv().unwrap();
+        pending.request(&jobs, "next", 2);
+        assert!(requests.try_recv().is_err());
+        pending.begin_pass(3);
+        assert!(pending.complete(&visible.upgrade().unwrap(), 3));
+        pending.request(&jobs, "next", 3);
+        assert!(pending.complete(&requests.try_recv().unwrap().upgrade().unwrap(), 3));
+    }
 
     #[test]
     fn checks_redirects_and_direct_urls() {
