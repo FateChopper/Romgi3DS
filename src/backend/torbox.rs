@@ -240,7 +240,20 @@ impl<'a> Client<'a> {
         )?;
         let mut files = Vec::new();
         for torrent in list {
-            for member in torrent.ready_files().iter().filter(|f| f.usable()) {
+            let members = torrent.ready_files();
+            // Count before filtering. Even a hidden member can make a
+            // requestdl ID ambiguous. IDs are local to each torrent.
+            let mut unique = std::collections::HashMap::with_capacity(members.len());
+            for member in members {
+                unique
+                    .entry(member.id)
+                    .and_modify(|only| *only = false)
+                    .or_insert(true);
+            }
+            for member in members {
+                if !unique[&member.id] || !member.usable() {
+                    continue;
+                }
                 if let Some(name) = member.filename() {
                     files.push(CloudFile {
                         name,
@@ -441,6 +454,29 @@ mod tests {
             _ => panic!("Unexpected TorBox endpoint"),
         };
         response(200, json!({"success": true, "data": data}))
+    }
+
+    #[test]
+    fn cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe() {
+        let http = Agent::config_builder()
+            .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                assert_eq!(req.uri().path(), "/v1/api/torrents/mylist");
+                let mut other = pack();
+                other["id"] = json!(14);
+                other["files"] = json!([
+                    {"id": 7, "name": "a.zip", "size": 6},
+                    {"id": 7, "name": "b.zip", "size": 6},
+                    {"id": 0, "name": "bad.zip", "size": 6, "infected": true},
+                    {"id": 0, "name": "c.zip", "size": 6},
+                    {"id": 8, "name": "keep.zip", "size": 6}
+                ]);
+                response(200, json!({"success": true, "data": [other, pack()]}))
+            })
+            .build()
+            .into();
+        let files = Client { key: KEY, http }.files().unwrap();
+        let ids: Vec<_> = files.iter().map(|f| (f.torrent, f.file)).collect();
+        assert_eq!(ids, [(14, 8), (13, 7), (13, 0)]);
     }
 
     #[test]
