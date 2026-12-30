@@ -453,7 +453,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     job.error.clear();
                 }
             }
-            Action::Cancel(id) => {
+            Action::Cancel(id, request) => {
                 if let Some(index) = queue
                     .jobs
                     .iter()
@@ -465,9 +465,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     // partial file so the user can try again after fixing storage.
                     if save_queue(&queue.root, &queue.jobs, MAX_QUEUE_BYTES).is_err() {
                         queue.jobs.insert(index, job);
-                        let _ = queue.tx.send(Notice::Status(
-                            "Can't cancel the download. Check app storage and try again.".into(),
-                        ));
+                        let _ = queue.tx.send(Notice::CancelFailed(id, request));
                         continue;
                     }
                     if let Some(slot) = queue.active.get(&id) {
@@ -1492,12 +1490,12 @@ mod tests {
         fs::create_dir(folder.0.join("queue.json.new")).unwrap();
         let (cmd, actions) = mpsc::channel();
         let (tx, rx) = mpsc::channel();
-        cmd.send(Action::Cancel(job.id)).unwrap();
+        cmd.send(Action::Cancel(job.id, 1)).unwrap();
         cmd.send(Action::Stop).unwrap();
         run(folder.0.clone(), actions, tx, cmd, Keys::default());
         assert!(rx
             .try_iter()
-            .any(|n| matches!(n, Notice::Status(text) if text.starts_with("Can't cancel"))));
+            .any(|n| matches!(n, Notice::CancelFailed(id, 1) if id == job.id)));
         let restored = restore(&folder.0).unwrap();
         assert_eq!(restored.len(), 1);
         assert_eq!(restored[0].state, State::Paused);
@@ -1509,7 +1507,7 @@ mod tests {
         fs::remove_dir(folder.0.join("queue.json.new")).unwrap();
         let (cmd, actions) = mpsc::channel();
         let (tx, _) = mpsc::channel();
-        cmd.send(Action::Cancel(job.id)).unwrap();
+        cmd.send(Action::Cancel(job.id, 2)).unwrap();
         cmd.send(Action::Stop).unwrap();
         run(folder.0.clone(), actions, tx, cmd, Keys::default());
         assert!(restore(&folder.0).unwrap().is_empty());
@@ -1549,7 +1547,7 @@ mod tests {
             Action::Progress(id, 3, 6),
             Action::Pause(id),
             Action::Resume(id),
-            Action::Cancel(id),
+            Action::Cancel(id, 1),
             Action::Finished(id, Ok(6)),
             Action::Stop,
         ] {

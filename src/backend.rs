@@ -125,6 +125,8 @@ pub struct Backend {
     pub(crate) completed: Vec<usize>,
     pub(crate) queue_loaded: bool,
     pub(crate) queue_error: bool,
+    cancel_request: u64,
+    pub(crate) cancel_failed: Option<u64>,
     filing_initialized: bool,
     filing_selection: Option<u64>,
     pending_filing: Option<Filing>,
@@ -163,7 +165,7 @@ enum Action {
     Add(Game, Box<Link>),
     Pause(u64),
     Resume(u64),
-    Cancel(u64),
+    Cancel(u64, u64),
     Progress(u64, u64, u64),
     Finished(u64, Result<u64, &'static str>),
     SetFiling(Option<u64>),
@@ -190,6 +192,7 @@ enum Notice {
     Results(u64, Result<Vec<Game>, String>),
     Details(u64, Result<Vec<Link>, String>),
     QueueUnavailable,
+    CancelFailed(u64, u64),
     Jobs(Vec<Job>),
     FileRom(Filing),
     Progress(u64, u64, u64),
@@ -244,6 +247,8 @@ impl Backend {
             completed: Vec::new(),
             queue_loaded: false,
             queue_error: false,
+            cancel_request: 0,
+            cancel_failed: None,
             filing_initialized: false,
             filing_selection: None,
             pending_filing: None,
@@ -355,7 +360,19 @@ impl Backend {
                     self.queue_error = false;
                     self.queue_loaded = true;
                     self.jobs = jobs;
+                    // A job may finish while cancellation is being attempted.
+                    if self.cancel_failed.is_some_and(|id| {
+                        !self
+                            .jobs
+                            .iter()
+                            .any(|j| j.id == id && j.state != State::Complete)
+                    }) {
+                        self.cancel_failed = None;
+                    }
                     self.index_library();
+                }
+                Notice::CancelFailed(id, request) if request == self.cancel_request => {
+                    self.cancel_failed = Some(id);
                 }
                 Notice::FileRom(task) if Some(task.selection_id) == self.filing_selection => {
                     self.pending_filing = Some(task);
@@ -485,7 +502,17 @@ impl Backend {
         let _ = self.queue.send(Action::Resume(id));
     }
     pub fn cancel(&mut self, id: u64) {
-        let _ = self.queue.send(Action::Cancel(id));
+        // New intent supersedes the previous failure even if its notice is
+        // still in flight. Never use catalog status or a global UI hint.
+        self.cancel_request = self.cancel_request.wrapping_add(1);
+        self.cancel_failed = None;
+        if self
+            .queue
+            .send(Action::Cancel(id, self.cancel_request))
+            .is_err()
+        {
+            self.cancel_failed = Some(id);
+        }
     }
 }
 

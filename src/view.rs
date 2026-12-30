@@ -748,6 +748,7 @@ impl View {
             };
             i = 6;
         }
+        subtitle = m.cancel_notice().unwrap_or(subtitle);
         let screen = self.cover(m, m.cursor, row.map_or(Action::Nothing, |r| r.action), art);
         let tools = m.route == Route::Home && m.cursor == 7;
         let slide = slide.clamp(-1., 1.);
@@ -1155,7 +1156,9 @@ impl View {
             );
         }
         let selected = rows.get(m.cursor).map(|row| row.action);
-        let msg = if !m.hint.is_empty() {
+        let msg = if let Some(notice) = m.cancel_notice() {
+            notice.into()
+        } else if !m.hint.is_empty() {
             m.hint.clone()
         } else if selected == Some(Action::ChooseFolder) {
             if m.route == Route::Transfer {

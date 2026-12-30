@@ -533,6 +533,13 @@ impl Model {
         (!game.art.is_empty()).then_some(game.art.as_str())
     }
 
+    pub(crate) fn cancel_notice(&self) -> Option<&'static str> {
+        let id = self.backend.cancel_failed?;
+        (self.route == Route::Downloads
+            || (matches!(self.route, Route::Transfer | Route::Confirm) && self.job == id))
+            .then_some("Can't cancel. Check storage and retry.")
+    }
+
     fn folder_row(&self, job: Option<&crate::backend::Job>) -> Row {
         if self.folder_busy {
             Row::new("ROMs folder", &self.folder_status, 3, Action::Nothing)
@@ -1397,6 +1404,149 @@ mod tests {
         }
         assert!(!m.backend.loading);
         m
+    }
+
+    #[test]
+    fn failed_cancel_is_visible_and_retry_clears_the_error() {
+        use crate::{
+            backend::{Job, Link},
+            view::View,
+        };
+        use std::{
+            thread,
+            time::{Duration, Instant},
+        };
+        let root = std::env::temp_dir().join(format!(
+            "romgi-cancel-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let path = root.join("Roms/gba/8/game.gba");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let part = path.with_file_name(".romgi-part");
+        fs::write(&part, b"abc").unwrap();
+        let job = Job {
+            id: 8,
+            game: Game {
+                title: "Synthetic game".into(),
+                platform: "gba".into(),
+                ..Game::default()
+            },
+            link: Link {
+                filename: "game.gba".into(),
+                url: "https://example.org/game.gba".into(),
+                size: 6,
+                ..Link::default()
+            },
+            done: 3,
+            total: 6,
+            state: State::Paused,
+            error: String::new(),
+            filing: None,
+            path,
+        };
+        let mut other = job.clone();
+        other.id = 9;
+        other.path = root.join("Roms/gba/9/other.gba");
+        other.link.filename = "other.gba".into();
+        other.link.url = "https://example.org/other.gba".into();
+        fs::create_dir_all(other.path.parent().unwrap()).unwrap();
+        fs::write(other.path.with_file_name(".romgi-part"), b"xyz").unwrap();
+        fs::write(
+            root.join("queue.json"),
+            serde_json::to_vec(&[job, other]).unwrap(),
+        )
+        .unwrap();
+        let mut m = Model::new(root.clone());
+        let wait = |m: &mut Model, ready: &dyn Fn(&Model) -> bool| {
+            let end = Instant::now() + Duration::from_secs(3);
+            while !ready(m) {
+                assert!(Instant::now() < end, "timeout: {}", m.backend.status);
+                m.poll();
+                thread::sleep(Duration::from_millis(3));
+            }
+        };
+        wait(&mut m, &|m| m.backend.queue_loaded && !m.backend.loading);
+        // Force a real ledger-save failure after successful startup restore.
+        fs::create_dir(root.join("queue.json.new")).unwrap();
+        m.go(Route::Downloads);
+        m.act(Action::Job(8));
+        m.act(Action::Cancel);
+        m.act(Action::Confirm);
+        assert_eq!(m.route, Route::Downloads);
+        // Deliver the failure while the user is editing an unrelated credential.
+        let catalog_status = m.backend.status.clone();
+        m.go(Route::GridKey);
+        m.edit = "synthetic-key-not-real".into();
+        m.cursor = 3;
+        m.hint = "Editor hint".into();
+        let serial = m.serial;
+        wait(&mut m, &|m| m.backend.cancel_failed == Some(8));
+        assert_eq!(m.backend.status, catalog_status);
+        assert_eq!(m.route, Route::GridKey);
+        assert_eq!((m.serial, m.cursor), (serial, 3));
+        assert_eq!(m.edit, "synthetic-key-not-real");
+        assert_eq!(m.hint, "Editor hint");
+        assert_eq!(m.backend.jobs.len(), 2);
+        assert_eq!(fs::read(&part).unwrap(), b"abc");
+        let visible = |m: &mut Model, role| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(686., 540.));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let frame = ctx.run(
+                egui::RawInput {
+                    screen_rect: Some(rect),
+                    ..Default::default()
+                },
+                |ctx| view.draw(ctx, m, role, rect, 1.),
+            );
+            frame.shapes.iter().any(|shape| {
+                if let egui::Shape::Text(text) = &shape.shape {
+                    text.galley.text() == "Can't cancel. Check storage and retry."
+                        && !text.galley.elided
+                        && rect.contains_rect(text.visual_bounding_rect())
+                        && shape.clip_rect.contains_rect(text.visual_bounding_rect())
+                } else {
+                    false
+                }
+            })
+        };
+        for role in [Role::Controls, Role::Solo, Role::Hero] {
+            assert!(!visible(&mut m, role));
+        }
+        m.back();
+        assert_eq!(m.route, Route::Downloads);
+        for role in [Role::Controls, Role::Solo, Role::Hero] {
+            assert!(
+                visible(&mut m, role),
+                "cancel error not readable in {role:?}"
+            );
+        }
+        m.act(Action::Job(9));
+        assert!(!visible(&mut m, Role::Solo));
+        m.act(Action::Cancel);
+        assert!(!visible(&mut m, Role::Solo));
+        m.back();
+        m.back();
+        m.act(Action::Job(8));
+        for role in [Role::Controls, Role::Solo, Role::Hero] {
+            assert!(visible(&mut m, role));
+        }
+        m.act(Action::Cancel);
+        for role in [Role::Controls, Role::Solo, Role::Hero] {
+            assert!(visible(&mut m, role));
+        }
+        fs::remove_dir(root.join("queue.json.new")).unwrap();
+        m.act(Action::Confirm);
+        assert!(
+            !visible(&mut m, Role::Solo),
+            "retry must clear the old error immediately"
+        );
+        wait(&mut m, &|m| {
+            m.backend.jobs.len() == 1 && m.backend.jobs[0].id == 9
+        });
+        assert!(!part.exists());
+        assert!(!visible(&mut m, Role::Solo));
     }
 
     #[test]

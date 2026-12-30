@@ -82,6 +82,29 @@ fn fixture(dir: &Path, fts: bool) -> PathBuf {
 }
 
 #[test]
+fn cancel_ignores_old_request_failure_notices() {
+    let folder = Folder::new();
+    let mut app = Backend::new(folder.0.clone());
+    // Use a controlled notice stream so a late reply from the first request
+    // is deterministically delivered after the next cancellation is sent.
+    let (tx, rx) = mpsc::channel();
+    app.inbox = rx;
+    app.cancel(8);
+    app.cancel(9);
+    tx.send(Notice::CancelFailed(8, 1)).unwrap();
+    app.poll();
+    assert_eq!(app.cancel_failed, None);
+    tx.send(Notice::CancelFailed(9, 2)).unwrap();
+    app.poll();
+    assert_eq!(app.cancel_failed, Some(9));
+    app.cancel(9);
+    assert_eq!(app.cancel_failed, None);
+    tx.send(Notice::CancelFailed(9, 2)).unwrap();
+    app.poll();
+    assert_eq!(app.cancel_failed, None);
+}
+
+#[test]
 fn interrupted_import_cleanup_keeps_installed_active_and_unrelated_files() {
     let folder = Folder::new();
     let dir = folder.0.join("catalogs");
