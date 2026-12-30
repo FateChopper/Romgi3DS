@@ -1,0 +1,233 @@
+{
+  "version": "0.5.23",
+  "versionCode": 29,
+  "base": "277dc6c5e88a0dfc1e9a05d4f0a4be02e7980a08",
+  "branch": "chatgpt/review-0523",
+  "sha": "bcac8ea5ad828f6dc00444821838668d1c3b88af",
+  "tree": "11012bcf6121e6ff1bb1f4a0a9025285e036fa50",
+  "completed": 0,
+  "passed": 0,
+  "findings": [],
+  "matrix": [
+    [
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      ""
+    ]
+  ],
+  "audit": [],
+  "outputs": {
+    "owner3.md": "# D3 · TorBox API\n\nI reviewed the TorBox changes in PR 2 (27f488f) and the queue and UI calls to the resolver. D3 changed only `src/backend/torbox.rs`. All three synthetic regressions failed against the original implementation in `review/d3-baseline.log`. Two independent UI failures in that run belong to D2.\n\n## D3-523-01 · Duplicate path and byte count\n\n- Reporter and owner are D3. Priority P1. Affected path is `src/backend/torbox.rs`, function `Torrent::select`.\n- Reproduce with `catalog_rejects_duplicate_identity_even_if_one_member_is_unsafe`. Return two IDs for the same six-byte file path and flag one infected or zipped. Test the full path and the path with the pack root omitted.\n- Expected a nonunique match to stop before link generation. The original resolver chose ID 0, risking a download of the wrong member. The fix counts every equally ranked path and size match, then checks whether the unique ID is usable. Nested paths and the existing exact-match precedence remain supported.\n\n## D3-523-02 · Contradictory readiness\n\n- Reporter and owner are D3. Priority P2. Affected path is `src/backend/torbox.rs`, functions `Torrent::ready_files` and `Client::fetch`.\n- Reproduce with `terminal_torrent_overrides_stale_ready_flags_on_all_paths`. Set both ready flags true and send a failed, error or dead state.\n- Expected all paths to withhold these members. Only the fetch path previously rejected terminal failure. Cloud and cached paths could offer stale files or request unusable links. A shared terminal-state check now prevents those selections.\n\n## D3-523-03 · Cache miss in an unsuccessful HTTP 200 response\n\n- Reporter and owner are D3. Priority P2. Affected path is `src/backend/torbox.rs`, function `decode_data`.\n- Reproduce with `cached_only_recognizes_unsuccessful_cache_miss_envelopes_without_retry`. Return an unsuccessful envelope with DOWNLOAD_NOT_CACHED and null data for a cached-only add. Compare HTTP 200, 400 and 404.\n- Expected the same local cache-miss message in all three cases. HTTP 200 previously gave a generic error, preventing the queue from offering a reviewed retry. A shared decoder recognizes the two existing download error codes, suppresses server detail and preserves the cached-only request. The HTTP 200 case is a synthetic compatibility check. Live provider behavior remains unverified.\n\n## Retest\n\nFrom the candidate folder, run the focused host suite offline.\n\n```bash\nsource ./env\ncd app\n../review/run cargo test --locked --lib torbox\n```\n\nAll 36 selected tests passed, including 18 backend TorBox tests and all three D3 regressions. See `review/d3-retest.log`. The mock verifies that the cached-only multipart flag stays present and the explicit fetch path omits it. On a fetch, the client pins the ID to the requested hash, waits for both readiness flags, checks the exact selected member and issues one link request. Cancellation suppresses follow-ups. A simulated 30-minute stall ends without a link. The existing error and redirect tests also passed. All responses and files were synthetic. No live account or device checks were made.\n",
+    "owner6.md": "# D6 queue, recovery and exports\n\nReviewed the TorBox queue changes from PR 2 against the 0.5.22 main tree and retested the 0.5.23 integration with synthetic data. Both findings below were reproduced before the fixes.\n\n## D6-523-01 · P2 · Failed save leaves a retry enabled\n\n**Reporter and owner** D6, queue and exports. **Path** `src/backend/queue.rs`, `dispatch` and `Queue::publish`.\n\n**Reproduction** Start with a saved catalog cache miss and three partial bytes. Reserve the worker slot, make `queue.json.new` a directory to force a write failure, then confirm a fetch for the same hash, path and size. Compare memory with the restored queue.\n\n**Expected** Both copies retain the reviewable miss until the choice is saved. **Actual** The in-memory job became a queued fetch and lost its error while the saved job still required review. A later unrelated save could activate the retry after storage recovered. Restarting instead lost the retry.\n\n**Fix and retest** On a failed save, the worker restores the previous job before publishing its snapshot. The test `uncached_retry_upgrades_only_the_reviewed_cache_miss_in_place` now verifies the original miss in both copies, then removes the obstruction, retries and verifies one job with the same ID, the three partial bytes and the new permission.\n\n## D6-523-02 · P3 · Remote fetch warning disappears on confirmation\n\n**Reporter and owner** D6, queue and exports. **Path** `src/model.rs`, `Route::Confirm`.\n\n**Reproduction** Open a catalog fetch in progress, select Cancel download and inspect the final confirmation. **Expected** Explain that local cancellation can leave TorBox fetching. **Actual** Only deletion of the partial file was mentioned. Users could assume their TorBox slot had been released.\n\n**Fix and retest** The confirmation keeps the local-only warning for fetch jobs. `queue_fetch_shows_remote_progress_and_warns_before_local_cancel` verifies the safe default, the warning, ordinary cancellation text and the return from a 25% remote progress display to the true local byte count.\n\n## Verification\n\n- `../review/run cargo test --locked --lib queue` reproduced both failures with 28 passes in `d6-baseline.log`. After the fixes 30 passed, 0 failed in `d6-green.log`.\n- The new queue test sends late caching notices after pause, disconnect and cancellation. The first two retain the permission and partial bytes on restore. Cancellation removes the local job and partial. The filing recovery test now includes a completed catalog fetch, checks exported bytes, and exercises durable folder-copy recovery and explicit retry.\n- The host test filters `export failed_cancel` passed all six checks in `d6-export.log`, including source changes, stale input and failed cancellation. Scoped formatting and diff checks passed.\n- These tests use synthetic jobs, simulated worker messages, temporary files and local fixtures. They do not verify a live TorBox account, a real Android document provider or hardware.\n\n## D4-523-01 · P2 · New fetch survives a failed queue write\n\n**Reporter** D4, security. **Owner** D6, queue and exports. **Path** `src/backend/queue.rs`, `Queue::publish`.\n\n**Independent reproduction** Fill both worker slots with two synthetic direct jobs and save the ledger. Create a directory at `queue.json.new` to block the next write, then submit a new catalog fetch. Inspect the in-memory queue, job snapshots and saved ledger. Repeat with one free slot.\n\n**Expected** A failed addition should leave only the original jobs in memory and on disk. **Actual** With both slots occupied, the queue held three jobs while the disk still held two. The unsaved fetch could be written by a later unrelated update and start when a slot opened. The old rollback applied only to the file-size limit.\n\n**Fix and retest** The worker now removes the appended job on every failed save before publishing a snapshot. Existing jobs and the separate retry rollback keep their prior handling. `unsaved_new_fetch_cannot_survive_a_later_queue_update` checks both occupancy levels, validates all emitted snapshots and checks the ledger byte for byte both after the failed add and after storage recovers. No remote fetch runs in this test. The isolated test failed before the patch with 3 jobs instead of 2 in `d6-fresh-red.log`. After the patch `../review/run cargo test --locked --lib queue` passed all 31 tests in `d6-fresh-green.log`. Scoped rustfmt and diff checks passed.\n",
+    "owner10.md": "# D10 · Documentation and release notes\n\n## D10-523-01 · P2 · Published APK and catalog instructions disagree\n\n**Reporter and owner** D10. **Paths** `README.md`, `docs/guide.md`, `upstream.md`, `docs/build.md` and the notes in `.github/workflows/release.yml`.\n\n**Reproduction** Compare PR 2 (27f488f) with the signed version linked in the guide. Follow the catalog review instructions and compare the choices with the 0.5.22 source. Inspect the release notes prepared for the next tag.\n\n**Actual** The new instructions described two choices beside a link to the cached-only 0.5.22 APK. The notes still identified version code 28 and described the previous release. **Expected** Mark the new choices as pending before publication and describe the 0.5.23 changes in the notes for code 29. **Risk** Readers may expect controls absent from the published build or misunderstand the effect of authorizing a full pack.\n\n**Correction** The candidate keeps the signed 0.5.22 links and marks the new choices as pending. The separate publication set updates the four Markdown files and `docs/index.html` together after signed verification. The workflow edits change only the notes. Historical update and migration instructions remain available.\n\n## Integration and checks\n\n- Compared the default and fresh-press rules in `src/torbox_ui.rs` and `src/model.rs` with the guide. The catalog choices differ from ready My files and Switch matches. A cache miss requires review, while a stalled fetch offers Resume with saved permission.\n- Checked `Client::fetch`, `Torrent::select`, `Job::cache_miss` and the queue retry path. The guide distinguishes pack progress from device bytes, explains the slot risk and 30-minute stall, and directs users to TorBox for remote management after local cancellation.\n- `python3 review/d10-check.py` passed. The script checks manifest and version labels, notes-only workflow changes, UI wording, and rendered Markdown and HTML links. Candidate pages had 228 local or main-branch references and 163 fragments. Publication pages had 230 references and 165 fragments. Each set contained five APK and four checksum links at its own version. See `review/d10-check.log`. Scoped whitespace checks passed.\n- Checks were offline. They do not establish remote link availability, signer or device behavior, a live TorBox transfer, or publication status.\n",
+    "owner4.md": "# D4 · Credentials, imports and consent\n\nCompared PR 2 and the integration diff against the supplied main tree. The Android manifest changes only the version. D6 fixed one reproducible queue durability issue. I verified the correction and found no new credential disclosure in the paths checked.\n\n## D4-523-01 · P2 · A failed first save can leave a new fetch queued\n\n**Reporter** D4 security. **Owner** D6 queue. **Path** `src/backend/queue.rs`, `dispatch` and `Queue::publish`.\n\n**Reproduction.** Reserve both transfer slots in a synthetic queue with a mock account. Keep the slots reserved throughout the test. Make `queue.json.new` a directory, add a newly reviewed catalog fetch, and inspect the published jobs and saved ledger. Restore write access and trigger another queue update. Check the ledger again.\n\n**Expected.** A failed first save should leave no runnable fetch that a later unrelated update can persist. **Actual before correction.** An ordinary I/O error leaves the added job in memory. The add is removed only for a size-limit error. Occupied slots keep the new job out of the list marked Failed. As a result the next successful update can save the Queued job even though a restart before that update would lose it. **Risk.** The user did approve this fetch, but an unexpected later start may occupy a TorBox slot after the app reported a save failure. The separate reviewed retry rollback does not cover a first add.\n\n**Independent regression.** In a disposable copy of the pre-fix source, `bash review/d4-run.sh d4-red` from the candidate directory ran the separate `review/d4-fixture.rs` test offline. It reproduced one runnable fetch in memory, zero on disk and one on disk after the unrelated update. The expected counts were all zero. See `review/d4-baseline.log`. Both slots stayed reserved to prevent any transfer. The script copies the current source, applies a test-only package suffix to isolate compilation, appends the same fixture in the copy, and removes that copy on exit. This test is separate from the 55 checks below.\n\n**Independent retest passed.** D6 now removes the new job on every failed save. I reran `bash review/d4-run.sh app` with the unchanged fixture against the patched source. The runnable counts were zero in memory, zero on disk and zero on disk after the unrelated update. The two queue tests covering a first add and a reviewed retry also passed. D4-523-01 is closed. See `review/d4-retest.log`.\n\nThe rerun compared the temporary queue source byte for byte with the candidate plus the fixture before and after compilation. It touched the temporary queue file and verified Cargo reported a new compilation (`fresh=false`) from that copy and a binary timestamp at least as recent as the touched file. The log records the source, fixture and test binary digests.\n\n## Integration checks\n\n- `src/backend/catalog.rs` builds direct and pack links from selected columns. Pack rows use the default false flag. `src/backend/account.rs` sets it false for My files. `queue::validated` rejects the permission on other targets and URL-bearing pack references. Old records default to cached only. The import tests cover filtered public rows, rejected traversal, stable pack references, gzip and direct-only catalogs.\n- `src/torbox_ui.rs` grants permission only for a catalog Fetch after review. Cached only retains its multipart restriction. Tests covered delayed input, replaced panels, focus changes, fresh presses and an exact cache-miss retry. The private queue stores the approved choice across pause and restart.\n- `src/backend/torbox.rs` uses a fixed HTTPS API without redirects. Creation sends the validated hash with fixed options. Polling uses bearer headers and the JSON link request confines its token to the API. The separate transfer agent receives a validated URL. Tests covered echoed and encoded credentials, redacted errors, signed URLs excluded from resume metadata, and distinct vault aliases and files.\n- Account disconnect clears the shared key before signalling the queue. The worker checks cancellation while waiting, between requests and before transfer. Mock tests covered cancelled polling, a simulated idle timeout, failed authentication, late progress, paused partials, direct jobs and failed key removal. Already submitted remote work may continue. An in-flight API call may finish before the worker observes cancellation.\n\n## Evidence\n\nFrom the app folder, the verified 0.5.23 host binary passed 55 tests with zero failures in `review/owner4.log`. `git diff --check HEAD` passed. The checks used temporary files, synthetic fixtures and mocked requests. Live provider and Android Keystore behavior were outside this host run.\n\n```bash\n../review/run ../review/host-tests backend::account:: backend::torbox:: model::torbox_ui:: vault:: \\\n  backend::catalog::import::switch::tests::switch_regions_import backend::queue::tests::cloud \\\n  backend::queue::tests::disconnect backend::queue::tests::missing_key backend::queue::tests::uncached \\\n  backend::queue::tests::pack_targets backend::queue::tests::rejects_credential \\\n  backend::tests::import_gzip backend::tests::v4_pack backend::tests::direct_catalog\n```\n",
+    "owner9.md": "# D9 · Build, application identity and upgrade\n\n**Pass for source and offline fixtures.** Compared with main 277dc6c5e88a0dfc1e9a05d4f0a4be02e7980a08, only the version fields changed in Cargo.toml, Cargo.lock and AndroidManifest.xml. Cargo metadata and Android agree on 0.5.23, version code 29, up from 0.5.22 code 28. The package dev.fatechopper.romgi3ds, SDK 30/36, permissions, components, lower task affinity and dependencies are unchanged. No D9 defect found.\n\n## Evidence\n\n- Sourced ./env and ran review/run python3 review/owner9-check.py. The release workflow differs only inside the release notes. The notes identify the new version, code and update range. The unchanged checks include pinned actions, repository and owner IDs in both jobs, monotonic version and code including prereleases, branch and Cargo consistency, release certificate, ARM64, 16 KiB alignment, package and version. Publish rechecks the verified digest, main and publish branch heads before tagging and publishing a prerelease. The 64 MiB limit agrees with ReleaseFeed. See review/owner9-check.log.\n- The supplied review/prior-package.json records one v3 release signature with the expected certificate fingerprint. I checked the 12,116,557-byte prior APK against the SHA-256 sidecar and metadata. The build script's version and certificate extraction matched the new version and prior signer pin. Script syntax, unchanged Android updater and build sources, and scoped git diff --check passed. See review/owner9-build.log.\n- Host JVM fixtures used production selection, verification and upgrade methods with stand-ins for Android and JSON. ReleaseFeedTest.run passed. ReleaseFeed.verify accepted the prior APK and rejected a one-bit mutation in memory. The current selector chose a synthetic 0.5.23 prerelease for 0.5.14 through 0.5.22 version inputs, ignored a newer draft and offered no repeat or downgrade. AppUpdate.upgrade accepted a same-package same-signer 28 to 29 upgrade. It rejected stale codes, mismatched versions or packages, foreign or multiple signers and missing signing information. Single-signer histories used the current certificate.\n- review/run review/host-tests update_ui passed all five tests covering invalid status, persisted opt-out, held presses, permission retry and fresh visible confirmation after recovery. See review/owner9-rust.log.\n\nThese tests simulate upgrades. They do not establish the identity of a new signed APK, historical client behavior, CI results or installation on Android. No APK build, signing, network, app edits or commits.\n",
+    "owner5.md": "# D5 · Switch, catalog imports and migration\n\n**Result** No D5 regression found in the 0.5.23 integration reviewed against main `277dc6c` and PR 2. No application changes.\n\n## Checks\n\n- **Catalog v4.** In `src/backend/catalog.rs`, `Catalog::links` builds direct links with fetch disabled and pack links with default permissions. `v4_pack_files_are_public_filtered_and_keep_only_stable_targets` retained one eligible pack member alongside the direct link. It kept the exact member path, normalized hash and byte count while dropping the supplied torrent URL. Source filters excluded the other provider. Legacy direct catalogs without a file-path column still opened.\n- **Consent and recovery.** In `src/torbox_ui.rs`, only Fetch on a catalog target enables the new permission. `src/backend/account.rs` creates cloud selections with it off. `queue::validated` rejects that permission on direct and cloud links. The retry test verified that saved jobs missing the field remain cached-only, and a reviewed retry preserves the job ID and partial bytes. Legacy cloud restore and fresh exact selection passed.\n- **Switch title identity.** The multilingual filename tests rejected IDs adjoining letters or digits and checked the exact remote leaf when sanitizing the local filename would lose the token boundary. Cloud replacements with the same title required a redraw and explicit review. Disconnect removed cloud matches while completed local files remained available.\n- **Import and favorites.** Offline tests covered manifest review, gzip, malformed input, interrupted publication, failed registry updates and fallback when an active private copy disappears. An older installation retained its slot-zero keys. Refresh preserved the Switch favorite key across a platform alias change and offline reopen. Removing a private copy left the source intact.\n\n## Evidence\n\nThe isolated `review/run` harness used the 0.5.23 `review/host-tests` binary from the D6 green run. The targeted subset passed **74/74** in `owner5-regression.log`. The separate ignored `switch_snapshot_replay` passed **1/1** with `ROMGI_FEED_FIXTURES` set to `review/fixtures`, recorded in `owner5-replay.log`.\n\n| Synthetic feed | Titles | Downloadable links |\n|---|---:|---:|\n| US | 128 | 0 |\n| GB | 128 | 0 |\n| Homebrew | 160 | 128 |\n\nThe replay converted, indexed and reopened each fixture and checked every link. These are offline host checks. They do not measure live feed availability, provider transfers or Android device behavior.\n",
+    "owner2.md": "# D2 · Review controls and input\n\n## D2-523-01 · Consent followed a focus change\n\n| Field | Detail |\n| --- | --- |\n| Reporter | D2 UI and input |\n| Owner | D2 UI and input |\n| Priority | P1 · High |\n| Affected paths | `src/model.rs` (`Model::accepts_press`) and `src/torbox_ui.rs` (review tests) |\n| Risk | A stale confirmation could authorize TorBox to fetch an entire uncached pack and consume an account slot. |\n\n### Reproduction\n\n1. Open a synthetic catalog review on the controls panel or single screen. Wait for the default **Cached only** choice to become actionable.\n2. Begin a Select footer tap at 500 ms. Move focus down to **Fetch and download** at 600 ms, redraw, then release at 1,000 ms. Repeat with delayed A and Start/Enter events. A separate case delivers Down, A and Submit together after the initial guard.\n3. Check that the review remains open until a new press begins after the focus change.\n\n**Expected.** The previous press cannot authorize the new choice. Fresh confirmations and direct taps work, and Back and Cancel remain immediate.\n\n**Actual before correction.** Both choices were already visible, so their initial delay had expired. The stale footer release accepted Fetch and opened Downloads. In the rapid batch, A accepted Fetch and Submit navigated on to Browse. The isolated UI had no working transfer key.\n\n**Correction.** Cloud confirmations must begin after the last focus change. The existing per-action visibility, page and 200 ms checks still apply. Untimed input uses the frame time so navigation and confirmation in the same batch cannot authorize a download.\n\n### Checks\n\n- Compared the staged PR with the existing Android key mappings, touch-down timestamps and rendered footer actions. Confirmed the review defaults to Cached only. Only an explicit Fetch action on a catalog link sets `allow_uncached`. My files offers no Fetch action.\n- Offline synthetic host tests use rendered controls and solo frames. They exercise Select, controller A and Start, keyboard Enter, direct taps, immediate cancellation, stale input, reopening and display replacement. They do not exercise physical hardware or a live provider.\n- Reproduced before correction with `../review/run cargo test --locked --lib torbox_ui`. Both new tests failed and the other 14 passed. See `owner2-baseline.log`.\n- Retest passed across all 80 model, view and touch tests in the rebuilt host binary, including `catalog_fetch_rejects_confirmation_started_under_another_choice` and `catalog_choice_rejects_same_batch_submit_but_allows_direct_taps_and_cancel`. See `owner2-related.log`. Formatting and whitespace checks passed for the two affected files.\n",
+    "owner7.md": "# D7 · Graphics and audio · 0.5.23\n\nNo new defect found in the reviewed paths. The working tree includes PR 2 and corrections. The checks below use synthetic data, host layout and a simulated audio endpoint. They cannot establish physical visibility, device performance, actual AAudio behavior or audible output.\n\n## Display and interaction\n\nBoth the Activity loop in `src/android.rs` and `draw` in `src/android/presentation.rs` resolve the role against the shared session. Each window owns its own `Surface`, lays out under the session lock, then renders and swaps outside that lock. The Presentation checks its current host before layout. A retired panel cannot regain authority from a late swap. Hero draws the selected hint. Only Controls or Solo supplies review row hits. The D2 checks for focus changes, stale presses and role replacement passed in the host binary.\n\n- 91 of 91 selected tests passed in `owner7-host.log`, including 39 display tests. After D1 added cold companion rejection, a standalone build of `src/display.rs` passed 40 of 40, including that new case. The counts overlap. A cold companion cannot initialize the session containing the shared audio worker.\n- `owner7-labels.sh` used the app's font, scaling and single-line label code with the list's narrower unfocused row width and the Hero subtitle rules. At 1920 × 1080, 1240 × 1080, 686 × 540, 640 × 320 and 400 × 800, the fetch warning, cancellation warning, cache miss, wait and 100% hints all fit. The longest measured list label was 378.5 points against 447 available at 686 × 540. The 128 GiB Fetch title also fit the list. Hero hints used at most two of three lines. This checks text layout only.\n\n## Progress costs\n\n`src/backend/torbox.rs` waits on a worker. Poll delays step through 2, 4, 8, 16 and 30 seconds with a 30-second ceiling. The 100 ms cancellation check does not send progress every tick. `queue::dispatch` validates a downloading job and forwards each caching notice without saving or cloning the queue. The worker's lookup scans jobs. The model updates a transient map keyed by job ID. A full Jobs notice prunes stale entries with a scan per tracked job, with two worker slots in normal operation.\n\n`View::draw` and `Model::large_window` format at most five Downloads or Library rows on Controls or Solo and one on Hero. Each visible job gets a map lookup. A remote hint replaces an already formatted byte string, so there is some avoidable string work. The bar still uses local bytes. The transfer test retained three of six bytes while displaying 25% remote progress and returned to the byte hint after clearing status. Pause, disconnect and cancellation reject late progress. The large-list fixtures verified five of 4,096 Favorites and one or four of 505 Switch detail rows.\n\n**Optional follow-up.** Select the hint before formatting bytes. Transfer already scans jobs by ID for its detail row and heading. Confirm adds a scan per layout to choose its warning. If large queues show frame delays, profile those lookups on a device before introducing another index.\n\n## Covers and single audio\n\n- `src/art.rs` shares in-flight decode work and keeps texture handles per renderer. `owner7-covers.sh` replaced fetch workers with local channels. A stale completion left the current upload available. Two calls in one pass accepted one texture. Replacing the egui context cleared four handles and rejected a late reply for the same URL.\n- `owner7-audio.sh` ran the current `Session::audio` method and audio worker with simulated NDK handles. After the host lost a swap, a focused, resumed Activity peer with fresh frames maintained one stream through 500 updates. Peer retirement, host recovery, mute, unmute and shutdown produced three opens, three stops, zero remaining handles and peak concurrency of one. Stereo gain reversal and the loop boundary passed separately.\n\n## Replay from the review root\n\n```bash\nsource ./env\n(cd app && ../review/run ../review/host-tests --test-threads 2 art::tests:: audio::tests:: display::tests:: graphics:: view:: model::torbox_ui::tests:: preferred_cover refresh_retains_cached_cover large_lists_format switch_details_limit download_progress queue_fetch uncached_ held_tap_cannot_submit swapping_retires panels_negotiate stick_reconnect hero_reconnect hero_one_screen restored_volume)\nbash review/owner7-labels.sh\nbash review/owner7-covers.sh\nbash review/owner7-audio.sh\nreview/run bash -c 'rustc --edition=2021 -Awarnings --test app/src/display.rs -o \"$TMPDIR/display\" && \"$TMPDIR/display\"'\n```\n",
+    "owner1.md": "# D1 · Android lifecycle and lower display\n\nReviewed PR 2 (`27f488f`) and the 0.5.23 integration against main `277dc6c`. One pre-existing startup defect affected the new TorBox wait path. The correction and host regression tests passed.\n\n## D1-523-01 · P2 · A replayed companion could start the queue without a host\n\n**Reporter and owner** D1, Android lifecycle. **Paths** `src/android.rs` (`android_main`) and `src/display.rs` (`activity_session` and its regression test).\n\n**Reproduction.** Start with an empty session. Replay a private companion launch for display 7 with an old launch generation and no document. Count model constructors before the task is rejected. Run `../review/run python3 ../review/d1-attach.py` from the original PR tree and from the corrected app tree. The fixture extracts the production attachment block and uses the real display module with mock Android callbacks and a model constructor counter.\n\n**Expected.** The stale task should close without creating a session. A launcher or Files window can start one. Reattachment while a host is alive should reuse its queue.\n\n**Actual before correction.** The task was retired but started one model. `Model::new` starts the backend. In `src/backend/queue.rs`, restore converts interrupted downloads to queued jobs and dispatch publishes before receiving Stop. With a saved connection, an abandoned task could therefore restart an approved fetch during restoration. A repeated provider submission is a risk inferred from the code. No provider request was made or observed.\n\n**Correction and retest.** The new helper lets a private companion borrow only an existing session. The caller drops the lock before asking Android to finish, then processes lifecycle events through Destroy. If the JNI request fails, returning hands finish to the NativeActivity glue. The existing document exception and independent launcher path remain. The same fixture now reports zero model starts on a cold replay, one unlocked finish, lifecycle polling through Destroy and successful Files startup. Across 100 attach, pause, resume, swap and detach cycles with one live host, it counted one model and preserved a synthetic job marker at 25%. See `d1-attach-red.log` and `d1-attach-green.log`.\n\n## Display and queue checks\n\n- The `display` host filter passed 42 checks before the fix, including 39 display tests. The corrected standalone display module passed 40/40 including `activity_session_rejects_cold_companion_and_reuses_the_host_queue`. See `owner1-display.log` and `d1-display-retest.log`. Scoped formatting and diff checks passed.\n- The Companion JVM fixture passed removal while stopped, display migration, display 0, relaunch and listener cleanup. All 33 synthetic panel-window checks and ten Presentation touch cases passed, including obscured gestures, cancellation and detach. See `owner1-java.log`.\n- Integration filters on the supplied host binary passed 20/20 and 5/5, with some overlap with display coverage. The tests exercised hidden review invalidation, new presses after panel changes, solo and controls review, waiting progress separate from local bytes, and late notices after pause, account disconnect or cancellation. See `owner1-integration.log` and `owner1-queue.log`.\n- In `src/android/presentation.rs`, the worker token guards replacement, stale input and detach. Replacing the same token joins the old renderer before spawning. A different live token blocks another worker. In `src/backend/queue.rs`, the active-job map prevents another worker from starting for the same ID while the live session owns the queue. Display reattachment does not send an Add or Resume action.\n- A paused companion loses its frame lease. A new successful swap is needed to restore the link. A frame cannot prove the screen is unobscured. The display tests cover bounded wake recovery, launcher takeover, independent windows, stale callbacks, route fallback and solo recovery.\n\nThese are isolated host checks and source inspection. The attachment fixture counts model starts and simulates a waiting marker. It does not instrument Android threads, actual EGL swaps, a live TorBox connection or provider-side effects. Emulator and physical handheld validation are separate.\n",
+    "retest0.md": "# Integration checks for 0.5.23\n\nThe parent of PR 2 is 277dc6c5e88a0dfc1e9a05d4f0a4be02e7980a08. I compared the checkout tree with d6aaa0182cadbba7668971186a73a1f1141a3244 and the applied PR with ef522f850e42ece46dcd4d55755c07a4384a5f89. The new changes build on the original PR commit. PR 1 is already merged. The previous signed APK and checksum downloaded from v0.5.22 matched the previous release verification byte for byte. I repeated the prior package, ABI, alignment, checksum and signer checks.\n\nFor D2-523-01, D3-523-01 through D3-523-03 and D6-523-01 through D6-523-02, I copied only the test modules for model, torbox_ui, queue and torbox into a disposable PR 2 checkout. A first attempt reused a shared Cargo test binary and was discarded. I isolated the build with a disposable version suffix and confirmed Cargo rebuilt the PR logic. The following six filters failed against that PR in root-pr.log and passed on 0.5.23. I also ran the same-batch confirmation and delayed-progress checks. All nine selected tests passed on the updated code. No provider requests were made.\n\n```bash\nreview/run review/host-tests catalog_rejects_duplicate_identity terminal_torrent_overrides cached_only_recognizes uncached_retry_upgrades queue_fetch_shows catalog_fetch_rejects catalog_choice_rejects uncached_wait\n```\n\nThe old implementation let confirmation follow a changed selection, accepted an ambiguous file, exposed failed packs with stale ready flags and misclassified an unsuccessful cache-miss envelope. The retry could change permission despite failed persistence, and the final cancellation screen dropped the warning about remote fetches. Owner reports describe the fixes and broader tests. D4-523-01 separately covers a failed first add.\n\nD1-523-01. I independently replayed d1-attach.py on original and final sources. Before, a stale task started a model, exit 101. After, zero starts, finish called without lock, Destroy processed, Files allowed, and 100 reattachments with one host. The risk of restarting an approved fetch is inferred, not a live transfer observation.\n\nD4-523-01. Both security and queue ran separate red reproductions. D6 now rolls back fresh additions on any save error. D4 independently rebuilt the repro with the fix, seeing no runnable job in memory, on disk or after a later update. See owner4.md and owner6.md.\n\nD10-523-01. I reviewed the candidate and the separate five-file publication set. The former describes the current signed release and the pending choice separately, the latter advances to code 29. Only the release notes changed in the workflow. The new notes cover Cached only, Fetch and download, account slots and remote cancellation limits.\n"
+  },
+  "status": "Frozen for QA and review",
+  "updatedUTC": "2026-12-30T20:13:24.795Z",
+  "physicalThor": false,
+  "summary": "PR 2 plus nine corrections frozen for QA and final peer review. No APK approved.",
+  "issues": [
+    {
+      "id": "D1-523-01",
+      "reporter": 1,
+      "owner": 1,
+      "details": "See outputs owner1.md, owner1.md and retest0.md"
+    },
+    {
+      "id": "D2-523-01",
+      "reporter": 2,
+      "owner": 2,
+      "details": "See outputs owner2.md, owner2.md and retest0.md"
+    },
+    {
+      "id": "D3-523-01",
+      "reporter": 3,
+      "owner": 3,
+      "details": "See outputs owner3.md, owner3.md and retest0.md"
+    },
+    {
+      "id": "D3-523-02",
+      "reporter": 3,
+      "owner": 3,
+      "details": "See outputs owner3.md, owner3.md and retest0.md"
+    },
+    {
+      "id": "D3-523-03",
+      "reporter": 3,
+      "owner": 3,
+      "details": "See outputs owner3.md, owner3.md and retest0.md"
+    },
+    {
+      "id": "D4-523-01",
+      "reporter": 4,
+      "owner": 6,
+      "details": "See outputs owner4.md, owner6.md and retest0.md"
+    },
+    {
+      "id": "D6-523-01",
+      "reporter": 6,
+      "owner": 6,
+      "details": "See outputs owner6.md, owner6.md and retest0.md"
+    },
+    {
+      "id": "D6-523-02",
+      "reporter": 6,
+      "owner": 6,
+      "details": "See outputs owner6.md, owner6.md and retest0.md"
+    },
+    {
+      "id": "D10-523-01",
+      "reporter": 10,
+      "owner": 10,
+      "details": "See outputs owner10.md, owner10.md and retest0.md"
+    }
+  ],
+  "issuesResolved": [
+    "D1-523-01",
+    "D2-523-01",
+    "D3-523-01",
+    "D3-523-02",
+    "D3-523-03",
+    "D4-523-01",
+    "D6-523-01",
+    "D6-523-02",
+    "D10-523-01"
+  ],
+  "activeFindings": [],
+  "documentHashes": [
+    "fc9bd1b154546b39f1d5d13820b4dc311bb828fa950ee49388e44285f6fd6277  README.md",
+    "3081476d10edc6394545b5a07b5b63a5b4b66107246de12b513a23a32052b6c9  docs/build.md",
+    "b6a2eacd6dc9e980c654257109701dfe1562a73afe37f5f1800eec2b6cbe8a15  docs/guide.md",
+    "b219e95cb0bff66105fa1989d72c683f6b3d8c191b23e04f73e22c700a9f0f12  docs/index.html",
+    "70428eaff4ad4401be65810597d1e1a4a91d2a2845a5c9945ee4d739683ef2c4  upstream.md"
+  ],
+  "pending": "Complete QA and all reviews for this exact SHA before building.",
+  "integration": {
+    "pr": 2,
+    "sha": "27f488f323ee02d8070e06e31467dc64e9422a09",
+    "prior": "0.5.22",
+    "priorVerified": true,
+    "torboxMocksOnly": true
+  }
+}
