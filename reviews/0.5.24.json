@@ -777,11 +777,11 @@
     "retest8.md": "## D8 · Candidate CI artifact retest · 0.5.24 (30) · d4bf9ec495233a89722d17c3b41dbe6a0b99a603\n\n**Pass with emulator warnings.** Recomputed both supplied ZIP SHA-256 values, checked CRCs and unique member names, and compared all 45 extracted files byte for byte.\n\n| Run / artifact | Verified archive SHA-256 |\n| --- | --- |\n| 52840456066 / 18278825077 | `104a9b18f8246cae067c55d2a88cc3c82fe52812a72abb4a6aedf0db7e916ed0` |\n| 52840456250 / 18279080564 | `fa5d69706c0178a8bd10b2b609deb8b25498fb20512445a24c7f562225662dbd` |\n\n**ARM64.** The 12,117,390-byte unsigned package matched its sidecar, `a615b49d9a3f4434874d5db06c709c6f125e9973e9f9d5b233116866d3a45415`. apksigner reported the expected missing signature manifest. No signing block was present. aapt2 confirmed dev.fatechopper.romgi3ds, 0.5.24 (30), SDK 30–36 minimum/target, GLES 3 and arm64-v8a only. zipalign passed. The stored library starts at byte 16,384 and all four ELF load segments satisfy 16 KiB alignment. Native exports and DEX bridges passed review/package.py.\n\n**Emulator.** Verified and visually reviewed all 42 PNGs, including masked fields, Switch review, folder picker and return, and the 0.5.24 update screen. In device/log.txt lines 60–82 and 177–198, covering the independent window with Settings led to one stale retirement and one replacement each. Fresh frames arrived 6.501 s at 744×648 and 5.773 s at 1240×1080 after Settings launched. Both restored captures show controls back before Settings closed.\n\n- On removal of display 2, the host redrew and PID 2727 recovered on 3 (105–121). Removing 4 left solo controls in thor-detached. PID 6859 recovered via Activity on 5. Removing 5 and pressing R3 produced two empty probes, then Presentation on 6 without an intervening Activity launch (199–220).\n- At 1080×1240, wake produced fresh host and Presentation frames, followed by host reconnect to Activity (235–260). Activity-first wake redrew both displays without another launch. R3 switched to Presentation and the later solo recovery returned to Activity (316–355).\n- All 59 warnings came from ActivityTaskManager, including duplicate finish on 2, a Companion pause timeout during removal of 4 and four launch wake-lock timeouts. No app error, crash, ANR, panic or failed swap appeared in the supplied log. The three attached solo captures show recursive emulator mirroring. The workflow checks app window state separately.\n\nThis x86_64 preview cannot verify physical panel visibility, live providers or installation of the signed ARM64 release.\n",
     "retest3.md": "## D3 reporting-team retest · D3-523-04 · Pass on the frozen 0.5.24 tree\n\nThe candidate reference in `review/sha` is `d4bf9ec495233a89722d17c3b41dbe6a0b99a603`. Both `review/tree` and `review/qa.tree` contain `eded6240ae93ed5aec510448ba0911b28d167add`. I compared the Git index and working copy to that tree with `git diff --exit-code` and its `--cached` variant. Both matched. The release lead independently confirmed the commit-to-tree mapping and parent via GitHub. I tested the recorded tree directly because the candidate commit object was absent locally. The original source came from HEAD `bcac8ea5ad828f6dc00444821838668d1c3b88af`.\n\nI read each version from Git and compiled the original Rust selector, readiness, identity and size checks independently in separate disposable directories. The two TorBox source blobs were `4ece72905a73a18b6f2ebb29c2b132a005117409` and `7f124936ffdab372a56c8afd9d451788e3c9c4f3`. Both ready flags were true. Each pair below gives the result for six-byte requests `fr/sample.zip` and `Pack/fr/sample.zip`, in that order. “Reject” means the resolver returned `NO_MATCH`.\n\n| Synthetic list | 0.5.23 | 0.5.24 |\n|---|---|---|\n| ID 7 at Pack/fr/sample.zip, 7 bytes, then ID 8 at Pack/backup/fr/sample.zip, 6 bytes | 8 / reject | reject / reject |\n| Same two members in reverse order | 8 / reject | reject / reject |\n| Nested backup only | 8 / reject | reject / reject |\n| ID 8 at bare sample.zip, 6 bytes | 8 / 8 | reject / reject |\n| Correct ID 7 at Pack/fr/sample.zip, 6 bytes | 7 / 7 | 7 / 7 |\n\nAll 20 outcomes matched the predicted baseline and corrected behavior. The five incorrect selections on 0.5.23 became rejections and both positive controls retained ID 7. These are isolated synthetic selector calls. No network, provider account, signing or app edits were involved.\n"
   },
-  "status": "Candidate approved for main",
-  "updatedUTC": "2026-12-30T21:21:32.696Z",
+  "status": "Main CI passed, awaiting signature",
+  "updatedUTC": "2026-12-30T21:36:02.733Z",
   "physicalThor": false,
-  "summary": "90/90 reviews passed with no open findings. QA confirmed display recovery and ARM64 package checks. No physical Thor result.",
-  "pending": "Verify main head, main build and emulator runs before signing.",
+  "summary": "90/90 reviews approved, no open findings. ARM64 build and display smoke checks passed on candidate and main. PRs 1 and 2 are merged. D3-523-04 fixed on this SHA.",
+  "pending": "Sign main and verify publication",
   "issues": [
     {
       "id": "D3-523-04",
@@ -969,30 +969,6 @@
     "wake": "Activity wake companion launches: 0"
   },
   "timing": {
-    "../r523/device": [
-      {
-        "screen": 2,
-        "retire_ms": 5147,
-        "frame_ms": 6269
-      },
-      {
-        "screen": 4,
-        "retire_ms": 5252,
-        "frame_ms": 6064
-      }
-    ],
-    "../r523/maindevice": [
-      {
-        "screen": 2,
-        "retire_ms": 5619,
-        "frame_ms": 7567
-      },
-      {
-        "screen": 4,
-        "retire_ms": 5079,
-        "frame_ms": 5771
-      }
-    ],
     "device": [
       {
         "screen": 2,
@@ -1004,6 +980,139 @@
         "retire_ms": 5120,
         "frame_ms": 5773
       }
+    ],
+    "maindevice": [
+      {
+        "screen": 2,
+        "retire_ms": 5387,
+        "frame_ms": 7596
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5258,
+        "frame_ms": 6945
+      }
     ]
-  }
+  },
+  "mainCI": [
+    {
+      "id": 52842572619,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163579681354,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52842572576,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163579680969,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "mainDevice": {
+    "id": 18278923498,
+    "run_id": 52842572576,
+    "name": "Android-display-check",
+    "sha256": "07237f8ce6fa8074a1a1e7a0141e2447b7e2b414f06c5fd887c65b6e43899888",
+    "bytes": 3881986,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 9,
+        "medianOfMeansMs": {
+          "layout": 0.421,
+          "render": 57.193,
+          "swap": 33.764
+        }
+      },
+      "Controls": {
+        "windowsOf20": 22,
+        "medianOfMeansMs": {
+          "layout": 0.7565,
+          "render": 29.1855,
+          "swap": 90.339
+        }
+      }
+    },
+    "passChecks": true,
+    "wake": "Activity wake companion launches: 0",
+    "solo": [
+      "Auto R3 from solo: first request Activity 7 (expected Activity 7)",
+      "Activity-first R3 from solo: first request Activity 7 (expected Activity 7)"
+    ],
+    "observation": "Inspected covered and restored screenshots, fresh frames on secondary displays at 7596 ms and 6945 ms. Host and companion woke without a replacement. Settings pause and focus timeouts, three launch wake-lock timeouts and duplicate finishes on removal. No app errors or ANR. Both routes recovered. Timing measured on emulated x86_64 displays only."
+  },
+  "mainBuild": {
+    "id": 18279750386,
+    "run_id": 52842572619,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "85f11f2bd329dc0624805e5b592f18759bccc490fe34ba39b6ffb70df91ff467",
+    "bytes": 6881342
+  },
+  "mainUnsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12117390,
+    "sha256": "a83fc9b95df39269f64328fcfaed9aefb4d71069abd4187a22f3c6923c0d35f4",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.24",
+    "versionCode": 30,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "ae5b637133605281f9fcddc7413da7eca72db03273c42dff76dbb93b917f488b",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "596a7678752bcd54a858b46736f3df7fa73a9be550ed3104bcd71d9a7ae9af7a",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  },
+  "comparison": "Every byte identical except ZIP build timestamps on libromgi.so and classes.dex"
 }
