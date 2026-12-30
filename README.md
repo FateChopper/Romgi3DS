@@ -91,7 +91,7 @@ Tap the music icon to mute the menu. **Settings → Reduce motion** turns off wa
 TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/settings), then open **Settings → TorBox → Enter API key → Paste → Done**. Use **Test connection** to check it.
 
 - **My files** lists ready files from your account without a catalog.
-- **Browse → Title → TorBox** checks for a cached match after you confirm. Review the file and size before continuing.
+- **Browse → Title → TorBox** offers **Cached only** and **Fetch and download**. The second option lets TorBox fetch a missing pack, which can use an account slot. Only the selected file downloads to your device.
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)

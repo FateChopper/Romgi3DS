@@ -58,6 +58,17 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 }
 
 impl Job {
+    pub(crate) fn cache_miss(&self) -> bool {
+        self.state == State::Failed
+            && self.error == torbox::NOT_CACHED
+            && !self.link.allow_uncached
+            && matches!(self.link.target, Some(Target::Catalog { .. }))
+    }
+
+    pub(crate) fn can_retry_miss(&self, link: &Link) -> bool {
+        self.cache_miss() && self.same_download(link) && self.link.size == link.size
+    }
+
     pub(crate) fn same_download(&self, link: &Link) -> bool {
         // A 4TU package can be updated in place at its original URL.
         if self.link.url == link.url
@@ -149,6 +160,9 @@ fn legacy_cloud_selection(link: &Link) -> bool {
 /// A durable job has either a public HTTPS URL or a stable TorBox reference.
 /// Never accept both, even when reloading an existing queue.
 pub(crate) fn validated(mut link: Link) -> Option<Link> {
+    if link.allow_uncached && !matches!(link.target, Some(Target::Catalog { .. })) {
+        return None;
+    }
     if link.size > MAX_GAME {
         return None;
     }
@@ -430,6 +444,16 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                 }
                 return;
             }
+            Action::Caching(id, progress) => {
+                if queue
+                    .jobs
+                    .iter()
+                    .any(|job| job.id == id && job.state == State::Downloading)
+                {
+                    let _ = queue.tx.send(Notice::Caching(id, progress));
+                }
+                continue;
+            }
             Action::Progress(id, done, total) => {
                 if let Some(job) = queue
                     .jobs
@@ -457,7 +481,17 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     let _ = queue.tx.send(Notice::Status(CONNECT.into()));
                     continue;
                 }
-                if queue.jobs.iter().any(|j| j.same_download(&link)) {
+                if let Some(job) = queue.jobs.iter_mut().find(|j| j.same_download(&link)) {
+                    // A reviewed retry keeps the original destination and any
+                    // partial bytes. Never upgrade another or an active job.
+                    if job.can_retry_miss(&link) {
+                        job.link.allow_uncached = link.allow_uncached;
+                        job.state = State::Queued;
+                        job.error.clear();
+                        job.filing = queue.filing_selection.filter(|_| job.rom_candidate());
+                        queue.publish(false);
+                        continue;
+                    }
                     let _ = queue
                         .tx
                         .send(Notice::Status("Already in Downloads or Library.".into()));
@@ -700,16 +734,23 @@ fn download(
     tx: &Sender<Action>,
     keys: &Keys,
 ) -> Result<u64, &'static str> {
-    let Some(target) = &job.link.target else {
+    if job.link.target.is_none() {
         return transfer(agent, job, &job.link.url, stopped, tx);
-    };
+    }
     if stopped.load(Ordering::Acquire) {
         return Err("Paused");
     }
     let key = keys.read().ok().and_then(|k| k.clone()).ok_or(CONNECT)?;
     let cancelled =
         || stopped.load(Ordering::Acquire) || !keys.read().is_ok_and(|k| k.as_ref() == Some(&key));
-    let url = torbox::resolve(&key, target, job.link.size, &job.link.name, cancelled)?;
+    let url = torbox::resolve(
+        &key,
+        &job.link,
+        |progress| {
+            let _ = tx.send(Action::Caching(job.id, progress));
+        },
+        cancelled,
+    )?;
     if cancelled() {
         return Err("Paused");
     }
@@ -933,6 +974,7 @@ mod tests {
                 ..Game::default()
             },
             link: Link {
+                allow_uncached: false,
                 name: "Fixture".into(),
                 filename: "data.zip".into(),
                 url: "https://example.org/data.zip".into(),
@@ -978,6 +1020,63 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn uncached_retry_upgrades_only_the_reviewed_cache_miss_in_place() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        let mut direct = job.link.clone();
+        direct.allow_uncached = true;
+        assert!(validated(direct).is_none());
+        job.link.url.clear();
+        job.link.target = Some(Target::Catalog {
+            hash: "a".repeat(40),
+            path: "pack/data.zip".into(),
+        });
+        job.state = State::Failed;
+        job.error = torbox::NOT_CACHED.into();
+        let legacy = serde_json::to_string(&job).unwrap();
+        assert!(!legacy.contains("allow_uncached"));
+        let old: Job = serde_json::from_str(&legacy).unwrap();
+        assert!(!old.link.allow_uncached);
+        let mut retry = old.link.clone();
+        retry.allow_uncached = true;
+        let mut other = retry.clone();
+        other.size += 1;
+        assert!(!old.can_retry_miss(&other));
+        assert!(old.can_retry_miss(&retry));
+        job.state = State::Downloading;
+        assert!(!job.can_retry_miss(&retry));
+
+        // Reserve the slot to inspect the persisted retry without any network.
+        let (cmd, actions) = mpsc::channel();
+        let (tx, _) = mpsc::channel();
+        let mut queue = Queue {
+            root: folder.0.clone(),
+            jobs: vec![old],
+            active: HashMap::from([(
+                job.id,
+                Slot {
+                    stopped: Arc::new(AtomicBool::new(false)),
+                    path: job.path.clone(),
+                },
+            )]),
+            tx,
+            replies: cmd.clone(),
+            http: http(),
+            keys: Arc::new(std::sync::RwLock::new(Some("test-key".into()))),
+            filing_selection: None,
+            copying: None,
+        };
+        cmd.send(Action::Add(job.game, Box::new(retry))).unwrap();
+        cmd.send(Action::Stop).unwrap();
+        dispatch(&mut queue, actions);
+        let restored = restore(&folder.0).unwrap();
+        assert_eq!(restored.len(), 1);
+        assert_eq!(restored[0].id, job.id);
+        assert_eq!(restored[0].state, State::Queued);
+        assert!(restored[0].error.is_empty() && restored[0].link.allow_uncached);
     }
 
     #[test]

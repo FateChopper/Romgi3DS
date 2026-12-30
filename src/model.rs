@@ -17,6 +17,14 @@ use std::{fs, path::PathBuf};
 use torbox_ui::{TorBoxAction, TorBoxUi};
 use update_ui::UpdateUi;
 
+fn caching_status(percent: u8) -> String {
+    if percent == 0 {
+        "Waiting for TorBox".into()
+    } else {
+        format!("TorBox caching   •   {percent}%")
+    }
+}
+
 pub const HOME: [(&str, &str); 8] = [
     ("Browse", "Find games by system and region"),
     ("Search", "Look up a title"),
@@ -594,6 +602,11 @@ impl Model {
                         20,
                         Action::Job(job.id),
                     );
+                    if let Some(percent) = b.caching.get(&job.id) {
+                        r.hint = caching_status(*percent);
+                    } else if job.cache_miss() {
+                        r.hint = "Not cached   •   Choose how to retry".into();
+                    }
                     r.art = self.cover(&job.game).to_owned();
                     r
                 }
@@ -695,7 +708,7 @@ impl Model {
             Row::new(
                 format!("TorBox   •   {}", link.filename),
                 if b.account.connected {
-                    format!("Cached files only   •   {}", bytes(link.size))
+                    format!("Review download options   •   {}", bytes(link.size))
                 } else {
                     "Connect your TorBox account".into()
                 },
@@ -853,14 +866,23 @@ impl Model {
                             rows.push(self.torbox_shortcut())
                         }
                         State::Paused | State::Failed => rows.push(Row::new(
-                            "Resume",
+                            if j.cache_miss() {
+                                "Review download options"
+                            } else {
+                                "Resume"
+                            },
                             or(&j.error, "Continue this download"),
                             23,
                             Resume,
                         )),
                         State::Queued | State::Downloading => rows.push(Row::new(
                             "Pause",
-                            format!("{} of {}", bytes(j.done), bytes(j.total)),
+                            b.caching
+                                .get(&j.id)
+                                .map(|p| caching_status(*p))
+                                .unwrap_or_else(|| {
+                                    format!("{} of {}", bytes(j.done), bytes(j.total))
+                                }),
                             24,
                             Pause,
                         )),
@@ -876,7 +898,11 @@ impl Model {
                     } else if j.state != State::Complete {
                         rows.push(Row::new(
                             "Cancel download",
-                            "Remove the partial file",
+                            if j.link.allow_uncached {
+                                "Local only. TorBox may keep fetching."
+                            } else {
+                                "Remove the partial file"
+                            },
                             22,
                             Cancel,
                         ))
@@ -1153,7 +1179,10 @@ impl Model {
         for (action, identity) in rows {
             has_rows = true;
             let delay = match (self.route, action) {
-                (Route::TorBoxReview, Action::Cloud(TorBoxAction::Download)) => 0.2,
+                (
+                    Route::TorBoxReview,
+                    Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch),
+                ) => 0.2,
                 (Route::Updates, Action::ApplyUpdate(revision))
                     if revision == self.updates.revision =>
                 {
@@ -1168,7 +1197,10 @@ impl Model {
                 continue;
             }
             // Redraws and the footer alias must not move an existing deadline.
-            let index = usize::from(matches!(action, Action::CopyToFolder(_)));
+            let index = usize::from(matches!(
+                action,
+                Action::CopyToFolder(_) | Action::Cloud(TorBoxAction::Fetch)
+            ));
             visible[index] = Some(
                 self.visible[index]
                     .filter(|r| r.serial == self.serial && r.action == action && r.target == target)
@@ -1189,7 +1221,7 @@ impl Model {
     pub(crate) fn accepts_press(&self, action: Action, down_ns: Option<i64>) -> bool {
         if !matches!(
             action,
-            Action::Cloud(TorBoxAction::Download)
+            Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch)
                 | Action::ApplyUpdate(_)
                 | Action::Catalog(CatalogAction::Install)
                 | Action::Export
@@ -1471,7 +1503,18 @@ impl Model {
                 self.go(Route::Transfer)
             }
             Pause => self.backend.pause(self.job),
-            Resume => self.backend.resume(self.job),
+            Resume => {
+                if let Some(job) = self
+                    .backend
+                    .jobs
+                    .iter()
+                    .find(|j| j.id == self.job && j.cache_miss())
+                {
+                    self.review_torbox(job.game.clone(), job.link.clone());
+                } else {
+                    self.backend.resume(self.job);
+                }
+            }
             Cancel => self.go(Route::Confirm),
             Confirm => {
                 self.backend.cancel(self.job);

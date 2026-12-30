@@ -427,6 +427,7 @@ impl Catalog {
         let mut stmt = self.conn.prepare(&self.direct_links)?;
         let rows = stmt.query_map([slug, provider], |r| {
             Ok(Link {
+                allow_uncached: false,
                 name: r.get(0)?,
                 url: r.get(1)?,
                 filename: r.get(2)?,

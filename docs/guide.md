@@ -131,10 +131,14 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | Where to start | What happens |
 | --- | --- |
 | **TorBox → My files** | Browse up to 250 compatible files from the 100 most recent torrents on your account. Choose a ready file and confirm its download. No catalog is required. |
-| **Browse → Title → TorBox** | Confirming adds the torrent to your account only if TorBox already has it cached. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
+| **Browse → Title → TorBox** | Choose **Cached only** to stop on a cache miss, or **Fetch and download** to let TorBox fetch the pack if needed. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
-**0.5.16** · Review the filename and size, then tap **Download** or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
+**Fetch and download** may use a TorBox slot for the entire pack. The displayed file size is the amount selected for your device. Check **Downloads** for TorBox progress, followed by the local transfer. After 30 minutes without progress, choose **Resume** to try again. Pausing, cancelling or disconnecting here leaves the remote pack on TorBox. Manage it in your TorBox account.
+
+If an earlier job says **Not cached**, open it in **Downloads → Review download options → Fetch and download**. This reuses the same queue entry. Existing jobs keep their original choice until you confirm a change.
+
+Review the filename and size, then tap your download option or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
 
 If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
 

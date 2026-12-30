@@ -11,8 +11,11 @@ const BAD_KEY: &str = "Check your TorBox API key.";
 const INVALID: &str = "Unexpected reply from TorBox.";
 const NOT_READY: &str = "File unavailable on TorBox. Try again later.";
 const NO_MATCH: &str = "No unique TorBox file matches this catalog entry.";
-const NOT_CACHED: &str = "Not in the TorBox cache. Nothing was added.";
+pub(super) const NOT_CACHED: &str = "Not in the TorBox cache. Nothing was added.";
 pub(super) const LEGACY_CLOUD: &str = "Old TorBox selection. Refresh My files and select again.";
+const NETWORK: &str = "Can't reach TorBox. Check your connection.";
+const BUSY: &str = "TorBox limit reached. Try again later.";
+const OFFLINE: &str = "TorBox is unavailable. Try again later.";
 type Reply<T> = Result<T, &'static str>;
 
 #[derive(Clone, Debug)]
@@ -33,12 +36,31 @@ pub(crate) fn files(key: &str) -> Reply<Vec<CloudFile>> {
 
 pub(crate) fn resolve(
     key: &str,
-    target: &Target,
-    size: u64,
-    name: &str,
+    link: &super::Link,
+    status: impl Fn(Option<u8>),
     cancelled: impl Fn() -> bool,
 ) -> Reply<String> {
-    Client::new(key)?.resolve(target, size, name, &cancelled)
+    let client = Client::new(key)?;
+    let target = link.target.as_ref().ok_or(INVALID)?;
+    if !link.allow_uncached {
+        return client.resolve(target, link.size, &link.name, &cancelled);
+    }
+    let Target::Catalog { hash, path } = target else {
+        return Err(INVALID);
+    };
+    let result = client.fetch(hash, path, link.size, &cancelled, |delay, progress| {
+        status(Some(progress));
+        let started = std::time::Instant::now();
+        while started.elapsed() < delay {
+            if cancelled() {
+                return Err("Paused");
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        Ok(())
+    });
+    status(None);
+    result
 }
 
 #[derive(Deserialize)]
@@ -49,8 +71,8 @@ struct Envelope<T> {
 
 #[derive(Deserialize)]
 struct Added {
-    hash: String,
-    torrent_id: u64,
+    hash: Option<String>,
+    torrent_id: Option<u64>,
     details: Option<Torrent>,
 }
 
@@ -58,7 +80,9 @@ struct Added {
 struct Torrent {
     id: u64,
     hash: String,
-    download_present: bool,
+    download_present: Option<bool>,
+    progress: Option<f64>,
+    download_state: Option<String>,
     download_finished: Option<bool>,
     files: Option<Vec<Member>>,
 }
@@ -104,7 +128,7 @@ pub(super) fn valid_cloud_name(name: &str) -> Option<String> {
 
 impl Torrent {
     fn ready_files(&self) -> &[Member] {
-        if self.download_present && self.download_finished == Some(true) {
+        if self.download_present == Some(true) && self.download_finished == Some(true) {
             self.files.as_deref().unwrap_or_default()
         } else {
             &[]
@@ -170,7 +194,15 @@ fn suffix(full: &str, path: &str) -> bool {
 // Only show locally defined messages. Network errors, API detail strings and
 // even the validation response can contain the URL or user credentials.
 fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> Reply<T> {
-    let mut response = result.map_err(|_| "Can't reach TorBox. Check your connection.")?;
+    decode_data(result)?.ok_or(INVALID)
+}
+
+// A newly accepted torrent may have a successful but empty lookup before
+// it becomes visible. Only an item lookup treats that as pending.
+fn decode_data<T: DeserializeOwned>(
+    result: Result<Response<Body>, ureq::Error>,
+) -> Reply<Option<T>> {
+    let mut response = result.map_err(|_| NETWORK)?;
     let status = response.status().as_u16();
     match status {
         200 => {}
@@ -191,8 +223,8 @@ fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> R
         }
         401 => return Err(BAD_KEY),
         403 => return Err("Check your TorBox plan and permissions."),
-        429 => return Err("TorBox limit reached. Try again later."),
-        500..=599 => return Err("TorBox is unavailable. Try again later."),
+        429 => return Err(BUSY),
+        500..=599 => return Err(OFFLINE),
         _ => return Err(INVALID),
     }
     // A cached pack can contain thousands of files. Deserialize only the
@@ -204,7 +236,7 @@ fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> R
         .read_to_vec()
         .map_err(|_| INVALID)?;
     let reply: Envelope<T> = serde_json::from_slice(&bytes).map_err(|_| INVALID)?;
-    reply.data.filter(|_| reply.success).ok_or(INVALID)
+    reply.success.then_some(reply.data).ok_or(INVALID)
 }
 
 // Reject the same bearer in any URL component, including percent-encoded
@@ -276,15 +308,19 @@ impl<'a> Client<'a> {
         Ok(())
     }
 
-    fn files(&self) -> Reply<Vec<CloudFile>> {
-        let list: Vec<Torrent> = decode(
+    fn recent(&self) -> Reply<Vec<Torrent>> {
+        decode(
             self.http
                 .get(format!("{API}/torrents/mylist"))
                 .header("Authorization", self.bearer())
                 .query("limit", "100")
                 .query("bypass_cache", "true")
                 .call(),
-        )?;
+        )
+    }
+
+    fn files(&self) -> Reply<Vec<CloudFile>> {
+        let list = self.recent()?;
         let mut files = Vec::new();
         for torrent in list {
             let members = torrent.ready_files();
@@ -321,21 +357,22 @@ impl<'a> Client<'a> {
         if cancelled() {
             return Err("Paused");
         }
-        let item: Torrent = decode(
+        let item: Torrent = decode_data(
             self.http
                 .get(format!("{API}/torrents/myitem"))
                 .header("Authorization", self.bearer())
                 .query("id", id.to_string())
                 .query("bypass_cache", "true")
                 .call(),
-        )?;
+        )?
+        .ok_or(NOT_READY)?;
         if item.id != id {
             return Err(INVALID);
         }
         Ok(item)
     }
 
-    fn cached(&self, hash: &str, cancelled: &dyn Fn() -> bool) -> Reply<Torrent> {
+    fn add(&self, hash: &str, cached_only: bool, cancelled: &dyn Fn() -> bool) -> Reply<Added> {
         // Only a fixed-size hex hash ever enters the multipart body. Never
         // forward an arbitrary magnet, tracker, URL or filename from a catalog.
         if hash.len() != 40 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -351,6 +388,9 @@ impl<'a> Client<'a> {
             ("seed", "3"),
             ("details", "true"),
         ] {
+            if field == "add_only_if_cached" && !cached_only {
+                continue;
+            }
             body.push_str(&format!(
                 "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{field}\"\r\n\r\n{value}\r\n"
             ));
@@ -369,17 +409,102 @@ impl<'a> Client<'a> {
                 )
                 .send(body.as_bytes()),
         )?;
-        if !add.hash.eq_ignore_ascii_case(hash) {
+        if add
+            .hash
+            .as_ref()
+            .is_some_and(|h| !h.eq_ignore_ascii_case(hash))
+        {
             return Err(INVALID);
         }
+        Ok(add)
+    }
+
+    fn cached(&self, hash: &str, cancelled: &dyn Fn() -> bool) -> Reply<Torrent> {
+        let add = self.add(hash, true, cancelled)?;
+        let id = add.torrent_id.ok_or(INVALID)?;
         let torrent = match add.details {
             Some(item) => item,
-            None => self.item(add.torrent_id, cancelled)?,
+            None => self.item(id, cancelled)?,
         };
-        if torrent.id != add.torrent_id || !torrent.hash.eq_ignore_ascii_case(hash) {
+        if add.hash.is_none() || torrent.id != id || !torrent.hash.eq_ignore_ascii_case(hash) {
             return Err(INVALID);
         }
         Ok(torrent)
+    }
+
+    // Submit once per attempt. A new pack may not yet be listed, and some
+    // create replies have no ID. Pin the ID after a unique exact hash match.
+    fn fetch(
+        &self,
+        hash: &str,
+        path: &str,
+        size: u64,
+        cancelled: &dyn Fn() -> bool,
+        mut wait: impl FnMut(Duration, u8) -> Reply<()>,
+    ) -> Reply<String> {
+        let added = self.add(hash, false, cancelled)?;
+        let mut id = added.torrent_id;
+        let mut details = added.details;
+        let mut best = 0.0_f64;
+        let mut delay = Duration::from_secs(2);
+        let mut idle = Duration::ZERO;
+        let timeout = Duration::from_secs(30 * 60);
+        loop {
+            if cancelled() {
+                return Err("Paused");
+            }
+            let start = std::time::Instant::now();
+            let reply = if let Some(item) = details.take() {
+                Ok(item)
+            } else if let Some(id) = id {
+                self.item(id, cancelled)
+            } else {
+                self.recent().and_then(|list| {
+                    let mut matches = list
+                        .into_iter()
+                        .filter(|t| t.hash.eq_ignore_ascii_case(hash));
+                    let item = matches.next().ok_or(NOT_READY)?;
+                    if matches.next().is_some() {
+                        return Err(NO_MATCH);
+                    }
+                    Ok(item)
+                })
+            };
+            match reply {
+                Ok(item) => {
+                    if id.is_some_and(|expected| item.id != expected)
+                        || !item.hash.eq_ignore_ascii_case(hash)
+                    {
+                        return Err(INVALID);
+                    }
+                    id = Some(item.id);
+                    if item.download_state.as_deref().is_some_and(|state| {
+                        ["failed", "error", "dead"]
+                            .iter()
+                            .any(|s| state.eq_ignore_ascii_case(s))
+                    }) {
+                        return Err("TorBox could not fetch this pack. Check your account.");
+                    }
+                    if !item.ready_files().is_empty() {
+                        return self.request_link(item.id, item.select(path, size)?, cancelled);
+                    }
+                    if let Some(progress) = item.progress.filter(|p| *p > best && *p <= 1.) {
+                        best = progress;
+                        idle = Duration::ZERO;
+                    }
+                }
+                Err(NOT_READY | NETWORK | OFFLINE) => {}
+                Err(BUSY) => delay = Duration::from_secs(30),
+                Err(error) => return Err(error),
+            }
+            if idle >= timeout {
+                return Err("TorBox made no progress for 30 minutes. Try Resume later.");
+            }
+            let pause = delay.min(timeout - idle);
+            wait(pause, (best * 100.) as u8)?;
+            idle += start.elapsed().max(pause);
+            delay = (delay * 2).min(Duration::from_secs(30));
+        }
     }
 
     fn resolve(
@@ -411,6 +536,10 @@ impl<'a> Client<'a> {
                 (item.id, item.select(path, size)?)
             }
         };
+        self.request_link(torrent, file, cancelled)
+    }
+
+    fn request_link(&self, torrent: u64, file: u64, cancelled: &dyn Fn() -> bool) -> Reply<String> {
         // TorBox requires token in the query for requestdl only. Explicitly
         // request JSON so the queue can never forward a credentialed request.
         if cancelled() {
@@ -514,6 +643,148 @@ mod tests {
             _ => panic!("Unexpected TorBox endpoint"),
         };
         response(200, json!({"success": true, "data": data}))
+    }
+
+    fn pending_client(mode: &'static str) -> Client<'static> {
+        let http = Agent::config_builder()
+            .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                let data = match req.uri().path() {
+                    "/v1/api/torrents/createtorrent" => json!({"hash": HASH}),
+                    "/v1/api/torrents/mylist" => {
+                        let mut item = pack();
+                        item["download_finished"] = json!(false);
+                        if mode == "ambiguous" {
+                            json!([item, pack()])
+                        } else {
+                            json!([item])
+                        }
+                    }
+                    "/v1/api/torrents/myitem" => match mode {
+                        "cancel" => panic!("a cancelled transfer must stop polling"),
+                        "timeout" => return response(503, json!({})),
+                        "wrong" => {
+                            let mut item = pack();
+                            item["hash"] = json!("f".repeat(40));
+                            item
+                        }
+                        "auth" => return response(401, json!({})),
+                        "failed" => {
+                            let mut item = pack();
+                            item["download_state"] = json!("Failed");
+                            item
+                        }
+                        _ => return mock(req, next),
+                    },
+                    "/v1/api/torrents/requestdl" if mode == "ready" => return mock(req, next),
+                    _ => panic!("unexpected request"),
+                };
+                response(200, json!({"success":true,"data":data}))
+            })
+            .build()
+            .into();
+        Client { key: KEY, http }
+    }
+
+    #[test]
+    fn uncached_requires_one_hash_match_and_keeps_checking_identity() {
+        for (mode, expected) in [
+            ("ready", Ok(LINK.into())),
+            ("ambiguous", Err(NO_MATCH)),
+            ("wrong", Err(INVALID)),
+            ("auth", Err(BAD_KEY)),
+            (
+                "failed",
+                Err("TorBox could not fetch this pack. Check your account."),
+            ),
+        ] {
+            let client = pending_client(mode);
+            assert_eq!(
+                client.fetch(HASH, "fr/sample.zip", 6, &|| false, |_, _| Ok(())),
+                expected
+            );
+        }
+        let client = pending_client("wrong");
+        assert_eq!(
+            client.fetch(HASH, "fr/sample.zip", 6, &|| true, |_, _| panic!()),
+            Err("Paused")
+        );
+    }
+
+    #[test]
+    fn uncached_wait_stops_on_cancel_or_stall_without_a_link() {
+        let stopped = std::cell::Cell::new(false);
+        let result =
+            pending_client("cancel").fetch(HASH, "fr/sample.zip", 6, &|| stopped.get(), |_, _| {
+                stopped.set(true);
+                Ok(())
+            });
+        assert_eq!(result, Err("Paused"));
+        let mut elapsed = Duration::ZERO;
+        let result =
+            pending_client("timeout").fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, _| {
+                assert!(delay.as_secs() <= 30);
+                elapsed += delay;
+                Ok(())
+            });
+        assert!(result.unwrap_err().contains("30 minutes"));
+        assert_eq!(elapsed, Duration::from_secs(1800));
+    }
+
+    #[test]
+    fn uncached_pack_waits_for_both_flags_before_requesting_the_exact_member() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let count = AtomicUsize::new(0);
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                    let step = count.fetch_add(1, Ordering::SeqCst);
+                    let data = match step {
+                        0 => {
+                            assert!(req.uri().path().ends_with("/createtorrent"));
+                            let body =
+                                std::io::read_to_string(req.into_body().into_reader()).unwrap();
+                            if body.contains("add_only_if_cached") {
+                                return response(
+                                    404,
+                                    json!({"success":false,"error":"DOWNLOAD_NOT_CACHED"}),
+                                );
+                            }
+                            assert!(body.contains(&format!("magnet:?xt=urn:btih:{HASH}\r\n")));
+                            assert!(body.contains("name=\"allow_zip\"\r\n\r\nfalse"));
+                            json!({"hash":HASH,"torrent_id":13})
+                        }
+                        1 => {
+                            assert!(req.uri().path().ends_with("/myitem"));
+                            return response(404, json!({"success":false}));
+                        }
+                        2 | 3 => {
+                            assert!(req.uri().path().ends_with("/myitem"));
+                            let mut pack = pack();
+                            pack["download_present"] = json!(step == 3);
+                            pack["download_finished"] = json!(step == 2);
+                            pack["progress"] = json!(0.25);
+                            pack
+                        }
+                        4 => Value::Null,
+                        5 => return response(429, json!({"success": false})),
+                        6 | 7 => return mock(req, next),
+                        _ => panic!("duplicate request"),
+                    };
+                    response(200, json!({"success":true,"data":data}))
+                })
+                .build()
+                .into(),
+        };
+        let mut polls = vec![];
+        assert_eq!(
+            client.fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, progress| {
+                polls.push((delay.as_secs(), progress));
+                Ok(())
+            }),
+            Ok(LINK.into())
+        );
+        assert_eq!(polls, [(2, 0), (4, 25), (8, 25), (16, 25), (30, 25)]);
     }
 
     #[test]
@@ -821,11 +1092,7 @@ mod tests {
         for (status, code, message) in [
             (401, "BAD_TOKEN", BAD_KEY),
             (404, "DOWNLOAD_NOT_CACHED", NOT_CACHED),
-            (
-                429,
-                "ACTIVE_LIMIT",
-                "TorBox limit reached. Try again later.",
-            ),
+            (429, "ACTIVE_LIMIT", BUSY),
             (307, "", INVALID),
             (200, "", INVALID),
         ] {

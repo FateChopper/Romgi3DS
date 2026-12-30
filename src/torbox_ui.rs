@@ -15,6 +15,7 @@ pub enum TorBoxAction {
     Page(usize),
     Select(usize),
     Download,
+    Fetch,
     Disconnect,
 }
 
@@ -167,10 +168,24 @@ impl Model {
                 let Some((_, link)) = &self.cloud.pending else {
                     return vec![Row::new("Back", "Select a file first", 21, Back)];
                 };
+                if matches!(link.target, Some(Target::Catalog { .. })) {
+                    return vec![
+                        Row::new(
+                            format!("Cached only   •   {}", bytes(link.size)),
+                            "Add only if already cached on TorBox",
+                            26,
+                            Cloud(Download),
+                        ),
+                        Row::new(
+                            format!("Fetch and download   •   {}", bytes(link.size)),
+                            "TorBox may fetch the whole pack and use a slot",
+                            26,
+                            Cloud(Fetch),
+                        ),
+                        Row::new("Cancel", "Leave the queue unchanged", 21, Back),
+                    ];
+                }
                 let description = match &link.target {
-                    Some(Target::Catalog { .. }) => {
-                        "Adds the cached torrent to your account".into()
-                    }
                     Some(Target::Cloud {
                         torrent,
                         file,
@@ -230,7 +245,12 @@ impl Model {
             self.hint = self.backend.account.status.into();
             return;
         }
-        if self.backend.jobs.iter().any(|j| j.same_download(&link)) {
+        if self
+            .backend
+            .jobs
+            .iter()
+            .any(|j| j.same_download(&link) && !j.can_retry_miss(&link))
+        {
             self.go(Route::Downloads);
             self.hint = "Already in Downloads or Library.".into();
             return;
@@ -277,8 +297,10 @@ impl Model {
                     }
                 }
             }
-            Download if self.route == Route::TorBoxReview => {
-                if let Some((game, link)) = self.cloud.pending.take() {
+            Download | Fetch if self.route == Route::TorBoxReview => {
+                if let Some((game, mut link)) = self.cloud.pending.take() {
+                    link.allow_uncached =
+                        action == Fetch && matches!(link.target, Some(Target::Catalog { .. }));
                     self.backend.enqueue(game, link);
                     self.back();
                     self.go(Route::Downloads);
@@ -360,6 +382,60 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             view.draw(ctx, m, role, rect, 1.);
         });
+    }
+
+    #[test]
+    fn uncached_review_requires_a_fresh_visible_press_for_each_choice() {
+        for role in [Role::Controls, Role::Solo] {
+            let (mut m, _) = session(false);
+            m.backend.account.connected = true;
+            m.review_torbox(
+                Game::default(),
+                Link {
+                    target: Some(Target::Catalog {
+                        hash: "a".repeat(40),
+                        path: "Pack/one.zip".into(),
+                    }),
+                    filename: "one.zip".into(),
+                    size: 6,
+                    ..Link::default()
+                },
+            );
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let cached = Action::Cloud(TorBoxAction::Download);
+            let fetch = Action::Cloud(TorBoxAction::Fetch);
+            assert_eq!(m.rows()[0].action, cached);
+            assert_eq!(m.rows()[1].action, fetch);
+            view.input(&mut m, &[], 1., 0.);
+            m.act(fetch);
+            assert_eq!(m.route, Route::TorBoxReview);
+            draw(&mut view, &ctx, &mut m, role);
+            let time = m.ticks + 0.01;
+            view.input(&mut m, &[], 1., time);
+            for action in [cached, fetch] {
+                assert!(!m.accepts_press(action, None));
+            }
+            m.ticks += 0.25;
+            for action in [cached, fetch] {
+                assert!(m.accepts_press(action, None));
+            }
+            m.reset_panel_review();
+            assert!(!m.accepts_press(fetch, None));
+            draw(&mut view, &ctx, &mut m, role);
+            let time = m.ticks + 0.01;
+            view.input(&mut m, &[], 1., time);
+            m.ticks += 0.25;
+            m.act(fetch);
+            assert_eq!(m.route, Route::Downloads);
+        }
+        let mut m = file_list();
+        m.input(Key::Ok);
+        assert_eq!(m.route, Route::TorBoxReview);
+        assert!(!m
+            .rows()
+            .iter()
+            .any(|r| r.action == Action::Cloud(TorBoxAction::Fetch)));
     }
 
     #[test]

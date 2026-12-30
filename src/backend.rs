@@ -110,6 +110,9 @@ pub struct Game {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
+    // Only the explicit catalog fetch action grants this permission.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) allow_uncached: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -173,6 +176,7 @@ pub struct Backend {
     pub catalog_revision: u64,
     pub catalog_error: bool,
     pub jobs: Vec<Job>,
+    pub(crate) caching: std::collections::HashMap<u64, u8>,
     pub(crate) completed: Vec<usize>,
     pub(crate) switch_library: std::collections::BTreeMap<String, Vec<usize>>,
     switch_cloud: std::cell::OnceCell<std::collections::BTreeMap<String, Vec<usize>>>,
@@ -220,6 +224,7 @@ enum Action {
     Pause(u64),
     Resume(u64),
     Cancel(u64, u64),
+    Caching(u64, Option<u8>),
     Progress(u64, u64, u64),
     Finished(u64, Result<u64, &'static str>),
     SetFiling(Option<u64>),
@@ -249,6 +254,7 @@ enum Notice {
     CancelFailed(u64, u64),
     Jobs(Vec<Job>),
     FileRom(Filing),
+    Caching(u64, Option<u8>),
     Progress(u64, u64, u64),
     Status(String),
 }
@@ -298,6 +304,7 @@ impl Backend {
             catalog_revision: 0,
             catalog_error: false,
             jobs: Vec::new(),
+            caching: Default::default(),
             completed: Vec::new(),
             switch_library: Default::default(),
             switch_cloud: Default::default(),
@@ -480,6 +487,10 @@ impl Backend {
                 Notice::Jobs(jobs) => {
                     self.queue_error = false;
                     self.queue_loaded = true;
+                    self.caching.retain(|id, _| {
+                        jobs.iter()
+                            .any(|j| j.id == *id && j.state == State::Downloading)
+                    });
                     self.jobs = jobs;
                     // A job may finish while cancellation is being attempted.
                     if self.cancel_failed.is_some_and(|id| {
@@ -497,6 +508,13 @@ impl Backend {
                 }
                 Notice::FileRom(task) if Some(task.selection_id) == self.filing_selection => {
                     self.pending_filing = Some(task);
+                }
+                Notice::Caching(id, percent) => {
+                    if let Some(percent) = percent {
+                        self.caching.insert(id, percent);
+                    } else {
+                        self.caching.remove(&id);
+                    }
                 }
                 Notice::Progress(id, done, total) => {
                     if let Some(job) = self.jobs.iter_mut().find(|job| job.id == id) {

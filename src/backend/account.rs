@@ -194,6 +194,7 @@ fn cloud_link(file: torbox::CloudFile) -> Option<Link> {
     // derive the safe local filename from the same validated leaf.
     let filename = torbox::valid_cloud_name(&file.name)?;
     queue::validated(Link {
+        allow_uncached: false,
         sha256: None,
         target: Some(Target::Cloud {
             torrent: file.torrent,
