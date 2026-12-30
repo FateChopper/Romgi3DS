@@ -3,132 +3,763 @@
   "versionCode": 21,
   "sha": "bf1297347dc06716128053ee16de3088a665a393",
   "tree": "48275fb0c947ab7ddc288faf65f82ea4a6532b8c",
-  "completed": 0,
-  "passed": 0,
+  "completed": 90,
+  "passed": 90,
   "findings": [],
   "matrix": [
     [
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending"
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending"
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       ""
     ]
   ],
-  "audit": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01 and D5-515-02. In src/view.rs View::list the ReviewCatalog guard suppresses both Select painting and hit registration on Nothing, preserving Back. View::input clears replaced layouts and intercepts recovery shortcuts before authorizing any catalog row. I reran catalog_review_select_prompt_tracks_actionable_focus, manifest_preview_preserves_cancel_on_queued_confirmation and stick_reconnect_retires_both_hit_maps_even_when_still_linked. All passed, covering row focus, both A and Start during the manifest response, and stale panel input.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The new catalog marker in src/view.rs requires Route::ReviewCatalog and writes CatalogUi.shown_serial. It cannot satisfy the separate cloud.shown_serial and confirm_after checks in src/torbox_ui.rs torbox_action. The TorBox matching path still verifies ready file ID, size and original leaf in src/backend/torbox.rs. I reran rapid_confirmation_waits_for_the_controls_frame_on_either_display, hidden_cloud_review_cannot_authorize_the_replacement_panel and stick_recovery_preempts_an_armed_cloud_download_in_either_order. All passed. No provider calls were needed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs clears pending input on every panel when an import result arrives. The new approved-review marker is a numeric serial. src/catalog_ui.rs close_review clears it, and catalog_action rejects pending checks, preview errors and unshown manifest results. Direct document handling retains src/import.rs checkUriPermission. The new pending reconnect log contains just the display method. My four vault tests, masked_grid_key_never_reaches_history_or_search and only_a_confirmed_private_copy_can_be_installed all passed. Android Keystore and real URI grants still need device checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02. Surface::layout polls before dispatch, so src/catalog_ui.rs poll_catalog remembers pending Cancel at index 1 and selects the final Cancel row after optional version and storage insertions. The new serial makes the previous confirmation stale. Session::role in src/android.rs resets that serial on link changes through Model::reset_panel_review. I reran both manifest_preview tests, including the hero-only, faded, panel reset and host-confirmation branches, plus check_full_catalog_offline. All passed. A separate local synthetic replay produced US and GB 128 listings each with no links and homebrew 160 listings with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/catalog_ui.rs handles the newly preserved Cancel as Back and reaches backend.refresh only through the guarded Install branch. This does not issue queue cancellation. The host loop in src/android.rs retains Session.export and Session.filing during reconnect and restricts folder startup to !companion. src/backend/queue.rs offer_filing rejects parallel copies. Both cancellation tests, filing_is_durable_serial_and_bound_to_the_selected_folder, completed_transfer_requires_redraw_before_controller_exports and the worker export-length check passed in my run. External provider copies were not exercised.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs Surface::layout polls and dispatches input before drawing, then View::move_targets clears hits below 0.3 opacity. The new ReviewCatalog serial therefore cannot be armed by that faded frame or by a Hero frame lacking catalog targets. I reran manifest_preview_requires_visible_controls_before_install, panel_timing_reports_only_one_stable_linked_sample and audio_tracks_failed_swaps_retirement_and_recovery_across_panels successfully. The final EGL log shows 30 routes in three layouts with resizing, swap and fallback. Physical frame timing and audibility remain separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01. In scripts/test-device.sh the two new indexed log matches must occur while only display 0 remains. The fresh frame, top host PID, same-display window and unchanged Activity counters distinguish a retained Presentation request from ordinary Activity startup at 744 × 648. The diagnostic in src/android.rs follows the generation check. I verified the API 33 workflow invokes the smoke script and bash -n passed. All 28 display tests and both new catalog manifest regressions passed locally. This validates host behavior and the script, without claiming an emulator result.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The final AndroidManifest.xml changes only 20 to 21 and 0.5.14 to 0.5.15. The private companion and lower task affinity agree with the release checks. I verified the previous APK checksum locally. android/AppUpdate.java upgrade checks package, signer, increasing code and selected version. src/update_ui.rs requires its own revision, serial and delay even after the new catalog review logic. All four update UI tests passed, including hidden_update_requires_a_fresh_confirmation_after_recovery. Signed candidate verification and actual upgrade installation are separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "I checked README.md, docs/guide.md, docs/build.md and the release notes against the final cancel-preservation code and Retry::observe. The guide distinguishes a previously linked panel and One screen cancellation. The build notes correctly place hero-only manifest rejection in offline tests and describe detached R3 as a script check. Both new manifest tests and the dropped-callback test passed locally. I reran review/check10.py, verifying 135 references, nine unchanged published download links and the notes-only workflow delta. Physical Thor visibility remains explicitly unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01. In src/android.rs the owner generation check precedes Retry::record_attempt. In src/display.rs begin_probe latches the alternate route, record_attempt(None) keeps it and observe(false, ...) clears it. Both new retry tests passed on this candidate. The panel reset regression also confirms a reconnect cannot reuse a previously authorized manifest install.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "View::input in src/view.rs checks recovery shortcuts first. The new Catalog action test runs only on ReviewCatalog and cannot mark the TorBox serial. src/torbox_ui.rs still requires a matching serial and elapsed delay for Download. Rapid confirmation, stick recovery on an armed review, hidden cloud review and Grid lookup deduplication all passed in my final runs.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The catalog guard stores only a serial. src/catalog_ui.rs close_review clears it and still discards staged copies. src/android.rs logs only the route enum for pending reconnect. The final private-copy confirmation test, import header and path tests, vault alias separation and both masked editor tests passed. I found no new path from controller recovery to credential disclosure.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02 resolved. src/catalog_ui.rs poll_catalog preserves Cancel as the last row after a response. Install rejects a manifest whose serial has not been shown. I reproduced both failures on 5f1e8e4, passed the identical tests on the corrected source and matched its src directory byte for byte to this candidate. Both final regressions passed, including panel reset. Six independent Solo and Controls cases confirmed Cancel before input. Synthetic replay also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/model.rs only accepts CopyToFolder for the active completed job and a ready, idle folder. Queue::offer_filing in src/backend/queue.rs remains bound to one selection and one in-progress copy. The final tests for completed-transfer redraw, stale folder choices, worker length checks and failed cancellation passed. The new review reset does not authorize or resubmit an export.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs polls before dispatch and calls move_targets with the painted transition. Cleared hits cannot satisfy the new src/view.rs catalog check, as the faded-frame regression confirmed. The final footer test passed for all three rows. The final EGL log includes 30 routes in three layouts. The stable timing and audio recovery tests passed locally. Physical output remains unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh waits for two additional pending Presentation diagnostics after KEYCODE_BUTTON_THUMBR with only display 0 present. Its 744 × 648 reattachment distinguishes manual selection from Auto in src/display.rs. It checks a new frame, same-display window, unchanged host PID and no new Activity attempt. bash -n passed. The API 33 device.yml job invokes this script. This is a review of test logic only.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The final AndroidManifest.xml retains dev.fatechopper.romgi3ds and advances to 21. Cargo and lock agree on 0.5.15. AppUpdate.upgrade still requires the selected name, higher code and same signer and package. src/update_ui.rs requires the current revision, visible serial and delay independently of the catalog guard. All four update UI tests passed, including recovery and non-newer rejection. No installation was attempted.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The updated README, docs/guide.md and workflow notes now describe Cancel focus on manifest completion. That matches both queued-confirmation tests and the independent focus checks. docs/build.md distinguishes the hero-only guard from the R3 emulator check. I reran check10.py successfully for all 135 references, nine unchanged published links, version consistency and the notes-only workflow diff.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01. In src/android.rs the host checks owns_launch before recording any result. src/display.rs Retry::begin_probe retains the requested alternate across record_attempt(None), while Session::role invalidates armed reviews when linkage changes. manual_switch_survives_empty_probes_until_the_first_real_wake_attempt, dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer and hidden_cloud_review_cannot_authorize_the_replacement_panel all passed. A display switch gives no authority to enqueue a file.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01. src/view.rs View::list suppresses both Select text and the row tap target on Action::Nothing in ReviewCatalog. catalog_review_select_prompt_tracks_actionable_focus passed for description, Import and Cancel. switch_reviews_are_offline_and_controller_cancel_restores_focus confirms repeated A on the description starts no import. switch_match_replacing_busy_torbox_shortcut_requires_redraw also passed for a changing provider action.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The new src/android.rs diagnostic formats only src/display.rs Route values. It cannot include provider status, a filename or a signed URL. src/vault.rs Credential separates smoke and production aliases and files. src/grid_ui.rs clears its cache independently of src/backend/account.rs clearing the TorBox queue key. The distinct-alias, independent-disconnect, masked_grid_key_never_reaches_history_or_search and requestdl_rejects_encoded_bearer_in_cdn_url tests passed. Android Keystore execution remains a device check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02. src/catalog_ui.rs poll_catalog preserves Cancel at the last row when a preview changes row count. catalog_action rejects pending, failed or unseen manifest installs. src/view.rs View::input requires the current serial and a catalog row hit, which src/model.rs reset_panel_review invalidates. Both manifest_preview tests and check_full_catalog_offline passed, including host confirmation after a controls redraw. Fresh synthetic switch_snapshot_replay returned 128 US and 128 GB titles with zero links and 160 homebrew titles with 128 links. No provider traffic was needed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/backend/queue.rs download resolves a fresh TorBox URL per attempt, rechecks cancellation and account identity, then drops the key before transferring. offer_filing serializes by selection ID. src/model.rs open_export_source rechecks file length. cloud_resume_metadata_omits_signed_urls, disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files, filing_is_durable_serial_and_bound_to_the_selected_folder and export_checks_completed_length_again_when_worker_opens_file passed. Display retry does not resubmit a queue job. Android folder copies remain untested here.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs Surface::layout polls before input and draws afterward. The src/view.rs catalog guard examines the prior hit list, so an arriving manifest cannot authorize its own frame. Hero bypasses the list. manifest_preview_requires_visible_controls_before_install passed for hero, faded and replacement frames. The preferred-cover, audio_tracks_failed_swaps_retirement_and_recovery_across_panels and panel_timing_reports_only_one_stable_linked_sample tests passed. The EGL log covers 30 routes in three layouts, without measuring Android latency.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh passed bash -n. wait_for_smoke_log still defaults to the first provider marker but counts two new Presentation requests after R3. At 744 × 648, src/display.rs is_thor_panel returns false, so automatic detection would choose Activity. Fresh frame, matching window, unchanged host PID and Activity attempt counts distinguish recovery from a restart. .github/workflows/device.yml runs the script and retains captures. The host empty-probe test passed. No emulator or physical result inferred.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "AndroidManifest.xml retains dev.fatechopper.romgi3ds and advances code 20 to 21. Cargo.toml and Cargo.lock agree on 0.5.15. android/ReleaseFeed.java accepts numeric non-draft releases and checks the expected asset URL, while AppUpdate.upgrade requires matching signer, package, selected version and a higher code. invalid_or_non_newer_status_never_offers_a_download and hidden_update_requires_a_fresh_confirmation_after_recovery passed. The release workflow still checks signer and package. Actual signed upgrade remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "docs/guide.md and README.md distinguish pending 0.5.15 from the published 0.5.14 download. The Cancel and Switch instructions agree with src/catalog_ui.rs catalog_rows and both passing manifest regressions. The guide's cached-only TorBox flow agrees with src/backend/torbox.rs cached and the passing ready-file and ambiguous-member tests. Reran check10.py successfully for 135 references, nine unchanged download links, version agreement and a notes-only release workflow change. docs/build.md correctly limits the detached-display scenario to a scripted check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01 resolved. In src/android.rs the host rejects results failing owns_launch before calling record_attempt. In src/display.rs Retry::begin_probe retains the alternate route through empty attempts, and observe resets it on One screen or a fresh peer. The new log formats only Activity or Presentation. The original replay returned Activity in error. The final manual_switch_survives_empty_probes_until_the_first_real_wake_attempt, dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer and queued_display_actions_require_the_current_owner_and_generation tests passed in my isolated run.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01 resolved. src/view.rs View::list skips both drawing Select and registering the footer target for Action::Nothing in ReviewCatalog. The baseline trace showed both present on the initial row. catalog_review_select_prompt_tracks_actionable_focus passed for the informational row and both actionable rows. switch_reviews_are_offline_and_controller_cancel_restores_focus also passed, covering repeated A and intentional cancellation without starting the import.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/grid_api.rs client disables redirects and get attaches the bearer only to API requests. src/backend/torbox.rs constrains catalog adds to cached items and checks ready member identity, size and original leaf on cloud retry. The catalog guard in View::input is route-specific and cannot arm TorBox. Tests for masked Grid input, paths_and_signed_links_stay_local_even_on_refresh, duplicate or unready member IDs, encoded credentials, and hidden_cloud_review_cannot_authorize_the_replacement_panel passed using host fixtures.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02 resolved. I checked the earlier failures against src/catalog_ui.rs poll_catalog, catalog_action and close_review. Cancel now maps to the final row even if storage rows appear. Installation after a manifest response needs a successful summary and matching shown_serial. src/model.rs reset_panel_review invalidates it. Both manifest_preview tests and only_a_confirmed_private_copy_can_be_installed passed. My fresh TMPDIR run passed 187 tests, excluding four loopback cases and the separately run synthetic switch_snapshot_replay. That replay passed with 128 US and 128 GB listings and no regional links, plus 160 HB listings with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs keeps folder copying in the host session and requires an empty filing slot before consuming next_filing. src/backend/queue.rs offer_filing ties a copy to the selected folder. Cancellation persists removal before discarding partial data, and finish rejects missing or paused jobs. Tests passed for durable serial filing, failed cancellation, late completion, cloud-only pause on disconnect, worker length revalidation and redraw before export. Panel recovery adds no new copy or transfer trigger. Provider I/O was outside this run.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs Surface::layout polls before input and calls move_targets during fades. src/view.rs clears targets below 0.3 opacity, and Hero bypasses the catalog action list. manifest_preview_requires_visible_controls_before_install passed for stale, hero-only, faded and replacement-panel states. src/android.rs Session::audio still uses Panel::any_audible and mute settings. audio_tracks_failed_swaps_retirement_and_recovery_across_panels passed. The host EGL log covers 30 routes in three layouts without establishing physical display visibility or audio output.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh passed bash -n. Its detached R3 check baselines matching log lines, waits for two additional acknowledgements and requires a new Presentation frame and matching visible window on 744 × 648. src/display.rs is_thor_panel excludes that size, so default detection cannot satisfy this via its preferred Presentation path. Host PID and Activity count checks reject process replacement or fallback. The added script reads a fixed route message and numeric IDs. It retains the Keystore success assertion. Device execution is a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "AndroidManifest.xml changes only 0.5.14/20 to 0.5.15/21, preserving the app ID, disabled backup and nonexported update receiver. Cargo.toml and Cargo.lock agree. android/AppUpdate.java upgrade checks package, signer, increasing code and requested version. ReleaseFeed.java validates size and SHA-256. The release workflow retains its signer pin and package and ABI checks. hidden_update_requires_a_fresh_confirmation_after_recovery passed. This verifies source eligibility only. The signed candidate and in-place installation require separate checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "README.md and docs/guide.md separate pending 0.5.15 behavior from the 0.5.14 signed download and describe preserving Cancel, same-session recovery and One screen. docs/build.md separates host confirmation tests from the device procedure. I ran review/check10.py against this tree. It checked 135 local or main references and nine unchanged published download links and verified that only the release notes changed in .github/workflows/release.yml. The release instructions preserve checksum verification and the physical Thor caveat.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01. In src/android.rs the host rejects outdated launch generations before recording attempts. Retry::begin_probe in src/display.rs retains the alternate choice across empty probes. A linked-state change calls reset_panel_review, so a previous catalog permission cannot carry into a replacement display. Both manual_switch_survives_empty_probes_until_the_first_real_wake_attempt and manifest_preview_requires_visible_controls_before_install passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01. The old footer test observed both text and target on row zero. In src/view.rs View::list now skips both for Action::Nothing in ReviewCatalog. The final focus test passed with both returning on Import and Cancel. The separate D5-515-02 regression also passed with A and Start leaving a pending manifest review via Cancel after the response changes row positions.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The new catalog state in src/view.rs uses a separate ReviewCatalog branch. In src/torbox_ui.rs a TorBox transfer still needs its own review serial and confirmation interval. The catalog branch in src/backend/torbox.rs requests cached content only. Both catalog_requires_connection_and_explicit_review_before_enqueuing and match_by_path_and_size_or_fail_closed passed. Synthetic US and GB replay each yielded 128 listings and zero download links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The manifest result guard in src/catalog_ui.rs sits after the route and pending checks. Local files reach review via the private inbox. In src/import.rs Android checks the URI grant, and stage verifies the header and creates an exclusive mode 0600 copy. The host checks header_not_extension_decides_the_format and only_a_confirmed_private_copy_can_be_installed passed. The new reconnect log prints only the display route. Android grant enforcement remains a device check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "In src/backend/queue.rs Queue::offer_filing uses the completed job's saved platform and selected folder identity. A catalog change cannot redirect a pending copy to the newly browsed platform. The host-only filing branch in src/android.rs still checks for a running task before starting another. filing_uses_the_same_folder_as_the_private_source_after_restart and filing_is_durable_serial_and_bound_to_the_selected_folder passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "Surface::layout in src/graphics.rs polls before input and calls move_targets during fades. A faded controls frame clears the hit map and a hero frame cannot register a catalog action. The manifest visibility regression passed through both cases. My isolated dual_test passed 30 routes including ReviewCatalog in three layouts, resizing, swap and fallback. audio_tracks_failed_swaps_retirement_and_recovery_across_panels passed on the host.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh waits for the offline US review before capture and backs out without selecting Import. Its detached R3 case counts two new pending messages, then requires a fresh Presentation, matching window and unchanged host PID and Activity attempts. The API 33 x86_64 device workflow invokes this script. Shell syntax passed. I ran 187 host tests without loopback transfers and one separate synthetic replay in private temporary directories. No emulator or physical device result inferred.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The unchanged dev.fatechopper.romgi3ds package and code 21 follow code 20. android/AppUpdate.java upgrade still requires matching signer, package and requested version name plus an increasing version code. The catalog review serial is session state and the diff leaves registry and preference storage unchanged. upgrade_offline_switch_and_remove_leave_original_files_intact and switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases passed. Signed APK installation remains separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "docs/guide.md correctly distinguishes the pending 0.5.15 review behavior from 0.5.14. Its two Down presses from a Switch description agree with src/catalog_ui.rs and the passing switch_reviews_are_offline_and_controller_cancel_restores_focus test. The README and release notes correctly describe preserved Cancel focus for the asynchronous case. My check10.py run verified 135 references, nine unchanged published download links and a notes-only workflow diff.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01 passed. In src/display.rs Retry::begin_probe retains Requested across empty probes. src/android.rs checks owns_launch before record_attempt and keeps export and filing in Session outside the panel map. manual_switch_survives_empty_probes_until_the_first_real_wake_attempt and dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer passed. No queue action is issued by reconnect.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01 passed. src/view.rs View::list skips both drawing and registering the no-op Select footer. The baseline log showed both present on row 0. catalog_review_select_prompt_tracks_actionable_focus passed for all three rows. completed_transfer_requires_redraw_before_controller_exports also passed, protecting a finished job from an old Pause input.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "In src/torbox_ui.rs Download still consumes a pending job only after its own serial and time guard. A catalog action seen by View::input cannot arm this path. stick_recovery_preempts_an_armed_cloud_download_in_either_order and cloud_retry_rejects_renames_hidden_by_local_filename_sanitization passed, including remote identity checks in src/backend/torbox.rs.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs logs only the two-valued display route on an unattempted switch. src/backend/account.rs Command::Disconnect still clears the key and signals the queue separately. disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link passed with local fixtures. Display loss has no corresponding credential or resume-data side effect.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02 passed. src/graphics.rs polls before input. src/catalog_ui.rs poll_catalog preserves Cancel as the last row, then Install checks the current shown_serial for manifest results. The two manifest_preview tests rejected a stale install including after panel reset and allowed cancellation without loading. The synthetic replay yielded 0 US, 0 GB and 128 HB links, keeping regional listings separate from downloadable content.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs Surface::layout dispatches input against the prior frame. src/view.rs move_targets clears faded hits, preventing an invisible catalog action from authorizing import. manifest_preview_requires_visible_controls_before_install and audio_tracks_failed_swaps_retirement_and_recovery_across_panels passed. The EGL log covers 30 routes in three layouts, without device timing evidence.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "bash -n passed for scripts/test-device.sh. The detached R3 scenario counts two new pending messages and requires a fresh visible Presentation on 744x648 with unchanged host PID and companion attempts. This rules out a restart that would rebuild queue state. .github/workflows/device.yml runs the scenario on API 33 x86_64. Active Android folder copies across reconnect remain untested here.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "AndroidManifest.xml preserves dev.fatechopper.romgi3ds and advances code 20 to 21. android/AppUpdate.java upgrade requires matching signer, package and version name plus increased code. The local prior APK checksum passed. src/backend/queue.rs restore is unchanged and legacy_cloud_queue_keeps_partial_and_complete_jobs passed. Actual signed installation remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "docs/guide.md distinguishes pending 0.5.15 from the published beta and correctly separates keeping Cancel selected from confirming import. The release notes preserve old TorBox partials and direct users to a fresh review, consistent with legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name. check10.py validated 135 references, nine unchanged download links and a notes-only workflow diff.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01 fixed. src/display.rs Retry::begin_probe retains the alternate route through empty probes, and src/android.rs observes only nonretired companions with recent frames. The baseline replay lost Presentation. On this tree manual_switch_survives_empty_probes_until_the_first_real_wake_attempt and audio_tracks_failed_swaps_retirement_and_recovery_across_panels passed. A pending launch cannot make a retired panel audible.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01 fixed. The previous row-zero test showed both Select and its hit target. In src/view.rs View::list the same guard now skips badge, label and target on Action::Nothing. Solo and Controls share this branch. catalog_review_select_prompt_tracks_actionable_focus passed at 900 × 600 for description, Import and Cancel. Back remains available.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/grid_ui.rs Model::cover falls back to the original art per game. preferred_cover_keeps_the_correct_original_for_each_screen and both_panels_share_only_the_in_flight_decode passed. The new src/view.rs review hit scan is route-specific and performs no lookup. hidden_cloud_review_cannot_authorize_the_replacement_panel also passed, keeping provider confirmation separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs logs the pending display route enum only. src/view.rs keeps the editor on masked_key and handles recovery before other keys in a batch. key_editor_never_displays_or_reuses_a_secret, masked_grid_key_never_reaches_history_or_search and vault isolation tests passed. The new review state is a serial, with no credential data.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02 fixed. src/graphics.rs Surface::layout polls before dispatch, explaining the two prior failures. src/catalog_ui.rs poll_catalog now follows Cancel to its new index. View::input arms a matching serial only with a catalog row hit, and src/model.rs invalidates it on panel reset. Both manifest_preview tests passed including faded and hero-only draws, stale A and Start, and confirmation after Controls redraw. Synthetic replay returned 128 US, 128 GB and 160 homebrew listings.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs retains the export receiver and filing task in Session across EGL replacements. src/view.rs checks focused action and identity before controller activation. completed_transfer_requires_redraw_before_controller_exports and download_progress_does_not_invalidate_a_visible_job_tap both passed. The new catalog guard cannot block a still-current queue row or promote Pause to Export.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh passed bash -n. The new detached R3 case requires two additional pending messages, a fresh Presentation frame at 744 × 648, matching visible window and stable host PID, with no intervening Activity attempt. This distinguishes the requested switch from Auto. .github/workflows/device.yml runs the script and collects captures. Host EGL passed 30 routes in three layouts. Android execution remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "AndroidManifest.xml retains the package and required OpenGL ES 3 feature while moving code 20 to 21. Cargo.toml and Cargo.lock agree at 0.5.15. android/AppUpdate.java upgrade checks signer, package, increasing code and version. .github/workflows/release.yml verifies the signer and ARM64 library. hidden_update_requires_a_fresh_confirmation_after_recovery passed. Signed installation remains unverified here.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "README.md and docs/guide.md separate pending 0.5.15 from the 0.5.14 download. The guide's Cancel, read-only footer and One screen instructions match the new focus, manifest and dropped_callback tests. docs/build.md separates 20-frame CPU means from GPU and sustained performance. panel_timing_reports_only_one_stable_linked_sample passed. Release notes retain the physical Thor caveat.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01 resolved. I replayed both display binaries. The original incorrectly resumed Activity after R3 and an empty probe. The final src/display.rs Retry::begin_probe keeps Requested until an actual attempt, fresh peer or solo reset. src/android.rs validates the generation before consuming the callback, while Session::role invalidates catalog confirmation when linked changes. manual_switch_survives_empty_probes_until_the_first_real_wake_attempt and dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer passed. The smoke check waits for two new pending messages before attaching.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01 resolved. I reran catalog_review_select_prompt_tracks_actionable_focus and reproduced both unwanted row-0 outputs on the old binary. Final src/view.rs View::list suppresses the prompt and footer hit together on Nothing, preserving Import and Cancel. View::input checks recovery before granting catalog confirmation, so a stick click cannot arm the replacement frame. stick_reconnect_retires_both_hit_maps_even_when_still_linked and both new manifest_preview tests passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The new src/view.rs marker is scoped to ReviewCatalog, separate from TorBoxReview. I traced src/backend/torbox.rs resolve through the ready member, expected leaf and size checks, and src/grid_ui.rs lookup through the connected and duplicate checks. The host rerun passed hidden_cloud_review_cannot_authorize_the_replacement_panel, cloud_retry_rejects_renames_hidden_by_local_filename_sanitization and deduplicates_lookups_and_keeps_mismatched_results_off_the_current_game. No provider request is needed to mark a catalog frame.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/catalog_ui.rs close_review clears the permission serial and removes the staged offer on exit. src/import.rs still checks the URI grant and creates exclusive mode 0600 copies. The only new app diagnostic in src/android.rs logs a display route, important because device.yml uploads logcat even after failures. I reran stable_identity_never_overwrites_a_pending_file, production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files and masked_grid_key_never_reaches_history_or_search successfully. No live credentials were used.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02 resolved. I independently rebuilt the reporter’s original frozen checkout with only the test patch. Both regressions failed there, with an import on Cancel and a stale A changing the route. Both passed on this candidate. src/catalog_ui.rs poll_catalog preserves Cancel at the final index. catalog_action requires the matching shown_serial for a successful manifest. Stale taps, Hero, faded Controls and reset panels were rejected, while redraw allowed confirmation. check_full_catalog_offline and switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "The final src/model.rs reset_panel_review invalidates three review routes without changing Transfer, queue ownership or pending copies. src/backend/queue.rs persists cancellation before removing a partial and finish discards replies for deleted jobs. In src/android.rs only the host polls filing. I reran cancel_during_completion_never_publishes_partial_file, filing_is_durable_serial_and_bound_to_the_selected_folder, completed_transfer_requires_redraw_before_controller_exports and export_checks_completed_length_again_when_worker_opens_file successfully. Android provider behavior is separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs Surface::layout polls before dispatch and move_targets clears faded hit maps. Only a previously drawn Controls or Solo catalog row in src/view.rs can mark the review serial. I reran target/debug/examples/dual_test across all 30 routes, three layouts, resizing, swap and fallback. The focused manifest test exercised cleared targets. audio_tracks_failed_swaps_retirement_and_recovery_across_panels passed for the shared audio decision in src/android.rs Session::audio. No hardware frame-rate claim.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "I verified 0.5.15 across Cargo.toml, Cargo.lock and AndroidManifest.xml, with code 21 replacing 20 and the package unchanged. The local prior APK passed its checksum. android/ReleaseFeed.java select validates uploaded asset identity and android/AppUpdate.java upgrade checks package, signer, version name and code advance. The release workflow checks these against the signed artifact. The x86_64 preview smoke gate cannot demonstrate a production in-place upgrade. hidden_update_requires_a_fresh_confirmation_after_recovery passed with the extended review reset.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "I reran review/check10.py. The 135 local references and fragments resolved, nine published download links still use 0.5.14, and workflow changes are confined to notes. The new Cancel guidance in docs/guide.md and the release notes matches the passing queued-confirmation test. docs/build.md correctly distinguishes the Hero-only check from the detached R3 test on the 744×648 display. I verified the latter against scripts/test-device.sh and checked its Bash syntax.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D1-515-01. In src/android.rs android_main, owns_launch filters stale results before Retry::record_attempt. In src/display.rs begin_probe now stores the alternate route, None keeps it and observe(false, ...) clears it. I reran manual_switch_survives_empty_probes_until_the_first_real_wake_attempt and dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer. Both passed. The unsigned ARM64 libromgi.so includes the new pending-route diagnostic absent from 0.5.14, while Companion and PanelPresentation still resolve in the unchanged DEX.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D2-515-01. src/view.rs View::list skips rendering and registering the entire Select target on ReviewCatalog Action::Nothing rows. Back still has a separate target. I reran catalog_review_select_prompt_tracks_actionable_focus and switch_reviews_are_offline_and_controller_cancel_restores_focus. They passed across info, import and cancel. View::input keeps the update revision guard separate from the catalog hit check. hidden_update_requires_a_fresh_confirmation_after_recovery also passed, so an R3 recovery cannot reuse the old permission or download action.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/model.rs Model::poll supplies a Grid title only for Game. The catalog preview response cannot itself request a Grid lookup. src/torbox_ui.rs torbox_action still requires a current cloud review serial and elapsed guard before enqueue. src/backend/torbox.rs check_member requires a unique ready member with matching size. Reran deduplicates_lookups_and_keeps_mismatched_results_off_the_current_game, hidden_cloud_review_cannot_authorize_the_replacement_panel and member_ids_must_be_unique_and_ready_for_both_transfer_types successfully using offline fixtures.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "I compared the prior and candidate binaries. Both contain the same two production aliases from src/vault.rs Credential::alias, and classes.dex is byte-identical (SHA-256 af4b18bdda99eb36274adfab64e1163d1fea562ec4196499a95cd35b9059df18). SDK inspection of code 21 confirms only INTERNET and REQUEST_INSTALL_PACKAGES, backup disabled and AppUpdate$Result private. The reconnect log accepts a Route enum only. Reran all four vault tests including production/smoke separation and invalid record rejection. Android key persistence was not exercised.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02. I checked the failing fixture log against src/graphics.rs Surface::layout poll-before-input order. src/catalog_ui.rs poll_catalog now locates Cancel at the end after inserting details. Install rejects preview, error and unseen summary states. Model::reset_panel_review invalidates the shown serial on recovery. Both manifest_preview tests passed on rerun, including a fresh controls frame followed by host confirmation. only_a_confirmed_private_copy_can_be_installed and the favorite-slot refresh passed. A separate local synthetic replay produced US/GB 128 listings each with no links and HB 160 with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs Session keeps export and filing state across Panel::reconnect. Only the host starts a folder CopyTask, and src/backend/queue.rs offer_filing serializes jobs for the active selection. Cancel restores the job on failed persistence before any partial is cleared. My isolated run passed filing_is_durable_serial_and_bound_to_the_selected_folder, cancel_keeps_partial_when_removal_cannot_be_persisted, completed_transfer_requires_redraw_before_controller_exports and export_checks_completed_length_again_when_worker_opens_file. No provider or loopback transfer was used.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/graphics.rs Surface::layout draws after input. src/view.rs draw clears prior hits, keeps Hero out of list rendering, and move_targets clears faded targets. This prevents a hidden catalog frame from arming Install. The candidate SDK/ELF check found the three PanelPresentation JNI callbacks and four 16384-byte aligned load segments. Session::audio still requires Panel::any_audible. Reran failed-swap/retirement audio recovery, stereo gain and stable panel timing tests successfully. The final EGL log records 30 routes in three layouts. No physical audio or frame-rate claim.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh passed bash -n. Its emulator package suffix .preview and fully qualified dev.fatechopper.romgi.Companion align with the x86_64 smoke mode in scripts/build-android.sh and device.yml, separate from the production unsigned ARM64 input. I traced wait_for_smoke_log through both incremental empty-probe acknowledgments, then the new Presentation count, matching window, unchanged host PID and no new Activity attempt. At 744 x 648 src/display.rs launch_candidates would normally choose Activity, so a retained switch is distinguishable. This is a script review, not a hardware result.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "I reran review/check10.py from app. All 135 references resolved, all nine download links still name published 0.5.14 and the workflow changes only the notes. README.md and docs/guide.md separate pending 0.5.15 code 21 from signed code 20 and describe retaining Cancel and clearing the route with One screen. docs/build.md accurately describes the detached R3 check. The unsigned CI file verified independently as dev.fatechopper.romgi3ds code 21, SHA-256 3e991373a31152f041f8a362a868a3b2020dd09605f41a9d72eb4dbb661ec044, consistent with keeping the public links unchanged until signing and publication.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/display.rs Retry::begin_probe records the alternate before queuing. record_attempt(None) preserves it, and observe(false, ...) resets to detection. src/android.rs filters obsolete launch results. The manual_switch_survives_empty_probes and dropped_callback cases passed, supporting the guide's same-session scope and One screen cancellation for D1-515-01.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/view.rs View::list skips drawing and registering the A Select footer for ReviewCatalog Action::Nothing rows while Back remains separate. I compared the prior row-zero (true, true) failure with the passing catalog_review_select_prompt_tracks_actionable_focus test. The guide's two Down presses in a fresh Switch review correspond to Import then Cancel, resolving D2-515-01.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/catalog_ui.rs review_catalog bypasses manifest fetching for built-in Switch URLs. src/backend/torbox.rs cached and check_member require cached-only requests and a unique ready member of the correct size. switch_reviews_are_offline_and_controller_cancel_restores_focus, member_ids_must_be_unique_and_ready_for_both_transfer_types and hidden_cloud_review_cannot_authorize_the_replacement_panel passed. Opening review and R3 still cannot authorize a provider transfer.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs formats only a two-value display Route in the new pending log. src/vault.rs Credential::alias and file names isolate Grid and TorBox across smoke and production. The distinct-alias and masked-key tests passed along with only_a_confirmed_private_copy_can_be_installed, supporting the guide's credential separation and explicit file import. No live credentials used.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "D5-515-02 was rechecked after the first candidate. src/graphics.rs polls before input. src/catalog_ui.rs poll_catalog preserves Cancel by moving it to the last row, then advances the serial. Install requires a current manifest review marked by src/view.rs. Both manifest_preview tests passed for queued confirmation and panel replacement, matching README and release notes. The separate synthetic replay yielded 128 US and 128 GB listings without links and 160 homebrew listings with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs Session retains export and filing when the display changes. src/backend/queue.rs persists cancellation before clearing partial data and offer_filing serializes copies by folder selection. The failed-removal, durable filing, legacy_cloud_queue_keeps_partial_and_complete_jobs and completed_transfer_requires_redraw_before_controller_exports tests passed. This supports the recovery instructions for earlier My files jobs and prevents a stale export after the controls change.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "src/android.rs Session::role resets the shared review on a link change, and Session::audio uses one volume and mute state across panels. The hero-only, faded-target and reset stages of manifest_preview_requires_visible_controls_before_install passed along with audio_tracks_failed_swaps_retirement_and_recovery_across_panels. The EGL log covers 30 routes in three layouts. None establishes physical Thor visibility or audio output.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "scripts/test-device.sh waits for two additional pending Presentation reports after R3 with only display 0, then checks a fresh frame, window, PID and unchanged Activity counters at 744 × 648. This distinguishes manual recovery from default Activity detection. Bash syntax passed. The API 33 x86_64 device workflow collects the documented thor-detached-r3 capture. Browser logs show zero errors or warnings at six widths. Android execution is a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "bf1297347dc06716128053ee16de3088a665a393",
+      "evidence": "AndroidManifest.xml, Cargo.toml, Cargo.lock and the release notes agree on 0.5.15 and Android code 21. android/ReleaseFeed.java select validates the highest non-draft numeric release's uploaded asset, while AppUpdate.upgrade requires matching signer, package and version name plus increased code. The notes-only workflow diff passed YAML and shell checks. I verified 135 file and fragment references and nine unchanged 0.5.14 download targets in the pending docs. Signed publication remains separate.",
+      "verdict": "pass"
+    }
+  ],
   "outputs": {
     "owner3.md": "## D3 — Metadata and APIs\n\nNo blocking finding. The reconnect change in `src/android.rs` and `src/display.rs` retains a display route across an unattempted launch. It does not submit a provider request. The catalog review change in `src/view.rs` hides Select and its tap target on informational rows. Switch review remains offline until confirmation. SteamGridDB lookup, matching, cache and credential handling are unchanged.\n\nTorBox still requires a displayed, current review before enqueueing. Catalog requests use `add_only_if_cached=true` and require a unique path and size match. Cloud retries recheck the original remote leaf, member ID and size. Both paths reject absent or unfinished torrents and duplicate member IDs before issuing a link. Tests cover a replaced panel and stick recovery during armed confirmation.\n\nOffline host check from `r515` with `\"$(cat review/bin)\" torbox grid catalog_review catalog_ui reconnect` passed 50 tests with 0 failures and 140 filtered out. The TorBox filter alone passed 25. No live credentials, provider transfers or physical display tests were used.\n",
     "owner6.md": "## D6 — Queue, library and export\n\nNo new blocker identified. Display reconnect retires panels and changes the next launch route. The session retains its model, backend, export receiver and folder copy task. Only the host polls and starts folder copies (`src/android.rs:737–756,966–1059`, `src/display.rs:329–368`). Reconnect does not trigger a transfer, account disconnect or cancellation.\n\nCancellation persists removal before discarding partial data. A failed save keeps the job retryable, and a late completion cannot publish a removed job. Filing is serial, persisted and bound to the selected folder (`src/backend/queue.rs:531–600,639–692`). Host tests covered those paths, library reconciliation, stale controls after reconnect, redraw before export and worker-side source length validation.\n\n34 passed, 0 failed, 156 filtered. Four loopback transfer fixtures were excluded. Host tests exercise these behaviors separately. Actual Android MediaStore and folder-provider copies during a display switch remain unverified.\n\n```bash\n\"$(cat review/bin)\" backend::queue:: backend::tests::cancel_ model::tests::completed_ model::tests::failed_cancel model::tests::export_ model::tests::download_progress model::switch_ui::tests::completed_games reconnect manual_switch_survives dropped_callback --skip package_checksum_covers --skip resume_validates_ranges --skip cloud_resume_requires --skip restore_recovers_resume\n```\n",
@@ -141,13 +772,14 @@
     "owner7.md": "## D7 — Graphics, audio and performance\n\nNo new blocker. The pre-fix failure in `review/footer-before.log` showed both a Select label and tappable footer on catalog information row 0. The updated test confirms both disappear together and return on actionable rows 1 and 2. Solo and Controls share the same draw and hit registration branch. Hero bypasses it (`src/view.rs:393–430,1252–1276`). The direct footer assertion uses Solo at 900 × 600.\n\n`review/egl.log` reports a pass for all 30 routes in three layouts, live resizing, role swap and single-screen fallback. The two-context test pairs 1920 × 1080 with 1240 × 1080. Window tests requested one preview and four controls rows from 505 Switch rows, and five rows from 4,096 favorites. The footer change adds no list traversal.\n\nOne shared audio stream uses mute, volume and the presence of a focused, resumed, unretired panel with a recent successful swap. Tests passed for swap failure, recovery, retirement, stereo gain and exact looping. The timing test verifies one mean per surface over 20 stable linked frames. The host EGL log has no Android stage timings. Device frame times, dropped frames, audio focus and audible output remain unverified.\n\n44 passed, 0 failed, 146 filtered out from `r515`.\n\n```bash\n\"$(cat review/bin)\" view:: audio:: display::tests:: graphics:: art::tests::both_panels art::tests::visible_cover art::tests::scroll_cancels visible_window large_lists panels_negotiate swapping_retires_both\n```\n",
     "owner1.md": "# D1-515-01 · Reconnect during display loss\n\n**Priority P1 · Android lifecycle · Fixed in source.** Users can lose access to the lower controls when Android covers the current window. An explicit Reconnect during a brief display loss could silently return to the same window method. One screen remains available on the host.\n\nAt `f3b2f3f`, the host cleared the manual request before the Android callback. With Activity previously drawing, R3 selected Presentation. A probe that found no awake target recorded no attempt. The next automatic probe then selected Activity again. The same issue occurred in reverse, or if the callback was discarded on pause. The independent replay in `review/reconnect.sh` reproduced the wrong next route on the original code and passed after the change.\n\n`src/display.rs` retains the requested alternate method in the host session. `src/android.rs` uses it at the next eligible probe. Repeated presses while no attempt has occurred preserve the request. The first current-generation launch attempt returns control to the existing fallback policy. Fresh peer frames establish the working route and One screen clears the request. Display ranking, normal automatic wake, launch permissions and the startup preference remain unchanged.\n\n## Verification\n\n- Standalone Rust display suite passed all 28 tests. Run `rustc --edition 2021 --test app/src/display.rs -o review/d1 && review/d1` from the review workspace.\n- `manual_switch_survives_empty_probes_until_the_first_real_wake_attempt` covers both methods, both startup preferences, repeated R3, empty probes, wake and subsequent fallback.\n- `dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer` covers a missing result, One screen, re-enabling dual mode and a freshly drawing peer.\n- Formatting and whitespace checks passed for both changed Rust files. D8 has the diagnostic text for a detached R3 device test.\n\n**Residual risk.** A live Android dashboard can still cover either method. Frame delivery alone cannot identify that condition. Physical Thor visibility remains unverified. A hardware check should issue R3 with the lower screen disconnected, wake it, verify the alternate method and display ID, then confirm the controls are visible and respond to touch.\n",
     "retest0.md": "Integrator checks on the reviewed source against main 5b3318edc9a69e7f5aa222a4802b2fd505104de8 (local snapshot f3b2f3f, tree 16cf16d21f772f52eb42a1b3d6ffb746cebb5581).\nD1-515-01. Started Retry::Working(Activity), called next(true, false), record_attempt(None), then next(false, false). Baseline returned Activity instead of Presentation. Replayed both directions with begin_probe and verified both alternate. Rust standalone replay and both added tests passed.\nD2-515-01. Prior D8 usability suggestion. Ran the new focus test on the unmodified baseline plus just that test. The first US catalog info row returned (true,true) instead of (false,false) for Select and footer tap. The fix passed all three focus states. Low risk to controller hints and touch focus.\nCargo fmt --check, cargo test --locked --lib (189 passed), cargo clippy --locked --all-targets -- -D warnings, cargo run --locked --example dual_test (30 routes, three layouts), bash -n scripts/test-device.sh passed. The first optional replay lacked fixtures. Repeated with synthetic fixtures and ROMGI_FEED_FIXTURES set. No live transfers. Public 0.5.14 APK verified with Android SDK apksigner against the pinned production signer.\n\nFinal candidate bf1297347dc06716128053ee16de3088a665a393 includes D5-515-02. D5 code patch SHA-256 fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078 matched working diff from first frozen commit before staging. All 191 tests passed plus the additional synthetic replay, fmt and Clippy all-targets. See D5, D2 and D8 retests.\n",
-    "retest2.md": "# D5-515-02 · Independent D2 reporter retest\n\n**Resolved for the reported input sequence.** I used isolated source copies and a private Cargo target, with offline mode enabled and external fixture overrides unset. The original tree `bdd58e2e042efd7cd0a7b60ea358d318dd364cf8` matches candidate `5f1e8e416fe32563d747403b703f0b2702051a9f`. The D5 fix against that tree matched patch SHA-256 `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`.\n\n## Same two tests before and after\n\nI applied `review/d5-red-tests.patch` to the original copy. In a separate copy of the fix I used that exact test and helper block, omitting the eight extra panel reset lines from the extended D5 test. The shared block had SHA-256 `85ed34883739ed68f24b03acdd822d3e27284e27600fdd669463c93afe4e6b06`. I ran `cargo test --locked --offline --lib manifest_preview_` in each copy.\n\n| Case | Original | D5 fix |\n| --- | --- | --- |\n| manifest_preview_preserves_cancel_on_queued_confirmation | Failed with “Cancel started an import” | Passed for A and Start. Both returned to Source without loading. |\n| manifest_preview_requires_visible_controls_before_install | Failed on stale Ok. Route was Source instead of ReviewCatalog. | Passed. Stale tap, A, Start, hero-only and faded frames did not authorize installation. A fresh controls frame allowed the host to confirm and the local fixture loaded. |\n\nThe tests deliver a local manifest between the pending review draw and input, following the poll-before-input order in `src/graphics.rs`. The fix preserves the Cancel selection and requires a matching review serial before a successful manifest preview can be installed.\n\n## Additional focus and recovery checks\n\nIn another private test copy I inspected focus immediately after polling, before sending a key. On **Controls** and **Solo**, I started with Cancel at index 1. I injected a local manifest with nonzero storage size, an identical installed version with storage, or a failed preview. All six combinations selected the row labelled Cancel with `Action::Back`. The resulting zero-based indexes were 2, 3 and 1 respectively. Start then returned to Source without loading in every case.\n",
-    "retest8.md": "# D8 independent QA retest\n\nReviewed candidate `5f1e8e416fe32563d747403b703f0b2702051a9f`. The app index tree matched `bdd58e2e042efd7cd0a7b60ea358d318dd364cf8`. The working diff against local baseline `f3b2f3f` matched `review/changes.diff` byte for byte before and after the checks.\n\n## D1-515-01 · P1 · Fixed\n\nD1 and QA reported this to D1. A manual switch during display loss could put controls back behind the same overlay. I compared the source prefixes of `review/before.rs` and `review/after.rs` with the respective baseline and candidate versions of `src/display.rs`, then reran the existing executables. Starting from a working Activity, request Reconnect, record no attempted launch and probe automatically. The baseline returned Activity, failing the expected Presentation assertion. The candidate kept the alternate choice in both directions. The added host tests for empty probes, a dropped callback, One screen, a fresh peer and fallback after a real attempt passed. In `src/android.rs`, stale launch generations are filtered before the pending diagnostic.\n\n## D2-515-01 · Low priority · Fixed\n\nD8 reported the misleading footer to D2. I checked that the baseline `src/view.rs` copy adds only the new focus test and reran that test with both binaries. On the first US Switch catalog review row, the baseline showed Select and registered a footer tap where neither should exist. Both were absent on the candidate and present on Import and Cancel. Controller cancellation also restored the original source focus. The risk was a misleading action on an informational row. Repeated A on that row did not authorize an import.\n\n## Independent runs\n\n- The existing host binary listed in `review/bin` passed 189 tests, with zero failures and one ignored replay. The queue fixtures used local loopback only.\n- With `ROMGI_FEED_FIXTURES` set to the local synthetic fixtures, the ignored `switch_snapshot_replay` passed separately. The US and GB feeds each produced 128 listings and zero download links. HB produced 160 listings and 128 links.\n- The existing `target/debug/examples/dual_test` passed 30 routes in three layouts, resizing, role swap and single-screen fallback.\n- Shell syntax, diff whitespace and `review/check10.py` passed. The emulator workflow builds the isolated x86_64 preview and runs the script on API 33. The detached R3 check requires two new acknowledgements, then a fresh visible Presentation on a display where Auto would use Activity. Host PID and launch counters guard against restarts and fallback.\n\n## D5-515-02 · P2 · Confirmed by source inspection\n\nD2 reported this pre-existing issue to D5. I reviewed it after seeing the peer finding. With a new manifest loading, highlight Cancel and submit A or Start in the frame that receives a successful response. In `src/graphics.rs`, polling runs before input. In `src/catalog_ui.rs`, `poll_catalog` clears the preview, selects row 0 and changes the serial. The panel layout in `src/view.rs` has no serial field, so it remains valid while the changed serial bypasses the focused-row check. `Model::input` in `src/model.rs` can therefore activate Install before the new row is visible. The expected behavior is cancellation or deferring confirmation until redraw. The risk is an unwanted catalog transfer. The host test `check_full_catalog_offline` waits for the response before submitting and cannot rule this out. The built-in Switch reviews have no asynchronous manifest step.\n\nActual Android execution, signed upgrade installation and physical Thor visibility remain separate checks. No live service or external transfers were used.\n",
+    "retest2.md": "# D5-515-02 · Independent D2 reporter retest\n\n**Resolved for the reported input sequence.** I used isolated source copies and a private Cargo target, with offline mode enabled and external fixture overrides unset. The original tree `bdd58e2e042efd7cd0a7b60ea358d318dd364cf8` matches candidate `5f1e8e416fe32563d747403b703f0b2702051a9f`. The D5 fix against that tree matched patch SHA-256 `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`.\n\n## Same two tests before and after\n\nI applied `review/d5-red-tests.patch` to the original copy. In a separate copy of the fix I used that exact test and helper block, omitting the eight extra panel reset lines from the extended D5 test. The shared block had SHA-256 `85ed34883739ed68f24b03acdd822d3e27284e27600fdd669463c93afe4e6b06`. I ran `cargo test --locked --offline --lib manifest_preview_` in each copy.\n\n| Case | Original | D5 fix |\n| --- | --- | --- |\n| manifest_preview_preserves_cancel_on_queued_confirmation | Failed with “Cancel started an import” | Passed for A and Start. Both returned to Source without loading. |\n| manifest_preview_requires_visible_controls_before_install | Failed on stale Ok. Route was Source instead of ReviewCatalog. | Passed. Stale tap, A, Start, hero-only and faded frames did not authorize installation. A fresh controls frame allowed the host to confirm and the local fixture loaded. |\n\nThe tests deliver a local manifest between the pending review draw and input, following the poll-before-input order in `src/graphics.rs`. The fix preserves the Cancel selection and requires a matching review serial before a successful manifest preview can be installed.\n\n## Additional focus and recovery checks\n\nIn another private test copy I inspected focus immediately after polling, before sending a key. On **Controls** and **Solo**, I started with Cancel at index 1. I injected a local manifest with nonzero storage size, an identical installed version with storage, or a failed preview. All six combinations selected the row labelled Cancel with `Action::Back`. The resulting zero-based indexes were 2, 3 and 1 respectively. Start then returned to Source without loading in every case.\n\nThe unmodified frozen D5 fix passed all 17 selected tests in a private build. These include the extended regression that first arms a manifest, resets the panel and attempts a stale tap and Start. Installation remains blocked until the next visible controls frame.\n\n## Final candidate\n\nI checked `bf1297347dc06716128053ee16de3088a665a393` against tree `48275fb0c947ab7ddc288faf65f82ea4a6532b8c`. The app source directory matched the independently tested D5 fix byte for byte. The final binary passed all 89 selected tests in each of three parallel runs with fresh temporary directories and once serially. Both manifest tests, the catalog footer regression, cloud and update confirmation, and display recovery passed. The separate synthetic replay passed. These checks cover host behavior only.\n\n## Test isolation suggestion · D2-515-03\n\n**P3, reported and owned by D2, host test fixtures only.** An initial run of the 89 tests with shared temporary storage failed `stick_recovery_preserves_keypad_focus_text_and_history` and `stick_reconnect_retires_both_hit_maps_even_when_still_linked`. I reproduced both failures independently using the final binary. In this environment a new process namespace can reuse PID 2 while keeping the same temporary directory. In `src/model.rs`, `tests::fixture` uses only the PID and a counter that restarts at zero. `Model::new` reads any persisted preferences there. A fresh fixture should start from defaults.\n\n- With an empty temporary directory, the keypad test passed and left `romgi-nav-2-0/preferences.json` with swap enabled. A second invocation using PID 2 in the same directory failed the hit-map test at line 2526 because it expected swap disabled.\n- Reversing the order in a different empty directory, the hit-map test passed and left dual, swap and activity-first disabled. On PID reuse the keypad test failed at line 2464. One screen was already active, so the first shortcut did not save its updated settings.\n\nEach test passed first in isolation. All four stick tests passed together on three more fresh-directory runs. This fixture collision can produce misleading failures when running a subset repeatedly. Use a fresh `TMPDIR` per invocation and consider unique per-test scratch directories with cleanup in a subsequent test change. No shipped behavior needs to change for this issue.\n\nReproduce the broad clean rerun from `r515`.\n\n```bash\nTMPDIR=$(mktemp -d) env -u ROMGI_TEST_MANIFEST -u ROMGI_TEST_CAPTURE \"$(cat review/bin)\" view:: model::catalog_ui:: model::torbox_ui:: model::grid_ui:: model::update_ui:: display:: audio:: graphics:: model::tests::completed model::tests::busy_folder model::tests::failed_cancel model::tests::export model::tests::stick_ model::tests::hero_ model::tests::swapping model::tests::settings_explains model::tests::picker_rejects import::tests:: vault::\n```\n\n## D2-515-03 · Reporter confirmation of D8 runner\n\n**Confirmed resolved for runs using `review/isolated-test.sh`.** I read the runner and D8 retest, checked shell syntax and independently repeated both original test orders on `bf1297347dc06716128053ee16de3088a665a393`. Four separate process namespaces shared one temporary parent. The wrapper ran a shell that printed its PID and temporary directory, then used exec to run the exact test binary without changing PID. All four test processes had PID 7. No preference files were copied or seeded.\n\n| Order | Private directory names in order | Result |\n| --- | --- | --- |\n| Keypad then hit maps | `romgi-qa.8KfYw3gUw2`, `romgi-qa.CjAOgUHiBf` | Both passed |\n| Hit maps then keypad | `romgi-qa.yfzDrXhzzv`, `romgi-qa.kL1eb1dBeV` | Both passed |\n\nThe shared parent was empty after the fourth invocation. The frozen app tree was unchanged. Direct invocations that reuse a temporary directory without the wrapper can still inherit fixture preferences.\n",
+    "retest8-temp.md": "# D2-515-03 · P3 · Host test isolation\n\nD2 reported a fixture collision. D8 added a runner for this review. The issue concerns repeated host test invocations and can cause false failures. No application or frozen source change was made.\n\nIn `src/model.rs`, `tests::fixture` selects `romgi-nav-<pid>-<counter>` under the temporary directory. The counter restarts in a new process. When a namespace reuses a PID and the old directory is still present, `Model::new` can read another test’s saved preferences. A fresh test expects default preferences.\n\n## Independent reproduction and retest\n\nI simulated PID reuse without relying on process scheduling. In a separate scratch directory for each order, I first ran one case normally. I copied its generated preferences into the next process’s PID-specific fixture path immediately before executing the second case. Both first cases passed. The second cases failed as reported.\n\n| Order | Shared preferences | Isolated runner |\n| --- | --- | --- |\n| Keypad then hit maps | Hit maps failed at `src/model.rs:2526` | Both passed in all three repetitions |\n| Hit maps then keypad | Keypad failed at `src/model.rs:2464` | Both passed in all three repetitions |\n\n`review/isolated-test.sh` creates a fresh private directory for each command and passes it as `TMPDIR`. It keeps the caller’s working directory and arguments intact. The exit trap removes only that invocation’s directory. I verified twelve distinct directories and cleanup for all twelve test invocations. Further checks passed with a relative parent containing spaces, literal argument text, a preserved sibling file, normal and nonzero child exits, missing arguments, missing executable and TERM. Exit statuses were 0, 37, 64, 127 and 143 respectively.\n\nI also reran the full host suite through the wrapper. It passed 191 tests with one ignored replay. The synthetic replay passed separately. The wrapper only isolates invocations that use it. It cannot clean up after SIGKILL or a host crash.\n\n## Repeat from r515\n\n```bash\nset -euo pipefail\nunset ROMGI_TEST_MANIFEST ROMGI_TEST_CAPTURE\nbinary=$(cat review/bin)\nkeypad=model::tests::stick_recovery_preserves_keypad_focus_text_and_history\nhits=model::tests::stick_reconnect_retires_both_hit_maps_even_when_still_linked\nfor repeat in 1 2 3; do\n  for test_name in \"$keypad\" \"$hits\" \"$hits\" \"$keypad\"; do\n    review/isolated-test.sh \"$binary\" --exact \"$test_name\"\n  done\ndone\nreview/isolated-test.sh \"$binary\"\nROMGI_FEED_FIXTURES=\"$PWD/review/fixtures\" review/isolated-test.sh \"$binary\" --ignored --nocapture switch_snapshot_replay\n```\n",
+    "retest8.md": "# D8 independent QA retest\n\nI reviewed final candidate `bf1297347dc06716128053ee16de3088a665a393`. The app tree matched `48275fb0c947ab7ddc288faf65f82ea4a6532b8c` and the diff against local baseline `f3b2f3f` matched `review/changes.diff`. All nine peer reviews were repeated on the final candidate.\n\n## D5-515-02 · P2 · Fixed\n\nD2 reported this to D5. On the first candidate a user confirming Cancel while a manifest result arrived could start an unwanted import. The default focus could also change from Checking to Import and accept a queued A before the new row appeared.\n\nI verified that D2’s pre-fix test checkout had the first candidate tree `bdd58e2e042efd7cd0a7b60ea358d318dd364cf8` plus only `review/d5-red-tests.patch`. I built a separate temporary Rust test binary from that checkout using the local dependency artifacts, then reran the two manifest cases. Both failed. My output matched D2’s red run and D5’s `review/d5-red.log`.\n\n| Regression | First candidate with tests only | Final candidate |\n| --- | --- | --- |\n| manifest_preview_preserves_cancel_on_queued_confirmation | Cancel started an import | A and Start returned to Source without loading |\n| manifest_preview_requires_visible_controls_before_install | Stale Ok left ReviewCatalog for Source | Stale input was rejected. Fresh Controls allowed host confirmation and completed the local import |\n\nI compared the final source diff from the first tree with `review/d5-fix.patch` byte for byte. Its SHA-256 was `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`. The candidate tests include the panel reset extension.\n\nIn `src/graphics.rs`, polling runs before input. In `src/catalog_ui.rs`, polling now moves a pending Cancel selection to the final Cancel row and advances the review serial. A successful manifest requires that same serial from a prior Controls or Solo frame. In `src/view.rs`, a recovery shortcut takes priority over confirmation, and a Hero or cleared fade target cannot grant permission. Link changes in `src/android.rs` and recovery actions in `src/model.rs` invalidate the prior serial. The tests rejected stale taps and controller confirmation after reset, accepted confirmation after redraw, and passed the independent full Solo import. The Switch reviews still open offline and return to their source on Cancel.\n\n## D1-515-01 · P1 · Fixed\n\nD1 and QA reported this to D1. A manual switch during display loss could put controls back behind the same overlay. I verified the source prefixes for the two replay binaries and reran both. Starting from a working Activity, R3 followed by an empty probe returned Activity on the original code. The final implementation kept the alternate choice in both directions. The added host tests for repeated empty probes, a dropped callback, One screen, a fresh peer and fallback after a real attempt passed.\n\n## D2-515-01 · Low priority · Fixed\n\nD8 reported the misleading footer to D2. I reran the original and final focus binaries. The first US Switch catalog description originally showed Select and registered a footer tap. The final version omitted both on the description and restored both on Import and Cancel.\n\n## Independent runs\n\n- The final host binary passed 191 tests, with zero failures and one ignored replay. The queue fixtures used local loopback only.\n- I ran the ignored replay separately with local synthetic fixtures. US and GB each produced 128 listings and zero download links. HB produced 160 listings and 128 links.\n- A focused rerun passed all 19 controller, confirmation and panel tests. Another selection passed 74 queue, provider, import, security and rendering tests, with the replay skipped there. These selections overlap the full suite.\n- The existing `target/debug/examples/dual_test` passed 30 routes in three layouts, live resizing, role swap and single-screen fallback.\n- Bash syntax, diff whitespace, the prior APK checksum and `review/check10.py` passed. The Android workflow builds the isolated x86_64 preview and runs the script on API 33. The detached R3 check requires two new acknowledgements, then a fresh visible Presentation on a display where Auto would use Activity. Host PID and launch counters guard against restarts and fallback.\n\nNo unresolved finding in my nine reviews. Actual Android execution, signed upgrade installation and physical Thor visibility are separate checks. No external provider or live transfer was used.\n",
     "retest5.md": "# D5-515-02 · P2 · Catalog confirmation after a manifest response\n\n**Reported by D2, reproduced and fixed by D5 in the isolated candidate.** The first D5 pass exercised completed imports and Switch reviews. It missed a state change between rendering and dispatch. A user trying to cancel a pending manifest review could start an unwanted transfer.\n\n## Reproduction\n\nThe test sends a local fixture manifest through the preview channel after drawing Checking and Cancel. It then calls `Model::poll` followed by `View::input`, matching the order in `src/graphics.rs`. The original poll selected row zero and advanced the screen serial. That row had become Import. The focused-row guard checked only matching serials. The pre-fix run with just the two new tests failed twice. One case reported “Cancel started an import”. The other left Review for Source on stale A. See `review/d5-red-tests.patch` and `review/d5-red.log`.\n\n## Correction\n\n- `src/catalog_ui.rs` keeps Cancel selected when the response inserts storage or version rows. A or Start on that selection returns to Source without starting work.\n- `src/view.rs` records the review serial in the shared model only when the previous controls or solo frame has a current catalog action in its hit map. The model rejects a manifest install until that serial matches. A hero-only frame or a faded frame with cleared targets cannot grant permission. The host can confirm after the controls display the review.\n- `src/model.rs` invalidates that serial on a panel reset. Closing the review clears the recorded serial. Direct file and Switch reviews keep their existing confirmation behavior.\n\n## Retest\n\nThe frozen `review/d5-fix.patch` has SHA-256 `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`. Tests ran offline against `d5fix` with a separate Cargo target. No main workspace files were edited by D5.\n\n- All 9 focused cases passed, including both new regressions. Tests covered A and Start cancellation, stale taps, stale confirmation, hero-only and faded frames, an explicit panel reset after arming, and a successful host confirmation after the controls redraw. See `review/d5-green.log`.\n- All 54 cases in the broader catalog, import and favorites selection passed. The focused cases are included. The separate synthetic replay passed with 128 US and 128 GB listings, zero regional download links, and 160 homebrew listings with 128 ZIP links. See `review/d5-offline-fixed.log` and `review/d5-replay-fixed.log`.\n- Formatting, diff whitespace and Clippy with warnings denied passed. This is host evidence. Physical panel visibility, Android input timing and live provider transfers remain untested here.\n\nReproduce from `r515` with the following commands.\n\n```bash\nsource ./env\nexport CARGO_TARGET_DIR=\"$PWD/target-d5\"\ncd d5fix\ncargo test --locked --lib -- catalog_ui:: catalog_review_\ncargo test --locked --lib -- --skip switch_snapshot_replay backend::catalog:: backend::tests:: import::tests:: model::catalog_ui:: model::switch_ui:: model::tests::persistence_and_saved_games model::tests::picker_rejects_replaced_catalog_rows_until_redraw model::tests::subroutes_back_confirm_and_no_catalog view::focus_tests::catalog_review_select_prompt_tracks_actionable_focus\nROMGI_FEED_FIXTURES=$PWD/../review/fixtures cargo test --locked --lib switch_snapshot_replay -- --ignored --nocapture\ncargo fmt --check\ngit diff --check\ncargo clippy --locked --lib --tests -- -D warnings\n```\n"
   },
-  "status": "Corrected candidate under review",
-  "summary": "The catalog team fixed D5-515-02 and the reporter independently verified both offline reproductions. All 191 host tests plus synthetic replay, formatting, Clippy and dual EGL passed. Approvals for the earlier candidate were reset. Full peer review and Android CI are in progress. Do not advance main until all checks pass.",
-  "updatedUTC": "2026-12-30T10:17:01.268Z",
+  "status": "Peer review complete, awaiting device checks",
+  "summary": "D1-515-01, D2-515-01 and D5-515-02 passed owner and independent regression checks. 191 host tests, synthetic Switch replay, Clippy, formatting and dual EGL passed. The unsigned ARM64 package passed the package, ABI and 16 KiB checks. [Android emulator run](https://github.com/FateChopper/Romgi3DS/actions/runs/52729006156) pending. No new signed release yet. Physical Thor visibility remains unverified.",
+  "updatedUTC": "2026-12-30T10:23:59.410Z",
   "base": "5b3318edc9a69e7f5aa222a4802b2fd505104de8",
   "branch": "chatgpt/review-0515",
   "issues": [
@@ -192,21 +824,21 @@
           163193495020,
           "in_progress",
           null,
-          "Build for Android x86_64"
+          "Exercise standalone, dual and disconnected displays"
         ]
       ]
     },
     {
       "id": 52729006091,
       "name": "Rust and Android",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "jobs": [
         [
           163193454883,
-          "in_progress",
-          null,
-          "Check formatting and lint"
+          "completed",
+          "success",
+          null
         ]
       ]
     }
@@ -548,9 +1180,56 @@
   },
   "issuesResolved": [
     "D1-515-01",
-    "D2-515-01"
+    "D2-515-01",
+    "D5-515-02"
   ],
-  "pending": "D5-515-02 independent final QA, final peer matrix, candidate CI and package checks. No publication.",
+  "pending": "Check Android emulator run 52729006156 before advancing main. No private inputs retrieved. After passing, verify main CI, sign and verify the release.",
   "previousSigned": "v0.5.14",
-  "physicalThor": false
+  "physicalThor": false,
+  "testRunner": "#!/usr/bin/env bash\n# Run one command with private scratch storage, even if a later PID repeats.\nset -euo pipefail\n\nif (( $# == 0 )); then\n  printf 'Usage: %s COMMAND [ARG ...]\\n' \"$0\" >&2\n  exit 64\nfi\n\nparent=${TMPDIR:-/tmp}\nif [[ \"$parent\" != /* ]]; then\n  parent=\"$PWD/$parent\"\nfi\nscratch=$(mktemp -d -- \"${parent%/}/romgi-qa.XXXXXXXXXX\")\nreadonly scratch\ntrap 'rm -rf -- \"$scratch\"' EXIT\ntrap 'exit 129' HUP\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\nexport TMPDIR=\"$scratch\"\n# Preserve the caller's working directory, literal arguments and exit status.\n( exec -- \"$@\" )\n",
+  "suggestions": [
+    "D2-515-03. Reusing the same process ID across test invocations in a shared temporary folder can reuse test preferences. Use the isolated runner recorded here for each invocation."
+  ],
+  "candidateArtifact": {
+    "id": 18232187214,
+    "run_id": 52729006091,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "68c26510b5f2d07cf5d743f8bee16b6416833f984df6e3deced4de0146ec5f20",
+    "bytes": 6863660
+  },
+  "unsigned": {
+    "result": "PASS",
+    "sha256": "3e991373a31152f041f8a362a868a3b2020dd09605f41a9d72eb4dbb661ec044",
+    "bytes": 12084414,
+    "sidecar_verified": true,
+    "package": "dev.fatechopper.romgi3ds",
+    "version": "0.5.15",
+    "code": 21,
+    "signer_sha256": null,
+    "abi": "arm64-v8a",
+    "zip_alignment": 16384,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.REQUEST_INSTALL_PACKAGES"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ]
+  },
+  "testRunnerResult": "D8 isolated 12/12 runs. D2 confirmed the same repeated process ID in both orders now passes with cleanup. 191 tests and synthetic replay passed in isolation.",
+  "docsQA": "Verified canonical live homepage matched unchanged index, 135 local references and nine signed links. Chromium tested README and homepage at 320,390,768,820,1024,1440px with zero browser warnings or errors.",
+  "activeFindings": []
 }
