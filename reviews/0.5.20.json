@@ -773,10 +773,11 @@
     "owner8.md": "# D8 · Independent host QA for 0.5.20\n\n**Pass for the frozen tree.** The supplied candidate ID in review/sha is `15096b1186fea530f1d6784ae8fc3a389dd72edb`. Before and after testing, the staged tree was `b7a6295000f686ddd06248808a64a4f77356e594` as recorded in review/tree, with no unstaged changes. The diff against the local baseline tree `22c76b4c3a7719e35dff5060a120f53b0caa638d` matched review/changes.diff byte for byte. The local Git database lacks the remote candidate commit, so the integrator must confirm the remote ID maps to this tree.\n\n## Independent suite\n\nFrom r520, `bash review/suite.sh > review/owner8.log 2>&1` exited 0. All 33 panel window checks and ten Presentation touch cases passed. The two shell syntax checks, diff whitespace check, Rust formatting and locked all-target Clippy with warnings denied passed. The library suite passed 212 tests. Its one ignored snapshot replay passed separately against local US, GB and HB fixtures with 128, 128 and 160 titles respectively. Software EGL exercised 30 routes in three layouts, live resize, role swap and single-screen fallback. See review/{owner8,tests,clippy,snapshot,egl}.log.\n\n## D1-520-01 · P2 · Integrator report · D1 owner · D8 retest passed\n\nThe Android host checks `probe_due` before `Panel::reconnect` in src/android.rs. After the lower Activity's last successful swap, pause it while still STARTED. Run one automatic probe at each integer offset from 1 through 4999 ms in separate simulations. The host should be eligible at 5000 ms, without acting one nanosecond early or immediately retrying after replacement. A second full probe interval would leave recovery delayed by almost five seconds.\n\n- `bash review/deadline.sh base` reproduced 4999 misses in 4999 schedules and exited 101 on the zero-miss assertion. `bash review/deadline.sh work` missed zero and exited 0. See review/owner8-{red,green}.log.\n- `bash review/owner7-stale.sh` reproduced the 4990 ms probe moving the next check to 9990 ms on baseline and 5000 ms on candidate. Across 20,000 started/stopped, launcher/automatic schedules, misses fell from 19,996 to zero. The 128 multi-companion cases, late checks, manual override, one-second wake bound and redraw tests passed. See review/owner8-stale.log.\n- An independent temporary rustc harness combined the two timers in src/display.rs. With a paused Activity last drawn seven seconds before host Resume and a Presentation expiring 1 through 2000 ms after Resume, every run probed at the earlier of the Presentation deadline and the 1000 ms Activity wake limit. Only expired peers retired. Replacement waited for the later deadline, including an exact tie at 1000 ms. No early or immediate duplicate checks occurred. See review/owner8-mixed.log.\n\n## Related checks and limits\n\nI reran review/owner7-{check,wake-audio,covers}.sh with Bash. All 25 focused tests passed. A simulated audio endpoint counted four opens, four stops, peak concurrency one and zero handles left. Five hundred updates after Resume kept gain at zero until a successful swap. The cover test rejected old-context replies for reused URLs and uploaded at most one current texture per pass. See review/owner8-{check,wake-audio,covers}.log.\n\nThese results establish host scheduling and simulated behavior. Android CI, physical Thor visibility, input delivery, real audio and elapsed time to a visible replacement remain separate checks. No APK, signing, live provider or device access was used.\n",
     "owner7.md": "# D7 · Graphics, display recovery and audio\n\n## D1-520-01 · P2 · Integrator report · D1 owner · D7 verified\n\nA covered lower Activity that last swapped at t0 could block automatic recovery for nearly ten seconds. The host checks `Panel::probe_due` before calling `Panel::reconnect` in `src/android.rs`. Calling reconnect alone would miss this failure. At t0 + 4990 ms, the old code retained the peer and scheduled the next probe for t0 + 9990 ms. The candidate scheduled it for t0 + 5000 ms, as soon as the last successful frame expired.\n\nRun `bash review/owner7-stale.sh` from r520. This standalone rustc harness builds unmodified copies of `src/display.rs` outside the checkout. See owner7-probe.log. Baseline blob 712fed1 and staged candidate blob f96ec81 each ran 20,000 simulated schedules, one for each millisecond from 0 to 4999 for launcher and automatic companions both paused while STARTED and stopped. The baseline missed expiry in 19,996 schedules. Every candidate schedule requested replacement at expiry. The staged and working display files matched byte for byte. The host rejected an automatic probe one nanosecond early, allowed manual intervention and did not immediately retry after requesting replacement.\n\nAdditional candidate checks passed.\n\n- In 128 three-panel cases the earliest expired Activity retired at five seconds. The still-current Presentation prevented an unnecessary replacement until its own deadline.\n- With a host Resume seven seconds after loss and the first probe 700 ms later, the existing one-second wait still ended exactly one second after host Resume.\n- A peer Resume at +4995 ms left the peer unlinked, invisible and silent at +5000 ms. A successful swap at +5010 ms restored all three states. A subsequent loss cleared them immediately. With no redraw, the host could replace the companion exactly five seconds after Resume. The host remained unfocused to isolate peer audio.\n\n## Audio, cover images and visible rows\n\nFrom r520 run `bash review/owner7-check.sh`, then `bash review/owner7-wake-audio.sh`. The latter runs the production Session::audio method and worker against a simulated NDK endpoint. It reads the requested gain through a test accessor in a disposable copy. The endpoint counts handles and discards all output. With both panels eligible, one stream opened. The same stream stayed open when the host lost its swap and the session sent 500 more updates. Covering the only eligible peer caused the stream to drain and close. A further 500 updates after Resume kept gain at zero until a successful swap. Peer retirement, host recovery, mute, unmute and teardown completed with four opens, four stops, zero remaining handles and peak concurrency one. See owner7-wake-audio.log.\n\nAll 25 focused tests passed on the candidate (owner7.log). These include independent panel rates, stereo loop boundaries, gain reversal, tap cancellation on panel loss, role swap, reconnect and resize, plus queued cover cancellation, shared in-flight decoding, cache fallback and retry. The Favorites fixture formats five of 4096 rows and preserves selection. For 505 Switch detail rows, Hero formats one and Controls formats four.\n\nRun `bash review/owner7-covers.sh` after the focused tests. This standalone harness uses the renderer and queue code from art.rs with local test channels and real egui contexts. A hidden reply was discarded without using the pass's upload slot. Calling `begin_pass` twice while two current replies were queued still registered only one texture in that pass. Switching contexts released all four cached textures, reset byte accounting and rejected a late reply for the same URL. Only the matching new request populated the cache (owner7-covers.log).\n\n## Software EGL\n\nFrom r520 run `source ./env`, `cd app`, then `LP_NUM_THREADS=2 ../review/run cargo run --locked --example dual_test`. Version 0.5.20 passed simultaneous contexts, mute, role swap, single-screen fallback, transition reversal, 30 routes in three layouts and live resize (owner7-egl.log).\n\n`bash review/owner7-time.sh` instruments a disposable source copy. Two concurrent software EGL pbuffers rendered Home using a shared model and `LP_NUM_THREADS=2`. The unoptimized 0.5.20 build captured 12 frames per panel after three warmups. Every measured readback passed dimension and pixel variation checks. Values are milliseconds per frame (owner7-time.log).\n\n| Panel | Statistic | Layout | Render submission | Swap | Readback |\n|---|---|---:|---:|---:|---:|\n| Hero 1920 × 1080 | Median | 1.413 | 11.615 | 0.020 | 275.254 |\n| Hero 1920 × 1080 | Mean | 3.027 | 14.521 | 0.213 | 325.786 |\n| Controls 1240 × 1080 | Median | 6.705 | 23.023 | 0.019 | 872.366 |\n| Controls 1240 × 1080 | Mean | 11.398 | 29.474 | 0.027 | 848.299 |\n\nOther jobs shared the host CPU. Measurements exclude the barrier and model lock acquisition. Readback includes outstanding graphics work and copying. The five-second deadline makes recovery eligible on the next host frame. The tests cannot establish actual Android scheduling, hardware frame rates, compositor visibility, input delivery or AAudio output.\n",
     "owner1.md": "# D1 Android lifecycle and lower display\n\n**D1-520-01 · P2 · Integrator report · D1 owner · fixed locally**\n\n**Reproduction and risk.** Launch the lower Activity, swap 10 ms later at t0 and cover it while the host stays resumed. The next automatic check at t0 + 4.990 s correctly keeps the companion. On the baseline it schedules another full five seconds, so the Android host's `probe_due` gate can delay recovery until t0 + 9.990 s. The frame expires at t0 + 5.000 s. A direct call to `reconnect` at expiry bypassed this gate in the earlier test.\n\n**Owner reply.** Accepted. In `src/display.rs`, `Panel::reconnect` now takes the earliest of its usual five-second check, any bounded host-first wake wait and each retained companion's `frames.last + GRACE`. Only companions that passed the freshness check enter the new branch. A stale independent owner cannot force per-frame probes or be retired by automatic recovery. The existing wake exception for a stale, paused Activity still waits at most one second after host Resume. A new swap renews the lease. A resumed companion awaiting a swap gets its existing redraw grace. The manual reconnect and single-screen paths are unchanged.\n\n**Local evidence.** With the new scheduler assertions and baseline production code, the standalone tests had 33 passes and three failures in `review/d1-red-unit.log`. The failing checks covered a paused Activity (Lost), a resumed Activity awaiting its redraw (Waiting) and a Presentation that swapped again before its original deadline (Ready). With the change, all 36 standalone tests passed in `review/d1-green-unit.log`. The covered Activity test checks that recovery is still gated at 4.999 s, is eligible at 5.000 s and does not immediately repeat. The Presentation test confirms reevaluation at the old deadline keeps the newly refreshed peer. A separate regression checks ordinary probe spacing with an independent stale owner.\n\nAll 36 app display tests passed with Cargo (`review/d1-cargo.log`). Both format checks and the whitespace check passed. D7 independently verified all 20,000 covered Activity schedules and 128 multi-companion maps (`review/owner7-probe.log`). The 4.990 s check moved the next probe from 9.990 s to 5.000 s for both launcher and automatic companions, whether stopped or still started.\n\nRun from r520 with the local toolchain and offline dependencies.\n\n```bash\nsource ./env\ncd app\n../review/run bash -c 'rustc --edition=2021 --test src/display.rs -o \"$TMPDIR/d1\" && \"$TMPDIR/d1\"'\n../review/run cargo test --locked --lib display::\n../review/run cargo fmt --all -- --check\nrustfmt --edition=2021 --check src/display.rs\ngit diff --check -- src/display.rs\n```\n\n**Limits.** Host Rust tests simulate lifecycle events and monotonic time. The first available host frame at or after expiry can request a replacement. Android scheduling and time to the next visible swap remain device-dependent. No Android device or APK was used for this owner check.\n",
-    "retest0.md": "### D1-520-01 · Independent integrator retest\n\nI reproduced the stale probe delay using the production display module in an isolated rustc harness. From r520, bash review/deadline.sh base exercised the verified main baseline. For each integer offset from 1 to 4999 ms since the last swap, I attached a host on 0 and a launcher companion on 4, marked both resumed and presented, then paused the companion while keeping it STARTED. I invoked automatic reconnect at the chosen offset. All 4999 runs missed the five-second deadline. With bash review/deadline.sh work, zero missed. The host refused to probe one nanosecond early, retired the covered peer at expiry and did not immediately schedule another probe. This tests scheduling, not physical launch latency or actual visibility behind a vendor overlay.\n"
+    "retest0.md": "### D1-520-01 · Independent integrator retest\n\nI reproduced the stale probe delay using the production display module in an isolated rustc harness. From r520, bash review/deadline.sh base exercised the verified main baseline. For each integer offset from 1 to 4999 ms since the last swap, I attached a host on 0 and a launcher companion on 4, marked both resumed and presented, then paused the companion while keeping it STARTED. I invoked automatic reconnect at the chosen offset. All 4999 runs missed the five-second deadline. With bash review/deadline.sh work, zero missed. The host refused to probe one nanosecond early, retired the covered peer at expiry and did not immediately schedule another probe. This tests scheduling, not physical launch latency or actual visibility behind a vendor overlay.\n",
+    "retest8.md": "### D8 · D1-520-01 · Android CI artifact retest\n\n**Pass for the supplied 0.5.20 CI artifacts.** Candidate reference `15096b1186fea530f1d6784ae8fc3a389dd72edb`, local tree `b7a6295000f686ddd06248808a64a4f77356e594`. I checked CRCs and matched each extracted file against candidate.zip and device.zip. The archives do not independently attest the commit. The integrator associates these artifacts with the CI run.\n\n#### Recovery on the same display\n\nI ran `python3 review/timing.py ../r519/device ../r519/maindevice device` from r520. A separate parse of all three logs isolated each interval from the Settings start request through its first forced removal. Each interval contained exactly one retirement, one companion opening on that display and one matching fresh Activity frame, with no Presentation frame or verified input in between. The two candidate captures show the Settings gear covering the lower overlay and then Browse or the Reconnect screen restored. The restored display 4 reads “Activity • Frames on 0 and 4”.\n\nTimes below are milliseconds from the logged Android Settings launch request. The final successful swap before coverage and the exact instant of physical visibility are unavailable.\n\n| Run | Display | Retire | Open | First replacement frame |\n|---|---:|---:|---:|---:|\n| 0.5.19 candidate | 2 | 8289 | 8329 | 9658 |\n| 0.5.19 main | 2 | 9470 | 9490 | 11590 |\n| 0.5.20 candidate | 2 | 5161 | 5166 | 6520 |\n| 0.5.19 candidate | 4 | 6938 | 6941 | 8029 |\n| 0.5.19 main | 4 | 9426 | 9443 | 10607 |\n| 0.5.20 candidate | 4 | 5087 | 5092 | 6085 |\n\nThe candidate first frame arrived 3138 and 5070 ms sooner on display 2, and 1944 and 4522 ms sooner on display 4, respectively. After retirement, getting that frame took another 1359 and 998 ms. Settings remained open more than eleven seconds after both recoveries. The script checks the topmost app, window type and launch count again after six seconds. One sample per display per run supports the scheduling fix. It cannot establish a typical or guaranteed latency.\n\n#### Launches, wake and controls\n\n- I decoded all 42 nonblank PNGs, inspected the review grid and opened both full-size covered/restored pairs, portrait, wake, controller, single-screen and reconnect captures. The emulator overlays overlap the host by design. L3 captures show recursive mirroring in the unused overlay, so the script's activity and window checks are important.\n- All three logs contained 10 companion openings, 12 host first-frame markers, 13 secondary Activity first-frame markers and eight Presentation first-frame markers. The independent lower launches on displays 2 and 4 were managed as companions. Landscape 1240 × 1080 on display 4 and portrait 1080 × 1240 on display 7 both started via Presentation. After detachment, display 5 resumed the last working Activity route. R3 without a destination held the Presentation request across two empty probes until display 6 appeared.\n- For Presentation wake on display 7, the host drew at 16:26:06.036 and the lower Presentation at 16:26:06.564. During the separate Activity-first run, the script held sleep beyond seven seconds. Process 8750 retained both rendering threads. Display 7 drew at 16:27:27.794 and display 0 at 16:27:28.059, without another launch. The lower Activity drew 265 ms before the host, so this run does not exercise the host-first wake race deterministically.\n- I compared scripts/test-device.sh to the log sequence. The lower Presentation tap on display 2 registered at 16:23:19.019 and the Activity drew at 16:23:19.820. Controller selection opened the display 4 Activity, then lower A switched back to Presentation. Host touch after wake switched display 7 to Activity. One-screen mode persisted on restart. R3 after Activity wake switched to Presentation, L3 returned to solo and R3 restored Activity. Input clock checks counted 29 Activity and one Presentation event. Keystore, update and folder self-tests logged passes, and the folder picker returned to Settings.\n- The filtered log had 54 ActivityTaskManager warnings. These included two “Launch timeout has expired, giving up wake lock!” entries at 16:26:31.136 and 16:27:57.386, following the solo transition and the R3 switch to Presentation. They occurred outside both timed cover recoveries. The two prior runs logged one and two such warnings. The remaining warnings concerned configuration, launch timestamps, task removal or task state, including scripted force-stops. No app error, fatal exception, native panic, ANR, route rejection or Presentation failure appeared in this filtered log. The warning causes remain unconfirmed.\n- The median of the logged 20-frame window means for layout, render and swap was 0.141, 38.1745 and 27.6005 ms for Hero (10 windows), and 0.274, 19.056 and 61.468 ms for Controls (21 windows across three sizes). Android API 33 x86_64 used SwiftShader with audio disabled. This separate preview package cannot establish physical AYN Thor visibility, native controller behavior, audio output, hardware performance or ARM64 installation.\n\n#### Unsigned package\n\nFrom r520 I reran `(cd candidate && sha256sum --check Romgi3Ds-arm64.unsigned.sha256)` and `python3 review/package.py candidate/Romgi3Ds-arm64.unsigned`. The 12,095,330-byte artifact matched SHA-256 `cf756618b84a1767b5f6f2a6ec169facdb4fe28c83ea837f6bdb93f796dcd96f`. The package is dev.fatechopper.romgi3ds 0.5.20/26, SDK 30–36 (minimum and target), GLES 3, arm64-v8a. Manifest component and permission checks, 16 KiB ZIP alignment, all four 16 KiB ELF load segments, native exports and DEX bridges passed. The unsigned result was expected. Final certificate and signed artifact checks remain separate.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30T16:17:49.083Z",
+  "status": "Candidate approved for main",
+  "updatedUTC": "2026-12-30T16:31:05.998Z",
   "physicalThor": false,
   "issues": [
     {
@@ -822,7 +823,160 @@
       "summary": "Consider verifying publisher hashes again on export for same-length changes after completion. D6 confirmed downloads already verify full SHA-256 where supplied as documented in guide line 92. Subsequent SAF verification compares against the private original."
     }
   ],
-  "summary": "All ten teams confirmed the final diff. 90/90 reviews passed, the recovery fix was independently retested, no open findings. Android testing pending.",
-  "pending": "Check chatgpt/review-0520 before any new build. Await candidate Android CI and QA.",
-  "approvals": 90
+  "summary": "90/90 reviews passed with no open findings. QA confirmed display restoration, activity wake without replacement and offline ARM64 package checks. No physical Thor result.",
+  "pending": "Verify main head, main build and emulator runs before signing.",
+  "approvals": 90,
+  "candidateCI": [
+    {
+      "id": 52789977983,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163400379012,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52789977915,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163400378801,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12095330,
+    "sha256": "cf756618b84a1767b5f6f2a6ec169facdb4fe28c83ea837f6bdb93f796dcd96f",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.20",
+    "versionCode": 26,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "ba9103240eba4c3da4b929a8394b79d796d49a4a43153de23ba860b4993c9912",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "6851fbdade3dcba5a2484980a76d4d93fe01d8f0cc7a6018c8ffbce0e66cca6b",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "candidateArtifact": {
+    "id": 18258215979,
+    "run_id": 52789977915,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "5de50a5e8645bc5405e899bcd9af9fc66427975457711446f7158e3e2dba4e02",
+    "bytes": 6870885
+  },
+  "emulator": {
+    "id": 18257861908,
+    "run_id": 52789977983,
+    "name": "Android-display-check",
+    "sha256": "d78d49c9733170a41c53b62cd46cd9e36b2c87b1a0fde025e67cc358e24d32b8",
+    "bytes": 3877503,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 10,
+        "medianOfMeansMs": {
+          "layout": 0.141,
+          "render": 38.1745,
+          "swap": 27.6005
+        }
+      },
+      "Controls": {
+        "windowsOf20": 21,
+        "medianOfMeansMs": {
+          "layout": 0.274,
+          "render": 19.056,
+          "swap": 61.468
+        }
+      }
+    },
+    "passChecks": true,
+    "wake": "Activity wake companion launches: 0"
+  },
+  "timing": {
+    "../r519/device": [
+      {
+        "screen": 2,
+        "retire_ms": 8289,
+        "frame_ms": 9658
+      },
+      {
+        "screen": 4,
+        "retire_ms": 6938,
+        "frame_ms": 8029
+      }
+    ],
+    "../r519/maindevice": [
+      {
+        "screen": 2,
+        "retire_ms": 9470,
+        "frame_ms": 11590
+      },
+      {
+        "screen": 4,
+        "retire_ms": 9426,
+        "frame_ms": 10607
+      }
+    ],
+    "device": [
+      {
+        "screen": 2,
+        "retire_ms": 5161,
+        "frame_ms": 6520
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5087,
+        "frame_ms": 6085
+      }
+    ]
+  }
 }
