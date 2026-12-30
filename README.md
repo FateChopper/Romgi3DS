@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.9 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.10 beta APK for ARM64"></a>
   <br>
-  <strong>Beta 0.5.9</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Beta 0.5.10</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.9">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.10">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -24,13 +24,13 @@
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Already on 0.5.8 or 0.5.9?** Keep your app and its data. The signed 0.5.9 download above updates 0.5.8 in place. For 0.5.10, use [Settings → App updates → Check now](docs/guide.md#future-updates) once the release is available.
+> **Already on 0.5.8 or 0.5.9?** Keep your app and its data. Install the signed 0.5.10 APK above or use [Settings → App updates → Check now](docs/guide.md#future-updates) to update in place.
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -81,6 +81,8 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 If the lower panel is blank or covered, give Romgi3Ds controller focus and click **L3** for **One screen**. The app remembers this choice after restart. Click **R3** for **Reconnect** to try both screens again, even from one screen. Your selection and text stay in place. [See how the shortcuts work during a download or update review](docs/guide.md#using-two-screens).
 
 For problems at launch, try the [startup options added in 0.5.9](#new-in-059).
+
+[View the 0.5.10 review and emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.10.md)
 
 ## New in 0.5.9
 

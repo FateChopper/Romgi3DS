@@ -54,7 +54,7 @@ The script checks the NativeActivity entry point, ELF segment alignment and APK 
 | ARM64 continuous integration | `Romgi3Ds-arm64.unsigned` and checksum | `dev.fatechopper.romgi3ds` |
 | Signed ARM64 release | `Romgi3Ds-arm64.apk` | `dev.fatechopper.romgi3ds` |
 
-Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.9 release](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) or a newer [signed release](https://github.com/FateChopper/romgi/releases).
+Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.10 release](https://github.com/FateChopper/romgi/releases/tag/v0.5.10) or a newer [signed release](https://github.com/FateChopper/romgi/releases).
 
 ### Release signing
 
@@ -71,7 +71,7 @@ Verify the signed APK before distribution. The [release workflow](../.github/wor
 
 ## Verify a downloaded APK
 
-For 0.5.9, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/romgi/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
+For 0.5.10, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/romgi/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
 
 ```sh
 sha256sum -c Romgi3Ds-arm64.apk.sha256

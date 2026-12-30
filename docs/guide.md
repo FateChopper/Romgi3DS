@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Beta 0.5.9** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.9)
+**Beta 0.5.10** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.10)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
@@ -26,7 +26,7 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.9 APK above updates 0.5.8 in place. Once available, the signed 0.5.10 APK (Android version code 16) can update either version in place. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.10 APK (Android version code 16) updates 0.5.8 and 0.5.9 in place. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
