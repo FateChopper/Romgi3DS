@@ -55,6 +55,31 @@ fn switch_regions_import_only_original_base_titles_and_never_file_urls() {
 }
 
 #[test]
+fn switch_regions_skip_new_hardware_editions_before_reserving_the_title_id() {
+    let input = r#"{
+        "a":{"id":"0100ABC123450000","name":"Lake 2 – Nintendo Switch™ 2 Edition"},
+        "b":{"id":"0100ABC123450000","name":"Lake 2"},
+        "c":{"id":"0100ABC123452000","name":"Lake – Nintendo Switch 2 Edition"},
+        "d":{"id":"0100ABC123454000","name":"Lake – NINTENDO SWITCH® 2 EDITION"}
+    }"#;
+    for feed in [0, 1] {
+        let (_dir, path) = fixture(feed, input.as_bytes(), None).unwrap();
+        let (db, meta) = Catalog::open(&path, SWITCH_CATALOGS[feed].0.into()).unwrap();
+        assert_eq!(meta.total, 1);
+        let title: String = db
+            .conn
+            .query_row(
+                "SELECT title FROM entries WHERE slug='0100ABC123450000' AND boxart_url IS NULL",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(title, "Lake 2");
+        assert!(db.links("0100ABC123450000", "").unwrap().is_empty());
+    }
+}
+
+#[test]
 fn switch_homebrew_reopens_offline_with_no_download_targets() {
     let input = br#"{"packages":[{"name":"sky","title":"Sky Homebrew","binary":"other","url":"https://example.org/sky.zip"},
         {"name":"demo","title":null},{"name":"sky","title":"Same app"},{"name":""}]}"#;

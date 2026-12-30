@@ -236,6 +236,7 @@ pub struct Model {
     pub hint: String,
     pub export: Option<(PathBuf, u64)>,
     pub(crate) pending_folder: Option<i32>,
+    pub(crate) folder_busy: bool,
     pub(crate) folder_ready: bool,
     pub(crate) folder_status: String,
 }
@@ -285,6 +286,7 @@ impl Model {
             hint: String::new(),
             export: None,
             pending_folder: None,
+            folder_busy: false,
             folder_ready: false,
             folder_status: "Choose your ROMs folder".into(),
         }
@@ -516,7 +518,9 @@ impl Model {
     }
 
     fn folder_row(&self, job: Option<&crate::backend::Job>) -> Row {
-        if !self.folder_ready {
+        if self.folder_busy {
+            Row::new("ROMs folder", &self.folder_status, 3, Action::Nothing)
+        } else if !self.folder_ready {
             Row::new(
                 "Choose ROMs folder",
                 "New downloads copy into system subfolders",
@@ -1265,6 +1269,7 @@ impl Model {
                             .iter()
                             .any(|j| j.id == self.job && j.can_file()));
                 if eligible
+                    && !self.folder_busy
                     && self.pending_folder.is_none()
                     && self.folder_ready == (a == DisconnectFolder)
                 {
@@ -1275,6 +1280,7 @@ impl Model {
             CopyToFolder(id) => {
                 if self.route == Route::Transfer
                     && id == self.job
+                    && !self.folder_busy
                     && self.folder_ready
                     && self.pending_folder.is_none()
                 {
@@ -1350,6 +1356,34 @@ mod tests {
     }
 
     #[test]
+    fn busy_folder_shows_progress_and_rejects_stale_choices() {
+        let mut m = fixture();
+        assert!(!m.folder_busy);
+        m.go(Route::Settings);
+        m.cursor = 10;
+        m.folder_busy = true;
+        for status in [
+            "Loading folder…",
+            "Choosing folder…",
+            "Disconnecting folder…",
+        ] {
+            m.folder_status = status.into();
+            let rows = m.rows();
+            assert_eq!(rows[m.cursor].action, Action::Nothing);
+            assert_eq!(rows[m.cursor].hint, status);
+            m.input(Key::Ok);
+            m.act(Action::ChooseFolder);
+            assert_eq!(m.pending_folder, None);
+        }
+        m.folder_ready = true;
+        m.act(Action::DisconnectFolder);
+        assert_eq!(m.pending_folder, None);
+        m.folder_busy = false;
+        m.input(Key::Ok);
+        assert_eq!(m.pending_folder.take(), Some(2));
+    }
+
+    #[test]
     fn folder_settings_append_without_moving_updates_and_reject_stale_taps() {
         use crate::view::View;
         let mut m = fixture();
@@ -1378,6 +1412,10 @@ mod tests {
             view.draw(ctx, &mut m, Role::Controls, rect, 1.);
         });
         let tap = Key::Tap(450., 445.);
+        m.folder_busy = true;
+        view.input(&mut m, &[tap], 1., 1.);
+        assert_eq!(m.pending_folder, None);
+        m.folder_busy = false;
         view.input(&mut m, &[tap, tap], 1., 1.);
         assert_eq!(m.pending_folder.take(), Some(1));
         m.folder_ready = true;
@@ -1422,6 +1460,14 @@ mod tests {
         m.folder_ready = true;
         m.backend.set_filing_enabled(Some(44));
         assert_eq!(m.rows()[1].action, Action::CopyToFolder(8));
+        m.folder_busy = true;
+        m.folder_status = "Disconnecting folder…".into();
+        assert_eq!(m.rows()[0].action, Action::Export);
+        assert_eq!(m.rows()[1].hint, m.folder_status);
+        assert_eq!(m.rows()[1].action, Action::Nothing);
+        m.act(Action::CopyToFolder(8));
+        assert_eq!(m.backend.jobs[0].filing, None);
+        m.folder_busy = false;
         m.act(Action::DisconnectFolder);
         m.act(Action::CopyToFolder(9));
         assert_eq!(m.pending_folder, None);

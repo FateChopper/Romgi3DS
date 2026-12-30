@@ -127,6 +127,10 @@ jobs:
           permissions = {p.get(android + "name") for p in manifest.findall("uses-permission")}
           if "android.permission.REQUEST_INSTALL_PACKAGES" not in permissions:
               raise SystemExit("Missing permission to request Android updates")
+          pickers = [a for a in manifest.findall("application/activity")
+                     if a.get(android + "name") == "dev.fatechopper.romgi.RomFolders$Picker"]
+          if len(pickers) != 1 or pickers[0].get(android + "exported") != "false":
+              raise SystemExit("Expected one private ROMs folder picker")
           receivers = [r for r in manifest.findall("application/receiver")
                        if r.get(android + "name") == "dev.fatechopper.romgi.AppUpdate$Result"]
           if len(receivers) != 1 or receivers[0].get(android + "exported") != "false":

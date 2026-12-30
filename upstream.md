@@ -72,7 +72,9 @@ Romgi3Ds supports public HTTPS files and TorBox torrents. It skips source-specif
 
 ## ROMs folder copies
 
-In Beta 0.5.8, open **Settings → Choose ROMs folder** once. In Android’s picker, choose internal storage or your SD card, then open or create the folder that should contain all systems. For example, if you have `ROMs/gba` and `ROMs/psx`, select `ROMs`. Choose **Use this folder** and grant read and write access. If Android disables that button at the top of a drive, choose a writable subfolder.
+In Beta 0.5.8, open **Settings → Choose ROMs folder** once. Romgi3Ds looks for common spellings of `Roms` at the top level and under `Download` on mounted internal storage and removable cards. If Android hides these directories or there are multiple matches, the app suggests the original Romgi location, `Download/Roms`. Android decides which starting location it can show.
+
+In Android’s picker, choose internal storage or your SD card, then open or create the folder that should contain all systems. For example, if you have `ROMs/gba` and `ROMs/psx`, select `ROMs`. Choose **Use this folder** and grant read and write access. If Android disables that button at the top of a drive, choose a writable subfolder.
 
 - **New downloads.** The app copies completed catalog ROMs, disc images and archives in supported formats (for example, `.gba`, `.chd` and `.zip`) into their system folders. Catalog transfers can use direct HTTPS or TorBox. Personal **TorBox → My files** transfers, partial files and unknown systems are skipped. The app keeps the original in **Library**. Budget space for a second full copy, even on the same drive.
 - **Folder matching.** A single matching name wins regardless of case. Otherwise the app can reuse a recognized alias, such as `Game Boy Advance` for `gba`. If neither exists, it creates the system folder, for example `gba`. If several aliases match without an exact match, the app stops. Resolve the ambiguity before retrying.

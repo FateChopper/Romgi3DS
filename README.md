@@ -52,7 +52,7 @@ Review **Metadata only**, then choose **Import catalog** to download the list. A
 
 ## Copy downloads to a ROMs folder in Beta 0.5.8
 
-1. Open **Settings → Choose ROMs folder**. In Android’s picker, open or create a writable folder such as `ROMs` on internal storage or an SD card. Select the parent of your system folders, then choose **Use this folder** and allow access.
+1. Open **Settings → Choose ROMs folder**. Check the suggested folder in Android’s picker, or open or create a writable folder such as `ROMs` on internal storage or an SD card. Select the parent of your system folders, then choose **Use this folder** and allow access.
 2. Romgi3Ds remembers your choice. As eligible catalog downloads finish, it copies them into matching system folders or creates missing ones. The original stays in **Library**, so leave space for both copies.
 3. For an older game or a retry, open **Library → File details → Copy to ROMs folder**. Choosing a folder leaves existing Library items in place. [See supported files, conflicts and changing folders](upstream.md#roms-folder-copies).
 

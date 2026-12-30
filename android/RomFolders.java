@@ -9,8 +9,11 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 
@@ -36,6 +39,7 @@ public final class RomFolders {
     private static final String OFF = "off|Choose your ROMs folder";
     private static final String LOST = "error|Folder access lost. Choose again.";
     private static final String PICK = "busy|Choosing folder…";
+    private static final String DEFAULT = "primary:Download/Roms";
     private static final ExecutorService SETTINGS = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Object FILES = new Object();
@@ -67,19 +71,15 @@ public final class RomFolders {
             state = "busy|Loading folder…";
             SETTINGS.execute(() -> restore(app, token));
         } else if (op == 1 && selected == null && !state.startsWith("busy|")) {
-            long token = ++generation;
+            // A retained Activity may deliver a result from a previous process.
+            // Its token must never be recreated by restarting a local counter.
+            long token = generation = UUID.randomUUID().getMostSignificantBits();
             state = PICK;
             WeakReference<Activity> caller = new WeakReference<>(host);
-            MAIN.post(() -> {
+            SETTINGS.execute(() -> {
                 if (!choosing(token)) return;
-                Activity a = caller.get();
-                if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-                    try {
-                        a.startActivity(new Intent(a, Picker.class).putExtra("request", token));
-                        return;
-                    } catch (RuntimeException ignored) { /* No picker on this device. */ }
-                }
-                finishRequest(token, null, "error|Folder picker unavailable");
+                String initial = suggest(app);
+                MAIN.post(() -> launch(caller.get(), token, initial));
             });
         } else if (op == 2 && (selected != null || PICK.equals(state))) {
             // Invalidate queued work immediately. Keep the grant just long enough
@@ -99,6 +99,52 @@ public final class RomFolders {
             });
         }
         return state;
+    }
+
+    // Probe only conventional directory names after an explicit Choose request.
+    // Scoped storage may hide these paths. A hint never grants access to them.
+    static String suggest(Context app) {
+        try {
+            StorageManager manager = app.getSystemService(StorageManager.class);
+            if (manager == null) return DEFAULT;
+            File match = null;
+            String hint = DEFAULT;
+            for (StorageVolume volume : manager.getStorageVolumes()) {
+                if (!Environment.MEDIA_MOUNTED.equals(volume.getState())) continue;
+                if (!volume.isPrimary() && !volume.isRemovable()) continue;
+                File root = volume.getDirectory();
+                String id = volume.isPrimary() ? "primary" : volume.getUuid();
+                if (root == null || id == null || !id.matches("[A-Za-z0-9-]+")) continue;
+                for (String path : new String[]{"Roms", "ROMs", "roms",
+                        "Download/Roms", "Download/ROMs", "Download/roms"}) {
+                    File file = new File(root, path);
+                    if (!Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+                            || !file.canRead() || Files.isSymbolicLink(file.getParentFile().toPath())) continue;
+                    if (match != null) {
+                        // Case-insensitive volumes may expose one folder under all spellings.
+                        if (!Files.isSameFile(match.toPath(), file.toPath())) return DEFAULT;
+                    } else {
+                        match = file;
+                        hint = id + ":" + path;
+                    }
+                }
+            }
+            return hint;
+        } catch (IOException | RuntimeException inaccessible) {
+            return DEFAULT;
+        }
+    }
+
+    private static void launch(Activity host, long token, String initial) {
+        if (!choosing(token)) return;
+        if (host != null && !host.isFinishing() && !host.isDestroyed()) {
+            try {
+                host.startActivity(new Intent(host, Picker.class)
+                        .putExtra("request", token).putExtra("initial", initial));
+                return;
+            } catch (RuntimeException ignored) { /* No picker on this device. */ }
+        }
+        finishRequest(token, null, "error|Folder picker unavailable");
     }
 
     private static synchronized boolean choosing(long token) {
@@ -132,20 +178,39 @@ public final class RomFolders {
         return false;
     }
 
+    private static boolean treeRoot(Uri uri) {
+        // isTreeUri also accepts /tree/<id>/document/<id> document handles.
+        return "content".equals(uri.getScheme()) && DocumentsContract.isTreeUri(uri)
+                && !uri.toString().contains("/document/");
+    }
+
     private static void restore(Context app, long token) {
         try {
             SharedPreferences store = prefs(app);
             String raw = store.getString("tree", null);
+            long id = store.getLong("id", 0);
+            Uri tree = raw == null ? null : Uri.parse(raw);
+            ContentResolver resolver = app.getContentResolver();
+            // Only the ROM picker takes persistent read/write tree grants.
+            // A process death between taking one and committing its preferences
+            // must not leave the app with untracked access to that folder.
+            boolean present = false;
+            for (UriPermission p : resolver.getPersistedUriPermissions()) {
+                Uri uri = p.getUri();
+                if (!p.isReadPermission() || !p.isWritePermission() || !treeRoot(uri)) continue;
+                if (id > 0 && uri.equals(tree)) present = true;
+                else release(resolver, uri);
+            }
             if (raw == null) {
                 finishRequest(token, null, OFF);
                 return;
             }
-            Target target = new Target(Uri.parse(raw), store.getLong("id", 0));
-            if (target.id <= 0 || !granted(app.getContentResolver(), target.tree)) {
-                forget(app);
+            if (!present) {
+                store.edit().clear().commit();
                 finishRequest(token, null, LOST);
                 return;
             }
+            Target target = new Target(tree, id);
             // An SD card can be absent at startup. Keep its identity so it can
             // be retried later or explicitly disconnected without misrouting.
             finishRequest(token, target, "ready|" + target.id + "|" + store.getString("label", "ROMs"));
@@ -171,11 +236,10 @@ public final class RomFolders {
                         .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                         .addFlags(ACCESS | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                                 | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-                // The original app's default is a starting hint only. The system
-                // can fall back if this provider or subdirectory is unavailable.
+                String initial = getIntent().getStringExtra("initial");
                 pick.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
                         DocumentsContract.buildDocumentUri("com.android.externalstorage.documents",
-                                "primary:Download/Roms"));
+                                initial != null ? initial : DEFAULT));
                 startActivityForResult(pick, 1);
             } catch (RuntimeException e) {
                 finishRequest(token, null, "error|Folder picker unavailable");
@@ -192,8 +256,7 @@ public final class RomFolders {
                 return;
             }
             Uri tree = data.getData();
-            if ((data.getFlags() & ACCESS) != ACCESS || !"content".equals(tree.getScheme())
-                    || !DocumentsContract.isTreeUri(tree)) {
+            if ((data.getFlags() & ACCESS) != ACCESS || !treeRoot(tree)) {
                 finishRequest(token, null, "error|Choose a writable folder");
                 finish();
                 return;

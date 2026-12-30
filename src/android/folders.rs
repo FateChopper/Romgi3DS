@@ -89,10 +89,18 @@ pub(super) fn apply(model: &mut Model, op: i32, status: &str) -> bool {
     }
     let ready = selection.is_some();
     let message = selection.map_or(text, |(_, name)| name);
-    if model.folder_ready != ready || model.folder_status != message {
+    if model.folder_ready != ready || model.folder_status != message || model.folder_busy != busy {
+        model.folder_busy = busy;
         model.folder_status = message.into();
         model.folder_ready = ready;
-        model.serial += 1;
+        // A bridge poll on startup or resume must not replay an unrelated
+        // transition or discard a keyboard paste on the opposite display.
+        if matches!(
+            model.route,
+            crate::model::Route::Settings | crate::model::Route::Transfer
+        ) {
+            model.serial += 1;
+        }
     }
     if state == "error" {
         model.hint = message.into();

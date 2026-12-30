@@ -36,6 +36,16 @@ fn add(stmt: &mut rusqlite::Statement<'_>, slug: &str, title: &str) -> rusqlite:
     Ok(())
 }
 
+// Some storefront editions share an original-format ID. Reject only an
+// explicit platform edition, before insertion reserves the ID for favorites.
+fn switch_two_edition(title: &str) -> bool {
+    title.contains('2')
+        && title
+            .replace(['™', '®'], "")
+            .to_ascii_lowercase()
+            .contains("nintendo switch 2 edition")
+}
+
 struct Titles<'a, 'b>(&'a mut rusqlite::Statement<'b>);
 
 impl<'de> Visitor<'de> for Titles<'_, '_> {
@@ -62,6 +72,7 @@ impl<'de> Visitor<'de> for Titles<'_, '_> {
                 && id.starts_with("01")
                 && id.ends_with("000")
                 && id.bytes().all(|b| b.is_ascii_hexdigit())
+                && !switch_two_edition(&name)
             {
                 add(self.0, &id.to_ascii_uppercase(), &name)
                     .map_err(|_| serde::de::Error::custom(STORAGE))?;

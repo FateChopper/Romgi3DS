@@ -194,7 +194,14 @@ done
 [[ "$active_window" == *documentsui* ]] || { echo "Missing folder picker"; exit 1; }
 sleep 1
 capture_display rom-folder-picker
-device_adb shell input keyevent KEYCODE_BACK
+# Depending on DocumentsUI, Back may first move up the directory tree.
+# Never inject another Back once the picker relinquishes focus.
+for attempt in {1..4}; do
+  active_window=$(device_adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
+  [[ "$active_window" == *documentsui* ]] || break
+  device_adb shell input keyevent KEYCODE_BACK
+  sleep 1
+done
 wait_for_display_top 0 "$package" android.app.NativeActivity
 sleep 1
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT

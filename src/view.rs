@@ -1081,7 +1081,7 @@ impl View {
             if row.action != Action::Nothing
                 || !matches!(
                     m.route,
-                    Route::Updates | Route::ReviewCatalog | Route::Transfer
+                    Route::Updates | Route::ReviewCatalog | Route::Transfer | Route::Settings
                 )
             {
                 arrow(
@@ -1187,6 +1187,11 @@ impl View {
                 ),
             ),
         ] {
+            if matches!(m.route, Route::Settings | Route::Transfer)
+                && matches!(target, TapTarget::Row(_, Action::Nothing))
+            {
+                continue;
+            }
             let q = box_at(x + sign * (width / 2. - 45.), h - 31., 106., 45.);
             badge(p, q.center() - vec2(32., 0.), key);
             label(p, q.center() + vec2(13., 0.), MIDDLE, value, 18., INK, 65.);
