@@ -226,6 +226,33 @@ fn unpublished_first_import_and_registry_failure_keep_original_data() {
     assert!(input.is_file() && second.is_file());
 }
 
+#[cfg(unix)]
+#[test]
+fn oversized_registry_prefix_cannot_authorize_cleanup() {
+    let folder = Folder::new();
+    let input = fixture(&folder.0, false);
+    let root = folder.0.join("app");
+    let mut app = Backend::new(root.clone());
+    import(&mut app, &input);
+    assert!(app.available);
+    drop(app);
+    let dir = root.join("catalogs");
+    let active = dir.join("0.db");
+    let candidate = dir.join("1.db");
+    let marker = dir.join(format!("pending-{}-1", u32::MAX));
+    fs::copy(&active, &candidate).unwrap();
+    fs::hard_link(&candidate, &marker).unwrap();
+    let index = root.join("catalogs.json");
+    let mut bytes = fs::read(&index).unwrap();
+    bytes.resize(8 * 1024 * 1024, b' ');
+    bytes.push(b'x');
+    fs::write(&index, bytes).unwrap();
+    let mut app = Backend::new(root);
+    wait(&mut app, |s| !s.busy);
+    assert!(!app.available && app.catalog_error);
+    assert!(active.is_file() && candidate.is_file() && marker.is_file());
+}
+
 #[test]
 fn import_gzip_and_filter_paged_results_and_links() {
     let folder = Folder::new();

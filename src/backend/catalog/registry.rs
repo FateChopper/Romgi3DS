@@ -167,8 +167,19 @@ impl Registry {
             });
         }
         let file = File::open(path).map_err(|_| "Can't read the catalog list.")?;
-        let index: Self = serde_json::from_reader(file.take(8 * 1024 * 1024))
+        // A valid JSON prefix followed by whitespace can fill the size limit.
+        // Read one extra byte to reject trailing data rather than treating a
+        // truncated prefix as the committed registry for recovery cleanup.
+        const INDEX_LIMIT: u64 = 8 * 1024 * 1024;
+        let mut bytes = Vec::new();
+        file.take(INDEX_LIMIT + 1)
+            .read_to_end(&mut bytes)
             .map_err(|_| "Can't read the saved catalog list.")?;
+        if bytes.len() as u64 > INDEX_LIMIT {
+            return Err("Can't read the saved catalog list.".into());
+        }
+        let index: Self =
+            serde_json::from_slice(&bytes).map_err(|_| "Can't read the saved catalog list.")?;
         let mut slots = std::collections::HashSet::new();
         let mut sources = std::collections::HashSet::new();
         let mut files = std::collections::HashSet::new();
