@@ -1,0 +1,159 @@
+{
+  "version": "0.5.14",
+  "versionCode": 20,
+  "base": {
+    "sha": "abc9f7491bb6bc3e0b10bc2aff2f7f27a1706be1",
+    "tree": "654c50f99cfb4c8c282b7bb72a1d520af25dc5f0"
+  },
+  "sha": null,
+  "completed": 0,
+  "passed": 0,
+  "matrix": [
+    [
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      ""
+    ]
+  ],
+  "findings": [],
+  "audit": [],
+  "tree": null,
+  "status": "Integration in progress",
+  "updatedUTC": "2026-12-30T08:01:23.132Z",
+  "candidateCI": {},
+  "outputs": {},
+  "publicSummary": "Integrating Switch PR #1 and canonical repository transition against the published 0.5.13 docs head. D2-01 affordances and D5-01 malformed checksum rows and D5-02 unusable package names under test. No signed release yet.",
+  "previousSigned": "0.5.13",
+  "inputs": {
+    "switch": {
+      "sha": "43a297106a9c24018c05058fa9ae86b48bb866f6",
+      "tree": "f6c72ef3f7cf7dec88dcd251eaf84383bf9f5c08",
+      "parent": "79315fc78a94607f437a0655ac903f5014c01ddd"
+    },
+    "rename": {
+      "sha": "16af4c9b1e7c376eebc33d7cc7cf51777ceee8e4",
+      "tree": "50f6c09fe4cab4b237f426e8fb6746b3c8ca0090",
+      "parent": "79315fc78a94607f437a0655ac903f5014c01ddd"
+    }
+  },
+  "activeFindings": [
+    "D2-01",
+    "D5-01",
+    "D5-02"
+  ]
+}
