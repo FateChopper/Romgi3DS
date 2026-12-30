@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/ui/cover.svg" width="100%" alt="Romgi3Ds · Catalogs and downloads for Android handhelds">
+  <a href="https://fatechopper.github.io/romgi/"><img src="docs/ui/cover.svg" width="100%" alt="Romgi3Ds · Catalogs and downloads for Android handhelds"></a>
 </p>
 
 <p align="center">
@@ -15,6 +15,7 @@
 **Romgi3Ds** is a catalog and download manager for Android handhelds. Search your collection offline, save favorites and manage transfers with a controller or touchscreen. Use one display or try the experimental dual-screen layout on an AYN Thor.
 
 <p align="center">
+  <a href="https://fatechopper.github.io/romgi/">Interactive preview</a> &nbsp;·&nbsp;
   <a href="#get-started">Quick start</a> &nbsp;·&nbsp;
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
