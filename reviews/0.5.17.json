@@ -773,12 +773,13 @@
     "owner8.md": "## D8 · Independent regression and QA\n\n**Candidate 0.5.17** · Revision `95442c3d0a11954f073075df06bd621223457f39` from `review/sha`. The staged tree `e5aa88917b699a3a18cc65946d38fae6316f2dfc` matched `review/tree` before and after the checks, with no unstaged changes. Shell syntax and diff whitespace checks passed.\n\n**Held tap.** The targeted regression passed for Controls and Solo, including a second resize over Back, fresh taps and controller navigation. I reran `bash review/d7.sh green` on a temporary copy. Source checksums for graphics, model and view matched the frozen app. After three resized EGL swaps, releasing the original press left Swap off and the cursor at 0 in both roles. A fresh tap at the same pixels persisted Swap on and moved to 1. Both replay cases and five related checks passed.\n\n**Full run.** The host suite passed 203 tests with zero failures. The one ignored snapshot replay passed separately with local synthetic fixtures. The software EGL example passed 30 routes in three layouts, live resize, both display roles, screen swap and single-screen fallback. The focused reruns overlap the full suite. Results are in `owner8.log`.\n\n**Wake coverage.** The existing Presentation wake check remains. The new Activity-first case checks power state before and after a seven-second wait. It samples both frame counts while asleep and requires a new successful swap on each display after waking. It checks both top activities and app windows, permits up to one companion replacement, and rechecks after six seconds. It checks process continuity, destination and error counters and rejects new lower Presentation frames. R3 then uses the post-wake launch count.\n\n**Visibility limit.** Nine synthetic window dumps exercised the script’s Activity check. It rejected visible app Presentations with either type label, a missing or hidden lower window, a missing surface and the wrong display. It accepted normal and retired-overlay cases. A different package’s overlay also passed because the check filters by app owner. See `owner8-window.log`. No Android emulator or physical handheld was run in this review. A dashboard could still obscure a rendering app.\n",
     "owner7.md": "## D7 · Graphics, resize and audio\n\n**Independent replay of D2-517-01.** The harness in `d7.sh` injects test code only into temporary source copies with a separate Cargo target. The baseline uses `git archive HEAD` of the 0.5.16 snapshot at upstream revision `7e4bbd950aee3903034acea2620f294841fbffc0`. The candidate uses a copy of the working tree. Inputs use a synthetic monotonic clock and the app’s native timed-tap format.\n\nFor each of Controls and Solo, the test draws Settings twice at 960 × 540 and records a press at (276, 122) at 1,010 ms. It binds a 640 × 320 EGL pbuffer on the same GLES context, preserving the same renderer, view and model. It verifies the new EGL dimensions, runs layout, rendering and successful buffer swaps at 1,020, 1,040 and 1,060 ms, then delivers the tap at 1,080 ms. A second press at the same pixels starts at 1,100 ms and ends at 1,120 ms on the candidate. Every frame checks for GLES errors, unchanged Dual screen mode, Settings route, mute off and volume 40.\n\n**Baseline.** Both roles incorrectly switched focus from Dual screen (0) to Swap screens (1) and persisted Swap as on. The two expected assertion failures are recorded in `d7-red-persistence.log`.\n\n**Candidate 0.5.17.** Both roles left Swap off and focus at 0 after the held release. Fresh taps switched focus to 1 and persisted Swap as on. Both software EGL tests passed, with all five related host checks passing in `d7-green.log`. Those checks include resize navigation and isolation of the panel timing sample across size and role changes.\n\n**Audio.** The host tests verified reversible stereo gain ramps, a 48 kHz stereo loop at 80 seconds and audio eligibility through failed swaps, retirement and recovery. The Android session still owns a single audio worker, with decoding and writes off the render path. Android AAudio playback, audible continuity and latency remain untested.\n\n**Rendering review.** On size changes the renderer still discards stale clip rectangles and transition history and draws at the new scale. The added per-view timestamp check handles timed taps without adding GPU work, extra swaps or waits. Its cross-frame protection assumes a valid input clock origin. The replay uses Mesa llvmpipe with real offscreen GLES draws and EGL swaps. It does not measure Android touch delivery, compositor presentation, device refresh rate, frame pacing or thermal performance.\n",
     "owner1.md": "# D1 • Lower screen and Android lifecycle\n\n**Gap fixed in scripts/test-device.sh only.** The previous emulator wake check exercised a Presentation. The Activity-first case now sleeps seven seconds with the same panel attached, records frame baselines while asleep, wakes without relaunching, and requires fresh frames, correct top activities and visible windows on both displays. It checks again after six seconds, requires the same process, checks request and assignment, rejects route errors and Presentation frames, captures thor-activity-wake.png, then tests R3 against the updated launch count.\n\n**Review.** In src/android.rs, Pause and Stop feed Panel::update_visibility. A paused Activity companion loses its frame even while started. Focus alone does not determine visibility. In src/display.rs, resume grants a previously drawing companion one five-second grace interval. A successful swap is required to relink. A host probe before Resume can replace an already stale peer, so the script allows zero or one launch during wake and no later launches. The smoke check cannot infer exact Resume ordering. Host tests exercise that race. Independently launched lower windows cancel queued launches and replace an old Presentation after drawing. An Android dashboard can still cover a rendering window. Neither EGL swaps nor emulator window checks prove physical visibility.\n\n**Local evidence.** All 31 standalone src/display.rs tests passed. bash -n and git diff --check passed. Synthetic adb responses ran the Activity-first, wake and following R3 sections. Both normal wake and one replacement passed. Twelve failure cases were rejected including stale host or lower frames, changed PID, covered task, missing window, visible overlay, duplicate or late launch, wrong assignment, route rejection, Presentation error or frame. No Android emulator or physical Thor was tested here. Run the Android 13 device workflow to verify the new capture and logs.\n",
-    "retest0.md": "Integrator: git write-tree matched the remote GitHub commit tree. The base matched main 7e4bbd950aee3903034acea2620f294841fbffc0. The reviewed 0.5.16 public APK and checksum matched GitHub and the independent production certificate. The rename and merged Switch PR were already present. No duplicate integration.\nbash review/suite.sh passed formatting, whitespace, shell syntax, all-target Clippy -D warnings, 203 host tests, optional synthetic snapshot and dual EGL. The D2 and D7 red and green evidence is independently reproduced by QA for the fix. The clock guard is scoped to a live View with known event origin. The Android test checks app windows and top activities. Other applications' arbitrary floating windows are outside the assertion. This does not establish physical visibility. Android CI, package and deployment checks are separate. The five publication files in public-docs are staged for use only after the release links work.\n"
+    "retest0.md": "Integrator: git write-tree matched the remote GitHub commit tree. The base matched main 7e4bbd950aee3903034acea2620f294841fbffc0. The reviewed 0.5.16 public APK and checksum matched GitHub and the independent production certificate. The rename and merged Switch PR were already present. No duplicate integration.\nbash review/suite.sh passed formatting, whitespace, shell syntax, all-target Clippy -D warnings, 203 host tests, optional synthetic snapshot and dual EGL. The D2 and D7 red and green evidence is independently reproduced by QA for the fix. The clock guard is scoped to a live View with known event origin. The Android test checks app windows and top activities. Other applications' arbitrary floating windows are outside the assertion. This does not establish physical visibility. Android CI, package and deployment checks are separate. The five publication files in public-docs are staged for use only after the release links work.\n",
+    "retest8.md": "## D8 · Emulator evidence for 0.5.17\n\n**Pass for the recorded emulator cases.** I reviewed the supplied Android 13 preview run for candidate `95442c3d0a11954f073075df06bd621223457f39` (tree `e5aa88917b699a3a18cc65946d38fae6316f2dfc`). This supplements the earlier host review. I checked the 42 PNGs for integrity, inspected the contact sheet and individual return and wake captures, and matched the events in `device/log.txt` to `scripts/test-device.sh`. Times below use the device log clock.\n\n| Case | Evidence |\n| --- | --- |\n| Display 2, 744 × 648 | Android Settings started at 13:14:48.296. After the stale window retired, one companion opened on display 2 and presented at 13:14:56.942. Settings was removed at 13:15:08.186. The gear in `covered.png` gives way to Browse controls in `restored.png`. |\n| Display 4, 1240 × 1080 | Settings started at 13:16:33.790 over the independently launched lower Activity. One replacement opened on display 4 and presented at 13:16:44.761, before Settings removal at 13:16:55.872. `thor-covered.png` shows the gear. `thor-restored.png` shows Reconnect selected with Activity frames on 0 and 4. |\n| Activity wake, display 7, 1080 × 1240 | PID 9320 launched the companion once at startup. Displays 0 and 7 presented at 13:19:22.392 and 13:19:23.041. The same threads presented again at 13:19:49.960 and 13:19:50.553, with zero wake replacements. `thor-activity-first.png` and `thor-activity-wake.png` both show Browse and the host preview. The first Presentation in this process followed the R3 switch at 13:20:11.550. |\n\nNeither Settings return logged a Presentation frame before Settings removal. The separate Presentation wake in PID 8215 produced fresh host and lower frames at 13:18:18.882 and 13:18:19.783. Across the log I counted 24 Activity and eight Presentation first-frame events, ten companion requests and ten companion assignments. I found no app panic, fatal exception, fatal signal, app ANR, rejected destination or failed swap. ActivityTaskManager emitted timeout warnings, including two wake-lock warnings outside the Activity wake interval.\n\n**Limits.** The script checks sleep state on both sides of a seven-second wait and repeats the Activity route checks after six seconds. The filtered log omits the raw power and window dumps. The captures are composites from an emulator with a simulated overlay. They establish the recorded returns from Android Settings, while another package’s floating window could still obscure the app. Physical AYN Thor visibility, touch across a live resize and device frame pacing remain unverified.\n"
   },
-  "status": "Peer review complete, waiting on Android CI",
-  "updatedUTC": "2026-12-30T13:16:29.740Z",
+  "status": "Reviewed and tested, ready for main",
+  "updatedUTC": "2026-12-30T13:23:08.386Z",
   "physicalThor": false,
-  "summary": "90/90 reviews approved on the frozen candidate with zero open findings. D2-517-01 independently reproduced on Controls and Solo and retested with real software EGL swaps. The 203 host cases, synthetic feed replay and 30-route three-layout EGL run passed. No device claim.",
+  "summary": "90/90 reviews approved and D2-517-01 closed. Both candidate CI runs passed. QA verified 42 captures, Activity and Presentation wake, both Settings overlay recoveries, reconnection and fallback. Production ARM64 unsigned package verification passed. Physical Thor visibility remains unverified.",
   "issues": [
     {
       "id": "D2-517-01",
@@ -813,33 +814,117 @@
     {
       "id": 52756583005,
       "name": "Rust and Android",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "jobs": [
         [
           163286469425,
-          "in_progress",
-          null,
-          "Check the original ARM64 package before signing"
+          "completed",
+          "success",
+          null
         ]
       ]
     },
     {
       "id": 52756582938,
       "name": "Android display smoke test",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "jobs": [
         [
           163286468354,
-          "in_progress",
-          null,
-          "Exercise standalone, dual and disconnected displays"
+          "completed",
+          "success",
+          null
         ]
       ]
     }
   ],
-  "pending": "Candidate CI results, archive verification, main CI, signing and publication",
+  "pending": "Main CI, package comparison and signing",
   "webValidation": "Both staged and candidate README and homepage passed headless Chromium at 320, 390, 768, 820, 1024 and 1440 pixels. All 12 site files accounted for including font license and .nojekyll.",
-  "approvals": 90
+  "approvals": 90,
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12097158,
+    "sha256": "7336bc2f7db6b3e71f3ebb24fd6ef01cdec0dada3db8f30435a50fc543a9ad9c",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.17",
+    "versionCode": 23,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "204ba6f53331ca472ccc37f22d7e164ec0eb16ffdb48579a9197868a6d2724fd",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "a63363a31ae7e8130467d28cbc0ea27ff10f6664a9c0e2717bf3f9c3a09c5a9b",
+      "classes.dex": "e6b49ac4849d41a1617e613968c9741153368315998aaa7d7c89c5d84487a3c0"
+    }
+  },
+  "candidateArtifact": {
+    "id": 18242049974,
+    "run_id": 52756583005,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "83ba476929e8c90227e626092d47084cac8271adbe6f0122d0c6ee8d2c5d7429",
+    "bytes": 6871386
+  },
+  "emulator": {
+    "id": 18243777555,
+    "run_id": 52756582938,
+    "name": "Android-display-check",
+    "sha256": "5d66801e33540f9b0281fe50cc84ca26107e0263e75986c12f5d4ffaf11ebb1d",
+    "bytes": 3877714,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 9,
+        "medianOfMeansMs": {
+          "layout": 0.24,
+          "render": 38.716,
+          "swap": 30.871
+        }
+      },
+      "Controls": {
+        "windowsOf20": 21,
+        "medianOfMeansMs": {
+          "layout": 0.379,
+          "render": 24.078,
+          "swap": 75.639
+        }
+      }
+    },
+    "passChecks": true
+  }
 }
