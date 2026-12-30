@@ -776,8 +776,8 @@
     "retest0.md": "# Independent retest by the integrator\n\nD1-521-01, P2, reported by the integrator to D1. I independently reproduced the loss of the working route on the main tree and repeated the same test against the owner patch. From the run folder, `bash review/solo.sh base` detected 36 incorrect route selections in 72 cases and exited with an assertion failure as expected. `bash review/solo.sh work` selected the alternate method first in all 72 cases.\n\nThe test drives Retry and launch_candidates on synthetic display 4. It crosses two confirmed routes, both startup preferences, both orientations of a 1240 × 1080 panel, one, five or 120 solo frames and zero, one or three empty probes before a display is available. The first solo observation includes the outgoing peer. I accept the owner fix for this reproduction. It does not establish physical visibility on a Thor.\n",
     "retest8.md": "# D8 • Independent candidate CI retest\n\n**D1-521-01 passed on the Android 13 x86_64 emulator.** I found no blocking defect in the supplied candidate artifacts for `16309f6251719cc67778bc72b3a5bedfaffcd8d8`. The staged tree still matched `6b22c79175b1e7158b0fc7d1fe967d2f962d01e3`, the diff matched review/changes.diff and there were no unstaged changes. I used the supplied artifact digests to identify the downloads. Remote run provenance remains with the integrator.\n\n## First request after L3 and R3\n\nI matched the sequence in scripts/test-device.sh to device/log.txt and the capture order. The smoke log records each attempt before Android accepts it. The original issue was a return to the same Presentation after switching to solo under Auto. Both runs now requested Activity first on the same 1080 × 1240 display 7. Both assigned the companion to 7, drew there and made no intervening or subsequent request before the planned force-stop.\n\n| Active policy and host PID | Prior Presentation frame | First Activity request | Assignment | First Activity frame | Elapsed from request |\n|---|---|---|---|---|---|\n| Auto, 8665 | 17:22:39.140 | 17:23:02.783 | 17:23:02.915 | 17:23:03.619 | 836 ms |\n| Activity first, 8961 | 17:24:07.463 | 17:24:30.550 | 17:24:30.692 | 17:24:31.618 | 1,068 ms |\n\nThe first session's startup setting screenshot says the change applies on next app start. Its only requests were Presentation then Activity (log lines 303–317). After restart, the second session requested Activity, then Presentation on manual reconnect, then Activity after solo (lines 336–373). The script checks solo inactivity and the host and lower windows after a retry interval. It progressed to the folder picker and return captures. The archive has logcat and screenshots, with no separate key event trace or raw window dumps. These elapsed times measure request to first reported frame on this emulator.\n\n## Wake, cover and attachment\n\n- After Presentation sleep, PID 8298 drew a new host frame at 17:21:57.098 and a display 7 Presentation frame at 17:21:59.038. Host touch then switched to Activity. During the Activity sleep case, PID 8961 redrew displays 7 and 0 at 17:23:46.304 and 17:23:46.305 with the original Activity thread and no extra launch.\n- Independent windows on displays 2 and 4 were covered by Settings. Companion Activity frames resumed at 17:18:39.129 and 17:20:26.877. PID 6589 reattached to display 5 via Activity. Two empty probes kept the detached R3 request pending, then display 6 drew a Presentation despite its 744 × 648 size.\n- All 19 requests had matching frames under the same PID and display before the next request. All 11 Activity requests also had matching openings and assignments. I counted 12 host, 14 lower Activity and 8 Presentation first-frame events, including independent starts and redraws. The log contains 10 Hero and 22 Controls timing windows of 20 frames each, plus 29 Activity and one Presentation input-clock confirmations.\n\n## Captures and warnings\n\nAll 42 expected PNG names matched the script. Every image passed verification, full decoding and a pixel variation check. There were 41 landscape captures at 640 × 320 and one portrait folder picker at 320 × 640. I reviewed the contact sheet and key captures including startup, Activity reconnect, L3, R3 and the folder picker. The L3 image shows the simulator's recursive overlay mirror, also visible on the 0.5.20 baseline. The R3 image returns to the dual layout. These composite captures cannot establish physical Thor visibility.\n\nAll 60 warnings came from ActivityTaskManager. They included two Settings top-resumed timeouts, two launch wake-lock expirations (17:22:21.489 and 17:24:16.786), task cleanup around scripted force-stops, configuration and timing messages. The 0.5.20 main emulator log also had two warnings of each timeout type. I found no app warning, error, fatal signal, panic, ANR, rejected destination or failed Presentation in the captured log. The timeout messages alone do not identify their cause.\n\n## Archive and unsigned package\n\nBoth ZIP digests matched the supplied SHA-256 values. All entries passed CRC and unique-name checks. I compared all 43 device and two package entries byte for byte with their extracted copies.\n\n| File | SHA-256 |\n|---|---|\n| candidate.zip | `1d2f7ed8b683afa8f7f99c2f6c3e4f2f63040b357b21170d9c8baec31319ac20` |\n| device.zip | `036ff84bbc22fd35d2c026f6be2df30a1936dbee7f1c514c2df98b8aaff8a6fa` |\n| Romgi3Ds-arm64.unsigned | `a2354e00ef026bfd4e89c31a6ae4e99d375598f05ff9b1079e88dbcff4ddcc77` |\n\nI checked the 12,095,074-byte unsigned payload against its sidecar and reran review/package.py. Package dev.fatechopper.romgi3ds is 0.5.21, code 27, SDK 30/36, ARM64 only, with the expected permissions, launcher and private components. Debugging and backup are disabled. The ZIP and all four ELF load segments meet 16 KiB alignment. All four expected native exports and eight DEX bridge classes were present. The smoke test class and signature block were absent. This review covers the unsigned payload and the separate emulator run. Signed artifact compatibility and physical hardware require separate verification.\n"
   },
-  "status": "Main CI passed, awaiting signature",
-  "updatedUTC": "2026-12-30T17:43:59.004Z",
+  "status": "Signed and verified, release submission",
+  "updatedUTC": "2026-12-30T17:47:45.160Z",
   "physicalThor": false,
   "issues": [
     {
@@ -815,8 +815,8 @@
     "f449694840faac7dbc93931a0a05a7b7a3a61734bf2ec003bc01992a1d62be27  docs/index.html",
     "a2505a56900852f12bec7fdf0807aa0c013eb24c81756da973c969a273ed2419  upstream.md"
   ],
-  "summary": "90/90 reviews passed, no open findings. Both ARM64 builds and Android emulator runs passed. The alternate method was tried first after L3 then R3 in both policies.",
-  "pending": "Sign main and verify publication",
+  "summary": "Signed APK verified against pinned production identity and tested main contents. Release submission pending.",
+  "pending": "Check publish/v0.5.21 branch and workflow before acting. Do not build or sign again",
   "suggestions": [
     {
       "id": "D6-520-S1",
@@ -1113,5 +1113,58 @@
       "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
     }
   },
-  "comparison": "All five payload entries, including compression, match. Byte comparison passed after masking ZIP DOS and extended timestamps only."
+  "comparison": "All five payload entries, including compression, match. Byte comparison passed after masking ZIP DOS and extended timestamps only.",
+  "signed": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.apk",
+    "bytes": 12108365,
+    "sha256": "6607e4646e79088083fb2a70e20f3420aa4903cad7311df87e13bc21b7e3296d",
+    "checksum_verified": true,
+    "signed": true,
+    "certificate_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "signature_schemes": [
+      "v3"
+    ],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.21",
+    "versionCode": 27,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "7923af066b00ddc71bfef0de4757286a61bd769368f63987f89f437b1d9b965f",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "a6b174cedc1932352f90b5bb72c4c4cf3f99e0687c05cacd83a9ea0acdf22b7c",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "upgrade": "0.5.20 to 0.5.21 certificate and package unchanged, version 26 to 27, in-place installation not physically tested.",
+  "publishCommit": {
+    "sha": "d343c3c17284f89c025b0c9d5e34ce410761ef9a",
+    "tree": "993f9262d530935c0d27b210c858919c1916008e"
+  }
 }
