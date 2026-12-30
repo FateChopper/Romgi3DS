@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.12?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published signed beta is 0.5.13 (Android version code 19) and updates the same package in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.13?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published signed beta is 0.5.14 (Android version code 20) and updates the same package in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -40,7 +40,7 @@ Romgi3Ds filters the MIT-licensed data from [blawar/titledb](https://github.com/
 
 After import, choose **Browse Nintendo Switch**, use **X** to search and press **Y** in title details to save a favorite. Search and favorites work offline. To refresh the active list, choose **Catalog → Refresh catalog → Update catalog**. Allow space for both database copies and indexes while updating.
 
-Betas 0.5.8 through the published 0.5.13 provide Switch listings only. **0.5.14 (Android version code 20, under review)** adds [file matching and homebrew downloads](docs/guide.md#nintendo-switch-catalogs).
+Betas 0.5.8 through 0.5.13 provide Switch listings only. **0.5.14 (Android version code 20)** adds [file matching and homebrew downloads](docs/guide.md#nintendo-switch-catalogs).
 
 - **Regional lists.** TitleDB provides listings and artwork, with no store downloads. Open **Browse → Source** and choose **Scan ROMs folder** or **Check my TorBox files**. **Matched games** filters the active list by the exact base title ID in a filename such as `Example [0100ABCDEF123000].xci`. Include only one separate 16-digit hexadecimal ID. Completed **Library** files match automatically. Supported files end in `.nsp`, `.nsz`, `.xci` or `.xcz`.
 - **Local matches.** The scan checks names in the [selected Android ROMs folder](#roms-folder-copies) and its immediate Switch subfolders, including `Nintendo Switch`, `Switch`, `NX` and `NSW`. It does not read game contents or unpack archives. If a folder is too large, narrow the selection. The scan limits are 16 Switch subfolders, 32,768 directory entries and 4,096 eligible files.

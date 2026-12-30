@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.13** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13)
+**Published beta 0.5.14** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-The signed **0.5.13 beta** (Android version code 19) is available above.
+The signed **0.5.14 beta** (Android version code 20) is available above.
 
 ## Installation
 
@@ -28,9 +28,9 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.13 APK (Android version code 19) updates 0.5.8 through 0.5.12 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.14 APK (Android version code 20) updates 0.5.8 through 0.5.13 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
-**After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. When a newer signed release is available, download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. The 0.5.14 source build uses the new address.
+**After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 uses the new address.
 
 For in-app checks, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -53,7 +53,7 @@ Read the [catalog and storage guide](../upstream.md) for offline switching, upda
 
 ## Nintendo Switch catalogs
 
-Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalog. Choose a list, review it and select **Import catalog**. Search and favorites work offline after import. Betas 0.5.8 through the published 0.5.13 offer Switch listings only. The steps below apply to **0.5.14 (Android version code 20, under review)**.
+Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalog. Choose a list, review it and select **Import catalog**. Search and favorites work offline after import. Betas 0.5.8 through 0.5.13 offer Switch listings only. The steps below apply to **0.5.14 (Android version code 20)**.
 
 ### Find your Switch games
 

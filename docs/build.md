@@ -2,11 +2,11 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. **[0.5.13 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13)** advances the Android version code from **18** to **19**. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. **[0.5.14 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14)** advances the Android version code from **19** to **20**. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
-**0.5.14 (Android version code 20) is under review.** The published signed beta remains 0.5.13 (code 19). The repository rename does not change the application ID or signing requirements. Physical AYN Thor behavior remains unverified.
+**0.5.14 (Android version code 20)** passed 186 standard Rust tests, an offline feed replay, dual EGL, Clippy, Android 13 emulator and ARM64 package checks. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.14.md) The repository rename does not change the application ID or signing requirements. Physical AYN Thor behavior remains unverified.
 
 ## Host checks
 
@@ -78,7 +78,7 @@ The script checks the NativeActivity entry point, ELF segment alignment and APK 
 | ARM64 continuous integration | `Romgi3Ds-arm64.unsigned` and checksum | `dev.fatechopper.romgi3ds` |
 | Signed ARM64 release | `Romgi3Ds-arm64.apk` | `dev.fatechopper.romgi3ds` |
 
-Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.13 release](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13) or a newer [signed release](https://github.com/FateChopper/Romgi3DS/releases).
+Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.14 release](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14) or a newer [signed release](https://github.com/FateChopper/Romgi3DS/releases).
 
 ### Release signing
 
@@ -95,7 +95,7 @@ Verify the signed APK before distribution. The [release workflow](../.github/wor
 
 ## Verify a downloaded APK
 
-For 0.5.13, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/Romgi3DS/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
+For 0.5.14, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/Romgi3DS/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
 
 ```sh
 sha256sum -c Romgi3Ds-arm64.apk.sha256
@@ -108,7 +108,7 @@ Check the certificate SHA-256 digest against the pin in [release.yml](../.github
 
 ## In-app updates in Beta 0.5.8
 
-Versions 0.5.8 through 0.5.13 check the previous address and reject the redirect after the rename. [Install a newer signed APK manually](guide.md#future-updates) when available. The 0.5.14 source targets `FateChopper/Romgi3DS`.
+Versions 0.5.8 through 0.5.13 check the previous address and reject the redirect after the rename. [Install a newer signed APK manually](guide.md#future-updates). Beta 0.5.14 targets `FateChopper/Romgi3DS`.
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 
