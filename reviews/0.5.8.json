@@ -1,0 +1,1835 @@
+{
+  "baseline": "4c959f6ab64ebcb3b9adf5f6d18b7643b7a5344f",
+  "candidate": "0f99265172b79bdf788683a4829422258f69e6c5",
+  "initial": [
+    {
+      "reviewer": 3,
+      "sha": "4c959f6ab64ebcb3b9adf5f6d18b7643b7a5344f",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs starts folders::CopyTask only from the host with an eligible file and live selection, separately from catalog reads. RomFolders.Rules.test covers Switch, NX and NSW identifiers and the Android stub reports successful picker cancellation.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/catalog_ui.rs::CheckSwitch resolves only SWITCH_CATALOGS URLs and opens a local, non-actionable review row before installation. Both offline controller review tests passed including stale install and lookalike address rejection.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "switch.rs imports only approved metadata fields and null link targets. src/backend/catalog.rs rejects metadata type as a download or torrent. Seven grid_ui tests passed, including signed path suppression and cached match isolation. Folder URI stays in private prefs.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs indexes aliases as bound values alongside existing search parameters. Mixed v4 paging, FTS, slot continuity on refresh, source filtering and offline 4TU reopen all passed in the isolated switch suite.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs excludes personal TorBox cloud targets and incomplete files. Three filing tests passed including restart recovery and pending markers. A Switch metadata link has no URL or torrent target to queue.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/backend/catalog/import/switch.rs streams regional TitleDB maps into a staged transaction using a 128 KiB buffered reader on the catalog worker. src/view.rs removes the affordance on inert review rows and src/capture.rs fixtures do not request filing.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh waits for the offline US review before backing out, and snap.log confirms 20,096 / 19,852 / 519 with zero downloadable links. Independent switch tests passed 10 plus one separately replayed fixture. Extra eligibility edge case assigned to D3.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "AndroidManifest.xml declares the non-exported RomFolders picker in the original app, code 14 and 0.5.8. release.yml checks both new Java classes in DEX while retaining the existing release channel.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md accurately distinguish the three lists, metadata-only nature, sizes, update steps and 4TU CC BY-SA attribution. Original-Switch scope requires the D3 eligibility fix, not a change to the stated scope.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [
+        {
+          "id": "R3-1",
+          "owner": 3,
+          "problem": "src/backend/catalog/import/switch.rs admits titles explicitly marked Nintendo Switch 2 Edition that use original-style 01...000 IDs.",
+          "repro": "Replay original region ID and eligibility rules over US and GB snapshots, deduplicate by first title ID as INSERT OR IGNORE does. Among the 20,096 US and 19,852 UK titles, 5 and 4 respectively explicitly name the Switch 2 Edition, allowing a trademark marker.",
+          "expected": "Exclude explicit Nintendo Switch 2 Edition labels before deduplication, preserving a later original row and ordinary sequels.",
+          "priority": "medium",
+          "risk": "Wrong-hardware version can displace an original title and confuse title matching or favorites."
+        }
+      ]
+    },
+    {
+      "reviewer": 4,
+      "sha": "4c959f6ab64ebcb3b9adf5f6d18b7643b7a5344f",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android/folders.rs transmits opaque positive IDs, not tree URIs. The private Picker requests a local tree, but isolated Android stubs reproduced an untracked persistent grant and a request collision after simulated process recreation.",
+          "verdict": "issue",
+          "issues": [
+            "R4-1",
+            "R4-2"
+          ]
+        },
+        {
+          "team": 2,
+          "evidence": "src/model.rs checks the active job and route before copying. The folder settings stale-tap and separate manual copy tests passed, as did both private key masking tests. src/view.rs does not present the grant ID.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/catalog/import/switch.rs binds metadata via parameters with null file targets. The offline regional and homebrew tests passed with no direct or TorBox downloads, and malformed, oversized and truncated replies were rejected.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog/import.rs selects only exact built-in addresses. The offline alias grouping and same-slot refresh tests passed and the metadata-only review/cancel tests preserved controller focus without a request.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs excludes personal TorBox files and requires a complete file before filing. The 3 offline filing tests passed including same-selection recovery, stale selection rejection and private source paths. Saved cloud resume metadata excluded signed URLs.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs drains work on the host and releases the session lock before folder JNI. src/android/folders.rs runs copying on a dedicated worker and polls via try_recv. src/capture.rs now waits for queue initialization before testing shared UI state.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh opens and cancels the real picker on an isolated emulator. Reviewed the separate Android stub logs for ambiguous aliases, same-size conflicts, failed readback and disconnect cleanup. peer58/snap.log reports zero downloadable targets in all three metadata snapshots.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "AndroidManifest.xml declares the picker private with no broad storage permission. The GitHub updater retains REQUEST_INSTALL_PACKAGES and Android confirmation. The DEX check includes both folder classes but the packaged manifest gate misses the picker declaration.",
+          "verdict": "issue",
+          "issues": [
+            "R4-3"
+          ]
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md explain automatic copies, no library backfill and exclusion of personal cloud files. docs/build.md separates host checks from physical card and grant verification and documents the current signing limitation.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [
+        {
+          "id": "R4-1",
+          "owner": 1,
+          "problem": "RomFolders.restore returns off if the preference is absent even when the picker already took a persistent tree grant before an interrupted connect.",
+          "repro": "In peer58/privacy/storage.py simulate a persisted read/write tree with no preference record. Polling reaches off and the stub reports Untracked grant retained: true.",
+          "expected": "Reconcile untracked persisted tree grants on process startup. Preserve the active selection and leave unrelated non-tree document permissions alone.",
+          "priority": "medium",
+          "risk": "The app retains folder access that the user cannot revoke in its own disconnect menu."
+        },
+        {
+          "id": "R4-2",
+          "owner": 1,
+          "problem": "RomFolders.Picker uses process-local sequential request IDs which can repeat after recreation.",
+          "repro": "In peer58/privacy/storage.py retain a picker result, reset Java state and generation to initial values, restore and begin a new choice. The old request token is reused and its late result sets the app to ready.",
+          "expected": "Make picker requests unique across processes. Reject stale results without changing the new pending selection.",
+          "priority": "high",
+          "risk": "A late result could bind automatic copies to a different folder than the user is currently choosing."
+        },
+        {
+          "id": "R4-3",
+          "owner": 9,
+          "problem": "The shipped manifest check in .github/workflows/release.yml verifies the installer receiver but only checks the new picker class in DEX.",
+          "repro": "Inspect the manifest validation block with a missing or exported RomFolders$Picker and a valid AppUpdate receiver. No check inspects picker activity declarations.",
+          "expected": "Require exactly one non-exported RomFolders$Picker in the APK manifest in addition to its DEX class.",
+          "priority": "medium",
+          "risk": "A packaging regression can ship an unavailable or externally accessible picker despite the source manifest being private."
+        }
+      ]
+    },
+    {
+      "reviewer": 7,
+      "sha": "4c959f6ab64ebcb3b9adf5f6d18b7643b7a5344f",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs polls folder state after dropping the session lock, but src/android/folders.rs advances the shared page serial on unrelated folder events. My isolated apply test counted 12 changes over four unrelated routes. This restarts transitions in src/graphics.rs and invalidates View input and paste_serial. The display and audio tests passed.",
+          "verdict": "issue",
+          "issues": [
+            "R7-1"
+          ]
+        },
+        {
+          "team": 2,
+          "evidence": "The stale folder tap and large window tests in src/model.rs passed. The visible window remains capped at one hero row or five controls rows. However, folder_row maps a busy restore or disconnect to the actionable chooser, even though Java ignores that request. src/view.rs then gives instructions for a button that cannot respond.",
+          "verdict": "issue",
+          "issues": [
+            "R7-2"
+          ]
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/catalog/import/switch.rs streams regional entries through a 128 KiB buffered reader on the catalog worker. The regional, homebrew and rejected-input tests passed. The supplied replay log shows 20096 US, 19852 UK and 519 homebrew entries with zero download targets. No feed artwork is queued for decoding. The preferred artwork fallback test also passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "RomFolders.java keeps the tree URI on Android. The copy worker validates selection ID, private path and length and checks cancellation during 128 KiB streaming. FILES and the status monitor are distinct. Reviewed the stale grant, readback mismatch and disconnect results in storage.log. The Rust filing test for personal cloud files and partial files passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs binds Switch aliases in the SQL query, preserving raw IDs, SQL pagination and the existing index instead of grouping titles during layout. Ran both switch_tests covering indexed and plain search, source and region filters, duplicate links, reopen, favorite identity and refresh.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs persists filing intent before publishing one FileRom request. src/backend.rs limits the host to one active filing. CopyTask::finish polls without waiting. The serial and restart filing tests, explicit copy versus export and completed-length tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh passed bash syntax checking. Its Switch review waits for a readiness event before capture, cancels and returns to Browse. The picker step checks DocumentsUI and returns without granting access. I ran 56 targeted offline tests, including PanelTiming, both hidden panel confirmation guards and Switch review cancellation. src/capture.rs gives the route fixture a legacy empty filing marker.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "AndroidManifest.xml declares 0.5.8 code 14 and a non-exported transient picker. The release workflow checks both RomFolders and its nested Picker alongside the display bridges. The device workflow includes android/** and native changes for the emulator. No hardware or signing result inferred.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md distinguish metadata review from import, explain the extra private copy and separate Downloads export. docs/build.md separates stub and emulator checks from removable storage verification. Its offline snapshot command matches the ignored fixture and the no-download assertions in switch/tests.rs.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [
+        {
+          "id": "R7-1",
+          "owner": 1,
+          "priority": "medium",
+          "problem": "src/android/folders.rs apply increments model.serial for folder status updates on every route, even when the displayed page is unchanged.",
+          "repro": "Run peer58/perf7/status.py and compile the generated isolated Rust test. Busy, off and ready generated 12 serial changes over Home, Game, TorBoxReview and Updates. On a normal cold start the busy and off responses are about 300 ms apart. src/android.rs can also poll folders between saving paste_serial and applying a pending paste.",
+          "expected": "Do not restart unrelated page transitions or retire unrelated input when a folder service response arrives. Keep stale folder actions guarded on Settings and Transfer.",
+          "risk": "Both panels repeat a 285 ms page transition. Current taps or a pending paste may be discarded, and timed confirmation controls can reset while the user is reading."
+        },
+        {
+          "id": "R7-2",
+          "owner": 2,
+          "priority": "medium",
+          "problem": "src/model.rs folder_row renders Choose ROMs folder and enables activation while the folder service is busy. The loading, choosing and disconnecting status text is hidden.",
+          "repro": "Disconnect while a provider write holds FILES. src/android/folders.rs stores busy|Disconnecting folder… as folder_ready=false. The next Settings frame renders Choose ROMs folder. Pressing A sends op 1, which RomFolders.action ignores during busy. The same issue is possible on restore and on Transfer.",
+          "expected": "Display the current busy state on folder rows and disable chooser activation until the service returns a settled response. Preserve the existing stale tap and selection checks.",
+          "risk": "Slow provider calls leave an apparently available control unresponsive, inviting repeated presses and obscuring disconnect progress."
+        }
+      ]
+    }
+  ],
+  "final": {
+    "1": {
+      "reviewer": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 2,
+          "evidence": "Ran the folder UI tests. src/model.rs leaves Updates at row 9, disables repeated Choose and Disconnect while Android is busy, and retains Save to Downloads on completed games. The Switch catalog cancellation test restored controller focus.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "The targeted import tests passed for original Switch entries, a shared ID with a Switch 2 edition and offline homebrew. src/backend/catalog/import/switch.rs inserts metadata-only links without URL or torrent values. Opening this feed cannot trigger a file handoff to Android.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Ran Python storage.py with file-backed Android stubs. Restoring a missing preference released only the stale read/write tree. A retained picker result was ignored and did not grant access. Altered same-size content and failed readback did not overwrite originals. The JNI protocol carries an opaque selection ID rather than the tree URI.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Ran both switch_tests.rs grouping and refresh cases. Search, paging and favorite slot survived. Tested the JNI side separately with padded NX and NSW, which resolved to a single switch directory and identified equivalent existing bytes.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "All three queue filing tests passed, including same-selection recovery, skipped cloud and partial jobs, and path normalization. src/backend/queue.rs persists filing requests before offer_filing and ignores callbacks for a different selection or job. The Java cancellation stub confirmed temporary file cleanup.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs releases the session lock before folder JNI, polls busy results at 300 ms and schedules copy work only on the host. A freshly extracted src/android/folders.rs::apply matched the source for status-final. Running it confirmed all 12 transitions across Home, Game, Updates and TorBoxReview retained the UI serial.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Verified bash syntax of scripts/test-device.sh and traced its final cold-start picker test. It checks DocumentsUI focus and OPEN_DOCUMENT_TREE, validates PNG chunks, then checks return to NativeActivity. Ran 17 targeted Rust tests and two Java stub suites. The optional snapshot replay was not part of this run.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "python peer58/manifest.py accepted the source manifest and rejected missing, exported, repeated or unspecified picker declarations. Inspected release.yml for RomFolders and its nested Picker in DEX, version 0.5.8/code 14 in AndroidManifest.xml and Cargo 0.5.8. Both build and device scripts passed bash syntax checks.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md explain choosing the parent folder and copying older files explicitly, consistent with SetFiling and the picker. docs/build.md separates manual card and Android grant verification from the offline tests. Release notes distinguish metadata-only catalogs from compatible downloads.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {},
+      "fixes": {
+        "R4-1": "Reconciled read/write tree roots during restore. Re-ran python peer58/android1-final/storage.py against the final source. Orphan retained=false, selected folder preserved, extra tree released and unrelated documents and read-only grants remained.",
+        "R4-2": "Replaced sequential picker IDs with a fresh UUID-derived value. The final Java recreation stub reported token reused=false, stale picker accepted=false and the new selection remained busy until the fresh reply.",
+        "R7-1": "Restricted folder-driven serial changes to Settings and Transfer. Re-extracted apply with a local copy of status.py, compared the generated Rust source byte for byte with the final harness source and reran the precompiled status-final. All 12 unrelated transitions passed. The Settings and Transfer guard tests also passed."
+      }
+    },
+    "2": {
+      "reviewer": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Traced src/android.rs main-panel requests through android/folders.rs apply. In an isolated status.py replay I asserted folder_busy matched each busy, off and ready response. The 12 transitions across Home, Game, TorBoxReview and Updates preserved the serial. Settings and Transfer retire their stale targets on a state change.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Rechecked backend/catalog/import/switch.rs and ran the regional, homebrew and malformed feed tests. The original title keeps its ID when a Switch 2 Edition arrives first. No file targets are created. The supplied snap-fixed.log records 20,091 US, 19,848 UK and 519 homebrew entries with zero download targets, consistent with the metadata-only detail row.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Traced RomFolders.java Picker token matching, treeRoot and restore against the provider stub evidence. Retained picker results require the current request token, and restore reconciles persisted read/write tree grants. The job carries a selection ID. Controller tests passed for masked key entry, permission retry and explicit TorBox confirmation.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Ran both backend/catalog/switch_tests.rs tests and the catalog_ui refresh tests. Platform aliases map to a single Nintendo Switch choice while raw values drive the query. Composed search, paging, refresh and favorite slot retention passed. Saved-copy and lookalike URL tests preserved the correct labels.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "In backend/queue.rs and backend.rs manual copies require a completed eligible job and the selected folder. My host tests passed for personal cloud and partial exclusions, serialized filing, same-folder restart, explicit copy and completed-length checking. Save to Downloads remains the first completed Transfer action.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Checked src/graphics.rs transition target movement, src/capture.rs screen roles and the bounded View::draw window. PanelTiming, independent display recovery, swap invalidation, large-list and audio regressions passed in my isolated host run. The two hidden-panel confirmation tests required fresh visible controls.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n passed for scripts/test-device.sh. Compared last.diff with controller navigation. The empty Catalog sequence selects US at row 3 and cancels. The final picker test resets to the main display, opens Settings with Left and A, then uses ten Down presses. It verifies focus and the tree intent before backing out. The host navigation and cancellation tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Checked AndroidManifest.xml version 0.5.8 code 14 and release.yml checks for the two folder bridge classes. Ran manifest.py. The actual manifest passed, and removing, exporting or duplicating the picker or omitting its exported attribute failed. bash -n passed for scripts/build-android.sh.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, upstream.md and docs/build.md against the reviewed controls. The catalog paths distinguish fresh and existing setups. Metadata only precedes Import catalog. The guide correctly separates automatic copies of new eligible games from manual retries in Library and explains disconnecting before choosing a replacement.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "fixes": {
+        "R7-2": "Previously Disconnecting folder… with folder_ready=false produced a live chooser and pressing A submitted operation 1. In src/model.rs, folder_busy now takes precedence on both Settings and Transfer, displays the service message and blocks stale choose, disconnect and copy actions. src/view.rs hides the inactive arrow and Select prompt. Reran the frozen host binary with TMPDIR=$(mktemp -d) and the folder filter. All five tests passed, including busy_folder_shows_progress_and_rejects_stale_choices, stale taps and manual copy versus Save to Downloads. A broader isolated host run passed 68 tests, with the optional feed replay ignored. I separately verified busy state propagation using the status harness."
+      }
+    },
+    "3": {
+      "reviewer": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Inspected RomFolders.java suggest, launch, picker and restore. The UUID request marker rejects obsolete responses, and suggestions use only conventional paths after Choose. The storage-final stub log records cancellation, stale rejection and successful NX/NSW alias routing through an active grant. The CI picker is now launched from a new single-screen session after the dual checks.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/catalog_ui.rs only treats exact SWITCH_CATALOGS URLs as metadata reviews. I reran both catalog UI tests including controller cancel and stale Install, and the folder filter passed all five tests covering busy and stale choose/copy paths in model.rs and view.rs. Controller steps on relaunch still target row 10. The five folder tests passed again.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Release build keeps private Picker activity. RomFolders.restore removes orphan read/write trees while retaining document grants. The Switch adapter stores no feed links or hashes and all seven grid_ui tests passed locally, including rejecting signed links and paths before provider calls. The revised smoke script cancels DocumentsUI without choosing or granting a tree. All seven grid_ui tests passed again.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs binds Switch aliases separately from search terms and preserves original entry IDs. Reran mixed FTS/ordinary source paging, favorite slot refresh, local v4 upgrade, and 4TU offline reopen tests. All passed. The CI-only patch preserves alias grouping and the switch test filter passed again.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs requires completed, identifiable files and excludes personal cloud targets. I ran all three filing tests, including restart binding. Empty Switch link targets cannot generate a file job. The completed-games folder test retained the separate old export. The fresh CI process leaves private data intact. All three filing tests passed again.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android/folders.rs restricts serial increments to Settings and Transfer so a folder status poll cannot restart unrelated catalog layout or key entry. src/android.rs delegates file copies to one host worker. The TitleDB adapter streams its map with a 128 KiB buffer off the display path. Dual return is captured before force-stop, so the picker reset cannot mask display recovery.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh cancels the metadata-only US review without importing and sends additional Back events only while DocumentsUI retains focus. My switch filter passed 11 tests. The optional replay in snap-fixed.log recorded zero targets in all three catalogs and matched my independent counts. bash -n passed. The reordered test checks OPEN_DOCUMENT_TREE, DocumentsUI focus, PNG CRCs and return to NativeActivity.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Examined AndroidManifest.xml, Cargo.toml, and release.yml for 0.5.8, code 14. Packaging validates exactly one non-exported RomFolders picker in the final manifest in addition to the DEX class checks and retains the original app identity. android.yml now rebuilds for scripts/test-device.sh changes. Build outputs and runtime identity are unchanged.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md distinguish homebrew metadata from transferable files, cite 4TU CC BY-SA 4.0, match the fixed regional endpoints and describe folder suggestions as Android hints. The documented original-only regional filter now matches the tested snapshots. The moved picker and unchanged US review still match the smoke coverage described in docs/build.md.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "fixes": {
+        "R3-1": "Added switch_two_edition in src/backend/catalog/import/switch.rs to skip explicit Nintendo Switch 2 Edition labels including trademark variants before the ID is inserted. Added a collision fixture preserving Lake 2, its original slug and null art, with no transfer links. The final prebuilt switch filter passed both region tests and nine other tests. Reconfirmed unchanged filter and collision test on 0f99265."
+      },
+      "retests": {
+        "R3-1": "Repeated independent Python eligibility checks over US.json and GB.json using first valid title per ID. The old rule produced 20,096 US and 19,852 GB with 5 and 4 explicit Switch 2 editions. Applying the new pre-insertion rule gave 20,091 and 19,848 with zero matches in each; HB.json had 519 unique package IDs. Counts match the separate Rust replay. Isolated prebuilt switch run passed the colliding-ID regression on both region formats. Confirmed only the two CI files changed on 0f99265. Both switch_regions tests and all 11 non-ignored switch tests passed again."
+      }
+    },
+    "4": {
+      "reviewer": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "android/RomFolders.java issues a fresh UUID-based request, prunes only orphaned read/write tree roots on restore, and uses the storage suggestion only after Choose. The independent storage stub rejected a prior-process result and kept unrelated grants. src/android/folders.rs transmits an opaque selection ID.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/model.rs disables folder actions during transition. Reran busy_folder_shows_progress_and_rejects_stale_choices, stale Settings taps, completed-game manual copy, and both key editor masking tests. All passed. src/view.rs displays the action status without the grant identifier.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/catalog/import/switch.rs filters explicit Switch 2 editions before reserving IDs and binds metadata with no file target. Reran the hardware-edition collision, regional and homebrew metadata-only tests and malformed/truncated/oversized input tests successfully.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog/import.rs matches exact built-in feed locations. The exact-URL, alias grouping with search and pagination, same-slot favorites refresh, and offline migration tests all passed with saved local files preserved.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs and src/backend.rs tie filing to the selected ID. All three filing tests passed, including restart, partial files and personal TorBox exclusions. Signed links stayed out of cloud resume records, and the export worker length recheck passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs drains pending actions on the host. src/android/folders.rs polls the copy worker without blocking. RomFolders.java probes conventional names off the UI thread after an explicit request. My stub passed missing, denied, ambiguous and unmounted volume cases. src/capture.rs gates capture on queue readiness.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n passed for scripts/test-device.sh. The relocated picker check resets the emulator after dual-display tests, requires OPEN_DOCUMENT_TREE and DocumentsUI focus, validates PNG chunks and checks focus before Back without granting access. Offline storage stubs passed conflicting-file, mismatch and disconnect tests. I reviewed snap-fixed.log showing zero downloadable links for US, GB and HB. I did not run the emulator or snapshot replay.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "AndroidManifest.xml declares one private picker, without a broad storage permission. The GitHub updater retains REQUEST_INSTALL_PACKAGES. The release.yml manifest gate accepted the declared picker and rejected all four malformed cases in my local test, supplementing DEX checks. The android.yml push filter now includes the device smoke script without changing workflow permissions.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md distinguish a suggested location from explicit Android access, document subfolder selection and personal-file exclusions. docs/build.md calls for physical persistence, readback and rename tests on both storage types. These limits agree with the scope of my stub runs.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "fixes": {},
+      "retests": {
+        "R4-1": "Ran a fresh copy of android1/storage.py against app/android/RomFolders.java. Startup with no saved preference returned orphan persisted tree retained false. Selected tree, unrelated documents and read-only grants remained intact while the stale tree was released.",
+        "R4-2": "In that isolated run, simulated process recreation with an outstanding result and started a new choice. Token reused false, stale picker accepted false, current state busy choosing folder. The current request remained cancellable.",
+        "R4-3": "Ran python peer58/manifest.py against the actual release.yml check. Source manifest exited 0. Absent picker, exported true, duplicate picker and missing exported attribute each exited 1 with the expected private-picker error."
+      },
+      "confirmation": "Reviewed both changed files against 47f346f. No production or release-validation code changed. Reconfirmed nine approvals and independently reran all three security reproductions. Targeted host suite passed 26 cases with one fixture replay skipped."
+    },
+    "5": {
+      "reviewer": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Checked android/RomFolders.java and src/android.rs. The system tree picker carries a fresh request token, while catalog document grants still use the separate opening task and offer_catalog. Reviewed the picker recreation stub that rejects earlier requests. The private-copy confirmation and abandoned-staging tests both passed locally.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Ran the src/catalog_ui.rs controller cancellation and exact-URL tests. All three Switch reviews start on an inactive Metadata only row. Cancel restores the original selection, stale Install does nothing, and a query suffix cannot give a custom database the built-in label. The busy-folder and stale-tap tests in src/model.rs also passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Ran both switch_regions tests in src/backend/catalog/import/switch/tests.rs plus the homebrew reopen and malformed-input cases. An original title sharing its ID with a Switch 2 Edition survives, and source and region filters return the expected entry with no direct or torrent target. Both custom alias tests passed with the integrated converter.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Reviewed RomFolders.Rules.Match and source, which distinguish Switch from unrelated systems, reject ambiguous alias ties and require the job under the matching private system directory. The Android storage stub covers stale and orphan grants. Locally passed the invalid-platform filing test and grid_ui.rs test for excluding paths and signed links from title lookup.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Ran all three filing tests against src/backend/queue.rs. A padded nx platform reopens the existing private nx directory after restart, work is tied to the selected folder and partial or personal cloud items are skipped. The completed-game manual copy and separate export length checks passed too.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android/folders.rs restricts serial changes to Settings and Transfer. The folder status harness checks Home, Game, TorBox review and Updates independently. src/backend/catalog/import/switch.rs streams regional records on the catalog worker. The local shared-audio recovery and manual display transition tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Independently ran the ignored switch_snapshot_replay test in an isolated temporary directory using the local files. It indexed 20,091 US, 19,848 UK and 519 homebrew entries, all with zero download targets. scripts/test-device.sh passed bash -n. Its final sequence cancels the US review before import and tests the system picker separately after overlay removal.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Verified the version 0.5.8 code 14 manifest retains SQLite and gzip document filters alongside the private picker. Ran peer58/manifest.py on the release.yml manifest gate. The original passed and missing, exported, repeated or unspecified picker visibility failed. The DEX check names both RomFolders and its Picker class.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/build.md, upstream.md and the release notes with the catalog rows, feed limits and offline tests. The documented US and UK listings, 4TU metadata-only homebrew, refresh sequence and single Switch filter agree with the replay and mixed-system regression. The folder instructions preserve the original Library copy.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {},
+      "fixes": {}
+    },
+    "6": {
+      "reviewer": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs and src/android/folders.rs dispatch one queue copy on the host after folder selection is ready, then acknowledge its job ID. I ran the RomFolders.java storage harness in isolation. Cancellation and a stale picker left the current choice intact, and orphaned tree grants were released.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/model.rs and src/view.rs preserve Save to Downloads as an independent action. The completed game manual copy, busy folder, stale Settings taps, and export length recheck tests all passed. A disconnected folder cannot silently start a copy.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/catalog/import/switch.rs drops new hardware editions before claiming IDs. My local snapshot replay imported 20,091 US, 19,848 GB and 519 homebrew entries with zero download targets. The shared ID exclusion and explicit TorBox review tests also passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "android/RomFolders.java validates the grant against the queue selection ID and checks private source identity and content. My storage stub run passed stale selection, same-size conflict, idempotent retry, corrupted readback, disconnect and cleanup cases. The queue rejected incomplete and personal cloud items.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs groups NX and related spellings in filters while preserving the original system for the private path. Reran alias search with paging, refresh with the favorite slot, and upgrade with offline reopening and removal. All passed, preserving existing files.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android/folders.rs puts provider I/O on the copy worker and scopes status invalidation to the relevant screens. The display owner and generation checks, bounded list formatting, and cover cancellation tests passed alongside the durable serial queue test.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh performs the picker check after dual display checks, validates DocumentsUI and the tree intent, checks PNG data, and guards Back to cancel. Shell syntax passed. I reran 23 selected host tests, the separate offline feed replay and the file-backed Android provider stubs. No emulator run claimed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Checked AndroidManifest.xml version 0.5.8 code 14 and the bridge and private picker checks in .github/workflows/release.yml. My manifest test accepted the shipped declaration and rejected missing, duplicate, exported and unspecified visibility variants. scripts/build-android.sh passed shell syntax.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/build.md, upstream.md and release notes with queue recovery and filing behavior. The parent folder choice, retention of the private copy, manual retry for older games and separate Downloads export agree with the manual copy and restart tests. Alias ambiguity matched the provider stub result.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "D6-058a": "Reran backend::queue::tests::filing_uses_the_same_folder_as_the_private_source_after_restart using an isolated temporary directory. Recovery after the private rename of a padded ' nx ' job emitted folder nx for Roms/nx/3/game.nro under selection 42. The separate Java storage simulation passed trimmed NX and NSW routing."
+      },
+      "fixes": {
+        "D6-058a": "src/backend/queue.rs uses the private path component for offer_filing and validates the platform alphabet before dispatch. The padded NX restart test and rejection of unsafe punctuation and controls passed."
+      }
+    },
+    "7": {
+      "reviewer": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs releases the session lock before folder polling. I compiled the final src/android/folders.rs apply function with a stub backend and verified all 12 unrelated events left the serial stable. Status changes still retire stale controls on Settings and Transfer. This avoids restarting the 285 ms page animation on unrelated panels.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "The prebuilt busy_folder, stale Settings tap and separate Transfer copy tests passed. src/model.rs preserves the loading, choosing or disconnecting progress label and returns Action::Nothing. src/view.rs suppresses the misleading select hint and arrow. The visible-window and panel-swap tests passed too.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/catalog/import/switch.rs parses buffered metadata on the catalog worker. The offline import suite passed including exclusion of Switch 2 editions before reserving IDs. Preferred cover fallback passed. I reviewed the corrected snapshot log with 20,091 US, 19,848 GB and 519 homebrew titles and no download targets.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "android/RomFolders.java separates the FILES monitor from status polling. The picker token and grant reconciliation avoid exposing tree paths to the renderer. I checked storage-final.log and grant-after.log for stale picker rejection, cleanup of orphaned permissions, preservation of unrelated grants and disconnect during writes.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs binds aliases in SQL, avoiding UI-side regrouping. I ran src/backend/catalog/switch_tests.rs and verified alias-aware paging and filtering with and without indexes and stable favorite slots after refresh.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs persists filing state before dispatching one copy and src/android/folders.rs polls with try_recv. The three filing tests passed including restart, partial and cloud exclusions. The Transfer test also kept Downloads export available during disconnect.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh passed bash -n. The picker now runs after dual-display tests on a fresh primary activity. It checks DocumentsUI focus and OPEN_DOCUMENT_TREE before a PNG integrity check. I ran the exact embedded validator on four fixtures. It accepted a valid 240px PNG and rejected undersized, truncated and CRC-corrupted PNGs. Back remains focus-gated. All 58 selected host tests passed again.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "I ran peer58/manifest.py on the release workflow guard. The original manifest passed and absent, duplicate, exported and unspecified-export picker variants failed as expected. I checked AndroidManifest.xml version 0.5.8 code 14 and .github/workflows/release.yml DEX checks for the folder and display bridges. The new .github/workflows/android.yml path filter includes scripts/test-device.sh. I reran all five manifest guard cases successfully.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and upstream.md distinguish metadata review from downloads and explain consent before folder use. docs/build.md separates host and emulator checks from manual removable storage verification. Its offline snapshot instructions match the ignored fixture and the no-download assertions.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "R7-1": "I regenerated the isolated apply test with python peer58/perf7/status.py, compiled status.rs with rustc --edition 2021 and ran status-final. Busy, off and ready events across Home, Game, TorBoxReview and Updates now cause zero serial changes, down from 12. Each route still accepted selection 1. I reran status-final after the CI change and all assertions passed again.",
+        "R7-2": "I ran the prebuilt romgi test binary with busy_folder and repeated it in a 58-test integration selection. Loading, choosing and disconnecting display progress without queuing a chooser. Stale input is ignored, disconnect is available after settling and Transfer rejects copy during disconnect while retaining Downloads export. I traced folder_busy from src/android/folders.rs through src/model.rs to the disabled controls in src/view.rs. The post-patch selection again passed all 58 tests, including busy_folder."
+      },
+      "fixes": {},
+      "confirmation": "I reconfirmed all nine peer approvals at 0f99265. The latest Git diff matches peer58/last.diff and changes only the emulator workflow and test script. All application sources and documentation remain identical to 47f346f."
+    },
+    "8": {
+      "reviewer": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Matched the controller picker flow in scripts/test-device.sh to op 1, RomFolders.Picker and ACTION_OPEN_DOCUMENT_TREE. Isolated host storage stubs compiled against android/RomFolders.java passed picker cancellation, grant, stale process result rejection and primary, removable and inaccessible storage suggestions. src/android.rs polls again on resume.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "In the 133-test run the offline Switch review restored controller focus on cancellation, the Settings test preserved App updates at index 9 and the folder choice at 10, and the busy state tests blocked stale actions. Cross-checked the disabled arrows and footer in src/view.rs and the ten Down presses in the emulator script.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Ran the ignored switch_snapshot_replay with all three local fixtures. The imported database checks passed for populated catalogs and zero links with file URLs or torrent IDs. The src/backend/catalog/import/switch/tests.rs cases for Switch 2 edition filtering before ID reservation, rejected truncated input and homebrew reopening also passed. SteamGridDB exact-match and TorBox confirmation tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Reran the isolated RomFolders storage stubs. Old pending results were rejected and unrelated document and read-only grants remained intact while the orphan tree was released. The tests caught conflicting names, readback mismatch and disconnect during writes. Checked opaque IDs in src/backend.rs, the private manifest picker and separate masked-key tests.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Ran both tests in src/backend/catalog/switch_tests.rs. The system alias group composed with search and paging and retained the favorite slot across refresh. Inspected src/backend/catalog.rs alias parameters and the import dispatch in import.rs. Older migration, failed refresh and source-filter tests passed too.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Ran the durable serial filing, same-folder restart, and ineligible partial, unknown and personal cloud file tests in src/backend/queue.rs. The completed item UI test kept the original Export alongside manual copy. Isolated Java stubs passed a padded NX path, same-content retry and same-size conflict.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Verified the host owns a single background CopyTask and src/android/folders.rs changes the model serial only on Settings or Transfer. The 133-test run passed shared in-flight decode, bounded long list formatting, per-panel timing, stale touches after swap and shared audio recovery after failed swaps.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Compared Cargo.toml, Cargo.lock and AndroidManifest.xml against 0.5.8 code 14 and checked both CI workflows include scripts/test-device.sh. Ran peer58/manifest.py against release.yml. The valid private picker passed and absent, exported, duplicate and unspecified export variants each failed. The DEX list includes both folder classes.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Cross-checked README.md, docs/build.md, upstream.md and release workflow notes against the offline metadata review, snapshot filenames, folder suggestion fallback, manual copy action and existing Save to Downloads option. The instructions distinguish manual Android folder checks and physical handheld validation from emulator coverage.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "Q8-1": "Ran python peer58/picker.py against the exact PNG validator in the final device script. It accepted the original 4321-byte DocumentsUI screenshot and rejected a 4313-byte truncated copy, a same-size corruption and empty data. bash -n passed. Confirmed the picker requires DocumentsUI focus and OPEN_DOCUMENT_TREE after the dual-screen sequence. Existing app captures retain the larger size check."
+      },
+      "fixes": {},
+      "verification": "The prebuilt Rust test binary ran with an isolated temporary directory, local Switch fixtures and --include-ignored. All 133 passed in 20.13 seconds. Android storage and 164-identifier matching checks used isolated Java host stubs. No physical device or live CI run was performed by this reviewer."
+    },
+    "9": {
+      "reviewer": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs routes pending folder operations through the host even when selected on the lower display. The JNI descriptors in src/android/folders.rs and service_action match RomFolders.java copy(Context,String,long,String,long) and action(Activity,int). scripts/build-android.sh collects every nested class. Android storage fixture logs cover cancellation, stale tokens and changed selection.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "src/model.rs keeps the App updates index stable when appending Choose ROMs folder. src/view.rs rechecks the row action before accepting the tap. I ran the busy-folder, stale-tap and separate Export/Copy model tests and both offline Switch catalog interaction tests. All passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "src/backend/catalog/import/switch.rs skips explicit Switch 2 editions before database insertion and stores no file link. I ran both switch_regions cases, offline homebrew, rejection of malformed input and TorBox confirmation tests. Reviewed snap-fixed.log separately for three zero-link metadata imports. The Rust importer adds no Android provider permission or Java class.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "AndroidManifest.xml declares only INTERNET and REQUEST_INSTALL_PACKAGES. RomFolders.java retains the tree URI privately and scopes recovery to read-write tree grants. I checked the Android grant recovery fixture results and ran signed_cdn_transfer and selection-bound filing regressions. All five packaged-manifest validator fixtures matched their expected outcomes.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs retains the original platform IDs when grouping Switch aliases for queries. I ran the mixed padded NX and NSW search/paging regression, refresh with favorites, and offline catalog switch/remove upgrade test. All passed, supporting upgrades under the original app ID.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/backend/queue.rs rejects incomplete jobs and mismatched selections before offering a file. The folder identity reaches the Java bridge as a long. All three filing tests passed, including restart recovery, plus the export length check and the independent File details Copy and Export actions.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs releases the session lock before folder JNI polling and allows one active CopyTask. src/android/folders.rs receives worker results without blocking and limits route invalidation to Settings and Transfer. I ran panel timing, queued display generation, manual window retirement and cover cancellation tests successfully.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Both workflows trigger on scripts/test-device.sh after the final change. I checked the emulator-only package override and full Java picker class name, then ran bash -n on the build and smoke scripts. The final script returns to display 0 after dual checks and validates the tree intent, DocumentsUI focus, PNG checksums and NativeActivity return. No live emulator result claimed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md and docs/build.md distinguish code 14 under review from the signed 0.4.1 release and the unsigned ARM64 input. I compared the release note version to AndroidManifest.xml, Cargo.toml and Cargo.lock programmatically. upstream.md distinguishes metadata from files and outlines the separate folder grant, matching the offline catalog and manual copy tests.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "fixes": {
+        "R4-3": "The release.yml apkanalyzer gate now requires exactly one dev.fatechopper.romgi.RomFolders$Picker with exported explicitly false. Reran python3 peer58/manifest.py on the frozen workflow. The valid XML passed and absent, exported, duplicate and unspecified-exported picker fixtures failed with the expected message. I also ran the extracted shell DEX check with eight class descriptors and with each individually removed. Only the complete fixture passed."
+      },
+      "tests": "22 selected Rust tests passed. The optional switch_snapshot_replay was ignored in this run and its recorded result was inspected separately."
+    },
+    "10": {
+      "reviewer": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Checked the one-time folder guide against android/RomFolders.java suggest, launch, restore and src/android/folders.rs. A proposed primary or removable path grants no access. Picker confirmation establishes the selection. I ran Rules.test and alias cases in a separate Java harness, and reviewed the file-backed stub results covering cancellation, conflicting files and disconnect.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Compared all documented menu steps with src/model.rs, src/catalog_ui.rs and src/view.rs. Ran both Switch review tests and the Settings, busy-folder and completed-game model tests. Controller cancel returned focus, stale choices were rejected, and manual Copy remained separate from Save to Downloads.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Matched the three named feeds and 4TU attribution URL with src/backend.rs. Reviewed src/backend/catalog/import/switch.rs and ran the import tests for empty, oversized and truncated inputs, homebrew, blocked download links and Switch 2 editions sharing an ID. The supplied snap-fixed.log records US and GB feeds near 100 MB each and zero download links in all three catalogs.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Checked android/RomFolders.java generation tokens, restore cleanup of untracked read/write root grants, SHA-256 comparison and selection checks against the access and conflict guide. Reviewed the stale-picker and orphan-grant stub cases. My Rust checks rejected unsafe platform IDs and personal cloud files. The Switch fixture with untrusted URLs produced no direct or cover target.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Compared the offline search and favorites instructions with src/backend/catalog/switch_tests.rs. Ran the mixed legacy database test with and without FTS. Seven aliases grouped together, Switch 2 stayed separate and provider/region paging held. The refresh test retained the favorites slot and refreshed aliases.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Checked src/backend/queue.rs offer_filing and component against the guide on new files, retries and changes of destination. Ran all three filing tests plus the export length check. Jobs resumed only for the chosen selection, pre-existing files remained in place and the padded nx platform reused the original private directory.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Checked shared host ownership in src/android.rs, CopyTask polling in src/android/folders.rs and the separate catalog thread in src/backend.rs. Only Settings and Transfer change serial on folder status. Ran large-list window, independent panel, audio recovery and stale display callback tests. These support the guide’s behavior without implying physical device verification.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Ran bash -n on scripts/test-device.sh and all shell examples in the three guides. Inspected last.diff and the switch-us-review capture, final single-display picker launch, focused DocumentsUI and PNG checks, cancellation and return. Confirmed the documented ROMGI_FEED_FIXTURES and ignored test name against the replay source. Reviewed the supplied fixture and storage logs, without claiming an emulator run.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Verified README and docs/build.md point at review-058, retain official v0.4.1 and name the signing blocker. Checked Cargo.toml, AndroidManifest.xml code 14 and scripts/build-android.sh Java/D8 inclusion. Replayed peer58/manifest.py against release.yml. The valid manifest passed and absent, exported, duplicate or unmarked picker variants all failed. Checked 26 local guide links and anchors.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": [],
+      "retests": {
+        "D1-058a": "Extracted the frozen android/RomFolders.java Rules class and ran its own test plus a separate Java harness with NX, NSW, nx, nsw and space-padded nx and NSw after queue-style trimming. All six matched Nintendo Switch and excluded Switch 2. Independently ran filing_uses_the_same_folder_as_the_private_source_after_restart and switch_aliases_group_on_open_and_compose_with_search_and_paging. Padded nx produced the correct nx source folder and both identifiers resolved under the same catalog filter."
+      }
+    }
+  },
+  "approvals": 90,
+  "openFindings": [],
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "departments": [
+    {
+      "number": 1,
+      "name": "Android"
+    },
+    {
+      "number": 2,
+      "name": "Controls"
+    },
+    {
+      "number": 3,
+      "name": "Metadata"
+    },
+    {
+      "number": 4,
+      "name": "Privacy"
+    },
+    {
+      "number": 5,
+      "name": "Catalogs"
+    },
+    {
+      "number": 6,
+      "name": "Transfers"
+    },
+    {
+      "number": 7,
+      "name": "Graphics"
+    },
+    {
+      "number": 8,
+      "name": "QA"
+    },
+    {
+      "number": 9,
+      "name": "Packaging"
+    },
+    {
+      "number": 10,
+      "name": "Docs"
+    }
+  ],
+  "version": "0.5.8",
+  "versionCode": 14,
+  "tree": "c57f6910e588695ab13e41a02c64525ee041841e",
+  "branch": "chatgpt/review-058",
+  "releaseStatus": "Blocked pending original v0.4.1 signing identity and signed verification. No signed APK published.",
+  "integration": "47f346f9904b31546c542bb7a5a5c399572f2384",
+  "supportingRetests": {
+    "R4-3": "Release integrator reproduced a missing picker passing the packaged manifest gate. Added an exact private picker check. Replayed extracted release.yml validation. Original passed. Missing, exported, repeated and missing exported attribute all failed.",
+    "R7-1": "Android integration reproduced 12 unintended serial changes across Home, Game, app updates and TorBox review. Scoped serial changes to Settings and Transfer. Recompiled and ran the status harness. All 12 unrelated transitions now retain their serial.",
+    "R3-1": "The feed owner excluded explicit Nintendo Switch 2 Edition labels before inserting a title ID. Both switch_regions tests passed, including a shared ID where the original entry must win, with ordinary numbered sequels retained."
+  },
+  "ci": [
+    {
+      "id": 52653371200,
+      "url": "https://github.com/FateChopper/romgi/actions/runs/52653371200",
+      "job": 162943912842,
+      "conclusion": "success",
+      "artifact": "Romgi3Ds-arm64-signing-input",
+      "artifactId": 18199139731,
+      "archiveDigest": "sha256:335e9848419f48e9d6b3f6ca8cf4a2e3d3c6fe8b901802160b9f0110eb54efd2"
+    },
+    {
+      "id": 52653371238,
+      "url": "https://github.com/FateChopper/romgi/actions/runs/52653371238",
+      "job": 162943924885,
+      "conclusion": "success",
+      "artifact": "Android-display-check",
+      "artifactId": 18201251029,
+      "archiveDigest": "sha256:10567d91cc5fb62d25aea7b3749e3cc9aef4cbe34711aa1f67757dcceeccece8"
+    }
+  ],
+  "package": {
+    "package": "dev.fatechopper.romgi",
+    "abi": "arm64-v8a",
+    "signed": false,
+    "sha256": "e7bf248c4bd74c1cb0be829a60db94a7844a2a92aaeea7de73cd0d83df75a032",
+    "bytes": 11996582,
+    "checks": [
+      "ELF PT_LOAD and ZIP library offsets 16 KiB aligned",
+      "13 DEX classes, private picker and receiver, Java folder and update signatures match native ARM64 calls",
+      "Only INTERNET and REQUEST_INSTALL_PACKAGES permissions",
+      "All three Switch feed endpoints present"
+    ]
+  },
+  "validation": {
+    "hostTests": {
+      "passed": 133,
+      "failed": 0,
+      "includesOfflineFeedReplay": true
+    },
+    "githubTests": {
+      "passed": 132,
+      "failed": 0,
+      "ignored": 1
+    },
+    "clippy": "pass",
+    "fmt": "pass",
+    "dualEgl": "30 routes x 3 layouts, role swap, resizing and single screen",
+    "feedSnapshots": [
+      {
+        "source": "US",
+        "bytes": 98608659,
+        "entries": 20091,
+        "downloadTargets": 0,
+        "sha256": "e4927a2391aa39857d74b7dc1ee2ac16158aa6f9c0a604676c169beae79a16f0"
+      },
+      {
+        "source": "GB",
+        "bytes": 95739952,
+        "entries": 19848,
+        "downloadTargets": 0,
+        "sha256": "5e8225d7620a363bca232681548425874385c3673bc2df20d4cd67a348667d31"
+      },
+      {
+        "source": "4TU",
+        "bytes": 1793632,
+        "entries": 519,
+        "downloadTargets": 0,
+        "sha256": "7133ee1c5fc79618f861e25b39ba1d50ff9260a2fdf373c2e543451c16e19012"
+      }
+    ],
+    "emulator": "Android 13 x86_64 ran the isolated smoke build and produced 33 screenshots. Verified the Switch US review, opened the system picker in Download/Roms, canceled back to Settings and tested display recovery, sleep and wake, touch, controller reconnect and single-screen fallback.",
+    "storage": "Host Java with simulated document provider and synthetic files. All 164 platform identifiers checked.",
+    "physicalDeviceTested": false,
+    "signedUpgradeTested": false
+  },
+  "directedReviews": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/0/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/1/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/2/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/3/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/4/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/5/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/6/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/7/evidence"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/1/rows/8/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/0/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/1/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/2/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/3/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/4/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/5/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/6/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/7/evidence"
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/2/rows/8/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/0/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/1/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/2/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/3/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/4/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/5/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/6/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/7/evidence"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/3/rows/8/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/0/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/1/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/2/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/3/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/4/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/5/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/6/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/7/evidence"
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/4/rows/8/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/0/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/1/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/2/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/3/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/4/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/5/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/6/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/7/evidence"
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/5/rows/8/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/0/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/1/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/2/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/3/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/4/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/5/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/6/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/7/evidence"
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/6/rows/8/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/0/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/1/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/2/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/3/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/4/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/5/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/6/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/7/evidence"
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/7/rows/8/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/0/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/1/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/2/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/3/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/4/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/5/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/6/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/7/evidence"
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/8/rows/8/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/0/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/1/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/2/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/3/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/4/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/5/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/6/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/7/evidence"
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/9/rows/8/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/0/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/1/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/2/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/3/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/4/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/5/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/6/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/7/evidence"
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "0f99265172b79bdf788683a4829422258f69e6c5",
+      "verdict": "pass",
+      "evidenceRef": "/final/10/rows/8/evidence"
+    }
+  ],
+  "integrationChecks": [
+    {
+      "id": "D1-058a",
+      "reporter": 10,
+      "owner": 1,
+      "problem": "Recognized Switch catalog aliases NX and NSW failed ROM filing.",
+      "priority": "medium",
+      "risk": "Missed filing of eligible downloads.",
+      "repro": "Run the folder rules test on NX and NSW. Both should match a Nintendo Switch folder.",
+      "fix": "Added the aliases and regression assertions to android/RomFolders.java. Tested using both the alias and storage harnesses.",
+      "verified": "Extracted the frozen android/RomFolders.java Rules class and ran its own test plus a separate Java harness with NX, NSW, nx, nsw and space-padded nx and NSw after queue-style trimming. All six matched Nintendo Switch and excluded Switch 2. Independently ran filing_uses_the_same_folder_as_the_private_source_after_restart and switch_aliases_group_on_open_and_compose_with_search_and_paging. Padded nx produced the correct nx source folder and both identifiers resolved under the same catalog filter."
+    },
+    {
+      "id": "D6-058a",
+      "reporter": 6,
+      "owner": 6,
+      "independent": "Extracted the frozen android/RomFolders.java Rules class and ran its own test plus a separate Java harness with NX, NSW, nx, nsw and space-padded nx and NSw after queue-style trimming. All six matched Nintendo Switch and excluded Switch 2. Independently ran filing_uses_the_same_folder_as_the_private_source_after_restart and switch_aliases_group_on_open_and_compose_with_search_and_paging. Padded nx produced the correct nx source folder and both identifiers resolved under the same catalog filter.",
+      "problem": "Padded platform IDs could miss the existing trimmed source location on restart.",
+      "priority": "medium",
+      "risk": "Completed files could be skipped on recovery.",
+      "repro": "Restart after the rename of a job with platform ' nx '. It should file under the persisted nx directory.",
+      "fix": "src/backend/queue.rs uses the private path component for offer_filing and validates the platform alphabet before dispatch. The padded NX restart test and rejection of unsafe punctuation and controls passed.",
+      "verified": "Reran backend::queue::tests::filing_uses_the_same_folder_as_the_private_source_after_restart using an isolated temporary directory. Recovery after the private rename of a padded ' nx ' job emitted folder nx for Roms/nx/3/game.nro under selection 42. The separate Java storage simulation passed trimmed NX and NSW routing."
+    },
+    {
+      "id": "Q8-1",
+      "reporter": "integrator",
+      "owner": 8,
+      "problem": "The first emulator run rejected an Android picker capture based on the app screenshot size minimum.",
+      "priority": "high",
+      "risk": "The emulator validation could not finish.",
+      "repro": "Replay the valid 4321-byte system picker PNG against the original 30000-byte check. A valid system capture should pass.",
+      "fix": "Check the intent and focus, validate the PNG dimensions, chunks and CRC, then return to Romgi. Keep the existing size check for the app.",
+      "verified": "Ran python peer58/picker.py against the exact PNG validator in the final device script. It accepted the original 4321-byte DocumentsUI screenshot and rejected a 4313-byte truncated copy, a same-size corruption and empty data. bash -n passed. Confirmed the picker requires DocumentsUI focus and OPEN_DOCUMENT_TREE after the dual-screen sequence. Existing app captures retain the larger size check. Integrator verified the real full Android run."
+    }
+  ]
+}
