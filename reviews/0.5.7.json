@@ -793,7 +793,9 @@
         "disabling_dual_retires_peers_before_the_next_worker_frame",
         "disabling_dual_preserves_independent_owners_and_their_close_requests"
       ],
-      "retest": "Integrator reran python audit/L57.py and verified the host call under the session lock. D1 and QA reran the model with zero stale relinks."
+      "retest": "Integrator reran python audit/L57.py and verified the host call under the session lock. D1 and QA reran the model with zero stale relinks.",
+      "status": "Confirmed on b829b9085563fca9d29bf38a27ed1dbf75dc9895 by the reporting team, owner and independent QA and integrator replays.",
+      "ci": "Owner and reporter rechecked the regression results in GitHub Actions 52643029714 and independently repeated the reproductions. Both named tests passed."
     },
     {
       "id": "T57",
@@ -810,28 +812,330 @@
         "hidden_cloud_review_cannot_authorize_the_replacement_panel",
         "hidden_update_requires_a_fresh_single_screen_confirmation"
       ],
-      "retest": "Integrator repeated ten modeled cases using python audit/retest.py. Immediate activation blocked only on revised logic, deliberate confirmation after the delay preserved. D3 independently rejected all four early inputs per route and verified later confirmation. QA repeated the delay model."
+      "retest": "Integrator repeated ten modeled cases using python audit/retest.py. Immediate activation blocked only on revised logic, deliberate confirmation after the delay preserved. D3 independently rejected all four early inputs per route and verified later confirmation. QA repeated the delay model.",
+      "status": "Confirmed on b829b9085563fca9d29bf38a27ed1dbf75dc9895 by the reporting team, owner and independent QA and integrator replays.",
+      "ci": "Owner and reporter rechecked the regression results in GitHub Actions 52643029714 and independently repeated the reproductions. Both named tests passed."
     }
   ],
   "ci": {
     "build": {
       "id": 52643029714,
       "job": 162909404586,
-      "conclusion": null
+      "conclusion": "success"
     },
     "device": {
       "id": 52643029715,
       "job": 162909412173,
-      "conclusion": null
+      "conclusion": "success"
     },
-    "buildReport": "Formatting, strict Clippy, Rust tests and dual EGL passed. ARM64 build in progress.",
-    "deviceReport": "Android 13 x86_64 emulator in progress."
+    "buildArchive": {
+      "id": 18196915367,
+      "digest": "sha256:fe0a7a7c7b6037b5f0decacc63f6c6b883c180a74f4438830c1d03a5cb0cf4ce"
+    },
+    "deviceArchive": {
+      "id": 18195898084,
+      "digest": "sha256:cb2135c6df679d742a8f86c3e3bb8390c80cfbf172eeb48e90c60841af5bd9bc"
+    },
+    "buildReport": "Formatting, strict Clippy and all 118 Rust tests passed without skips. The five new regressions cover peer retirement, independent owners, One screen, TorBox and updates. Dual EGL passed all 30 routes in three layouts, live resizing, swap and fallback. ARM64 build succeeded.",
+    "deviceReport": "Passed in isolated Android 13 x86_64 CI. Android Settings covered the independently opened activity on display 4. A single companion launch restored it. Portrait wake and touch reconnect passed on display 5. One screen removed the lower activity with the display attached and kept it off through a retry interval and a restart. Controller input then restored a fresh visible Presentation. The empty virtual display mirrored the host, so QA verified removal using activity and frame logs.",
+    "timings": [
+      {
+        "role": "Hero",
+        "size": "640x320",
+        "frames": 20,
+        "layout_us": 901,
+        "render_us": 25586,
+        "swap_us": 21675
+      },
+      {
+        "role": "Controls",
+        "size": "744x648",
+        "frames": 20,
+        "layout_us": 566,
+        "render_us": 23177,
+        "swap_us": 40499
+      },
+      {
+        "role": "Controls",
+        "size": "744x648",
+        "frames": 20,
+        "layout_us": 473,
+        "render_us": 26255,
+        "swap_us": 38181
+      },
+      {
+        "role": "Controls",
+        "size": "744x648",
+        "frames": 20,
+        "layout_us": 604,
+        "render_us": 17287,
+        "swap_us": 41016
+      },
+      {
+        "role": "Controls",
+        "size": "744x648",
+        "frames": 20,
+        "layout_us": 179,
+        "render_us": 15225,
+        "swap_us": 32753
+      },
+      {
+        "role": "Controls",
+        "size": "744x648",
+        "frames": 20,
+        "layout_us": 349,
+        "render_us": 15904,
+        "swap_us": 35533
+      },
+      {
+        "role": "Hero",
+        "size": "640x320",
+        "frames": 20,
+        "layout_us": 1272,
+        "render_us": 29315,
+        "swap_us": 18343
+      },
+      {
+        "role": "Controls",
+        "size": "744x648",
+        "frames": 20,
+        "layout_us": 563,
+        "render_us": 18010,
+        "swap_us": 40148
+      },
+      {
+        "role": "Hero",
+        "size": "640x320",
+        "frames": 20,
+        "layout_us": 197,
+        "render_us": 22793,
+        "swap_us": 33799
+      },
+      {
+        "role": "Controls",
+        "size": "1240x1080",
+        "frames": 20,
+        "layout_us": 706,
+        "render_us": 19579,
+        "swap_us": 77798
+      },
+      {
+        "role": "Controls",
+        "size": "1240x1080",
+        "frames": 20,
+        "layout_us": 380,
+        "render_us": 16861,
+        "swap_us": 68477
+      },
+      {
+        "role": "Controls",
+        "size": "1240x1080",
+        "frames": 20,
+        "layout_us": 424,
+        "render_us": 14800,
+        "swap_us": 69570
+      },
+      {
+        "role": "Controls",
+        "size": "1240x1080",
+        "frames": 20,
+        "layout_us": 568,
+        "render_us": 16501,
+        "swap_us": 68760
+      },
+      {
+        "role": "Controls",
+        "size": "1240x1080",
+        "frames": 20,
+        "layout_us": 244,
+        "render_us": 16949,
+        "swap_us": 68347
+      },
+      {
+        "role": "Hero",
+        "size": "640x320",
+        "frames": 20,
+        "layout_us": 391,
+        "render_us": 35809,
+        "swap_us": 21628
+      },
+      {
+        "role": "Controls",
+        "size": "1080x1240",
+        "frames": 20,
+        "layout_us": 1938,
+        "render_us": 17931,
+        "swap_us": 66126
+      },
+      {
+        "role": "Hero",
+        "size": "640x320",
+        "frames": 20,
+        "layout_us": 174,
+        "render_us": 37698,
+        "swap_us": 31473
+      },
+      {
+        "role": "Controls",
+        "size": "1080x1240",
+        "frames": 20,
+        "layout_us": 449,
+        "render_us": 17404,
+        "swap_us": 62375
+      },
+      {
+        "role": "Controls",
+        "size": "1080x1240",
+        "frames": 20,
+        "layout_us": 459,
+        "render_us": 27228,
+        "swap_us": 70174
+      },
+      {
+        "role": "Hero",
+        "size": "640x320",
+        "frames": 20,
+        "layout_us": 514,
+        "render_us": 33811,
+        "swap_us": 28245
+      },
+      {
+        "role": "Controls",
+        "size": "1080x1240",
+        "frames": 20,
+        "layout_us": 217,
+        "render_us": 11158,
+        "swap_us": 56904
+      }
+    ],
+    "qa": "D8 independently checked CI logs and captures, reran both regression models and verified the unsigned input. Keystore, provider shortcuts and manual update checks passed. D9 verified the checksum and four native exports. D7 reviewed 21 samples of 20 linked frames each. After dual return, mean layout, render and swap times were 0.514, 33.811 and 28.245 ms for Hero and 0.217, 11.158 and 56.904 ms for Controls. These are emulator wall times with software rendering, not physical Thor measurements.",
+    "tests": [
+      "art::tests::checks_redirects_and_direct_urls",
+      "art::tests::both_panels_share_only_the_in_flight_decode",
+      "art::tests::failed_flight_does_not_prevent_later_retries_or_mix_distinct_urls",
+      "art::tests::return_to_an_in_flight_cover_reuses_the_original_fetch",
+      "audio::tests::gain_is_stereo_aligned_and_reversible",
+      "art::tests::scroll_cancels_queued_covers_and_discards_hidden_replies",
+      "art::tests::visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass",
+      "backend::account::ended_session_cannot_replace_or_clear_a_newer_key",
+      "backend::account::unreadable_key_can_be_removed_after_a_failed_cleanup",
+      "backend::queue::tests::cloud_resume_metadata_omits_signed_urls",
+      "backend::queue::tests::cancel_during_completion_never_publishes_partial_file",
+      "backend::queue::tests::disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files",
+      "backend::queue::tests::cloud_resume_requires_matching_validator_before_appending",
+      "backend::queue::tests::exhausted_id_space_cannot_reuse_an_existing_job",
+      "backend::queue::tests::invalid_queue_does_not_replace_or_delete_saved_data",
+      "backend::queue::tests::oversized_update_keeps_the_last_readable_queue",
+      "backend::queue::tests::pack_targets_reject_traversal_bad_hashes_and_signed_urls",
+      "backend::queue::tests::rejects_credentials_traversal_and_non_direct_links",
+      "backend::queue::tests::missing_key_pauses_restored_jobs_and_rejects_new_ones",
+      "backend::queue::tests::restore_keeps_paused_data_and_reconciles_library",
+      "backend::queue::tests::restore_recovers_resume_offset_when_saved_total_is_stale",
+      "backend::queue::tests::signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link",
+      "backend::queue::tests::resume_validates_ranges_and_restarts_if_ignored",
+      "audio::tests::soundtrack_is_stereo_and_loops_on_the_exact_frame",
+      "art::tests::decode_preserves_aspect_ratio_and_rejects_bad_data",
+      "backend::tests::direct_catalog_without_file_paths_still_opens",
+      "backend::tests::active_source_applies_to_details_and_clears_previous_results",
+      "backend::tests::interrupted_import_cleanup_keeps_installed_active_and_unrelated_files",
+      "backend::tests::explicit_manifest_checks_size_schema_count_and_persists_version",
+      "backend::tests::legacy_default_now_offers_manifest_checks_without_network",
+      "backend::tests::preview_reads_only_small_manifests_and_never_opens_archive",
+      "backend::tests::import_gzip_and_filter_paged_results_and_links",
+      "backend::tests::failed_refresh_preserves_catalog_and_literal_search_is_safe",
+      "backend::tests::rejects_views_and_retains_previous_catalog",
+      "backend::tests::missing_active_copy_falls_back_to_another_local_catalog",
+      "backend::torbox::tests::cancellation_between_requests_skips_followup_and_link_generation",
+      "backend::torbox::tests::cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe",
+      "backend::torbox::tests::cloud_retry_rechecks_member_before_issuing_a_download_link",
+      "backend::torbox::tests::errors_and_redirects_never_return_server_text",
+      "backend::torbox::tests::match_by_path_and_size_or_fail_closed",
+      "backend::torbox::tests::member_ids_must_be_unique_and_ready_for_both_transfer_types",
+      "backend::torbox::tests::rejects_permalinks_insecure_urls_and_echoed_credentials",
+      "backend::torbox::tests::verify_list_and_download_only_ready_files",
+      "display::tests::audio_tracks_failed_swaps_retirement_and_recovery_across_panels",
+      "display::tests::delayed_companion_cannot_claim_a_new_launch",
+      "display::tests::disabled_dual_mode_and_busy_import_preserve_existing_window",
+      "display::tests::disabling_dual_preserves_independent_owners_and_their_close_requests",
+      "display::tests::disabling_dual_retires_peers_before_the_next_worker_frame",
+      "display::tests::independent_activity_cancels_pending_launch_even_after_it_leaves",
+      "display::tests::independent_activity_clears_the_previous_overlay_once",
+      "display::tests::launcher_replaces_hidden_owner_but_neither_misrouting_nor_home_revives_it",
+      "display::tests::manual_switch_retires_old_window_and_invalidates_late_surface_callbacks",
+      "display::tests::one_preview_even_without_display_zero_and_when_opened_from_below",
+      "display::tests::only_a_resumed_activity_companion_needs_a_fresh_frame_after_pause",
+      "display::tests::paused_companion_cannot_keep_a_covered_surface_linked",
+      "display::tests::prefer_handheld_over_external_screen_in_either_orientation",
+      "display::tests::queued_display_actions_require_the_current_owner_and_generation",
+      "display::tests::reconnect_after_lost_frame_switches_once_while_auto_retries_last_success",
+      "display::tests::rejected_activity_does_not_cancel_pending_launch",
+      "display::tests::stopped_failed_and_stalled_panels_allow_recovery",
+      "display::tests::unrelated_launcher_start_and_covered_secondary_recover_on_the_same_display",
+      "graphics::panel_timing_reports_only_one_stable_linked_sample",
+      "grid_api::tests::exact_match_does_not_guess_at_editions_or_ambiguous_names",
+      "grid_api::tests::public_portrait_and_artist_only",
+      "grid_api::tests::rejects_unexpected_hosts_paths_and_invalid_replies",
+      "grid_cache::tests::replacement_preserves_every_other_title_and_only_new_titles_evict",
+      "backend::tests::source_priority_recorded_health_and_infix_search_compose_with_filters",
+      "grid_cache::tests::round_trip_revalidates_modified_records_and_clears_temporary_file",
+      "import::tests::header_not_extension_decides_the_format",
+      "import::tests::path_components_and_control_characters_cannot_escape",
+      "import::tests::rejects_oversize_cancelled_and_redirected_copies",
+      "import::tests::stale_copy_cleanup_only_removes_staged_regular_files",
+      "import::tests::stable_identity_never_overwrites_a_pending_file",
+      "model::catalog_ui::tests::only_a_confirmed_private_copy_can_be_installed",
+      "backend::tests::v4_pack_files_are_public_filtered_and_keep_only_stable_targets",
+      "model::catalog_ui::tests::saved_catalog_actions_keep_the_active_copy_safe",
+      "model::grid_ui::tests::deduplicates_lookups_and_keeps_mismatched_results_off_the_current_game",
+      "model::grid_ui::tests::grid_settings_offer_the_provider_link_without_moving_existing_actions",
+      "model::grid_ui::tests::late_reply_loses_storage_access_when_its_session_ends",
+      "model::grid_ui::tests::masked_grid_key_never_reaches_history_or_search",
+      "model::grid_ui::tests::paths_and_signed_links_stay_local_even_on_refresh",
+      "model::grid_ui::tests::preferred_cover_keeps_the_correct_original_for_each_screen",
+      "model::grid_ui::tests::refresh_retains_cached_cover_on_failure_and_honors_a_title_only_update",
+      "model::tests::browser_failure_reaches_both_keyboards_without_exposing_the_key",
+      "model::tests::edits_commit_only_on_submit",
+      "backend::tests::upgrade_offline_switch_and_remove_leave_original_files_intact",
+      "model::tests::export_checks_completed_length_again_when_worker_opens_file",
+      "model::tests::every_tile_opens_and_returns_with_focus_and_a_new_transition",
+      "model::catalog_ui::tests::check_full_catalog_offline",
+      "model::tests::hero_reconnect_keeps_the_active_editor_and_expires_on_unlink",
+      "model::tests::panels_negotiate_independently",
+      "model::catalog_ui::tests::refresh_drops_only_filters_missing_from_the_new_catalog",
+      "model::tests::large_lists_format_only_the_requested_window_without_changing_indices",
+      "model::tests::persistence_and_saved_games",
+      "model::tests::subroutes_back_confirm_and_no_catalog",
+      "model::tests::hero_one_screen_preserves_input_and_stays_off_until_reconnect",
+      "model::tests::restored_volume_stays_in_range_without_discarding_other_settings",
+      "model::torbox_ui::tests::catalog_requires_connection_and_explicit_review_before_enqueuing",
+      "model::tests::provider_links_use_the_correct_editor_and_keep_keyboard_focus",
+      "model::torbox_ui::tests::cloud_selection_uses_stable_ids_and_returns_to_the_correct_page",
+      "model::torbox_ui::tests::back_and_reopen_require_a_fresh_review_even_for_the_same_file",
+      "model::torbox_ui::tests::disconnect_requires_confirmation_and_forgets_the_saved_key",
+      "model::tests::swapping_retires_both_panels_old_tap_targets",
+      "model::torbox_ui::tests::inaccessible_key_can_be_removed_only_after_confirmation",
+      "model::torbox_ui::tests::key_editor_never_displays_or_reuses_a_secret",
+      "model::torbox_ui::tests::torbox_settings_offer_the_provider_link_without_moving_existing_actions",
+      "model::update_ui::tests::invalid_or_non_newer_status_never_offers_a_download",
+      "model::update_ui::tests::settings_positions_manual_retry_and_persisted_opt_out",
+      "model::torbox_ui::tests::rapid_confirmation_waits_for_the_controls_frame_on_either_display",
+      "vault::tests::grid_and_torbox_disconnect_independently_without_disk_storage",
+      "vault::tests::host_is_session_only_and_invalid_replacements_leave_the_key_alone",
+      "vault::tests::production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files",
+      "vault::tests::rejects_missing_iv_tag_payload_and_oversize_records",
+      "view::scrollbar_tests::edges_and_shared_boundaries_pick_the_correct_row",
+      "view::scrollbar_tests::row_centers_map_back_to_their_indices_even_on_long_lists",
+      "model::torbox_ui::tests::hidden_cloud_review_cannot_authorize_the_replacement_panel",
+      "model::update_ui::tests::hidden_update_requires_a_fresh_single_screen_confirmation",
+      "model::update_ui::tests::update_and_permission_retry_each_require_a_fresh_visible_action"
+    ]
   },
   "package": {
     "package": "dev.fatechopper.romgi",
     "version": "0.5.7",
     "code": 13,
-    "verification": "Unsigned checks pending.",
+    "unsignedSha256": "8e803b16121b33c759ed8a7d0575b6b03439c437c55b32798a01c28986e5ff30",
+    "verification": "The unsigned ARM64 input matched the CI checksum and GitHub archive digest. Independent binary checks confirmed dev.fatechopper.romgi, version 0.5.7 code 13, private installer receiver, bridge classes and 16 KiB ZIP alignment and ELF alignment on all four LOAD segments. The emulator test class was absent from the DEX class definitions.",
     "prior": "Official 0.4.1 APK digest unchanged since 0.5.5 certificate verification.",
     "priorDigest": "sha256:b8d091da6e824b086adec5b28debbae352d9431007f04c9dd870c67c6cbd8a61"
   },
