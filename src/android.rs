@@ -65,6 +65,9 @@ impl Session {
             self.model.display_status = "Second display lost • Retrying".into();
         }
         let was_linked = std::mem::replace(&mut self.model.linked, linked);
+        if was_linked != linked {
+            self.model.reset_panel_review();
+        }
         let Some(other) = other.filter(|_| linked) else {
             return Role::Solo;
         };

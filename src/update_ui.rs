@@ -351,6 +351,34 @@ mod tests {
     }
 
     #[test]
+    fn hidden_update_requires_a_fresh_single_screen_confirmation() {
+        let retry = ("permission|Retry", RETRY_INSTALL);
+        for (status, op) in [("ready|99.0.0", DOWNLOAD), retry] {
+            let mut m = session();
+            m.linked = true;
+            m.set_update_status(status);
+            m.go(Route::Updates);
+            m.input(Key::Down);
+            let ctx = egui::Context::default();
+            let mut controls = View::new(&ctx);
+            draw(&mut controls, &ctx, &mut m, Role::Controls);
+            controls.input(&mut m, &[], 1., 0.);
+            assert!(m.updates.shown.is_some());
+            let mut hero = View::new(&ctx);
+            draw(&mut hero, &ctx, &mut m, Role::Hero);
+            hero.input(&mut m, &[Key::Tap(660., 574.)], 1., 1.);
+            assert!(!m.prefs.dual);
+            m.linked = false;
+            let mut solo = View::new(&ctx);
+            draw(&mut solo, &ctx, &mut m, Role::Solo);
+            solo.input(&mut m, &[Key::Ok, Key::Submit], 1., 1.01);
+            assert_eq!(m.take_update_op(), None);
+            solo.input(&mut m, &[Key::Ok], 1., 1.25);
+            assert_eq!(m.take_update_op(), Some(op));
+        }
+    }
+
+    #[test]
     fn invalid_or_non_newer_status_never_offers_a_download() {
         let mut m = session();
         m.go(Route::Updates);

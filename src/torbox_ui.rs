@@ -380,6 +380,32 @@ mod tests {
     }
 
     #[test]
+    fn hidden_cloud_review_cannot_authorize_the_replacement_panel() {
+        for action in [Action::OneScreen, Action::Swap, Action::Reconnect] {
+            let mut m = file_list();
+            m.linked = true;
+            m.input(Key::Ok);
+            let ctx = egui::Context::default();
+            let mut old = View::new(&ctx);
+            draw(&mut old, &ctx, &mut m, Role::Controls);
+            old.input(&mut m, &[], 1., 0.);
+            assert_eq!(m.cloud.shown_serial, Some(m.serial));
+            m.act(action);
+            m.linked = m.prefs.dual;
+            let role = if m.linked { Role::Controls } else { Role::Solo };
+            let mut new = View::new(&ctx);
+            new.input(&mut m, &[Key::Ok], 1., 1.);
+            draw(&mut new, &ctx, &mut m, role);
+            new.input(&mut m, &[Key::Submit], 1., 1.01);
+            new.input(&mut m, &[Key::Ok], 1., 1.19);
+            assert_eq!(m.route, Route::TorBoxReview);
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+            new.input(&mut m, &[Key::Ok], 1., 1.25);
+            assert_eq!(m.route, Route::Downloads);
+        }
+    }
+
+    #[test]
     fn back_and_reopen_require_a_fresh_review_even_for_the_same_file() {
         let mut m = file_list();
         let ctx = egui::Context::default();

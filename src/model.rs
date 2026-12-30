@@ -998,8 +998,18 @@ impl Model {
             self.picked = self.ticks;
         }
     }
+    // A lower panel hidden behind Android may have armed a confirmation.
+    // Require a fresh controls frame and delay on the replacement panel.
+    pub(crate) fn reset_panel_review(&mut self) {
+        if matches!(self.route, Route::TorBoxReview | Route::Updates) {
+            self.serial += 1;
+        }
+    }
     pub fn act(&mut self, a: Action) {
         use Action::*;
+        if matches!(a, OneScreen | Swap | Dual | Reconnect) {
+            self.reset_panel_review();
+        }
         match a {
             Focus(i) => {
                 let index = i.min(self.window(i, i, 1).total.saturating_sub(1));
