@@ -1,0 +1,198 @@
+{
+  "version": "0.5.18",
+  "versionCode": 24,
+  "base": "785fb5e7646ea255a6a2be64f22dc16019163587",
+  "branch": "chatgpt/review-0518",
+  "sha": "f319dabed2207bf106c783b9c0e0b9e45c265bad",
+  "tree": "0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a",
+  "completed": 0,
+  "passed": 0,
+  "findings": [],
+  "matrix": [
+    [
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      ""
+    ]
+  ],
+  "audit": [],
+  "outputs": {
+    "owner3.md": "# D3 • Provider APIs and confirmation\n\nNo provider regression found in the 0.5.18 touch changes. No provider source changes requested.\n\n- SteamGridDB. `Model::poll` supplies the open game title only on the game screen. `GridUi::lookup` requires a connection and applies the title privacy check even on manual refresh. The disconnected synthetic UI submitted no command. A late reply for Original left Different uncached. Tests also verified that a failed refresh retains the cached portrait, a title-only result restores original art, and a retired session cannot write. `src/art.rs` checks request identity and recent visibility in `Pending::complete`. Scrolling away discarded hidden replies.\n- TorBox. `review_torbox` retains a pending selection. Only Download on the review screen consumes it for enqueue. Back discards it. A same-title replacement with a different file ID required redraw and another review. In `src/backend/torbox.rs`, `Client::resolve` rechecks the torrent ID, unique ready member ID, size and original remote leaf before generating a cloud link. Tests rejected duplicate member IDs and renames yielding the same sanitized filename. Catalog selection uses the hash, path and size, allowing a unique path suffix for pack roots and rejecting ambiguous matches.\n- Touch. `src/touch.rs` cancels a point-obscured press, including a move followed by clear release. Fresh taps retain down time. The Presentation listener clears tracking on the same flag, and JNI converts the original down time to nanoseconds. `View::input` forwards timed row taps to `Model::accepts_press`. The current controls must be visible and the press must begin at least 200 ms after the review is armed. Delayed old taps, early repeated confirmation, panel replacement and recovery shortcuts left the queue untouched in the relevant fixtures. A fresh confirmation reached Downloads.\n\n## Reproduction\n\nFrom `r518` with offline dependencies and isolated temporary storage, 49 passed, 0 failed, 158 filtered out.\n\n```bash\nsource ./env\ncd app\n../review/run cargo test --locked --lib -- grid_ui::tests grid_api::tests grid_cache::tests art::tests backend::torbox::tests torbox_ui::tests touch::tests same_title_cloud_replacement_needs_redraw_then_explicit_review only_a_current_exact_cloud_match_opens_transfer_review\n```\n\nThese are synthetic host checks with in-memory API replies and source inspection across the Android boundary. No live accounts, external requests, game transfers, hardware or signing were involved.\n",
+    "owner6.md": "# D6 · Queue and exports\n\nNo release regression identified in the touch changes. The queue, review, importer and filing implementations are unchanged in the candidate diff. The new gesture cancellation tests and the existing delayed press and completion tests passed together.\n\n- Queue integrity. In `src/backend/queue.rs`, the tests preserved the last readable ledger after an oversized update, rejected duplicate IDs, kept partial data on failed cancellation and prevented publication after a cancellation raced completion. Restore rebuilds paths, requeues interrupted work at the actual partial length, preserves Paused and rejects a completed file of the wrong known size. Disconnect paused cloud jobs only. Missing credentials blocked new cloud jobs.\n- Review. `review_torbox` in `src/torbox_ui.rs` stages a selection. Only Download on the review route consumes it for enqueue. Tests required new review on reopen and after a same-title replacement. Delayed presses, panel replacement and recovery could not confirm the job. Held controls could not export a just-completed download.\n- 4TU. The importer in `src/backend/catalog/import/switch.rs` rejects malformed SHA-256 without falling back to MD5. Legacy MD5 only distinguishes URL revisions. The queue uses SHA-256 for direct package identity and checks the full staged file, including resumed bytes, before publication. A checksum mismatch removes the partial and validator. Restore reconciles already published files by size and does not rehash them.\n- Filing and retry. The serial filing test simulated process death, rejected stale acknowledgements and a changed folder grant, then verified one explicit retry after a failed copy and intact private originals. `android/RomFolders.java` reads an existing match and compares length and SHA-256. Equal bytes return Already filed. Conflicts prevent writing. For a new name the worker writes a unique partial, verifies readback and checks again for collisions before rename. `src/export.rs` separately inserts a new pending MediaStore row and publishes only after a flushed copy of the expected length. Actual provider behavior and concurrent changes during rename were not exercised.\n\n## Evidence\n\nFrom `r518`, 46 passed, 0 failed, 161 filtered out. See `owner6.log`. No sockets, external services, devices or live transfers were needed for this rerun. The four skipped tests use a loopback socket with six synthetic bytes. I reviewed those tests and their passing results in the existing `tests.log` for range validation, stale totals, changed cloud validators and full-file checksum verification.\n\n```bash\nsource ./env\ncd app\n../review/run cargo test --locked --lib -- backend::queue::tests torbox_ui::tests switch_homebrew_ held_controls_cannot_export completed_transfer_requires_redraw completed_games_keep_export export_checks_completed_length failed_cancel_is_visible same_title_cloud_replacement only_a_current_exact_cloud_match touch::tests --skip package_checksum_covers_the_entire_resumed_file_before_publication --skip resume_validates_ranges_and_restarts_if_ignored --skip cloud_resume_requires_matching_validator_before_appending --skip restore_recovers_resume_offset_when_saved_total_is_stale\n```\n",
+    "owner10.md": "## D10 · Documentation and release notes\n\nThe README, build guide and user guide identify the 0.5.18 candidate (Android version code 24) as pending. The published APK and checksum links stay on 0.5.17. Only the Markdown notes changed in the release workflow. The separate publication copy in `public-docs` updates all five documents, including the Pages FAQ, review links, in-place update range and signed download URLs. Use it only once the release artifacts and review record are available.\n\nChecked the Android event handling against D2, the synthetic Java listener cases against D4 and the Android 13 window check against D1. A flagged touch cancels the gesture even on a move. Partial coverage elsewhere alone leaves it intact. Waiting for an overlay to clear is a test change, with no change to display recovery. Synthetic inputs do not establish device flag delivery or visibility on a physical Thor.\n\nOffline Pandoc and HTML checks resolved 171 local links, including 122 fragments, per copy using the checkout for assets and source files. Each set has five APK and four checksum links pinned to its intended version. The release workflow parsed as YAML and matched HEAD byte for byte outside its notes body. `git diff --check` passed. Live links, browser checks, signing and deployment were outside this check.\n",
+    "owner4.md": "# D4 · Security and privacy\n\n## D2-518-01 · P1 · Fixed and independently retested\n\nD4 reported the defect to D2, who owns Android touch input. The original listener in `android/PanelPresentation.java` kept a press active after an obscured move. With the surface attached, send a clear down at (64, 96), a move bearing `FLAG_WINDOW_IS_OBSCURED`, then a clear up at the same location. The expected gesture count is zero. The original code emitted one gesture, which could activate a control under that point if the normal review checks also passed.\n\nThe offline harness in `scripts/test-presentation-touch.sh` compiles the production listener verbatim using a JDK 11+ single-file launcher. Synthetic events drive it and a stand-in counts calls to the native gesture function. On the 0.5.17 tree `14c8d1d21bc09e7540cbfc72dedd213be3dd0f2d`, the clear tap passed and the obscured move failed as shown in `owner4-red.log`. D2 now clears tracking before dispatching any point-obscured event. The same script passed all ten checks in `owner4-green.log`, including recovery on a fresh press, both endpoints, combined flags, cancellation, a second pointer and a detached surface. Partial coverage elsewhere remains allowed. The Rust tracker also passed its three tests.\n\n## Keys and privacy\n\nThe model restricts key requests to the matching provider screen and queues only one provider ID. In `src/android.rs`, the host opens a fixed HTTPS settings URL for TorBox or SteamGridDB. Neither editor contents nor clipboard data enter that intent. Smoke builds log the provider name and skip the browser. The browser failure and editor tests checked masking, history, focus and navigation. The Android manifest disables backup. `src/vault.rs` isolates provider and smoke aliases, writes a fresh provider-generated IV and AES-256-GCM ciphertext to private storage, and attempts to remove both files and the alias on disconnect. The authenticated clients disable redirects. TorBox uses a token query only for its link request. Synthetic replies containing an echoed or encoded credential were rejected.\n\nAll 56 selected host tests passed in `owner4.log`, including the three Rust touch tests. Tests used synthetic input and the host's in-memory vault. Android Keystore and intent delivery were reviewed in source. No live provider, physical display, actual overlay or completed transfer was used.\n",
+    "owner9.md": "# D9 · Build, CI and update identity\n\n## Changes\n\nCargo.toml, Cargo.lock and AndroidManifest.xml match the 0.5.17 baseline byte for byte after replacing the app version with 0.5.18 and Android code 23 with 24. Dependencies, permissions, SDK levels and package remain unchanged. The Android workflow now triggers on edits to scripts/test-presentation-touch.sh and runs it after Rust tests. The device workflow triggers on scripts/test-panel-window.sh. Its existing scripts/test-device.sh entry point sources the helper and invokes test_panel_window before adb.\n\n## Checks\n\nFrom r518, source ./env and enter app. The following passed locally. Results are in review/owner9.log.\n\n```sh\ncargo metadata --offline --locked --format-version 1 >/dev/null\ncargo test --offline --locked --lib update_ui::\nfor file in scripts/*.sh; do bash -n \"$file\"; done\nbash scripts/test-presentation-touch.sh\nbash scripts/test-panel-window.sh\ngit diff --check -- AndroidManifest.xml Cargo.toml Cargo.lock .github/workflows/{android,device}.yml\n```\n\nAll five Rust updater UI tests, ten JDK listener cases and 33 panel fixtures passed. Parsed the YAML paths, listener command and both release job conditions. Both restrict repository ID to 1516393229 and owner ID to 136498979. The build script's sed expression extracted certificate SHA-256 6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd from the release workflow.\n\nFrom r518, reran python3 review/package.py --prior-signed prior/Romgi3Ds-arm64.apk and compared its output with review/prior-package.json. The 0.5.17 code 23 baseline passed v3 signature, certificate, checksum, ARM64, 16 KiB alignment and bridge checks. The permanent package dev.fatechopper.romgi3ds matches the candidate manifest, release checks and ReleaseFeed. The isolated .preview package remains excluded from the update feed. AppUpdate requires the same installed signer and package, the offered version name and a higher Android version code.\n\nRan review/feed.py with synthetic published 0.5.17 and 0.5.18 entries under FateChopper/Romgi3DS and a three-byte dummy asset. The production selector with host JSON stand-ins chose 0.5.18 for 0.5.17, matched the size and digest, and offered no repeat to 0.5.18.\n\n## Limits\n\nLocal source and prior-package checks only. The new APK, release signing, GitHub Actions, Android PackageInstaller and real device behavior require separate verification. No network or signing operation performed.\n",
+    "owner5.md": "# D5 · Switch catalogs and file matching\n\nThe 0.5.18 working tree retains the Switch integration. I found no regression in this scope. The catalog, file matching, folder scan and queue modules were unchanged from the local 0.5.17 baseline. The selected offline host run passed 60 tests in `owner5.log`. The one ignored test passed separately with the three synthetic fixtures in `owner5-snapshot.log`.\n\n| Fixture | Titles imported and reopened | Downloadable links |\n|---|---:|---:|\n| US | 128 | 0 |\n| GB (UK) | 128 | 0 |\n| 4TU | 160 | 128 |\n\n- `src/backend/catalog/import/switch.rs` separates Games and Apps by package category. The replay checked every link for an individual ZIP at the fixed 4TU host and no torrent target. Tests rejected unsafe IDs, bare links and malformed SHA-256 without fallback. Legacy MD5 identifies revisions only. The queue checksum tests covered valid and corrupt synthetic bytes across resume and restart before publication.\n- `src/backend.rs` accepts a single standalone 16-digit hexadecimal base ID starting with 01 and ending in 000 from an NSP, NSZ, XCI or XCZ filename. Tests covered Unicode boundaries, ambiguous IDs, updates, DLC, paths and archives. Both regional imports excluded marked demos and explicit Switch 2 editions. No retail download links appeared.\n- `src/switch_ui.rs` tests exercised completed Library files without an account, explicit folder scans, clearing stale matches and exact current TorBox names. A replacement cloud file required a redraw and transfer review. Both US and UK allowed enabling and clearing Matched games. SQL tests checked filtering before pagination with and without full-text search.\n- `src/backend/catalog/registry.rs` reuses the source slot on refresh. The alias refresh test reopened the same favorite key with a changed platform spelling. Package IDs remain the 4TU entry keys, and the UI drops a retired provider filter. Failed refresh, interrupted publication and registry-write failure tests preserved the original catalog and unrelated files.\n\nThese were synthetic host tests, including a loopback byte fixture, and source inspection of `RomFolders.scanSwitch` and the Rust bridge. No live provider, game payload, Android storage grant or physical device was used. Favorite retention was checked through stable catalog keys and refresh behavior, without a live 4TU refresh.\n",
+    "owner2.md": "# D2-518-01 · Android touch input\n\nThe old handlers retained a valid down across an obscured move. A later clear up could issue an action, including a timed tap on a cloud review control. The original Presentation listener emitted one gesture for that sequence in the independent host reproduction (`review/owner4-red.log`).\n\nBoth Android input paths now consume a point-obscured event and discard the pending down. Only a fresh clear down starts another gesture. In `src/android.rs`, the native non-controller branch passes `m.flags().window_is_obscured()` to the gesture tracker on every motion, including moves. Vendored android-activity 0.6.2 exposes this method in `src/input.rs` and masks only `AMOTION_EVENT_FLAG_WINDOW_IS_OBSCURED`. In `android/PanelPresentation.java`, the listener checks the corresponding `MotionEvent.FLAG_WINDOW_IS_OBSCURED` bit before dispatching actions. Partial coverage elsewhere remains allowed. No overlay permissions, display policy, controller handling, hit targets or cloud workflows changed.\n\n## Verification\n\n- From `r518`, ran `source ./env`, `cd app`, then `../review/run cargo test --locked --lib touch::tests`. All 3 passed (`review/owner2-final.log`). The production tracker in `src/touch.rs` rejects the down → obscured move → clear up sequence for both tap and swipe distances. A fresh clear down delivers one timed tap with the original down time. Tests also exercise obscured endpoints, cancellation, duplicate release and the existing 42-pixel swipe threshold.\n- Ran `bash scripts/test-presentation-touch.sh` from `app`. All 10 checks passed (`review/owner2-listener.log`, independently `review/owner4-green.log`). D4's harness executes the actual listener with synthetic events and counts gesture calls. It checks the failing sequence, fresh tap, clean input, both obscured endpoints, combined flags, partial coverage only, cancel, second pointer and detached surface.\n- Targeted Rust formatting and tracked-file whitespace checks passed. These are host tests. Android platform delivery of flags on a physical display and a real cloud transaction were outside this test run.\n",
+    "owner8.md": "# D8 · QA on the frozen 0.5.18 candidate\n\nCandidate SHA in `review/sha` is `f319dabed2207bf106c783b9c0e0b9e45c265bad`. Before and after testing, the index matched `review/tree` (`0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a`), the worktree had no unstaged changes, and `git diff HEAD` matched `review/changes.diff` byte for byte. Local HEAD has baseline tree `14c8d1d21bc09e7540cbfc72dedd213be3dd0f2d`. The candidate commit object was unavailable locally. The remote SHA-to-tree association requires the integrator's separate check.\n\n## Independent rerun\n\nFrom `r518`, `bash review/suite.sh > review/owner8.log 2>&1` exited successfully. Bash syntax, whitespace, formatting and locked all-target Clippy passed. The library suite passed 206 tests and skipped one optional replay, which then passed with synthetic fixtures. US and GB each had 128 titles and no downloadable links. The homebrew fixture had 160 titles and 128 links. Software EGL passed all 30 routes in three layouts with live resizing, both display roles, screen swap and single-screen fallback.\n\n- **D1-518-01**. From `app`, `python3 ../review/overlay-red.py | bash` failed nine of 33 checks on the baseline parser. `bash scripts/test-panel-window.sh` passed all 33. `bash ../review/overlay-poll.sh` exercised the production loop against synthetic adb output. Both routes rejected persistent coverage after 30 polls, accepted transient coverage clearing on poll two, and accepted a clear panel on poll one. No fixture titles appeared in the output.\n- **D2-518-01**. Running the candidate's `scripts/test-presentation-touch.sh` against a temporary copy of HEAD's listener reproduced one gesture instead of zero after clear down, obscured move and clear up. All ten candidate checks passed. The three Rust `touch::tests` passed separately, including cancellation for tap and swipe distances, rejection of duplicate releases and an accepted fresh timed tap. See `review/owner8-overlay.log` for both retests.\n\n## Handoff timing\n\nIn `scripts/test-device.sh` all four additional checks follow a fresh frame and the existing two-second settling delay. The presentation capture requires a live Presentation before the lower tap. Retry, thor-controller and thor-host-reconnect each require the companion on top and the Activity route before capturing. The last also checks the host and exactly one new launch. The checks run before subsequent interaction and reuse the identified display. A stale live Presentation blocks an Activity pass.\n\nUsing the production loop with sleep stubbed, I supplied an empty first dump, then either an Activity awaiting a Presentation or an Activity behind a stale Presentation. For each target route, readiness on poll 2 or 30 passed, while readiness deferred to poll 31 timed out on poll 30. The polling budget includes up to 7.5 seconds of sleeps per check plus adb time. A successful poll is a single sample. Later changes, actual pixel coverage, Android flag delivery and device timing require separate verification.\n\nNo local blocker found. No external service, Android emulator, physical device, release artifact or signing check was part of this run.\n",
+    "owner7.md": "# D7 · Graphics, touch and audio\n\nReviewed 0.5.18 at f319dabed2207bf106c783b9c0e0b9e45c265bad. The staged tree matched 0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a with a clean unstaged diff. No regression found in this scope.\n\n- Software EGL. From app with the offline environment, `../review/run cargo run --locked --example dual_test` passed two simultaneous GLES contexts with a shared model, role swap, mute, solo fallback, transition reversal, 30 routes in three layouts and live resizing (owner7-egl.log).\n- Touch. All 16 selected host checks in owner7.log and all 10 Java listener checks in owner7-listener.log passed. The native tracker and Presentation discard the press on an obscured move. Fresh presses still work. Native taps preserve down time for stale-target checks across redraws. Resize tests retained navigation and rejected held taps, and swapping invalidated old targets on both screens. Neither input change adds a graphics pass.\n- Visible rows. View requests one Hero row, four Game rows on Controls or Solo and otherwise five. Model::large_window limited a 4,096-favorite fixture to five entries at indices 2044–2048. Switch details returned one and four rows from 505, preserving the selected job and cloud identities as a completion removed one match. This measures formatting bounds on these routes. Other routes may use the full rows fallback. Tests covered cancellation of hidden cover requests and sharing in-flight decoding.\n- Audio. The shared Session initializes Audio once. Panel::any_audible and mute control one worker holding at most one AAudio stream. Host tests verified eligibility through swap failure, retirement and recovery, reversible stereo gain and a 48 kHz stereo loop at 80 seconds.\n\n## Host timing\n\nMean milliseconds for 12 Home frames per panel after three warmups. Run `bash review/owner7-time.sh` from r518. The probe adds timing only to a disposable copy using two concurrent software EGL pbuffers, a shared model, LP_NUM_THREADS=2 and an unoptimized build. Full output is in owner7-time.log.\n\n| Panel | Layout | Render submission | EGL swap | Readback |\n|---|---:|---:|---:|---:|\n| Hero 1920 × 1080 | 2.302 | 4.855 | 0.016 | 187.730 |\n| Controls 1240 × 1080 | 2.901 | 16.913 | 0.042 | 301.335 |\n\nLock acquisition and barrier waits are excluded. Readback includes pending graphics work and pixel copying. These host timings do not establish device frame rate, compositor pacing or touch latency. Android flag delivery, AAudio playback and physical dual-panel behavior remain unverified here.\n",
+    "owner1.md": "# D1 • Android lifecycle and lower display\n\n**D1-518-01 · P2 · test coverage · fixed locally**\nReporter and owner D1. In scripts/test-device.sh, wait_for_presentation_window previously accepted a live Romgi window behind a visible foreign application overlay. Reproduce with Android 13 window records in front-to-back order on display 7. Put a surfaced, visible window from another package with ty=APPLICATION_OVERLAY or ty=2038 ahead of a visible Romgi Activity or Presentation. The old check reported the app route as restored even when the overlay persisted. The expected result is to wait for the covering window to disappear and fail on timeout. A fresh frame and activity history alone could falsely certify recovery.\n\n**Change.** scripts/test-panel-window.sh shares panel_window_state between the emulator and synthetic checks. It tracks visibility, surface, package, type and display per window and keeps the first visible match for each route. A covered window yields obscured, including when a host window exists. Hidden, retired, other-display and lower-order overlays do not block recovery. scripts/test-device.sh runs the offline checks before adb, checks four additional handoffs, and no longer writes raw window dumps or prints titles in this check. Existing bounds and Presentation precedence remain.\n\n**Evidence.** From r518/app, python3 ../review/overlay-red.py | bash ran the same fixtures through the original HEAD awk parser, adapting its first word and empty result to state names. Nine of 33 checks failed (review/overlay-red.log). After the fix, bash scripts/test-panel-window.sh passed all 33 (review/overlay-green.log). bash ../review/overlay-poll.sh exercised the real polling function with stubbed adb and sleep. For both routes a persistent overlay failed after 30 polls, a transient overlay passed on poll two, and a clear panel passed on poll one. The log contained no fixture titles. bash -n passed for both app scripts and git diff --check passed for the device script.\n\n**Limits.** Offline smoke-test coverage only. No app lifecycle code changed. No emulator or physical Thor was used. Window ordering and visibility do not measure pixel coverage, opacity, or device-specific dashboard behavior. This check targets secondary-display application overlays only.\n",
+    "retest0.md": "Integrator independently replayed D1-518-01 using python3 ../review/overlay-red.py | bash in app. Nine failures in 33 with baseline awk, then all 33 passed with bash scripts/test-panel-window.sh. The real polling function under bash ../review/overlay-poll.sh rejected persistent coverage and accepted cleared lower panels. D2-518-01 retest via bash scripts/test-presentation-touch.sh passed all ten. See owners 1, 2 and 4 for diagnosis, independent reproduction, commands and scope.\n"
+  },
+  "status": "Frozen for cross-review",
+  "updatedUTC": "2026-12-30T14:06:43.214Z",
+  "physicalThor": false,
+  "summary": "Both overlay findings reproduced and independently retested. Host suite and QA passed. Cross-review in progress. The signed release remains [0.5.17](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17).",
+  "issues": [
+    {
+      "id": "D1-518-01",
+      "owner": 1,
+      "reporter": "Integrator",
+      "priority": "P2",
+      "path": "scripts/test-device.sh",
+      "reproduction": "Place an APPLICATION_OVERLAY record above a live companion on display 7. Replay the old parser on test-panel-window fixtures.",
+      "expected": "Do not confirm lower display restored when covered.",
+      "actual": "Live Activity or Presentation was accepted under a foreign overlay.",
+      "risk": "False confirmation of lower display recovery. Conservative checks can reject partial overlays.",
+      "reporters": [
+        1,
+        "Integrator"
+      ],
+      "retests": "D1 and independent integrator reproduced nine baseline failures and passed all 33 final checks and poll tests. See owner1.md and retest0.md."
+    },
+    {
+      "id": "D2-518-01",
+      "owner": 2,
+      "reporter": 4,
+      "priority": "P1",
+      "path": "src/android.rs and android/PanelPresentation.java",
+      "reproduction": "Send clear down, point-obscured move, clear up over a control.",
+      "expected": "Discard the entire gesture until a fresh clear press.",
+      "actual": "Old listener sent a gesture. Native input also retained the original press.",
+      "risk": "An unintended action can reach a review button. Rejecting unrelated partial coverage could break normal input.",
+      "retests": "D4 red and green Java listener, D2 pass on native tracker plus Java. See owner2.md and owner4.md."
+    }
+  ],
+  "activeFindings": [],
+  "issuesResolved": [
+    "D1-518-01",
+    "D2-518-01"
+  ],
+  "webValidation": "Both publication and candidate README and homepage passed headless Chromium at widths 320, 390, 768, 820, 1024, 1440. No errors or warnings.",
+  "host": {
+    "tests": 206,
+    "syntheticReplay": 1,
+    "eglRoutes": 30,
+    "layouts": 3,
+    "clippy": "PASS",
+    "format": "PASS",
+    "panel": 33,
+    "javaListener": 10
+  },
+  "pending": "Cross-review before Android builds"
+}
