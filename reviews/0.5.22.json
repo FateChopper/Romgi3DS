@@ -2,11 +2,11 @@
   "version": "0.5.22",
   "versionCode": 28,
   "base": "e717c64e213d44af2c5346156b4818d255e2900e",
-  "branch": "chatgpt/review-0522",
-  "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-  "tree": "3851e7313cd8242ea95c59f254235334fd4aa71b",
-  "completed": 90,
-  "passed": 90,
+  "branch": "chatgpt/review-0522b",
+  "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+  "tree": "6b94d4d37398d5e092ad09061de9753bc572dd8a",
+  "completed": 27,
+  "passed": 27,
   "findings": [],
   "matrix": [
     [
@@ -46,87 +46,87 @@
       "pass"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
       "",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass"
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
       "",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass"
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
       "",
-      "pass",
-      "pass",
-      "pass",
-      "pass"
+      "pending",
+      "pending",
+      "pending",
+      "pending"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
       "",
-      "pass",
-      "pass",
-      "pass"
+      "pending",
+      "pending",
+      "pending"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
       "",
-      "pass",
-      "pass"
+      "pending",
+      "pending"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
       "",
-      "pass"
+      "pending"
     ],
     [
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
-      "pass",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
       ""
     ]
   ],
@@ -134,649 +134,209 @@
     {
       "reviewer": 1,
       "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/view.rs handles the first recovery shortcut before marking visible actions. In src/model.rs, reset_panel_review invalidates Transfer and other guarded screens on a link change. My rerun passed held_controls_cannot_export_or_file_a_just_completed_job and stick_reconnect_retires_both_hit_maps_even_when_still_linked. A replacement screen needs fresh input to export.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/android.rs Session::role resets guarded review when the linked state changes. src/view.rs processes the first recovery action before accepting visible actions. I reran the held-tap, completed-job, stick recovery and hidden cloud review tests. Neither losing the panel nor selecting R3 let stale controls approve a transfer. The 10 Presentation touch cases also passed.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/grid_ui.rs checks worker lifetime inside the storage lock before a lookup reply can update the cache. src/torbox_ui.rs separates selection from the Download action on TorBoxReview. I reran late_reply_loses_storage_access_when_its_session_ends and hidden_cloud_review_cannot_authorize_the_replacement_panel. Neither a late metadata reply nor a previous panel's approval carried into a new session or panel in those tests.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "The host alone consumes key_page in src/android.rs. The new Companion listener only checks a display number and cannot reopen provider UI. src/grid_ui.rs storage rechecks the owner after locking. My rerun passed the late reply and ended-session key tests, plus the TorBox ready-file and renamed remote member checks. No live service was involved.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/import.rs inspect excludes history intents and requires a read grant for a content URI. Request::open checks actual permission. In src/android.rs an active import blocks same-display replacement by another document and completion clears pending input across panels. The takeover harness preserved the owner on busy import, and host tests rejected redirected, cancelled and overwriting staging attempts. Android grant enforcement remains a device check.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "AndroidManifest.xml keeps Companion private with its own task. Its onCreate reads the same integer romgi.destination written by launch_activity in src/android.rs. No credential, document URI or provider link is copied into the listener. I checked the separate VIEW grant path in src/import.rs and reran the busy-import takeover case, masked editor and redirected import tests. A rejected import preserved its active owner.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/android/folders.rs SwitchScan::select drops the old receiver and clears visible matches when the selection changes. src/switch_ui.rs verifies the cloud ID before opening review. I reran the local scan disconnect and same-title replacement tests. The separate fixture replay returned 128 titles and no downloadable links each for US and GB, plus 160 homebrew entries and 128 links.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/android/folders.rs SwitchScan::select drops an obsolete receiver and clears names on a folder change. Companion removal never changes this selection. I reran local_scan_is_explicit_and_disconnect_removes_matches and same_title_cloud_replacement_needs_redraw_then_explicit_review. The separate offline replay reopened US and GB with 128 metadata-only titles each and 160 homebrew records with 128 links.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/export.rs runs copy_pending before sync and clearing MediaStore's pending flag. The optional digest reaches RomFolders.copy on the romgi-roms worker in src/android/folders.rs. My 16 blocked-worker scenarios passed through pause, reconnect and optional host replacement with one completion per job and selection. I also reran the Java in-memory writer and post-open mutation tests. Real provider cleanup remains unverified.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/android.rs keeps filing in Session and only a host calls next_filing while the slot is empty. Destroying a Companion removes its own panel without dropping a surviving host session. All 16 blocked-worker simulations I reran delivered one matching job and selection result. The Java writer rejected changed bytes and allowed repair, and src/export.rs checks copy_pending before publishing the Downloads row. Hashless equal-length edits remain undetectable.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I reran the owner7 takeover harness using Session::role and Session::audio from src/android.rs. The baseline suppressed 32 initial probes and selected 24 split roles without a valid peer. Both counts were zero across 32 candidate cases. The gain recorder stayed silent until a focused replacement swapped. Graphics resize, held tap and audio retirement tests also passed. Software EGL logs cover 30 routes in three layouts.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "At native teardown src/android.rs removes the panel by ID and recomputes shared audio. The private Java listener unregisters itself without dismissing another window. I reran the role and gain harness. Revision B had zero suppressed probes and zero unauthorized split roles across 32 cases, versus 32 and 24 on the baseline. Audio retirement and held-tap resize tests passed. The software EGL log covers 30 routes in three layouts.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I compared owner8-boundaries.sh and its output with src/backend/export.rs. Seven mutation offsets straddle the 128 KiB read boundary, and growth and truncation checks use already-open files. The Java retry case compares the original job checksum even when an existing copy matches a changed source. I independently reran the 216 ordinary tests, snapshot replay, Java writer, blocked worker and dual-role takeover checks. Results agree with the QA logs.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I replayed review/owner8b-companion.sh on both revisions. With stale display 5 the previous class requested zero finishes and B requested one. All 12 lifecycle combinations and the overlapping old and new tasks passed, including display 0 and transient null. The saved activity dump places task 21 above task 16. scripts/test-device.sh still checks NativeActivity after both removals and before detached R3. Actual foreground recovery requires the emulator gate.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "AndroidManifest.xml retains separate standard tasks, a private Companion with lower task affinity and optional secondary-display support. The version is 0.5.22 code 28 and agrees with Cargo metadata. The final workflow diff changes only release notes, including updates from 0.5.21. My update_ui rerun passed hidden approval recovery and fresh permission retry. This review does not verify signing or installability.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "scripts/build-android.sh compiles android/*.java and packages all classes in the bridge namespace, including the anonymous DisplayListener. The preview manifest rewrites the lower task affinity and preserves the Companion class name. I confirmed Android code 28 and version 0.5.22 across the manifest and Cargo files, a release-note-only workflow change, and passing update approval and permission retry tests. Signing and installation were outside this check.",
       "verdict": "pass"
     },
     {
       "reviewer": 1,
       "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I verified all five publication hashes and compared each file to the candidate. The five APK and four checksum references point to 0.5.21 in the candidate and 0.5.22 in the overlay. docs/build.md preserves the independent Activity case and docs/guide.md distinguishes host recreation from L3 and R3 recovery. The Pages FAQ retains the physical Thor caveat. The copy guidance agrees with the optional digest and legacy size checks.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I compared the five publication files with the candidate and verified all five hashes. The candidate retains five APK and four checksum references to 0.5.21, while the publication copies point to 0.5.22. docs/build.md requires foreground host checks after both removals. docs/guide.md distinguishes a removed companion from host recreation with a Presentation. The updated release notes retain the physical Thor caveat.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/display.rs Panel::attach_activity retires the managed Presentation before the new host chooses its role. The replacement_host_can_probe_before_the_old_presentation_detaches regression passed. The replacement can probe immediately and stays unlinked until the new peer swaps. Session::role in src/android.rs then resets review on a link change. The hidden cloud review test separately blocked reuse of the previous panel’s confirmation.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "D1-522-02. Traced the integer romgi.destination from src/android.rs launch_activity into android/Companion.java. Removal of that destination calls finish even with a stale display ID. I ran scripts/test-companion.sh and observed stopped-task removal, unrelated removal, queued callback after destruction and a valid target 0 pass. For D1-522-01 I reran the src/display.rs takeover regression. The replacement probes before the old Presentation exits and needs a fresh swap to restore paired controls.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/grid_ui.rs lookup checks the connection and title before requesting metadata, and cover falls back to the game’s own art. I reran the mismatched-result, per-screen cover and provider keyboard focus tests. In src/torbox_ui.rs the stable-ID selection test returned to the original page, while Back and reopening required a fresh review even for the same file.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "The new listener performs no account or queue operations. In src/torbox_ui.rs review_torbox rejects existing downloads and confirmation consumes cloud.pending once. I reran delayed presses, rapid confirmation, Back and reopening, and recovery in both event orders. A replacement panel cannot reuse an armed cloud action. The src/grid_ui.rs tests also kept late metadata replies off a different active game and preserved per-panel cover fallback.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/android.rs import completion sets clear_input on every panel. In src/model.rs accepts_press checks the review serial and original down time. My catalog import and delayed cloud press tests blocked pre-review input. The obscured touch tests cleared pending gestures, and the masked grid editor test kept its value out of search and history.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "AndroidManifest.xml limits the new listener to the non-exported Companion. Its only intent read is a display number. It neither logs editor data nor starts a provider. In src/android.rs losing focus clears touch and axis state, inactive panels discard queued input, and import completion clears both panels. I reran the masked editor, provider focus, pre-review import and obscured gesture cases. All ten Presentation touch checks passed, including detach.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/switch_ui.rs switch_action checks the current title ID against the connected account’s file before opening review. I reran the same-title row replacement and busy-shortcut tests. Both required a redraw. The offline snapshot replay yielded 128 titles and zero downloadable links for each retail feed, with 128 links for 160 homebrew entries.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "In src/switch_ui.rs switch_action checks the current title ID before opening cloud review. The redraw tests rejected same-title replacement and a new match replacing a busy shortcut. I also reran controller cancellation and focus restoration during catalog review. The separate offline replay returned 128 titles and zero downloadable links per retail feed, plus 160 homebrew entries and 128 links. Companion teardown performs no scans or selections.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/model.rs Model::act snapshots only the selected complete job via Job::export_source in src/backend/export.rs. Held Pause and Cancel input could not become Export or Copy to folder on completion. The redraw test allowed a fresh press and Back returned to Downloads. I reproduced rejection of three same-length changes after opening, followed by success with restored bytes. The in-memory folder test also rejected a changed source on retry.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "In src/android.rs one shared export receiver guards Downloads and only the host polls or starts a folder CopyTask when the previous slot is free. Removing the Companion removes its panel entry while the host retains the session. Held Pause and Cancel presses did not trigger a new export or filing. Restored job binding, three post-open mutations and repaired retry passed. The Java folder harness rejected changed data even on an already-filed retry.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/graphics.rs layout clears resized hits before View::input and discards cached pages when the scale changes. My resize tests blocked a held tap across redraws while preserving navigation. Role swap retired both old hit maps. I checked the software EGL report for all 30 routes in three layouts and reran the stereo gain reversal test. These checks do not establish physical visibility or audible output.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "In src/android.rs removing one panel recomputes audio for the remaining panels. Session::role resets guarded review when the pair unlinks. In src/graphics.rs layout clears resized hit targets before input. I reran the failed-swap audio recovery, dual hit-map retirement, held tap across resize and keypad preservation tests. The software EGL log covers 30 routes in three layouts. A swap alone cannot establish Android foreground focus.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked the before and after role counts in owner8-roles.log against the replacement regression and inspected owner8-boundaries.sh. Its seven edits include both sides of the 128 KiB read boundary and a repaired retry. My separate model and Java runs confirmed that a fresh action selects the intended job and corrupted data cannot produce a successful copy. These are separate host checks of input and worker behavior.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I checked the saved top-activity replay and independently ran owner8b-companion.sh. The baseline recorded zero finishes for stale display 5 and failed as expected. Revision B recorded one and passed all 12 combinations plus overlapping old and new tasks. I verified scripts/test-device.sh is unchanged. Both removals require the host on top, and the second precedes detached R3 and the next Presentation. The JVM result establishes a finish request only. Device acceptance remains separate.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Cargo.toml, Cargo.lock and AndroidManifest.xml agree on 0.5.22 with Android code 28. In src/update_ui.rs set_update_status compares against CARGO_PKG_VERSION, and update_rows keeps Check now separate from installation. All five update UI tests passed, including rejection of non-newer offers and held permission retries after recovery. The workflow release notes now include upgrades from 0.5.21.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I verified the 0.5.22 version in Cargo.toml, Cargo.lock and AndroidManifest.xml with Android code 28. scripts/build-android.sh compiles android/*.java and includes all bridge class files in D8, covering the anonymous listener. The Java 11 host fixture compiled. All five src/update_ui.rs tests passed, including rejection of non-newer offers and fresh confirmation after panel recovery. The workflow release notes include upgrades from 0.5.21.",
       "verdict": "pass"
     },
     {
       "reviewer": 2,
       "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I verified all five publication hashes and compared README.md, docs/build.md, docs/guide.md, docs/index.html and upstream.md with the candidate. The pending links stay on 0.5.21 while the overlay advances to 0.5.22. The guide’s action names match src/model.rs, and the file-change message matches src/export.rs and android/RomFolders.java. The recovery guidance matches the L3/R3 tests and retains the physical visibility caveat.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I verified the five publication hashes and compared README.md, docs/build.md, docs/guide.md, docs/index.html and upstream.md against the candidate. The guide separates closing a disconnected companion from replacing a host with an old Presentation. The build instructions require both top-activity checks before detached R3. The copy error text matches both workers. The candidate retains 0.5.21 download links and the overlay advances to 0.5.22 with the hardware visibility caveat.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "D1-522-01. In src/display.rs Panel::attach_activity retires the previous managed Presentation before the new host probes. The replacement_host_can_probe_before_the_old_presentation_detaches regression passed, including rejection of the old token and waiting for the replacement swap. In src/android.rs Session::role ignores retired panels and resets review on a link change, so the prior panel cannot keep TorBox controls hidden behind a false link.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "D1-522-02. src/android.rs launch_activity passes the integer romgi.destination consumed by android/Companion.java. The listener finishes only its own task on matching removal even if stopped with a stale display ID. My production Java fixture passed duplicate removal, queued callbacks after destruction and a valid target 0. For D1-522-01, src/display.rs replacement_host_can_probe_before_the_old_presentation_detaches still passed. Rust removes only the departing panel ID and keeps the shared provider session while a host remains.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/model.rs mark_visible_actions sets the 200 ms delay on the visible TorBox Download action. In src/torbox_ui.rs review_torbox records the selected file and only the separate review action consumes it. Delayed presses, recovery in either event order, Back and reopening, and hidden_cloud_review_cannot_authorize_the_replacement_panel all passed. A fresh confirmation on the replacement panel still works.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/android.rs Session::role resets panel review on a link change. src/model.rs mark_visible_actions requires another visible TorBox Download action with the 200 ms delay. On revision B, hidden_cloud_review_cannot_authorize_the_replacement_panel, delayed presses, Back and reopen, and stick recovery in both orders passed. The new Java finish callback emits no synthetic confirmation. Selecting a file still requires a separate review.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/backend/torbox.rs Client::resolve checks cancellation before requestdl and filters the returned URL through cdn_url. Mock tests rejected an encoded bearer in a CDN URL and verified that the CDN received no bearer. Cloud resume metadata omitted signed URLs. The new src/backend/export.rs ExportSource carries only the private path, length and optional digest. Separate vault disconnect and late Grid worker storage tests passed.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "The private, non-exported Companion in AndroidManifest.xml reads the display number without copying a key, file URL or clipboard data. android/Companion.java unregisters its per-instance listener and clears the manager reference, so a queued callback after teardown is inert. src/android.rs restricts provider page dispatch to the host. Vault isolation, stale Grid storage, masked key entry, encoded TorBox credential rejection and signed URL exclusion from resume records passed again.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/backend.rs switch_cloud_id requires the live remote leaf to match the listing and switch_file_id accepts just one standalone base ID. The current exact cloud match and replacement-row tests passed. My offline Switch replay produced 128 titles and zero links in each retail feed, plus 160 homebrew entries with 128 links. A match still leads to TorBox review, without turning a retail listing into a direct download.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/backend.rs switch_cloud_id requires the current original cloud leaf and switch_file_id accepts just one standalone base token. The live exact-match and same-title replacement tests passed, preventing stale selection after a redraw from bypassing review. My fresh offline replay produced 128 titles and no download links in each retail feed, plus 160 homebrew entries with 128 links. The mock checked cached-only TorBox admission and the selected member.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "D6-522-01. src/backend/queue.rs and src/model.rs use Job::export_source for completed files. src/android/folders.rs passes a null digest for hashless jobs. Tests passed for direct-only checksum eligibility, resumed package verification, restored filing, changed bytes after open and personal cloud exclusions. The Java writer rejected a changed source even when the existing destination matched it. TorBox files without a reference digest still cannot detect equal-length source edits.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/torbox_ui.rs review_torbox and src/backend/queue.rs both check same_download. The review action consumes its pending selection once. The Java removal listener has no queue action and src/android.rs keeps one filing slot in the shared session. Revision B tests passed for cloud identity changes, serial filing, restored job digests and changed bytes after open. scripts/test-rom-export.sh also rejected a changed source matching an existing destination. Hashless TorBox jobs retain length checks only for the original.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/art.rs Art::begin_pass resets context-owned textures and pending work. Pending::complete checks request identity and recency before uploading, so a stale reply cannot supply the same URL to a new renderer. The hidden-reply, shared in-flight decode and visible-queue-pressure tests passed, as did src/grid_ui.rs coverage for each panel retaining its own fallback art. The separate context replacement log confirms rejection of the old completion.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "src/art.rs Art::begin_pass clears pending work and texture state on a new context. Pending::complete checks allocation identity and recency, preventing a late cover for the old panel from fulfilling a new request with the same URL. Hidden replies, shared in-flight decoding, per-panel fallback art and audio retirement tests passed on B. In src/android.rs removing the old panel recomputes shared audio without starting a second provider session.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked the independent owner8-boundaries.sh fixture and its results. It captures the job digest before removing it from the synthetic link and tests the hashless copy separately, distinguishing source verification from provider readback. The log shows rejection and repair at seven offsets across both workers. My rerun of scripts/test-rom-export.sh also passed corrupt provider readback, retries, conflicts and legacy checks. These are host simulations.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I independently ran review/owner8b-companion.sh on both classes. Removing 5 with a stale Activity display produced zero finish calls and exit 1 originally, then one finish and all 12 combinations passed on B. Removing 4 and destroying that task left the replacement on 5 active. scripts/test-device.sh is byte-identical to baseline and still checks the host on top after both removals before detached R3, plus same-process reattachment. Android focus recovery remains a separate device gate.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "The AndroidManifest.xml change advances to 0.5.22 code 28 while retaining INTERNET and disabled backups. Cargo.lock and Cargo.toml leave provider dependencies intact. I checked the corrected release.yml notes against the version and reviewed the offline ReleaseFeed.select and AppUpdate.upgrade results for 0.5.21 to 0.5.22. All five update UI tests passed, including fresh confirmation after panel recovery. Signed artifact verification is a separate gate.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "scripts/build-android.sh compiles android/*.java and passes the entire package class glob to D8, including the new anonymous display listener. I checked the Java 11 fixture build and the unchanged private task declaration, INTERNET permission and backup setting. Cargo and manifest match 0.5.22 code 28. The workflow delta stays within notes. All update UI tests passed, including fresh confirmation after recovery. No signed artifact was tested here.",
       "verdict": "pass"
     },
     {
       "reviewer": 3,
       "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I compared the five public-docs files with the candidate and verified all five publication hashes. README, build and user guides keep current candidate downloads on 0.5.21. The publication overlay advances the links and FAQ to 0.5.22. The guide correctly separates optional SteamGridDB title lookup, ready TorBox files and cached-only catalog requests from copies with a catalog SHA-256. The mock verified add_only_if_cached and the chosen member, and the guide states the limitation for hashless copies.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "D1-522-01 verified. In src/display.rs Panel::attach_activity retires the managed Presentation on accepted host takeover. The replacement_host_can_probe_before_the_old_presentation_detaches test rejected the obsolete token, allowed immediate probing and kept the new pair unlinked until its own swap. The busy-import control passed, preserving the existing grant owner.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/view.rs View::input handles stick recovery before any submission in the batch. src/touch.rs track drops obscured gestures. The cloud review tests blocked both orderings of recovery and an armed download, then required a fresh controls frame after panel loss. Held controls also failed to authorize an export when job state changed.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/backend/torbox.rs restricts the token query to requestdl and filters credential echoes from returned URLs. The encoded-bearer and cloud_resume_metadata tests passed. src/grid_ui.rs tests kept private paths and signed links out of refreshes. Neither provider credential is a field in the new ExportSource.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/backend/catalog/import/switch.rs passes supplied SHA-256 through queue::validated before offering a ZIP. The bad-checksum test rejected downgrade to a legacy revision identifier. My offline snapshot replay yielded zero links for each of the 128-title retail lists and 128 links for 160 homebrew entries. The local scan disconnect test removed matches, and a replaced cloud row required a new review.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "D6-522-01 verified. src/backend/export.rs copy_pending checks the outgoing bytes before src/export.rs publishes its row. The three post-open mutations failed with the private source intact and repair succeeded. android/RomFolders.java sourceDigest checks new and existing-file paths under the selected folder ID. The in-memory Java test passed retry, conflict and readback cases. Cleanup remains best effort and equal-length edits to hashless sources remain undetectable.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/display.rs Panel::audible excludes retired, unfocused, paused and stale panels, and src/android.rs Session::role ignores retired peers. The audio lifecycle and held-tap resize tests passed. The D7 takeover log showed zero unauthorized split roles in 32 candidate cases. The simulated audio worker stayed silent for 500 updates after resume before a fresh swap. Software EGL does not establish physical visibility.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "review/owner8-boundaries.sh exercises the production copy_pending and Java writer, comparing private bytes after rejection and retaining previously published content. Its log shows rejection and repair at seven offsets including both sides of the 128 KiB boundary. My independent export and filing filters passed. The Java stand-ins isolate stream correctness from actual Android permission and cleanup behavior.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "AndroidManifest.xml changes only the version to 0.5.22 code 28. Backup remains disabled and exported components unchanged. The release.yml diff is confined to notes, leaving repository identity and verified digest checks intact. android/AppUpdate.java upgrade checks package, signer and increasing code. The update UI tests required fresh authorization after display recovery. Candidate signing is a separate gate.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 4,
-      "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Compared README.md, docs/build.md, docs/guide.md, docs/index.html and upstream.md against the publication overlay and verified all five hashes. The candidate keeps installation links on 0.5.21. The overlay moves APK and checksum references together to 0.5.22. The guide distinguishes size-only checks from catalog SHA-256, consistent with the legacy export test. The pending release notes issue is resolved and physical visibility remains qualified.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Reviewed D1-522-01 in src/display.rs. Panel::attach_activity retires the managed Presentation only after an accepted host replacement. The busy-import test kept the owner and the takeover regression allowed an immediate probe before old teardown. In src/android.rs, Session::role ignores retired panels and resets review on a link change, so the stale panel cannot keep catalog controls off the main window.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/view.rs, row_matches rechecks both the current action and row identity. The same_title_cloud_replacement_needs_redraw_then_explicit_review test replaced the file ID under an identical Switch title and size. Stale input opened nothing, redraw opened review for the new member and Back left the queue empty. The catalog press timing test also rejected early input for all three optional feeds.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Torrent::ready_files in src/backend/torbox.rs requires present and finished, and src/backend.rs switch_cloud_id uses the original bound remote leaf. The ready-file, ambiguous member, sanitized rename and Switch cloud index expiry tests passed. A refreshed account therefore cannot reuse a stale file match to authorize a different transfer. The independent grid_ui.rs test also kept a delayed metadata reply off the current game.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/import.rs stage checks a regular file, the 1 GiB bound and SQLite or gzip content before exclusive private staging. Redirected and cancelled copy, duplicate staging and private-copy confirmation tests passed. src/backend/catalog/registry.rs additionally withheld publication cleanup when an oversized registry began with valid JSON, protecting existing catalog copies during recovery.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "For D6-522-01, src/backend/export.rs Job::export_source clones the completed job's digest, keeping a 4TU ZIP bound to its original revision after catalog refresh. I reran the resumed package, restored filing and post-open mutation tests. The Java provider harness also rejected a changed source matching an existing destination through RomFolders.sourceDigest. MD5-only revisions remain hashless for integrity checks.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/switch_ui.rs switch_window retains absolute row identities while formatting only the requested rows. Its test passed one-row and four-row windows over 505 items and removed just the matching cloud member after completion. I checked Session::audio in src/android.rs and reran the failed-swap, retirement and recovery test. The D7 takeover log showed zero invalid split roles in 32 candidate cases. Physical visibility remains unverified.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked review/owner8-boundaries.sh and its results. It retains a snapshot after dropping the job digest and tests edits on both sides of the 128 KiB boundary in the Rust and Java paths. My separate full run passed all 216 ordinary tests. The ignored switch_snapshot_replay in src/backend/catalog/import/switch/tests.rs passed separately with 128 US and 128 UK titles, zero retail links and 128 ZIP links across 160 homebrew entries.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "The AndroidManifest.xml change preserves the application ID and import intent filters while advancing code 27 to 28. Cargo.toml and Cargo.lock agree on 0.5.22 with no dependency change. The offline upgrade and switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases tests passed, preserving the legacy catalog and refreshed favorite identity. The release.yml notes now include 0.5.21 in the update range. Signed installation remains a separate gate.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 5,
-      "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Compared and verified all five files in review/publication.sha256 against the candidate and publication overlay. docs/guide.md keeps exact base-ID and four-extension matching, same-source refresh for favorites and separate 4TU filters. Its checksum caveat matches the legacy ZIP test and ExportSource::copy_pending. Candidate install links remain on 0.5.21 while the overlay advances them to 0.5.22. The D9 release notes observation is resolved.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/display.rs Panel::attach_activity retires the managed Presentation together with its owner, leaving independent Activities available. I reran replacement_host_can_probe_before_the_old_presentation_detaches and the blocked filing worker simulation in owner1-worker.sh. The new host could probe immediately. A delayed success or failure released one filing slot with its original job and selection IDs, including during host replacement.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/model.rs mark_visible_actions associates Export with the current transfer and CopyToFolder with the active folder selection. Model::act calls accepts_press before creating the export snapshot. I reran held_controls_cannot_export_or_file_a_just_completed_job and completed_transfer_requires_redraw_before_controller_exports. Old Pause presses triggered neither copy and a fresh press after redraw reached the intended action.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/backend/torbox.rs resolve checks the stored remote name, unique member ID and size before requesting a fresh transfer link. I reran the cloud retry rename and duplicate member tests, plus the filing exclusion test. A changed remote leaf fails even when local filename sanitization masks it. A completed personal cloud item stays out of automatic ROM filing and needs no provider refresh for a local Downloads copy.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/backend/account.rs Disconnect clears the shared key and sends the queue a disconnect command. The new src/backend/export.rs ExportSource carries only the path, length and optional digest. I reran disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files, missing_key_pauses_restored_jobs_and_rejects_new_ones and cloud_resume_metadata_omits_signed_urls. Private files survive disconnect and resume metadata excludes temporary transfer links.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/backend/catalog/import/switch.rs the 4TU converter sends a supplied SHA-256 through queue::validated before inserting a download link. MD5 alone distinguishes revisions. I reran the bad-checksum rejection test, restored filing test and ignored fixture replay. The US and GB fixtures each yielded 128 metadata-only titles. Homebrew yielded 128 links from 160 entries. The original job digest survives a queue restart.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/display.rs Panel::linked and Panel::audible both exclude retired panels. In src/android.rs Session::role uses live peers while the filing result is polled separately. I reran audio_tracks_failed_swaps_retirement_and_recovery_across_panels and the replacement-host regression. The retired peer cannot keep audio active or force split controls while a worker finishes. The D7 takeover log also records zero suppressed initial probes across 32 candidate cases.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked owner8-boundaries.sh and its output against src/backend/export.rs copy_pending and android/RomFolders.java write. The seven offsets include both sides of the 128 KiB boundary. The harness checks private bytes, checks for leaked partials and distinguishes hashless jobs. I independently reran the Rust post-open mutation test and scripts/test-rom-export.sh. Both rejected changed content and accepted repaired bytes, including an existing-file retry in the provider simulation.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I compared the frozen Cargo.toml, Cargo.lock and AndroidManifest.xml diff. Version 0.5.22 and Android code 28 retain the package, storage permissions and dependencies. The release workflow edits affect only its notes. Its signer, version and RomFolders bridge checks remain intact. I reran the update_ui tests and the Java host copy harness with the new JNI signature. Signed installation remains a separate gate.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 6,
-      "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked all five publication hashes and compared each overlay file with the staged documentation. docs/guide.md explains the unchanged-length limit for hashless jobs, retention of existing files and the duplicate-download rule in Job::same_download. The candidate links remain on 0.5.21. The separate overlay moves the APK, checksum and review links to 0.5.22. The release workflow now gives the correct update range through 0.5.21.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I reran the takeover probe against both versions of src/display.rs with Session::role and Session::audio from src/android.rs. Panel::attach_activity retired the orphan before the first probe. Delayed probes fell from 32 to zero and false split roles from 24 to zero in 32 simulations. Gain stayed zero until the focused replacement host swapped. Delayed teardown preserved the fresh peer.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/view.rs, View::input compares PanelLayout including recovery_id before dispatching taps. I reran the linked reconnect, role swap, held tap and completed transfer tests. Old targets on both screens expired, and held Pause or Cancel input could not select Export or filing as the job completed. A fresh action worked after redraw.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I traced the preferred portrait and original artwork through src/grid_ui.rs and the per-context upload path in src/art.rs. The preferred_cover test retained the correct Browse, Favorite and Game fallback despite shifted row indices. Both-panel decode sharing, hidden reply rejection and refresh failure tests passed, keeping stale provider work out of the visible upload slot.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Session::role in src/android.rs calls Model::reset_panel_review in src/model.rs on a link change. The old review serial then cannot authorize a replacement frame. I replayed hidden_cloud_review_cannot_authorize_the_replacement_panel in src/torbox_ui.rs. The new view rejected early presses through 1.19 seconds and accepted a fresh one at 1.25 seconds after redraw. Masked key tests also passed.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked src/switch_ui.rs switch_window against the row counts requested by src/view.rs. The 505-row fixture returned one Hero row and four control rows with the expected absolute job and cloud identities. Same-title replacement required redraw and review. My isolated snapshot replay reopened 128 US and 128 GB metadata entries with zero download links, plus 160 homebrew entries with 128 links.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/export.rs save spawns a worker for ExportSource::copy_pending. In src/android/folders.rs CopyTask::finish polls try_recv while RomFolders.java checks sourceDigest on the worker. Neither checksum enters frame layout. My post-open mutation and restored filing tests passed, as did the in-memory Java provider checks for mismatch, cleanup and retry. A missing original digest still limits source checking to length.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked the dual_test and check_routes assertions in src/capture.rs against the software EGL log. They sample foreground pixels during transition reversal and mid-route frames, then exercise live resizing. I also matched the D8 takeover log with my frozen rerun and checked the seven boundary offsets in owner8-boundaries.sh against the 128 KiB export buffer. This evidence covers synthetic rendering and copies, with device visibility still open.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "The final AndroidManifest.xml diff changes only the version to 0.5.22 and code to 28. The GLES 3 requirement, optional touchscreen and separate lower Activity are intact. Cargo.lock leaves graphics and sound dependencies unchanged. All five src/update_ui.rs tests passed in my run, including fresh confirmation after panel recovery. The corrected workflow notes include 0.5.21 in the update range. Signed artifact verification is separate.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 7,
-      "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I compared the five publication files with the candidate and verified all five checksums. README.md and docs/index.html keep the candidate download at 0.5.21 and the separate overlay advances it to 0.5.22. The Presentation guidance in docs/guide.md matches the fresh-swap requirement I replayed. The settings explanation test in src/model.rs passed, consistent with the guide's distinction between EGL frames and actual visibility on Thor.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "D1-522-01 retested in src/display.rs Panel::attach_activity. The baseline rejected the old token but still linked to its Presentation and blocked probing until 5 s. On this tree the new host probed immediately. Delayed teardown and stale launch tests kept the replacement unlinked until its own peer drew. Busy import and independently opened lower Activity controls passed. All 16 blocked-worker simulations completed exactly once with the original job and selection.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/android.rs Session::role, a link change calls reset_panel_review. In src/model.rs accepts_press checks the review serial, target and event time before acting. Reran held_controls_cannot_export_or_file_a_just_completed_job and completed_transfer_requires_redraw_before_controller_exports. Old inputs could not turn into a folder copy or Downloads export. The hidden cloud confirmation and both orderings of stick recovery also passed.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Inspected src/backend/torbox.rs Torrent::ready_files and check_member and src/grid_ui.rs lookup. Mock reruns rejected ambiguous IDs, a renamed cloud member, wrong sizes and a cancelled follow-up. Signed links stayed out of Grid refresh and expired sessions lost storage access. The new Job::export_source snapshot needs no provider request or renewed URL. A cloud job without a digest still has only original-length protection.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "src/import.rs stage checks regular-file size and header before exclusive private staging. Reran redirected, cancelled and overwrite cases plus the test requiring a press after the import offer appeared. Vault tests kept service identities separate and cloud_resume_metadata_omits_signed_urls passed. The src/android/folders.rs copy bridge adds an optional checksum to the existing arguments without sending a provider URL or account credentials.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Reran the isolated Switch snapshot replay. US and GB each reopened with 128 titles and zero downloads, Homebrew with 160 titles and 128 links. src/backend.rs switch_file_id and switch_cloud_id enforce one base ID and original member name. Reran exact-token, disconnected Library, explicit scan and same-title cloud replacement checks. A replacement still needs redraw and review. A restored folder job kept its saved normalized digest.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "D6-522-01 reproduced on both baseline writers. My independent 262,145-byte synthetic test exercised src/backend/export.rs copy_pending and android/RomFolders.java sourceDigest at seven offsets through two 128 KiB boundaries. Both rejected changed content, kept private bytes and accepted repairs. A matching changed destination could not earn Already filed. Length changes failed after open even without a checksum. The in-memory provider passed readback, cleanup and conflict tests. Real provider cleanup remains untested.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Reran takeover scenarios using src/android.rs Session::role and Session::audio. Baseline had 24 invalid splits and 32 blocked probes in 32 combinations. Candidate had zero of each. Gain stayed off until the focused replacement swapped. Audio retirement and held-tap resize regressions passed. The software EGL suite passed 30 routes in three layouts, role swap and solo fallback. These host checks cannot establish physical visibility or audible output.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Reran the offline metadata and workflow checks. AndroidManifest.xml advances code 27 to 28 and agrees with Cargo.toml and Cargo.lock at 0.5.22. Package, components and dependencies are unchanged. Only release notes changed in .github/workflows/release.yml. The branch, version, certificate and digest gates remain in place. Inspected android/AppUpdate.java upgrade and reran all five update UI tests including stale confirmation after recovery. Signed 0.5.22 artifact verification is separate.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 8,
-      "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Compared README.md, docs/build.md, docs/guide.md, docs/index.html and upstream.md with the publication overlay and verified all five hashes. Reran rendered link checks. Candidate had 214 local or main references and overlay had 216. Five APK links and four checksum links remain on 0.5.21 in the candidate and move to 0.5.22 in the overlay reserved for publication after verification. Release notes now say 0.5.22 code 28 and include updates from 0.5.21. Guide advice matches the hashless and display limitations.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 9,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "D1-522-01. In src/display.rs Panel::attach_activity retires the managed Presentation on accepted host takeover while preserving independent Activities. I reran replacement_host_can_probe_before_the_old_presentation_detaches and the busy-import test. An obsolete token cannot delay the probe, and linking requires the replacement's own swap. No manifest component or launch-mode change accompanies the fix."
-    },
-    {
-      "reviewer": 9,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "src/android.rs Session::role clears panel review when linking changes. In src/model.rs the Export action still matches the completed job before taking its new ExportSource. My rerun passed the held-control and controller-redraw regressions as well as all five update_ui tests, including fresh confirmation after recovery. Replacing the screen cannot reuse an old approval in these cases."
-    },
-    {
-      "reviewer": 9,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "In src/backend/torbox.rs ready_files requires both present and finished. src/grid_ui.rs lookup still requires a connection on refresh. I reran cloud retry rename, cancellation before link generation, late Grid session and direct-only checksum tests. src/backend/queue.rs validated excludes provider targets from checksum-bearing packages. The new copy worker needs no provider credential or fresh URL, and equal-size edits remain undetectable on hashless jobs."
-    },
-    {
-      "reviewer": 9,
-      "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "The new src/backend/export.rs snapshot contains a path, length and optional digest. Neither credentials nor remote links cross the filing bridge. I checked that AndroidManifest.xml retains disabled backup and the same two permissions. src/vault.rs removal still targets the service-specific saved and temporary files and alias. The smoke/production separation, independent disconnect, redirected import rejection and signed-URL omission tests passed on the host."
-    },
-    {
-      "reviewer": 9,
-      "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "src/backend.rs switch_file_id still rejects paths and competing tokens. The single-base-ID and offline Library match tests passed. I replayed switch_snapshot_replay separately and got 128 titles and zero downloads in each retail feed, plus 160 homebrew entries with 128 links. Bad checksum rejection and the restored filing test passed, including digest normalization. The upgrade reuses saved job metadata without catalog conversion changes."
-    },
-    {
-      "reviewer": 9,
-      "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "D6-522-01. I matched the six arguments of src/android/folders.rs copy to android/RomFolders.java copy, including the nullable trailing SHA-256 string after the selection ID. src/export.rs write_and_publish checks copy_pending before clearing the pending flag. I reran the post-open mutation and resumed-package tests and scripts/test-rom-export.sh. Both new and existing-file checks rejected changed bytes and permitted valid retries. Actual provider cleanup remains unverified."
-    },
-    {
-      "reviewer": 9,
-      "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "I matched the tested display.rs and android.rs blobs to the frozen sources. Session::audio calls Panel::any_audible, which excludes retired peers even after a late swap. The failed-swap, retirement, recovery and stereo gain tests passed in my rerun. D7's 32-case takeover log shows no candidate probe delays or invalid split roles, and the simulated wake test ends with four opens, four stops and zero live streams. Physical visibility and audible output remain device checks."
-    },
-    {
-      "reviewer": 9,
-      "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "I verified the frozen staged tree 3851e7313cd8242ea95c59f254235334fd4aa71b and compared the full 16-file diff to review/changes.diff byte for byte. My independent review/final-tests run passed 216 ordinary tests and the separate ignored replay. I inspected owner8-boundaries.sh and its log for both sides of the 128 KiB boundary, post-open length changes, legacy copies and the existing-file retry. The Java provider harness also passed independently. These host checks leave device and release artifact gates separate."
-    },
-    {
-      "reviewer": 9,
-      "owner": 10,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "verdict": "pass",
-      "evidence": "The prior notes issue is resolved. I inspected .github/workflows/release.yml and reran d10-check.py. Only the notes changed, with version 0.5.22, code 28 and in-app checks through 0.5.21. Both repository and owner guards and the certificate pin remain intact. I verified the five publication.sha256 entries and compared README, build, guide, Pages and upstream to the candidate. Five APK and four checksum links stay on 0.5.21 until the overlay switches them to 0.5.22 after verification."
-    },
-    {
-      "reviewer": 10,
-      "owner": 1,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/display.rs, Panel::attach_activity retires a managed Presentation on accepted host replacement. I reran replacement_host_can_probe_before_the_old_presentation_detaches. The new host could probe before old teardown and needed a new swap to link, consistent with the guide’s one-screen recovery instructions. This does not establish physical visibility.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 2,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/model.rs, Model::act requires a visible action and a completed job before taking the export snapshot. The held_controls and completed_transfer_requires_redraw tests passed. A press begun on Pause could neither save to Downloads nor request ROM filing, preserving the documented need for a fresh selection.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 3,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I checked ready_files in src/backend/torbox.rs and the target restriction on SHA-256 in src/backend/queue.rs. Ready-member, rename rejection and personal cloud filing exclusion tests passed. The guide correctly limits the added integrity check to jobs with catalog digests. SteamGridDB lookup in src/grid_ui.rs remains connection gated and separate from file export.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 4,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "Job::export_source in src/backend/export.rs copies only the path, length and optional digest. The JNI call in src/android/folders.rs adds no remote link or credential. Independent credential removal and encoded bearer rejection tests passed. The guide’s error message matches both workers and exposes no secret.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 5,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I traced the Homebrew ZIP checksum field in src/backend/catalog/import/switch.rs and reran the malformed checksum regression. The separate offline snapshot replay yielded 128 titles each for US and GB with no downloadable links and 128 links for 160 Homebrew entries. This supports the guide’s distinction between regional matching and package exports.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 6,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/export.rs, write_and_publish checks copy_pending before releasing the pending row. In android/RomFolders.java, sourceDigest also runs on existing-file retries. I reran the three-offset mutation regression and the Java provider harness. Both rejected changed bytes. Job::same_download in src/backend/queue.rs explains why recovery guidance directs readers to a new revision or source.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 7,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "In src/android.rs, Session::role excludes retired panels and returns Solo while unlinked. Session::audio uses Panel::any_audible. I reran the audio retirement and recovery test and checked the software EGL log for 30 routes in three layouts. The guide distinguishes incoming frames from controls that Android may cover.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 8,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "I inspected review/owner8-boundaries.sh and its log. It checks seven offsets across both workers, including the 128 KiB boundary, and verifies the exact folder failure text and preservation of existing files. My frozen replay passed 216 standard tests, the separate snapshot and scripts/test-rom-export.sh. These host checks leave real storage providers unverified.",
-      "verdict": "pass"
-    },
-    {
-      "reviewer": 10,
-      "owner": 9,
-      "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
-      "evidence": "AndroidManifest.xml and the Cargo files agree on 0.5.22, with Android code 28. I checked android/AppUpdate.java upgrade and reran the update UI tests. Only notes changed in the release workflow, including the corrected 0.5.14 through 0.5.21 range. I compared all five publication files and verified their checksums. The candidate’s five APK and four checksum links remain on 0.5.21 and the overlay’s point to 0.5.22 pending signed verification.",
+      "sha": "779bf6d795edeca0593b1dc5a98c2fe5d2604808",
+      "evidence": "I verified all five revision B publication hashes and compared the files to the candidate. docs/guide.md distinguishes removing the companion display from replacing the Presentation owner. docs/build.md requires the foreground host on both removals. The guide preserves optional SteamGridDB lookup, cached-only TorBox review and the limit on detecting same-length changes without a digest. Candidate downloads remain on 0.5.21 while the overlay advances links and the FAQ to 0.5.22.",
       "verdict": "pass"
     }
   ],
   "outputs": {
     "owner3.md": "# D3 · Provider integrations\n\n**0.5.22 candidate** · 77 selected host tests passed, zero failed. No new D3 defect found. I reviewed the local changes against fa798ef7d83b175bfc8797e9c2f20ef58c78cce0. The grid client, cache, cover loader, TorBox client and both provider UI modules were unchanged.\n\n- **SteamGridDB** · In src/grid_ui.rs, lookup requires a connection even on manual refresh. The worker starts from a saved opt-in or verifies the new key. The title gate excludes paths and signed links. The tests for rapid title changes, session expiry, failed refresh and hidden cover replies passed. Results remain keyed to the requested title, storage access checks the session under lock, and each panel falls back to its own game art.\n- **TorBox** · In src/backend/torbox.rs, ready_files requires both present and finished. Cloud retries recheck the torrent, unique member ID, original remote leaf and byte count. Catalog selection ranks exact paths over component-boundary suffixes for an omitted pack root and requires a unique usable size match. Tests reject ambiguous IDs, a renamed cloud file and wrong sizes. The mock verified a hash-only magnet, add_only_if_cached=true, allow_zip=false and the selected member in requestdl. Cancellation before follow-up prevents link generation.\n- **D1-522-01** · In src/display.rs a replacement host retires the orphaned Presentation immediately and requires a fresh swap to link. The takeover test passed. Separately, src/torbox_ui.rs tests verified that selecting a catalog file opens review, Back clears it and replacing the controls panel cannot reuse old confirmation. The new panel must show review and accept a fresh press after the guard interval. These are separate simulated transitions.\n- **D6-522-01** · src/model.rs and src/backend/queue.rs take the completed job's export_source snapshot. Only direct packages can carry a checksum. The checksum comparison covers resumed data and the outgoing Downloads stream before publication. The Java folder writer checks the same expected digest on new and existing destinations. Tests passed for changed bytes after open, restored filing, hashless jobs and personal cloud exclusions. TorBox files still have length checks without a catalog digest, so equal-length local changes remain undetectable for those jobs. Export has no provider lookup or link renewal.\n\nReplay from r522 using the supplied candidate binary and an isolated temporary directory.\n\n```bash\nreview/run review/final-tests grid_ torbox art::tests backend::queue:: model::switch_ui::tests::only_a_ replacement_host_can_probe export_ held_controls_cannot_export completed_transfer_requires_redraw --test-threads=1\n```\n\nAll checks used local source, mock responses and synthetic fixtures. Live account behavior, device visibility and real storage providers remain unverified here.\n",
     "owner6.md": "# D6-522-01 · P2 · Queue and exports\n\nD6-520-S1 reproduced on fa798ef7d83b175bfc8797e9c2f20ef58c78cce0. Fixed in the 0.5.22 candidate.\n\n## Reproduction\n\nThe original Downloads worker accepted a one-bit change at offsets 0, 65,536 and 131,072 of a 131,073-byte synthetic package. Each copy had the original length and a different SHA-256. The original ROMs folder writer published a modified six-byte fixture and acknowledged it again as already filed. It compared provider bytes to current private bytes without consulting the original package checksum. See owner6-repro.log and owner6-basejava.log.\n\n## Changes\n\n- src/backend/export.rs snapshots the job path, completed length and optional SHA-256 for both destinations. src/backend.rs, src/backend/queue.rs and src/model.rs use that snapshot. The queue retains its existing schema, admission and restore rules.\n- In src/export.rs the Downloads worker hashes the bytes streamed to its own pending MediaStore row when a checksum exists. A mismatch fails before clearing the pending flag and follows the existing row cleanup path. Hashless jobs retain the previous length-checked copy.\n- src/android/folders.rs passes the optional digest to android/RomFolders.java. Both a temporary copy and an existing-file retry check the private stream against the original checksum. Provider readback still applies to all jobs. A failed copy leaves the private file and existing destination alone, attempts to clean up only its own partial and releases the filing slot.\n- Checks run on the export and filing workers. Neither path adds a second source pass or startup hashing.\n\n## Verification\n\nRun from r522 with the initial baseline checked out for reproduce.py.\n\n```sh\nsource ./env\nreview/run python3 review/reproduce.py\nbash review/owner6-baseline.sh\nbash review/owner6-jni.sh\ncd app\n../review/run cargo test --locked --lib -- backend::queue:: export filing\nbash scripts/test-rom-export.sh\n```\n\nAll 28 selected Rust tests passed. The new regression changes each of the three offsets after opening the file, checks rejection and preservation of the private bytes, then restores the bytes and verifies a successful retry. Other tests cover restored hash propagation, old jobs, cancellation, resume, folder binding and held input. The Java host test ran the production copy, write and stream methods with an in-memory provider. It passed new and existing-file mismatch cases, correct retry, provider corruption, cleanup, conflicts and legacy hashless jobs. The Android-only Rust entry points type-checked with JNI 0.21.1 and a stand-in AndroidApp. Scoped rustfmt and git diff --check passed. See owner6-tests.log, owner6-java.log and owner6-jni.log.\n\n## Remaining risk\n\nNo real provider, device, external transfer or APK was exercised here. Provider cleanup remains best effort. Downloads verifies the outgoing stream without provider readback. Hashless jobs cannot detect same-length changes to the original. A persistent mismatch requires restoring valid bytes or choosing a trusted new revision. Existing deduplication still blocks a duplicate completed job with the same URL and checksum.\n",
-    "owner10.md": "## D10 · Documentation and release notes\n\nThe candidate README, user guide and build guide mark 0.5.22 (Android version code 28) as pending. Install and checksum links stay on 0.5.21. The workflow changes only the release notes. The five publication files in `public-docs` advance downloads, update ranges, review links, the Pages FAQ and the storage guide to 0.5.22. Apply them after verifying the signed release and the review record.\n\nFor D6-522-01 I traced the completed job’s original checksum from `src/backend/export.rs` to the pending Downloads write in `src/export.rs` and through the queue and Android bridge to `android/RomFolders.java`. A changed file can fail even at the expected length. The ROMs folder checks also apply before reporting **Already filed**. Without an original checksum, length checks still apply and the provider comparison still checks the ROM copy against the private file. The guide explains the error, retention of existing files and the queue’s duplicate rule.\n\nFor D1-522-01 I checked `Panel::attach_activity` and the replacement host regression in `src/display.rs`. A previous Presentation’s recent frame no longer suppresses controls or blocks the first reconnect check as the main Activity changes. Independent lower Activities are preserved. Physical AYN Thor visibility remains unverified.\n\nHost replay passed all 5 tests matching `export` and 42 matching `display` using `cargo test --offline --locked --lib` with each filter. `bash scripts/test-rom-export.sh` passed the in-memory provider checks. See `review/d10-replay.log`.\n\nFrom `r522`, `python3 review/d10-check.py` rendered Markdown with Pandoc, parsed HTML and resolved local and main-branch links against the checkout. The candidate passed 214 references including 153 fragments. The overlay passed 216 including 155 fragments. Both contain five APK links and four checksum links pinned to the intended version. The script verified the manifest, parsed the workflow YAML and compared all content outside the release notes to HEAD. See `review/d10-check.log`. Scoped `git diff --check` passed. Live URLs, browser and device tests, signing and deployment were outside this offline review.\n",
+    "owner10.md": "## D10 · Documentation and release notes\n\nThe candidate README, user guide and build guide mark 0.5.22 (Android version code 28) as pending. Install and checksum links stay on 0.5.21. The workflow changes only the release notes. The five publication files in `public-docs` advance downloads, update ranges, review links, the Pages FAQ and the storage guide to 0.5.22. Apply them after verifying the signed release and the review record.\n\nFor D6-522-01 I traced the completed job’s original checksum from `src/backend/export.rs` to the pending Downloads write in `src/export.rs` and through the queue and Android bridge to `android/RomFolders.java`. A changed file can fail even at the expected length. The ROMs folder checks also apply before reporting **Already filed**. Without an original checksum, length checks still apply and the provider comparison still checks the ROM copy against the private file. The guide explains the error, retention of existing files and the queue’s duplicate rule.\n\nFor D1-522-01 I checked `Panel::attach_activity` and the replacement host regression in `src/display.rs`. A previous Presentation’s recent frame no longer suppresses controls or blocks the first reconnect check as the main Activity changes. Independent lower Activities are preserved. Physical AYN Thor visibility remains unverified.\n\nFor D1-522-02 I checked the failed emulator logs for 314615a. The companion drew on display 5, but after removal the activity dump showed Companion task 21 on top of the main Activity on display 0. The private Activity in `android/Companion.java` now calls `finish()` when its requested display is removed. The guide distinguishes this from replacing the main window. The build guide checks the foreground Activity after both removals. I reran `bash scripts/test-companion.sh` with simulated callbacks. Removal, stopped task, migration, relaunch, display 0 and listener cleanup passed. The JVM test cannot establish actual device behavior.\n\nHost replay passed all 5 tests matching `export` and 42 matching `display` using `cargo test --offline --locked --lib` with each filter. `bash scripts/test-rom-export.sh` passed the in-memory provider checks. See `review/d10-replay.log`.\n\nFrom `r522`, `python3 review/d10-check.py` rendered Markdown with Pandoc, parsed HTML and resolved local and main-branch links against the checkout. The candidate passed 216 references including 154 fragments. The overlay passed 218 including 156 fragments. Both contain five APK links and four checksum links pinned to the intended version. The script verified the manifest, parsed the workflow YAML and compared all content outside the release notes to HEAD. Scoped `git diff --check` passed. Live URLs, browser and device tests, signing and deployment were outside this offline review.\n",
     "owner4.md": "# D4 · Credentials, imports and confirmation\n\nReviewed the staged 0.5.22 diff for candidate `314615a0b33cf7161bfb878609ca2ed033ecdff8`. The staged tree matched `3851e7313cd8242ea95c59f254235334fd4aa71b` and the unstaged diff was clean. No new D4 defect found.\n\n- **D1-522-01** · In src/display.rs, Panel::attach_activity retires the previous managed Presentation under the same lock as its owner. The replacement test rejects the old token, allows the first probe and waits for the new swap even after delayed old teardown. The busy-import and independent-Activity controls passed. Session::role in src/android.rs resets review on a link change. Manual reconnect in src/model.rs also invalidates both hit maps. Separate model tests blocked held submissions, mixed recovery and cloud confirmation in either event order, a hidden update approval and export before redraw. Masked editor text and focus survive recovery.\n- **D6-522-01** · src/backend/export.rs snapshots only the completed path, length and optional SHA-256. No account data or signed URL goes to the export workers. src/export.rs checks the stream before publishing a pending Downloads row. android/RomFolders.java validates the selection, private source digest on both new and existing-file paths, and provider readback. A modified synthetic package failed in the host checks and valid bytes allowed retry. A digest mismatch can occur after bytes reach temporary storage. Cleanup is best effort. Hashless jobs still cannot detect equal-length source edits.\n- **Credentials** · src/vault.rs uses AndroidKeyStore with AES-GCM and provider-generated IVs. Service and smoke aliases, saved records and temporary files are distinct. Removal attempts both files and the alias. Android backup is disabled. Tests covered malformed records, independent service removal, stale worker writes and retry after cleanup failure. src/backend/account.rs drops the live TorBox key and sends Disconnect to pause cloud jobs. src/grid_ui.rs clears the SteamGridDB key and metadata cache.\n- **Provider privacy** · src/android.rs::key_page accepts a provider enum and opens only https://torbox.app/settings or https://www.steamgriddb.com/profile/preferences/api with a browsable VIEW intent. Paste checks the active editor and serial. Both API clients disable redirects. TorBox uses the query token only for requestdl. Mock tests rejected echoed credentials including encoded forms and excluded signed URLs from resume metadata. Grid tests excluded private paths and signed links from lookups and kept key entry out of search and history.\n- **Imports** · src/import.rs requires VIEW, a content URI, read grant flags and an actual permission check. History launches are excluded. Staging validates the header and regular-file length up to 1 GiB, then exclusively creates a mode 0600 file in a non-symlink inbox. On completion src/android.rs clears pending input on both panels. Tests rejected redirected staging, overwrite, cancellation and a press begun before review.\n\n**Replay from r522** · 127 passed, zero failed or ignored, 90 filtered out. The Java in-memory provider harness also passed. See owner4-tests.log and owner4-java.log.\n\n```bash\nreview/run review/final-tests vault:: backend::account:: backend::torbox:: \\\n  model::torbox_ui:: grid_api:: model::grid_ui:: import::tests:: model::catalog_ui:: \\\n  model::update_ui:: touch::tests:: provider_links browser_failure stick_recovery \\\n  cloud_resume_metadata disconnect_pauses missing_key display::tests:: held_tap \\\n  stick_reconnect hero_reconnect rejects_credentials export filing held_controls \\\n  cloud_picker same_title_cloud\nreview/run bash app/scripts/test-rom-export.sh\n```\n\nThese checks used synthetic data and static inspection. Android Keystore execution, browser launch, live storage providers and physical panel behavior remain device checks. No external requests or real transfers were made.\n",
     "owner9.md": "# D9 · Android versions, release gates and upgrade checks\n\nThe locked romgi crate and Android manifest agree on 0.5.22, Android code 28. I compared Cargo.toml, Cargo.lock and AndroidManifest.xml against local baseline fa798ef7d83b175bfc8797e9c2f20ef58c78cce0. Only the version fields changed. The package dev.fatechopper.romgi3ds, SDK 30/36, permissions, components, lower activity task affinity and dependencies are unchanged. The scoped `git diff --check` passed.\n\n## Offline verification\n\nI sourced `./env` from r522 and used the local toolchain with Cargo offline.\n\n- `review/run python3 review/package.py --prior-signed prior/Romgi3Ds-arm64.apk` produced review/owner9-prior.log, identical to review/prior-package.json. The 0.5.21 code 27 APK matched its sidecar SHA-256 `6607e4646e79088083fb2a70e20f3420aa4903cad7311df87e13bc21b7e3296d`. One v3 signer matched the release pin. Package and component checks, arm64-v8a ABI, 16 KiB ZIP and ELF alignment, native exports and DEX bridges passed.\n- `review/run python3 review/owner9-check.py` checked locked metadata and .github/workflows/release.yml. Both jobs check repository 1516393229 and owner 136498979. Checkout, upload and download use full action commit pins. The release guard includes public prereleases, requires increasing version and code, matches the publish branch to Cargo and checks package and signing certificate. The publish job rechecks both branch heads and the verified digest. See review/owner9-check.log. The separate android.yml and device.yml jobs use read-only contents permissions and v6 tags for checkout and upload. The emulator action uses a pinned commit.\n- `bash -n scripts/build-android.sh` and isolated version and certificate parsing from that script passed. Its release pin `6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd` matches the previous APK. See review/owner9-build.log.\n- The adapted host JVM test ran ReleaseFeedTest.run and the production feed and upgrade methods with JSON and Android stand-ins. ReleaseFeed.verify accepted the real 0.5.21 APK and rejected a one-bit change in memory. The current selector chose a synthetic 0.5.22 prerelease for version inputs 0.5.14 through 0.5.21, skipped a newer draft and offered no repeat or downgrade. AppUpdate.upgrade accepted the synthetic 0.5.21/27 to 0.5.22/28 upgrade with matching package and signer. It checked the current certificate in single-signer histories and rejected stale codes, mismatched versions or packages, foreign or multiple signers and absent signature data. Malformed assets and redirects failed the offline fixtures.\n- `(cd app && ../review/run cargo test --locked --lib update_ui)` passed all five selected tests. They cover persisted opt-out, invalid statuses, held presses, permission retry and fresh confirmation after display recovery. See review/owner9-rust.log.\n\nDuring inspection the release notes still described 0.5.21. I flagged the heading, update range and feature summary to the integrator. These tests cover the source, prior APK and simulated upgrade path. Verification of a signed 0.5.22 artifact, live CI and device installation remain separate. I did no signing, APK build, network access or commit.\n",
     "owner5.md": "# D5 · Catalogs, Switch and recovery\n\nReviewed candidate 314615a0b33cf7161bfb878609ca2ed033ecdff8 and verified tree 3851e7313cd8242ea95c59f254235334fd4aa71b with a clean unstaged diff. No new D5 defect found. Switch PR1 is already present. The release delta leaves the feed converter, catalog registry and Switch matching rules unchanged.\n\n## Offline evidence\n\n- The synthetic replay converted, indexed and reopened US and GB with 128 titles each and zero downloadable links. Homebrew reopened with 160 entries and 128 ZIP links. The replay checked every generated link. The separate regional tests rejected demos, updates, DLC, duplicates and newer hardware editions. Both retail feeds remain optional, reviewed and metadata only.\n- In src/backend.rs, switch_file_id accepts a single standalone 16-digit hexadecimal base ID beginning with 01 and ending in 000, case-insensitively matching NSP, NSZ, XCI and XCZ. Multilingual adjacency, paths and multiple IDs fail. src/switch_ui.rs tests covered completed Library entries without a connection, explicit scan and disconnect, replaced ready cloud rows, redraw and separate review. Matched games applies before pagination in src/backend/catalog.rs. The Java Rules.test extracted from android/RomFolders.java passed folder aliases and extension checks. The scan inspects names at the root and in immediate Switch folders and skips partial and virtual documents.\n- v4 tests covered gzip and manifest validation, failed refresh, interrupted staging and publication, oversized registry, missing active copy fallback and legacy migration. src/backend/catalog/registry.rs preserves the source slot across refresh. Plain old favorites use slot zero. Reopening after an alias change retained the favorite slug and resolved the updated link.\n- The 4TU Games and Apps filters keep distinct links, and the previous combined filter retires on refresh. Invalid SHA-256 cannot fall back to MD5. An MD5-only ZIP has a revision key without a trusted digest.\n- D1-522-01 passed both busy import and host replacement checks. Panel::attach_activity retires an orphaned Presentation only on accepted owner replacement. A launch rejected during import leaves the existing owner intact. Separate UI tests still require a fresh visible review for catalog import and cloud transfer.\n- D6-522-01 uses Job::export_source for both destinations, retaining the completed job's original digest across catalog refresh. The resumed package check, restored filing digest and changed-byte rejection after opening passed. The in-memory Java writer passed source checksum, provider readback, cleanup, conflict, retry and legacy cases. Hashless jobs retain length checks and cannot detect same-size changes to private bytes.\n\n## Replay from r522\n\nThe first set passed 112 tests with one ignored snapshot, then the explicit replay passed. The additional nine checks overlap the first set. See owner5-tests.log, owner5-replay.log, owner5-extra.log and owner5-scan.log.\n\n```bash\nreview/run review/final-tests backend::catalog:: backend::tests:: backend::account:: backend::queue:: backend::torbox:: import::tests:: model::catalog_ui:: model::switch_ui:: model::torbox_ui:: view::focus_tests::switch display::tests::disabled_dual_mode takeover replacement\nexport ROMGI_FEED_FIXTURES=$PWD/review/fixtures\nreview/run review/final-tests --ignored switch_snapshot_replay --nocapture\nreview/run review/final-tests export filing review_requires session_replacement\nreview/run bash app/scripts/test-rom-export.sh\n```\n\nAll checks used host code and synthetic data. Live feeds, Android storage permissions, actual devices and real transfers were outside this review.\n",
     "owner2.md": "# D2 · UI, controller and touch\n\n**Host checks passed.** No additional D2 defect found in the candidate. No application changes needed.\n\n- **D1-522-01.** Panel::attach_activity retires the old managed Presentation during takeover. Session::role ignores retired peers, switches to Solo and resets the guarded review on a link change. The Presentation loop checks retirement and ownership before consuming input. The replacement-host regression reproduced the interval before old-worker detach, verified an immediate probe and kept the new pair unlinked until the new peer drew. Swap still inverts Hero and Controls. One-screen and reconnect invalidate both hit maps even if the role stays the same.\n- **Input and recovery.** Android maps L3 and R3 to recovery, Back/B/Escape to Back, and Start/Enter to Submit. It suppresses repeats for these actions and OK. View::input prioritizes the first stick recovery in a batch. Tests preserved the editor text, cursor, Shift, symbols, provider focus and Back history. Stale R1 and held taps across panel loss, swap or reconnect did not submit. Cancelled and obscured gestures lost their pending taps.\n- **Cloud confirmation.** Rapid OK/OK/Start, stale footer and row taps, and delayed earlier presses could not confirm through a Hero-only frame or the 200 ms guard. A fresh press after a Controls or Solo redraw succeeded. Back and Cancel remained available, and reopening the same file required another review. Recovery took precedence over an armed confirmation in both tested event orders.\n- **D6-522-01.** Model::act still requires the visible action and matching completed job before taking Job::export_source. Stale Pause or Cancel input could not select Export or Copy to folder after completion. A fresh press selected the intended action after redraw, and Back returned to Downloads. The model-to-worker test rejected equal-length mutations after opening at three offsets and accepted restored bytes on retry. The no-checksum path still checked length. The stream check runs outside the frame loop.\n\n**Evidence** · 82 passed, 0 failed, 0 ignored in owner2-tests.log. Reproduce from r522 with\n\n```bash\nreview/run review/final-tests display::tests:: touch::tests:: graphics:: model::tests:: \\\n  model::torbox_ui::tests::rapid_confirmation model::torbox_ui::tests::cloud_review_checks \\\n  model::torbox_ui::tests::cloud_press_guard model::torbox_ui::tests::stick_recovery \\\n  model::torbox_ui::tests::hidden_cloud_review model::torbox_ui::tests::back_and_reopen \\\n  model::switch_ui::tests::same_title_cloud_replacement\n```\n\nThe tests cover synthetic panel, view, model and worker cases separately. Physical display visibility, Android dispatch and storage-provider behavior remain device checks. No APK, live service or real transfer was used.\n",
-    "owner8.md": "# D8 · Independent host QA for 0.5.22\n\n**Pass for the frozen host checks.** Before and after testing, the candidate identifier in review/sha matched 314615a0b33cf7161bfb878609ca2ed033ecdff8. The local staged tree was 3851e7313cd8242ea95c59f254235334fd4aa71b, equal to review/tree, with no unstaged changes or untracked sources. The full diff against local baseline fa798ef7d83b175bfc8797e9c2f20ef58c78cce0 matched review/changes.diff byte for byte. Local HEAD is the baseline. This check uses the supplied SHA-to-tree mapping.\n\n## Suite\n\nFrom r522, `bash review/suite.sh > review/owner8.log 2>&1` exited 0. Formatting, Clippy with warnings denied, shell syntax and whitespace checks passed. All 216 ordinary Rust tests passed. The one ignored snapshot test passed separately using local fixtures. The ROMs folder Java checks, 33 panel window checks and 10 touch checks passed. Software EGL exercised 30 routes in three layouts, live resize, role swap and solo fallback. The focused run of `review/run review/final-tests display::tests:: backend::queue::tests export filing` passed 67 overlapping tests, including restored checksums, old jobs, selection binding, retry and held controls. See owner8-regression.log.\n\n## D1-522-01 · P3 · Confirmed fixed in host simulation\n\nI ran owner1-takeover.sh first with base, then work. The baseline failed the expected assertion with exit 101. It still counted the old Presentation after revoking its token. The next probe was blocked at 4,999 ms and allowed at 5,000 ms. The candidate retired the peer with the old host and probed immediately. A busy import preserved the original pair. An independently opened lower Activity remained linked on host replacement.\n\nI also reran owner7-takeover.sh. The baseline suppressed 32 of 32 initial probes and showed a split role without a valid peer in 24 cases. Both counts were zero on the candidate. A delayed teardown preserved the new generation, which required its own first swap. The Rust suite covered stale launch rejection, incorrect display and manual retry. All 72 solo recovery cases selected the expected route. All 16 owner1-worker.sh cases kept polling through a blocked synthetic provider, including 120 solo frames per case. Both success and failure released the filing slot with a single matching job and selection completion. See owner8-takeover.log and owner8-roles.log.\n\n## D6-522-01 · P2 · Confirmed fixed in both host paths\n\nWith ./env sourced, I ran review/reproduce.py against local HEAD, then owner6-baseline.sh. The baseline accepted one-bit changes at offsets 0, 65,536 and 131,072 in Downloads and published and reaccepted changed folder bytes. The candidate Java harness rejected mismatches and corrupt provider readback. The JNI host stand-in type check passed. See owner8-exports.log.\n\nI added and ran `bash review/owner8-boundaries.sh` outside the repository. This tests the production Rust ExportSource and the Java copy methods with the in-memory provider. A 262,145-byte synthetic file used an uppercase reference digest and edits at 0, 65,536, 131,071, 131,072, 131,073, 262,143 and 262,144. Both paths rejected all seven changed inputs, preserved the private bytes and accepted repaired inputs. Downloads rejected post-open truncation and growth with and without a digest. The folder route preserved existing destinations and rejected a retry even when the changed source and destination matched each other. No simulated partial leaked. Hashless jobs retained their prior behavior. See owner8-boundaries.log.\n\n**Limits.** Real Android providers, MediaStore publication and cleanup, process death, hardware visibility, signed artifacts and CI are outside this run. Downloads verifies the outgoing stream. Same-length changes remain undetectable for jobs without a reference checksum. No new host blocker found.\n",
+    "owner8.md": "# D8 · Independent host QA for 0.5.22\n\n**Pass for the frozen host checks.** Before and after testing, the candidate identifier in review/sha matched 779bf6d795edeca0593b1dc5a98c2fe5d2604808. The local staged tree was 6b94d4d37398d5e092ad09061de9753bc572dd8a, equal to review/tree, with no unstaged changes or untracked sources. The full diff against local baseline fa798ef7d83b175bfc8797e9c2f20ef58c78cce0 matched review/changes.diff byte for byte. I also reviewed the six-file revision since 314615a and confirmed it matches review/revision.diff. The device assertions were unchanged. Local HEAD is the baseline. This check uses the supplied SHA-to-tree mapping.\n\n## Suite\n\nFrom r522, `bash review/suite.sh > review/owner8b.log 2>&1` exited 0. Formatting, Clippy with warnings denied, shell syntax and whitespace checks passed. All 216 ordinary Rust tests passed. The one ignored snapshot test passed separately using local fixtures. The Companion and ROMs folder Java checks, 33 panel window checks and 10 touch checks passed. Software EGL exercised 30 routes in three layouts, live resize, role swap and solo fallback. The focused run of `review/run review/final-tests display::tests:: backend::queue::tests export filing` passed 67 overlapping tests, including restored checksums, old jobs, selection binding, retry and held controls. See owner8b-regression.log.\n\n## D1-522-02 · P1 · Listener passes host regression, device retest separate\n\nIn failed emulator run 52811366871 on 314615a, after the second Thor-sized display removal, task 21 was resumed, visible and focused on display 0. The main Activity in task 16 was stopped. Both belonged to PID 6582. The check at scripts/test-device.sh line 429 ran before R3. I replayed wait_for_display_top against the saved dump. It rejected the companion and selected the host only after removing task 21 from a synthetic control. The logs do not establish whether the old native check saw a stale ID or missed the move for another reason. See owner8b-device-replay.log and retest-diagnosis.md.\n\nI supplied the original and revised android/Companion.java separately to review/owner8b-companion.sh, which compiles the production class against independent JVM lifecycle stubs. Removing display 5 while the Activity continued reporting 5 caused zero finish calls and exit 1 on the original. The revised class finished once. All 12 combinations of destination 0 or 5, created or resumed or stopped, and stale or moved display passed. Tests also covered loss before registration, movement during configuration or resume, transient null display, unrelated removals, repeated callbacks, cleanup and overlap with a replacement. The separate scripts/test-companion.sh also passed, including a queued callback after destruction. See owner8b-companion.log.\n\nThe listener acts on the private task launched with romgi.destination. A launcher-opened NativeActivity does not use it. The listener has no access to the job queue or provider credentials. Host tests establish that finish is requested. The strict device script still needs to demonstrate that the main task actually regains the top position on both removals and accepts detached R3 in the same process.\n\n## D1-522-01 · P3 · Confirmed fixed in host simulation\n\nI ran owner1-takeover.sh first with base, then work. The baseline failed the expected assertion with exit 101. It still counted the old Presentation after revoking its token. The next probe was blocked at 4,999 ms and allowed at 5,000 ms. The candidate retired the peer with the old host and probed immediately. A busy import preserved the original pair. An independently opened lower Activity remained linked on host replacement.\n\nI also reran owner7-takeover.sh. The baseline suppressed 32 of 32 initial probes and showed a split role without a valid peer in 24 cases. Both counts were zero on the candidate. A delayed teardown preserved the new generation, which required its own first swap. The Rust suite covered stale launch rejection, incorrect display and manual retry. All 72 solo recovery cases selected the expected route. All 16 owner1-worker.sh cases kept polling through a blocked synthetic provider, including 120 solo frames per case. Both success and failure released the filing slot with a single matching job and selection completion. See owner8b-takeover.log and owner8b-roles.log.\n\n## D6-522-01 · P2 · Confirmed fixed in both host paths\n\nWith ./env sourced, I ran review/reproduce.py against local HEAD, then owner6-baseline.sh. The baseline accepted one-bit changes at offsets 0, 65,536 and 131,072 in Downloads and published and reaccepted changed folder bytes. The candidate Java harness rejected mismatches and corrupt provider readback. The JNI host stand-in type check passed. See owner8b-exports.log.\n\nI added and ran `bash review/owner8-boundaries.sh` outside the repository. This tests the production Rust ExportSource and the Java copy methods with the in-memory provider. A 262,145-byte synthetic file used an uppercase reference digest and edits at 0, 65,536, 131,071, 131,072, 131,073, 262,143 and 262,144. Both paths rejected all seven changed inputs, preserved the private bytes and accepted repaired inputs. Downloads rejected post-open truncation and growth with and without a digest. The folder route preserved existing destinations and rejected a retry even when the changed source and destination matched each other. No simulated partial leaked. Hashless jobs retained their prior behavior. See owner8b-boundaries.log.\n\n**Limits.** Real Android providers, MediaStore publication and cleanup, process death, hardware visibility, signed artifacts and new CI results are outside this host run. Downloads verifies the outgoing stream. Same-length changes remain undetectable for jobs without a reference checksum. No new host blocker found.\n",
     "owner7.md": "# D7 · Graphics, display recovery and audio · 0.5.22\n\n## D1-522-01 · Independently verified\n\nThe old host's Presentation could delay the first reconnect by five seconds, even if it had never swapped. If it had a prior swap or finished an in-flight swap after replacement, the new host could also select a split role without a valid peer. The candidate retired the orphan immediately.\n\n| Observation | 0.5.21 baseline | 0.5.22 candidate |\n|---|---:|---:|\n| Initial automatic probes suppressed | 32 of 32 | 0 of 32 |\n| Split role with no authorized peer | 24 of 32 | 0 of 32 |\n\nThe separate D7 harness builds each revision of `display.rs` with that revision's `Session::role` and `Session::audio` methods from `android.rs`. Baseline commit fa798ef7d83b175bfc8797e9c2f20ef58c78cce0 has display blob 75106cc. Candidate blob 7c4b132 was tested in the working tree. Android blob 2229236 matched across both. The harness simulates lifecycle order and frame notifications. It substitutes a minimal model and gain recorder.\n\nEach run replaced a host on 0 or 8 with a managed Presentation on 4. We varied role swap, whether the Presentation had previously drawn, whether a pending swap finished late, and the planned replacement route. The two routes share the same history through the first probe. On the baseline we removed the worker and confirmed that automatic probing remained suppressed at 4,999 ms and became due at 5,000 ms. On the candidate both new routes kept the host in Solo through delayed removal of the old worker. Only the replacement peer's own first swap restored paired roles. A second takeover preserved an independently opened Activity. Busy-import rejection preserved the original owner. The old token lost authority and gain dropped to zero on takeover until the focused replacement host swapped.\n\n## Visible work and audio\n\n- 25 graphics, art, input, row and audio tests passed. 44 display and recovery tests passed. One test overlaps. The large Favorites fixture returned five of 4,096 rows and preserved absolute selection. The two Switch detail windows returned one and four rows from 505. The tests also exercise independent refresh rates and invalidate held taps on resize or role change.\n- With local channels and egui contexts, a hidden cover reply left room for a visible upload. Repeated pass setup admitted one current texture. A new context cleared four textures and the byte count, then rejected a late completion for the same URL. Unit checks also covered cancellation, sharing an in-flight decode, fallback and retries.\n- The production audio worker used a simulated NDK stream. The eligible Activity peer kept the stream alive through host swap loss and 500 updates. Covering that peer drained and closed output. After Resume, 500 updates stayed silent until a fresh swap restored the 0.64 target. Retirement, recovery, mute, unmute and teardown left zero live handles. Peak simultaneous streams was one. Opens and stops were three each for the first probe and four each for the wake probe. Stereo alignment, gain reversal and the loop boundary passed separately.\n\n## Concurrent software EGL\n\nThe dual-context test passed the role swap, mute, solo fallback and transition reversal checks. All 30 routes passed in three layouts, including live resizing and rejection of an outdated Downloads tap after job reordering.\n\nThe unoptimized Home profile used software EGL with two pbuffers sharing one model, LP_NUM_THREADS=2, three warmups and 12 measured samples per panel. All measured readbacks passed dimensions and color variation checks. Values are milliseconds.\n\n| Panel | Statistic | Layout | Render submission | Swap | Readback |\n|---|---|---:|---:|---:|---:|\n| Hero 1920 × 1080 | Median | 0.953 | 5.801 | 0.020 | 251.111 |\n| Hero 1920 × 1080 | Mean | 7.162 | 7.701 | 0.116 | 285.272 |\n| Controls 1240 × 1080 | Median | 2.278 | 10.063 | 0.020 | 416.695 |\n| Controls 1240 × 1080 | Mean | 26.119 | 31.471 | 0.082 | 427.045 |\n\nThe shared host showed substantial timing variation. Barrier and model lock waits are excluded. Readback includes outstanding graphics work and copying. The numbers do not estimate handheld frame rates. These checks cannot verify physical visibility, device callback order, controller delivery or audible output.\n\n## Replay from r522\n\nEach script has a matching log. Cargo outputs are in `owner7-display.log` and `owner7-egl.log`.\n\n```bash\nfor test in takeover check audio covers wake-audio time; do bash review/owner7-$test.sh; done\nsource ./env\ncd app\n../review/run cargo test --locked --lib -- display::tests:: hero_one_screen stick_reconnect hero_reconnect lower_screen_startup\nLP_NUM_THREADS=2 ../review/run cargo run --locked --example dual_test\n```\n",
-    "owner1.md": "# D1 · Android lifecycle and lower display\n\n## D1-522-01 · P3 · Replacement host counted an orphaned Presentation\n\n**Status** · Confirmed and fixed locally in `src/display.rs`. Integrator approved. Independent D8 retest requested.\n\n**Reproduction** · A host on display 0 and its Presentation on display 4 have both swapped frames. Android replaces the host on 0 while the old Presentation worker has yet to detach. The new host can evaluate the link and poll for a second screen before the worker gets another turn. The old owner rejects all callbacks, but its Presentation has no Activity launch ID. The previous retirement check therefore left its panel in the live set. The host could show the preview without controls after its own first swap, and its initial automatic reconnect check scheduled the next probe five seconds later. Removing the old worker did not bring that deadline forward.\n\n**Evidence** · The isolated reproduction on fa798ef7d83b175bfc8797e9c2f20ef58c78cce0 found a retired owner, rejected token, live Presentation, linked pair and suppressed probe. After the worker exited, a check at 4,999 ms was still too early. The probe was due at 5,000 ms. The new Rust regression failed against the original implementation at the assertion that the replacement must be unlinked. See `owner1-takeover-base.log` and `owner1-red.log`.\n\n**Owner response** · The new owner now retires managed Presentation panels in the same critical section as managed Activity companions. No independent Activity is retired by that check. The new host can probe immediately and keeps one-screen controls until the replacement peer swaps. An old callback cannot claim the new token and delayed removal of the old entry leaves the replacement intact. The standalone probe also confirms that a launch rejected during an import preserves the original owner and Presentation, and an independently opened lower Activity stays linked across a later replacement. See `owner1-takeover-work.log`.\n\n## Regression checks\n\n- The standalone Rust and Cargo display suites each passed all 39 tests. The additional Cargo filter passed 12 tests including controller recovery, stale input rejection and the display status explanation. These filters overlap.\n- The previous L3 then R3 recovery selected the correct first route in all 72 cases, across both startup preferences, both transports, both panel orientations, repeated solo frames and empty probes.\n- All 16 worker simulations passed. The host harness compiles production display code, session role selection, CopyTask start and finish, host polling and backend filing slot methods. It blocks a real Rust worker at a substitute for the Android provider call. Both Activity pause and Presentation detach returned to one-screen controls. Resume or reattachment required a new swap. Each case then spent 120 frames in solo, switched transport and optionally replaced the host before the worker returned success or failure. Exactly one completion retained its job and selection IDs. The harness keeps the session alive and simulates the provider response. It does not exercise process death, actual storage or Android JNI.\n- D6-522-01 inspection found the additional digest passed to Java inside the existing folder worker. The frame loop polls the result without waiting for the worker. Android folder disconnect waits for the file lock in the settings executor. No display-side hashing or joins were added.\n\n## Replay from r522\n\nThe first command intentionally fails on the pinned old revision. The remaining commands pass on the candidate.\n\n```bash\nbash review/owner1-takeover.sh base\nbash review/owner1-takeover.sh work\nbash review/owner1-worker.sh\nbash review/solo.sh work\nsource ./env\ncd app\n../review/run bash -c 'rustc --edition 2021 --test src/display.rs -o \"$TMPDIR/d1\" && \"$TMPDIR/d1\"'\n../review/run cargo test --locked --lib display::tests\n../review/run cargo test --locked --lib -- reconnect one_screen stick_ settings_explains_frames\nrustfmt --edition 2021 --check src/display.rs\ngit diff --check -- src/display.rs\n```\n\n**Visibility limit** · “Frames on 0 and 4” reports recent EGL swaps. The app cannot infer that the Android dashboard is absent. The takeover defect explains a temporary stale link during host replacement. It does not establish a cause for persistent physical occlusion. With the app focused, L3 restores one-screen controls. Once those controls appear, R3 requests the alternate route in the same session if the earlier transport had drawn. No APK, emulator, physical handheld or external transfer was used in this owner check.\n",
-    "retest0.md": "# Integrator retests\n\nD6-522-01. Ran `source ./env; python3 review/reproduce.py` against the main tree. The baseline open and copy logic accepted a one-byte edit at offsets 0, 65536 and 131072 of a 131073-byte synthetic file despite the SHA-256 mismatch. Ran `review/run bash review/recheck.sh` against a disposable candidate copy. A separate test edits those same bytes after opening the source. It observed InvalidData in all three cases, unchanged private bytes and a successful retry after restoring the original. Ran `bash app/scripts/test-rom-export.sh` independently against the production Java methods. Checksum, provider readback, cleanup, retry, conflicts and legacy checks passed. Accepted the fix for the two export paths. This does not rehash the full Library on launch.\n\nD1-522-01. `bash review/owner1-takeover.sh base` returned a linked orphan despite a revoked token and no immediate probe. The next probe was due at five seconds. The work run retired both the old host and its Presentation, left the new host unlinked and allowed an immediate probe. The initial Rust suite also captured the red regression test before the production change. Hardware dashboard behavior remains unknown.\n"
+    "owner1.md": "# D1 · Android lifecycle and lower display\n\n## D1-522-02 · P1 · Companion obscured the host after removal\n\n**Integrator report, CI run 52811366871.** On revision 314615a0b33cf7161bfb878609ca2ed033ecdff8 the second detached Activity check in `scripts/test-device.sh` failed. After the first detach and reattachment, display 5 presented a new frame at 18:25:03.583. Removing it left one logical display. The first history entry for display 0 remained the private Companion instead of android.app.NativeActivity through the full polling interval. The test stopped before the detached R3 action.\n\n**Diagnosis.** The captured activity history shows task 21 resumed, visible, fullscreen and not finishing on display 0, with its last visibility change 8.162 seconds earlier. The host in task 16 was stopped and invisible. Both belonged to PID 6582. Earlier moves from displays 2 and 4 to 0 were logged. After the later configuration change, two rate requests still reported display 5 and there was no corresponding move log. The native rate message uses a cached ID. The trace cannot tell us what the JNI lookup returned or whether the renderer stalled. The risk is that a moved task can keep the host and its controls hidden.\n\n**Owner response.** Accepted. Previously the private subclass in `android/Companion.java` had no independent display removal callback. The new class subscribes on the UI thread after NativeActivity creation and before validating the launch destination. A removal of the requested display calls finish on this Activity only, independent of renderer progress or the Activity's cached display. Creation, resume, configuration changes and changes to the requested display also check for a missing or mismatched destination. A temporary null current display alone does not close a task on a live destination. The listener remains registered across pause and stop, unregisters at destruction and ignores queued callbacks after teardown.\n\nThe existing Rust launch extra supplies the destination. Display 0 remains valid. The private subclass has its own task, and neither the launcher host nor independently opened NativeActivities inherit the listener. No Rust, manifest, timeout or device acceptance check changed for this fix.\n\n**Evidence.** The new `scripts/test-companion.sh` compiles the production Java file unchanged against simulated Android callbacks. A removal while the Activity still reports display 5, with no further render polling, failed on the old class with exit 1 and passed on the updated class. The fixture also covers stopped tasks, duplicate callbacks, missing or misrouted launches, migration, relaunch, a valid target 0, other Activities and listener cleanup. See `owner1-red2.log` and `owner1-green2.log`. D8 independently passed 12 combinations plus additional lifecycle cases with class blob 6f51e49922eea7d71850a5e8d034e9b1a2d765cb. See `qa-diagnosis.md`.\n\n## D1-522-01 · P3 · Replacement host counted an orphaned Presentation\n\n**Confirmed fix retained.** Before the first candidate, replacing a host before its old Presentation worker detached could count an unauthorized frame and delay the initial reconnect check five seconds. The original host simulation saw a rejected token, a linked pair and no probe at 4,999 ms. In `src/display.rs`, Panel::attach_activity now retires the previous managed Presentation along with its owner. A new host can probe immediately and stays on one screen until a fresh peer swaps. Busy-import rejection and an independent lower Activity remain intact. This is separate from task migration after display removal.\n\n**Retest.** The fixed tree passed all 39 standalone display tests, the explicit replacement simulation and all 72 L3 then R3 route selections. All 16 blocked-worker simulations passed with both display methods, both startup preferences, optional host replacement and both copy outcomes. These use production Rust role selection, CopyTask and filing slot handling with a simulated provider. A pending copy survived pause, 120 solo frames and reconnection with one matching completion. The session stayed alive. The window parser passed 33 checks and the Presentation touch harness passed 10.\n\n## Replay from r522fix\n\nThe first command below is expected to exit 1 with the removed-display assertion. The pre-fix class in review/pre comes from local baseline dbc6c108b5f7c4a97c3638f92c609feef5c2db09, whose tree matches the reported CI revision. Its script is identical to the new script.\n\n```bash\nbash review/pre/scripts/test-companion.sh\nbash app/scripts/test-companion.sh\nbash review/qa-companion.sh app/android/Companion.java\nbash review/owner1-takeover.sh work\nbash review/owner1-worker.sh\nbash review/solo.sh work\nbash app/scripts/test-panel-window.sh\nbash app/scripts/test-presentation-touch.sh\nsource ./env\ncd app\n../review/run bash -c 'rustc --edition 2021 --test src/display.rs -o \"$TMPDIR/d1\" && \"$TMPDIR/d1\"'\ngit diff --exit-code HEAD -- src/ scripts/test-device.sh AndroidManifest.xml\n```\n\n**Remaining gate.** Java host tests observe the finish request. Android callback delivery, actual task teardown, host resumption, reattachment and the detached R3 path require the unchanged emulator checks. No device build or physical test was performed here. Recent swaps on displays 0 and 4 cannot establish physical AYN Thor visibility behind the Android dashboard.\n",
+    "retest0.md": "# Integrator retests\n\nD6-522-01. Ran `source ./env; python3 review/reproduce.py` against the main tree. The baseline open and copy logic accepted a one-byte edit at offsets 0, 65536 and 131072 of a 131073-byte synthetic file despite the SHA-256 mismatch. Ran `review/run bash review/recheck.sh` against a disposable candidate copy. A separate test edits those same bytes after opening the source. It observed InvalidData in all three cases, unchanged private bytes and a successful retry after restoring the original. Ran `bash app/scripts/test-rom-export.sh` independently against the production Java methods. Checksum, provider readback, cleanup, retry, conflicts and legacy checks passed. Accepted the fix for the two export paths. This does not rehash the full Library on launch.\n\nD1-522-01. `bash review/owner1-takeover.sh base` returned a linked orphan despite a revoked token and no immediate probe. The next probe was due at five seconds. The work run retired both the old host and its Presentation, left the new host unlinked and allowed an immediate probe. The initial Rust suite also captured the red regression test before the production change. Hardware dashboard behavior remains unknown.\n\nD1-522-02. I checked the first candidate CI artifacts against the GitHub digest. Only display 0 remained and Companion was resumed and focused while the primary activity was stopped. The previous window on display 5 had drawn a frame. D1's new listener tracks the requested destination from the same integer extra used by launch_activity. The independent Java fixture and production class test reproduced the old failure and passed with the listener. I reran the new script, confirmed the destination key and lifecycle methods, and left both detach assertions in scripts/test-device.sh unchanged. Final acceptance requires the Android rerun.\n",
+    "retest-diagnosis.md": "# D1-522-02 · P1 · Companion obscured the host on display removal\n\n**D8 independent diagnosis of run 52811366871.** On candidate 314615a0b33cf7161bfb878609ca2ed033ecdff8 the emulator failed a genuine host visibility check. The new Java path passed the independent host simulation. Keep the emulator run as a separate gate.\n\n## What failed\n\nThe artifact contains thor-detached.png and thor-reattached.png. The last successful display 5 attachment produced a frame at 18:25:03.583. Controls and Hero timing followed. The next removal in scripts/test-device.sh at lines 427–429 checks for display 0 alone, then requires android.app.NativeActivity at the top. That second check exhausted its 30 attempts. The script had yet to send R3 or test a detached retry. The failure says nothing about whether R3 would have worked.\n\nIn activities.txt only display 0 is listed. Its top activity, focused app and current focus all identify the private Companion in task 21. It was resumed, visible, drawn, fullscreen and not finishing. The dump reports its last visibility change about 8.16 seconds earlier. The original host in task 16 was stopped and invisible. Both belonged to PID 6582. I replayed the actual wait_for_display_top shell function with the dump returned by a local stub on every poll and sleep disabled. The host assertion failed with the same task 21 line. Asking for Companion succeeded. Removing only the first task from a disposable fixture made the host check pass.\n\n## What remains uncertain\n\nAt 18:24:47.505 log.txt shows the earlier 4-to-0 move followed by native teardown and a fresh host frame. The later configuration change at 18:25:18.801 was followed by two rate requests on the companion thread still labeled display 5, with no corresponding move or teardown in the captured interval. The rate log uses the cached Rust display variable. It does not record the JNI result. No app crash or new companion start explains the retained task in this interval.\n\nIn src/android.rs the native loop normally polls activity_display every second and on configuration or resize. It calls finish for a moved companion when it observes a different valid ID. The original android/Companion.java had no independent removal callback. A stale ID, missing lookup or delay in the native loop could leave the companion covering a stopped host. These observations cannot distinguish the cause. The evidence concerns a managed Activity after display removal, separate from the orphaned Presentation on host replacement in D1-522-01.\n\n## Listener regression\n\nFrom r522fix run the following with a JDK. The first run should fail and the second should pass.\n\n```sh\nbash review/qa-companion.sh ../r522/app/android/Companion.java\nbash review/qa-companion.sh app/android/Companion.java\n```\n\nThe independent harness compiles the production Java class with Java 11 source and target flags against synthetic Android lifecycle and DisplayManager classes. It provides no help from the render loop. With a stale Activity display value of 5 and a removal notification for 5, the original class recorded zero finishes and exited 1. Candidate Companion.java blob 6f51e49922eea7d71850a5e8d034e9b1a2d765cb finished once and exited 0.\n\nAll 12 combinations of destination 0 or 5, created or resumed or stopped, and stale or moved display passed. Unrelated display events kept the Activity alive, duplicate notifications caused no second finish and listener cleanup succeeded. Additional cases passed for a destination missing before registration, movement detected on configuration or resume, transient null Activity display with a valid destination, and overlapping old and new companions. The listener is confined to the private Companion. A launcher-opened NativeActivity does not use this listener. No new issue was found in the reviewed change.\n\n**Remaining gate.** The harness cannot verify Android callback dispatch, window teardown or host resumption. Require the device script to pass both detach checks, the same-process reattachment and the detached R3 transition to the next Presentation, with the original component and display checks intact. Physical handheld visibility remains unverified.\n\nI also reran scripts/test-companion.sh. Its separate fixture passed, including a queued callback after destruction and a display change on the replacement task.\n"
   },
-  "status": "Android CI failed, D1-522-02 open",
-  "updatedUTC": "2026-12-30T18:27:13.460Z",
+  "status": "Revised candidate under review",
+  "updatedUTC": "2026-12-30T18:35:43.846Z",
   "physicalThor": false,
   "issues": [
     {
@@ -812,15 +372,15 @@
       "reproduction": "Android 13 emulator run 52811366871. Remove the overlay after the Activity is reattached on display 5. Wait for the primary NativeActivity to regain display 0.",
       "expected": "Only the main activity should have focus on display 0 after display removal.",
       "actual": "Only display 0 remained, but task 21 Companion was resumed and focused above the stopped primary task 16. The captured log has no display-move event.",
-      "risk": "Companion hides host controls after detaching a panel. Must not finish independent activities or disrupt a live secondary."
+      "risk": "Companion hides host controls after detaching a panel. Must not finish independent activities or disrupt a live secondary.",
+      "retests": "First emulator failed. Owner and D8 reproduced old task failure independently, new display removal and migration simulations passed. Integrator replayed script. See retest0.md, retest-diagnosis.md, owner1.md and owner8.md. Unchanged Android emulator assertions remain a mandatory gate."
     }
   ],
-  "activeFindings": [
-    "D1-522-02"
-  ],
+  "activeFindings": [],
   "issuesResolved": [
     "D6-522-01",
-    "D1-522-01"
+    "D1-522-01",
+    "D1-522-02"
   ],
   "host": {
     "tests": 216,
@@ -835,21 +395,20 @@
   },
   "webValidation": "Candidate and publication copies of README and site at 320, 390, 768, 820, 1024, 1440 pixels in Chromium. Both reports had zero errors and warnings. Links checked separately by D10.",
   "documentHashes": [
-    "4e063b0e326494698e59e8c366080720cb03726e94a956f09533b439bf497657  README.md",
-    "5178f8c01ad9f66f428eaa7dbafafdf1230cc5ec4a0ccfe0557ebe149f3f2702  docs/build.md",
-    "15fc4c65ddc9e3abcd9b9219d249315fd178affd0c3ec490f5f8fa466ec485a7  docs/guide.md",
-    "d95c6baeadebac19694fc839d365098074fc8da87210cc9d835f7b439a726997  docs/index.html",
+    "344dff5fde46f93dd605ce16c38d5ce8d65c69f13cab3480567b00ee6385b7ee  README.md",
+    "eff54573a3e61cb90bef2e9cd29863381dae696f54630d57d541856ec08cd3ee  docs/build.md",
+    "d7fcd32e3610387a4d8bad0bf204a81325d919f6cb485e0481e4255103311456  docs/guide.md",
+    "0eb87f911d9737fada74468c5b16863b2793c1422c906b32dbdbca468065a542  docs/index.html",
     "29ad14415132a9199303e9159be2e54a835d2eafcbfe870b08f15528d47127bf  upstream.md"
   ],
-  "summary": "Release withheld. The 90 reviews on 314615a predate an Android emulator failure on the second display removal. D1-522-02 returned to lifecycle owner. New code requires fresh approvals.",
-  "pending": "Fix display removal and retest, then freeze a new SHA and recheck all reviews. No release or main update.",
+  "summary": "Revision B adds lifecycle handling to close the private companion on display removal. Both host harnesses passed. All first-round reviews superseded.",
+  "pending": "Finish revised cross-review and require unchanged device smoke test on new SHA before main.",
   "suggestions": [
     {
       "id": "D6-520-S1",
       "note": "Addressed for Downloads and ROMs folder copies. No full-library scan or change to hashless downloads."
     }
   ],
-  "approvals": 90,
   "failedCI": [
     {
       "id": 52811366912,
@@ -884,5 +443,11 @@
     "id": 18266279031,
     "sha256": "7110d23f203dce8b61bcac43f43ab5b64165886ce2f0e2102bb1c72fbf2acea4",
     "evidence": "activities.txt, log.txt"
+  },
+  "previousReview": {
+    "sha": "314615a0b33cf7161bfb878609ca2ed033ecdff8",
+    "record": "59af69f973ef921e6d8e61f0bd38a17c43e12437",
+    "status": "Android CI blocked despite 90 reviews. New revision requires its own matrix.",
+    "branch": "chatgpt/review-0522"
   }
 }
