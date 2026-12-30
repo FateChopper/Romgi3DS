@@ -1873,6 +1873,41 @@ mod tests {
     }
 
     #[test]
+    fn stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation() {
+        use crate::view::View;
+        for (shortcut, editor) in [
+            (Key::OneScreen, Route::TorBoxKey),
+            (Key::Reconnect, Route::GridKey),
+        ] {
+            let mut m = fixture();
+            m.linked = true;
+            m.go(Route::Settings);
+            m.go(editor);
+            m.input(Key::Char('z'));
+            m.input(Key::Left);
+            assert_eq!(m.keys[m.cursor], "Done");
+            let ctx = egui::Context::default();
+            let (mut top, mut bottom) = (View::new(&ctx), View::new(&ctx));
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                top.draw(ctx, &mut m, Role::Hero, rect, 1.);
+                bottom.draw(ctx, &mut m, Role::Controls, rect, 1.);
+            });
+            top.input(&mut m, &[shortcut], 1., 1.);
+            bottom.input(&mut m, &[Key::Next], 1., 1.01);
+            assert_eq!(m.route, editor);
+            let done = Key::Tap(810., 467.);
+            bottom.input(&mut m, &[Key::Submit, Key::Ok, done], 1., 1.02);
+            assert_eq!(m.route, editor);
+            assert_eq!(m.masked_key(), "•");
+            assert_eq!(m.keys[m.cursor], "Done");
+            assert!(!m.key_button_focused);
+            bottom.input(&mut m, &[Key::Back, Key::Next], 1., 1.03);
+            assert_eq!((m.route, m.cursor), (Route::Settings, 4));
+        }
+    }
+
+    #[test]
     fn stick_reconnect_retires_both_hit_maps_even_when_still_linked() {
         use crate::view::View;
         let mut m = fixture();

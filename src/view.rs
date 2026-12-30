@@ -311,9 +311,10 @@ impl View {
         }
         for &k in keys {
             // The other panel can receive the second press in a separate
-            // batch while it still shows the old layout. Keep Back and
-            // navigation usable, including before the first frame.
-            if matches!(k, Key::Tap(..) | Key::Ok | Key::Submit)
+            // batch while it still shows the old layout. R1 submits an
+            // editor, but should remain available for list navigation.
+            if (matches!(k, Key::Tap(..) | Key::Ok | Key::Submit)
+                || (k == Key::Next && m.editing()))
                 && (stale_layout || PanelLayout::current(m) != layout)
             {
                 continue;
