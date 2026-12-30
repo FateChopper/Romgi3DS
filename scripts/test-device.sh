@@ -622,18 +622,50 @@ attempts=$(companion_attempts)
 device_adb shell am start --display 0 -n "$package/android.app.NativeActivity"
 wait_for_frame 0 "$((primary + 1))"
 wait_for_frame "$secondary" "$((previous + 1))"
-function check_activity_first() {
+function check_activity_route() {
   wait_for_display_top 0 "$package" android.app.NativeActivity
   wait_for_presentation_window 0 activity
   wait_for_display_top "$secondary" "$package" "$companion"
   wait_for_presentation_window "$secondary" activity
-  test "$(companion_attempts)" -eq "$((attempts + 1))"
+  test "$(companion_attempts)" -eq "$1"
   test "$(frame_count "$secondary" "Presentation on display")" -eq "$presentations"
 }
-check_activity_first
+check_activity_route "$((attempts + 1))"
 sleep 6
-check_activity_first
+check_activity_route "$((attempts + 1))"
 capture_display thor-activity-first
+
+# Sleep longer than the five-second frame grace with the Activity attached.
+# Sample the counters while asleep so pre-sleep frames cannot satisfy wake.
+host_pid=$(device_adb shell pidof "$package")
+attempts=$(companion_attempts)
+route_rejections=$(companion_route_rejections)
+presentation_errors=$(presentation_failures)
+device_adb shell input keyevent KEYCODE_SLEEP
+wait_for_power 'Asleep|Dozing'
+sleep 7
+wait_for_power 'Asleep|Dozing'
+primary=$(frame_count 0)
+previous=$(frame_count "$secondary")
+device_adb shell input keyevent KEYCODE_WAKEUP
+wait_for_power Awake
+device_adb shell wm dismiss-keyguard
+wait_for_frame 0 "$((primary + 1))"
+wait_for_frame "$secondary" "$((previous + 1))"
+# The host can probe before the paused companion resumes. Allow one
+# replacement in that case, then require stability across another probe.
+wake_attempts=$(companion_attempts)
+echo "Activity wake companion launches: $((wake_attempts - attempts))"
+test "$wake_attempts" -ge "$attempts"
+test "$wake_attempts" -le "$((attempts + 1))"
+check_activity_route "$wake_attempts"
+sleep 6
+check_activity_route "$wake_attempts"
+test "$(device_adb shell pidof "$package")" == "$host_pid"
+test "$(companion_route_rejections)" -eq "$route_rejections"
+test "$(presentation_failures)" -eq "$presentation_errors"
+check_companion_destination "$secondary"
+capture_display thor-activity-wake
 
 # R3 must switch transports even when the lower Activity is already linked
 # and drawing; Activity-first is only the startup preference. Host touch
@@ -646,7 +678,7 @@ wait_for_display_top 0 "$package" android.app.NativeActivity
 sleep 6
 wait_for_presentation_window "$secondary"
 wait_for_display_top 0 "$package" android.app.NativeActivity
-test "$(companion_attempts)" -eq "$((attempts + 1))"
+test "$(companion_attempts)" -eq "$wake_attempts"
 test "$(frame_count "$secondary")" -eq "$activities"
 capture_display thor-activity-reconnect
 
@@ -670,7 +702,7 @@ wait_for_frame "$secondary" "$((activities + presentations + 1))" '(Display|Pres
 # not proof the window remains visible or that a stale launch won't replace it.
 sleep 6
 if [[ $(frame_count "$secondary") -gt "$activities" ]]; then
-  check_activity_first
+  check_activity_route "$((attempts + 1))"
 else
   wait_for_presentation_window "$secondary"
   wait_for_display_top 0 "$package" android.app.NativeActivity

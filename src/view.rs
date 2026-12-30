@@ -258,6 +258,7 @@ pub struct View {
     focused_row: Option<(usize, Action, Option<RowIdentity>)>,
     first_row: usize,
     serial: u64,
+    resized_at: Option<f64>,
     hit_layout: Option<PanelLayout>,
     drawing_layout: Option<PanelLayout>,
 }
@@ -280,6 +281,7 @@ impl View {
             focused_row: None,
             first_row: 0,
             serial: 0,
+            resized_at: None,
             hit_layout: None,
             drawing_layout: None,
         }
@@ -312,7 +314,16 @@ impl View {
         }
         for &k in keys {
             let (k, down_ns) = match k {
-                Key::TimedTap(x, y, ns) => (Key::Tap(x, y), Some(ns)),
+                Key::TimedTap(x, y, ns) => {
+                    // Android delivers taps on release, possibly several
+                    // redraws after a press on the previous panel geometry.
+                    if let (Some(down), Some(since)) = (m.press_time(ns), self.resized_at) {
+                        if down < since {
+                            continue;
+                        }
+                    }
+                    (Key::Tap(x, y), Some(ns))
+                }
                 Key::TimedOk(ns) => (Key::Ok, Some(ns)),
                 Key::TimedSubmit(ns) => (Key::Submit, Some(ns)),
                 _ => (k, None),
@@ -374,9 +385,12 @@ impl View {
     fn hit(&mut self, r: Rect, a: Action) {
         self.hits.push((r, TapTarget::Button(a)))
     }
-    pub fn clear_resized_hits(&mut self, old: [u32; 2], new: [u32; 2]) {
+    pub fn clear_resized_hits(&mut self, old: [u32; 2], new: [u32; 2], t: f64) {
         if old != new {
             self.hits.clear();
+            if self.hit_layout.is_some() {
+                self.resized_at = Some(t);
+            }
         }
     }
     pub fn move_targets(&mut self, offset: f32, opacity: f32) {

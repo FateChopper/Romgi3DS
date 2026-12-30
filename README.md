@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#pending-0517">Pending 0.5.17</a> &nbsp;·&nbsp;
   <a href="#new-in-0516">New in 0.5.16</a> &nbsp;·&nbsp;
   <a href="#new-in-0515">New in 0.5.15</a> &nbsp;·&nbsp;
   <a href="#new-in-0514">New in 0.5.14</a> &nbsp;·&nbsp;
@@ -89,6 +90,13 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## Pending 0.5.17
+
+**0.5.17 candidate** (Android version code 23) is awaiting release. The signed download above remains **0.5.16**.
+
+- **Touch after a resize.** If the window resizes while you hold **Dual screen**, **Swap screens** can move under your finger. Lifting your finger now leaves that setting unchanged. Tap again in the new layout.
+- **Lower screen after wake.** A new [Android emulator test](docs/build.md#android-emulator) checks that both screens redraw after sleep with **Activity first** selected. Physical AYN Thor visibility remains unverified.
 
 ## New in 0.5.16
 

@@ -300,7 +300,7 @@ impl Surface {
         model.poll();
         // A live EGL surface can resize without a new View. Never map a tap
         // at the new scale onto the previous frame's rows or buttons.
-        self.view.clear_resized_hits(self.layout_size, self.size);
+        self.view.clear_resized_hits(self.layout_size, self.size, t);
         self.view.input(model, keys, ppp, t);
         let animate = !model.prefs.reduce;
         let selection = if role == Role::Hero && !model.editing() {
@@ -593,12 +593,12 @@ fn resize_retires_taps_until_redraw_but_keeps_navigation() {
         draw(&mut view, &mut model, old);
         // Dual screen on the old panel, Swap screens at the new scale.
         let tap = Key::Tap(276., 125.);
-        view.clear_resized_hits(old, next);
+        view.clear_resized_hits(old, next, 1.1);
         view.input(&mut model, &[tap, Key::Down], scale(next), 1.1);
         assert!(model.prefs.dual && !model.prefs.swap);
         assert_eq!(model.cursor, 1);
         draw(&mut view, &mut model, next);
-        view.clear_resized_hits(next, next);
+        view.clear_resized_hits(next, next, 1.2);
         view.input(
             &mut model,
             &[Key::Tap(276., 205. * scale(next))],
@@ -606,10 +606,77 @@ fn resize_retires_taps_until_redraw_but_keeps_navigation() {
             1.2,
         );
         assert!(model.prefs.swap);
-        view.clear_resized_hits(next, old);
+        view.clear_resized_hits(next, old, 1.3);
         view.input(&mut model, &[Key::Reconnect], scale(old), 1.3);
         assert!(model.reconnect);
         view.input(&mut model, &[Key::Back], scale(old), 1.4);
+        assert_eq!(model.route, Route::Home);
+        drop(model);
+        let _ = std::fs::remove_dir_all(path);
+    }
+}
+
+#[test]
+fn held_tap_cannot_cross_a_resize_even_after_multiple_redraws() {
+    use crate::model::{Action, Route};
+    const ORIGIN: i64 = 20_000_000_000;
+    let tap = Key::Tap(276., 125.);
+    let old = [960, 540];
+    for (role, next) in [(Role::Controls, [640, 320]), (Role::Solo, [400, 800])] {
+        let path = std::env::temp_dir().join(format!("romgi-held-{}-{role:?}", std::process::id()));
+        let mut model = Model::new(path.clone());
+        model.set_input_origin(Some(ORIGIN));
+        model.linked = role == Role::Controls;
+        model.act(Action::Go(Route::Settings));
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let mut previous = old;
+        let mut frame = |model: &mut Model, size: [u32; 2], t, keys: &[Key]| {
+            let ppp = scale(size);
+            let rect = Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp);
+            view.clear_resized_hits(previous, size, t);
+            previous = size;
+            view.input(model, keys, ppp, t);
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                view.draw(ctx, model, role, rect, t)
+            });
+        };
+        frame(&mut model, old, 1., &[]);
+        // Down on Dual screen, release at the same pixels over Swap screens.
+        let held = tap.pressed_at(ORIGIN + 1_050_000_000);
+        frame(&mut model, next, 1.1, &[]);
+        frame(&mut model, next, 1.2, &[]);
+        frame(&mut model, next, 1.3, &[held]);
+        assert!(!model.prefs.swap, "{role:?}: held tap swapped panels");
+        assert_eq!(model.cursor, 0);
+        // Only taps depend on geometry. A held controller button can still
+        // change Refresh rate in the same batch as directional navigation.
+        let high = model.prefs.high;
+        let ok = Key::Ok.pressed_at(ORIGIN + 1_050_000_000);
+        frame(&mut model, next, 1.4, &[Key::Down, Key::Down, ok]);
+        assert_ne!(model.prefs.high, high);
+        // A fresh tap can span ordinary redraws without losing its target.
+        let fresh = tap.pressed_at(ORIGIN + 1_450_000_000);
+        frame(&mut model, next, 1.5, &[]);
+        frame(&mut model, next, 1.6, &[fresh]);
+        assert!(model.prefs.swap);
+
+        // A second resize retires a press on a button as well as row taps.
+        let back = Key::Tap(50., 25.);
+        frame(&mut model, old, 1.7, &[]);
+        frame(
+            &mut model,
+            old,
+            1.8,
+            &[back.pressed_at(ORIGIN + 1_650_000_000)],
+        );
+        assert_eq!(model.route, Route::Settings);
+        frame(
+            &mut model,
+            old,
+            1.9,
+            &[back.pressed_at(ORIGIN + 1_850_000_000)],
+        );
         assert_eq!(model.route, Route::Home);
         drop(model);
         let _ = std::fs::remove_dir_all(path);

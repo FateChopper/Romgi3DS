@@ -1213,7 +1213,7 @@ impl Model {
             .is_some_and(|when| when >= review.after && when <= self.ticks)
     }
 
-    fn press_time(&self, down: i64) -> Option<f64> {
+    pub(crate) fn press_time(&self, down: i64) -> Option<f64> {
         let origin = self.input_origin_ns?;
         Some(down.saturating_sub(origin) as f64 / 1e9)
     }

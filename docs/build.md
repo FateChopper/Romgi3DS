@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.16 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16)** advances the Android version code from **21** to **22**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.16.md)
+**0.5.17 candidate** targets Android version code **23**. Until publication, use the signed **0.5.16** APK below.
+
+**[0.5.16 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16)** advanced the Android version code from **21** to **22**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.16.md)
 
 **[0.5.15 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15)** advanced the Android version code from **20** to **21**. The reviewed source passed 191 Rust tests, a separate offline replay with synthetic Switch feeds, Clippy and dual EGL checks. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md)
 
@@ -24,6 +26,8 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+The **0.5.17** host test `held_tap_cannot_cross_a_resize_even_after_multiple_redraws` presses **Dual screen**, resizes the same Settings view and releases at the original coordinates after two redraws. **Swap screens** must stay off in both the dual-screen controls and single-screen layouts. A fresh tap can toggle it. The test uses synthetic press times and also checks controller input and the Back button. The filter needs a known input clock origin. This test does not cover Android window recreation.
 
 The 0.5.16 host tests cover these regressions.
 
@@ -172,6 +176,8 @@ After wake, the test taps **Reconnect** at the bottom right of the preview on di
 With the simulated lower panel still attached, the test taps **One screen** on the main display. It checks that the lower activity closes and stays closed through a retry interval and a process restart. The controller then turns **Dual screen** back on. A fresh frame and a visible Presentation must appear on the same display. Compare `thor-single.png`, `thor-single-restart.png` and `thor-dual-return.png`.
 
 The 0.5.9 test selects **Activity first** and checks that the current Presentation stays open. After a force-stop and restart it requires exactly one companion launch, fresh frames on both screens and no new Presentation frames. In the 0.5.11 device script, **R3** on the host while the Activity is linked must restore a Presentation on the same panel. Compare `thor-startup-setting.png`, `thor-activity-first.png` and `thor-activity-reconnect.png`.
+
+In **0.5.17**, the **Activity first** test puts the emulator to sleep for seven seconds with the lower panel still attached. It records frame counts while asleep and requires fresh frames on both displays after wake, with the same process and both Activities on top. A host check before the companion resumes can trigger one replacement. Six seconds later, the test checks again for the same windows, no further launch and no Presentation frames. Compare `thor-activity-wake.png` with `log.txt` before the **R3** check. This check cannot establish visibility on physical AYN Thor hardware.
 
 The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
 
