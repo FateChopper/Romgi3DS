@@ -773,10 +773,11 @@
     "owner8.md": "# D8 • 0.5.21 frozen host QA\n\n**Pass for the frozen tree.** Before and after testing, review/sha matched the supplied candidate `16309f6251719cc67778bc72b3a5bedfaffcd8d8`. The staged tree matched review/tree at `6b22c79175b1e7158b0fc7d1fe967d2f962d01e3`, with no unstaged changes. The diff against the local baseline tree `5ab43840da192488a9b24a7ae25595b9a7ff6b23` matched review/changes.diff byte for byte. The remote commit is absent from the local baseline repository, so the integrator must confirm its mapping to the tree.\n\n## Independent suite\n\nFrom r521, `bash review/suite.sh > review/owner8.log 2>&1` exited 0. All 33 simulated panel-window checks and 10 Presentation touch tests passed. Shell syntax checks for the emulator and build scripts, diff whitespace, Rust formatting and locked all-target Clippy with warnings denied passed. The library suite passed 214 tests, including the two new solo tests. The one ignored replay passed separately against local US, GB and HB snapshots with 128, 128 and 160 titles. Software EGL passed all 30 routes in three layouts, live resizing, role swap and single-screen fallback. See review/{owner8,tests,clippy,snapshot,egl}.log.\n\n## D1-521-01 • P2 • Integrator report • D1 owner • D8 retest passed\n\nOn a Thor-sized panel in Auto, start with a working Presentation. Press L3, wait through several solo frames and press R3 in the same host session. The first request should try Activity. The old Retry::observe in src/display.rs forgot the working transport, so automatic geometry detection could reopen the same covered window and leave controls inaccessible.\n\n- `bash review/solo.sh base` reproduced 36 wrong first routes in 72 cases and exited 101 on the zero-error assertion. `bash review/solo.sh work` returned zero wrong routes and exited 0. The grid exercises two prior transports, two policies, both Thor orientations, three solo durations and three counts of empty probes. See review/owner8-{red,green}.log.\n- An independent temporary rustc harness exercised Retry and launch_candidates directly. Its 648 cases combined two prior transports, both startup policies, three geometries including a non-Thor panel, three outgoing peer values repeated over 60 solo frames, zero through eight dropped or empty probes with repeated manual input, and acceptance or refusal of the first launch. Every first callback requested the alternate transport. Presentation refusal tried Activity in the same probe. A subsequent probe without a frame alternated from the actual last attempt. Automatic and fresh-host starts followed startup policy. See review/owner8-order.log.\n\n## Emulator coverage and limits\n\nIn scripts/test-device.sh, check_solo_reconnect now runs before the force-stop with Auto still active, then again with Activity first. src/android.rs captures startup policy once per session and emits the smoke-only Trying log immediately before the Java route call. The test filters by process ID and checks the first new request on the same display. It separately checks solo inactivity, a fresh frame, visibility across a retry interval and requested versus assigned Activity destination. The existing no-frame fallback remains allowed. See review/qa-plan.md for pre-freeze shell simulation and capture checks.\n\nAndroid CI artifacts remain a separate check. This host run did not test physical AYN Thor visibility, latency or real controller delivery. No device, APK, signing, external network or provider access was used.\n",
     "owner7.md": "# D7 · Graphics, display recovery and audio · 0.5.21\n\n## D1-521-01 · D7 independently verified\n\nThe 0.5.20 baseline chose the same route on all 16 reconnects. The 0.5.21 candidate tried the alternate route first on all 16. The staged and working files matched for display.rs (75106cc) and android.rs (2229236). The baseline display.rs was f96ec81.\n\n| Startup setting | Baseline sequence | Candidate sequence |\n|---|---|---|\n| Auto | Presentation → Presentation → Presentation | Presentation → Activity → Presentation |\n| Activity first | Activity → Activity → Activity | Activity → Presentation → Activity |\n\nRun `bash review/owner7-routes.sh` from r521. The script uses a disposable copy and compares both versions in one test build. It extracts the host role and reconnect logic from android.rs and runs the actual View input path, Model, Panel, Retry and launch_candidates. Android device discovery, successful frame notifications and launch acceptance are simulated. The script records the first route passed to the launch callback. It checks the incoming panel's authorization and link before the next L3.\n\nFor each startup setting, each orientation of the 1240 × 1080 lower display and each wake case, the same host performed two consecutive L3 and R3 cycles. L3 retired the companion and invalidated its launch generation. During 20 solo frames the host stayed in Solo and made no launch. In the delayed case, the first R3 found no awake destination and the next R3 found the panel. Every cycle injected an obsolete launch reply before the successful probe. The host stayed in Solo until a new panel drew. See owner7-routes.log.\n\nThe display and model filter passed 43 tests, including dropped callbacks, stale frames, no confirmed route, preference changes, and recovery shortcuts. See owner7-display.log. Reproduce from r521 with `source ./env`, `cd app`, then `../review/run cargo test --locked --lib -- display::tests:: hero_one_screen stick_reconnect hero_reconnect lower_screen_startup`.\n\n## Visible work and audio\n\nFrom r521, run the following scripts with bash. Each has a matching .log in review.\n\n- `review/owner7-check.sh` passed 25 focused tests. One audio eligibility test also appears in the display run. Favorites formatted five of 4,096 rows and retained the selected index. Of 505 Switch detail rows, Hero formatted one and Controls four. The tests also covered independent refresh rates, tap invalidation across resize and role changes, stereo loop boundaries, gain reversal, cancellation of queued covers, sharing in-flight decoding, cache fallback and retry.\n- `review/owner7-covers.sh` exercised egui contexts with local channels. A stale hidden reply left the upload slot available. Calling begin_pass twice still admitted only one current texture. A context change released four cached textures, reset byte accounting and rejected a late completion even when the new request used the same URL.\n- `review/owner7-audio.sh` and `review/owner7-wake-audio.sh` used Session::audio and the audio worker with a simulated NDK endpoint. One stream continued through host frame loss and 500 updates with the peer eligible. Covering the remaining peer drained and closed that stream. Gain stayed zero through 500 updates after Resume until a fresh swap restored 0.64. Through retirement, host recovery, mute, unmute and teardown, peak live streams stayed at one and no handles remained. Opens and stops were three each for the first probe and four each for the wake probe.\n\n## Software EGL\n\nFrom r521, run `source ./env`, `cd app`, then `LP_NUM_THREADS=2 ../review/run cargo run --locked --example dual_test`. The simultaneous contexts, mute action, role swap, solo fallback, transition reversal, 30 routes in three layouts and live resize passed. See owner7-egl.log.\n\n`bash review/owner7-time.sh` from r521 rendered Home concurrently on two software EGL pbuffers with a shared model and LP_NUM_THREADS=2 in a disposable unoptimized build. All 12 measured readbacks per panel after three warmups passed pixel variation and dimension checks. Times are milliseconds per frame, from owner7-time.log.\n\n| Panel | Statistic | Layout | Render submission | Swap | Readback |\n|---|---|---:|---:|---:|---:|\n| Hero 1920 × 1080 | Median | 0.792 | 11.622 | 0.019 | 358.262 |\n| Hero 1920 × 1080 | Mean | 1.655 | 13.220 | 0.024 | 410.644 |\n| Controls 1240 × 1080 | Median | 1.953 | 7.854 | 0.019 | 533.327 |\n| Controls 1240 × 1080 | Mean | 3.566 | 17.800 | 0.019 | 559.607 |\n\nThe shared CPU was running other work. Timing excludes barrier waits and model lock acquisition. Readback includes outstanding graphics work and copying. These checks do not establish device frame rates, Android callback scheduling, actual display visibility, controller event delivery or audible output.\n",
     "owner1.md": "# D1 Android lifecycle and lower display\n\n**D1-521-01 · P2 · Integrator report · D1 owner · fixed locally**\n\n**Reproduction and risk.** Use Auto with a 1240 × 1080 lower display. A Presentation can swap frames successfully while Android covers it. In the same host session, press L3 to use one screen, let the host observe several solo frames and press R3. The next launch should try Activity first. Before the fix, `Retry::observe(false, …)` reset to `Detect`, so Auto selected Presentation again. This could leave controls covered even after the user requested recovery.\n\n**Owner reply.** Accepted. In `src/display.rs`, repeated solo observations preserve only a previously confirmed `Working` route as `Dormant`. No peer, display ID, launch token or surface is retained in that state. An outgoing peer seen during solo cannot establish a route. Pending requests and unconfirmed attempts are canceled. The existing `Panel::disable_dual` still retires companions and revokes launches.\n\nBoth R3 and turning Dual screen back on in Settings set the model's manual reconnect flag. A manual probe switches the dormant route once, and the request survives repeated presses, empty probes and dropped callbacks until a real attempt or a new drawing peer. Automatic probes from dormant use startup detection. A new host starts with the existing Auto or Activity first preference. Failed launches retain the existing fallback rules.\n\n**Evidence.** In the first baseline reproduction, the candidate launcher returned `Some(Presentation)` instead of `Some(Activity)`. The final regression test also checks the initial manual probe, which returned `None` instead of `Some(Activity)` on baseline production code. The baseline solo filter had two passes and one failure. All 38 display tests pass both standalone and through Cargo after the change. The new tests cover both routes and both startup preferences, repeated solo frames, empty probes, a real attempt with fallback, and cancellation of unconfirmed routes. Rustfmt and whitespace checks passed.\n\n**D8 integration.** With integrator approval, `src/android.rs` now logs `Trying {route:?} on display {dest}` in `open_other` before each Android launch call in device-smoke builds only. This lets QA distinguish the first route from a later successful fallback. The script's `route_requests` parser preserved the order of synthetic Presentation and Activity log lines and discarded an unrelated display check. The shell syntax check passed.\n\nRun from r521 with the local toolchain.\n\n```bash\nsource ./env\ncd app\n../review/run bash -c 'rustc --edition 2021 --test src/display.rs -o \"$TMPDIR/d1\" && \"$TMPDIR/d1\"'\n../review/run cargo test --offline --locked --lib display::tests\nrustfmt --edition 2021 --check src/display.rs src/android.rs\ngit diff --check -- src/display.rs src/android.rs\nbash -n scripts/test-device.sh\n```\n\n**Limits.** Host tests verify route selection. Android may still deny a launch or cover the new window. The local Rust toolchain lacks the ARM64 Android standard library, so the Android-only log awaits CI compilation. No APK, emulator or physical handheld was used in this owner check.\n",
-    "retest0.md": "# Independent retest by the integrator\n\nD1-521-01, P2, reported by the integrator to D1. I independently reproduced the loss of the working route on the main tree and repeated the same test against the owner patch. From the run folder, `bash review/solo.sh base` detected 36 incorrect route selections in 72 cases and exited with an assertion failure as expected. `bash review/solo.sh work` selected the alternate method first in all 72 cases.\n\nThe test drives Retry and launch_candidates on synthetic display 4. It crosses two confirmed routes, both startup preferences, both orientations of a 1240 × 1080 panel, one, five or 120 solo frames and zero, one or three empty probes before a display is available. The first solo observation includes the outgoing peer. I accept the owner fix for this reproduction. It does not establish physical visibility on a Thor.\n"
+    "retest0.md": "# Independent retest by the integrator\n\nD1-521-01, P2, reported by the integrator to D1. I independently reproduced the loss of the working route on the main tree and repeated the same test against the owner patch. From the run folder, `bash review/solo.sh base` detected 36 incorrect route selections in 72 cases and exited with an assertion failure as expected. `bash review/solo.sh work` selected the alternate method first in all 72 cases.\n\nThe test drives Retry and launch_candidates on synthetic display 4. It crosses two confirmed routes, both startup preferences, both orientations of a 1240 × 1080 panel, one, five or 120 solo frames and zero, one or three empty probes before a display is available. The first solo observation includes the outgoing peer. I accept the owner fix for this reproduction. It does not establish physical visibility on a Thor.\n",
+    "retest8.md": "# D8 • Independent candidate CI retest\n\n**D1-521-01 passed on the Android 13 x86_64 emulator.** I found no blocking defect in the supplied candidate artifacts for `16309f6251719cc67778bc72b3a5bedfaffcd8d8`. The staged tree still matched `6b22c79175b1e7158b0fc7d1fe967d2f962d01e3`, the diff matched review/changes.diff and there were no unstaged changes. I used the supplied artifact digests to identify the downloads. Remote run provenance remains with the integrator.\n\n## First request after L3 and R3\n\nI matched the sequence in scripts/test-device.sh to device/log.txt and the capture order. The smoke log records each attempt before Android accepts it. The original issue was a return to the same Presentation after switching to solo under Auto. Both runs now requested Activity first on the same 1080 × 1240 display 7. Both assigned the companion to 7, drew there and made no intervening or subsequent request before the planned force-stop.\n\n| Active policy and host PID | Prior Presentation frame | First Activity request | Assignment | First Activity frame | Elapsed from request |\n|---|---|---|---|---|---|\n| Auto, 8665 | 17:22:39.140 | 17:23:02.783 | 17:23:02.915 | 17:23:03.619 | 836 ms |\n| Activity first, 8961 | 17:24:07.463 | 17:24:30.550 | 17:24:30.692 | 17:24:31.618 | 1,068 ms |\n\nThe first session's startup setting screenshot says the change applies on next app start. Its only requests were Presentation then Activity (log lines 303–317). After restart, the second session requested Activity, then Presentation on manual reconnect, then Activity after solo (lines 336–373). The script checks solo inactivity and the host and lower windows after a retry interval. It progressed to the folder picker and return captures. The archive has logcat and screenshots, with no separate key event trace or raw window dumps. These elapsed times measure request to first reported frame on this emulator.\n\n## Wake, cover and attachment\n\n- After Presentation sleep, PID 8298 drew a new host frame at 17:21:57.098 and a display 7 Presentation frame at 17:21:59.038. Host touch then switched to Activity. During the Activity sleep case, PID 8961 redrew displays 7 and 0 at 17:23:46.304 and 17:23:46.305 with the original Activity thread and no extra launch.\n- Independent windows on displays 2 and 4 were covered by Settings. Companion Activity frames resumed at 17:18:39.129 and 17:20:26.877. PID 6589 reattached to display 5 via Activity. Two empty probes kept the detached R3 request pending, then display 6 drew a Presentation despite its 744 × 648 size.\n- All 19 requests had matching frames under the same PID and display before the next request. All 11 Activity requests also had matching openings and assignments. I counted 12 host, 14 lower Activity and 8 Presentation first-frame events, including independent starts and redraws. The log contains 10 Hero and 22 Controls timing windows of 20 frames each, plus 29 Activity and one Presentation input-clock confirmations.\n\n## Captures and warnings\n\nAll 42 expected PNG names matched the script. Every image passed verification, full decoding and a pixel variation check. There were 41 landscape captures at 640 × 320 and one portrait folder picker at 320 × 640. I reviewed the contact sheet and key captures including startup, Activity reconnect, L3, R3 and the folder picker. The L3 image shows the simulator's recursive overlay mirror, also visible on the 0.5.20 baseline. The R3 image returns to the dual layout. These composite captures cannot establish physical Thor visibility.\n\nAll 60 warnings came from ActivityTaskManager. They included two Settings top-resumed timeouts, two launch wake-lock expirations (17:22:21.489 and 17:24:16.786), task cleanup around scripted force-stops, configuration and timing messages. The 0.5.20 main emulator log also had two warnings of each timeout type. I found no app warning, error, fatal signal, panic, ANR, rejected destination or failed Presentation in the captured log. The timeout messages alone do not identify their cause.\n\n## Archive and unsigned package\n\nBoth ZIP digests matched the supplied SHA-256 values. All entries passed CRC and unique-name checks. I compared all 43 device and two package entries byte for byte with their extracted copies.\n\n| File | SHA-256 |\n|---|---|\n| candidate.zip | `1d2f7ed8b683afa8f7f99c2f6c3e4f2f63040b357b21170d9c8baec31319ac20` |\n| device.zip | `036ff84bbc22fd35d2c026f6be2df30a1936dbee7f1c514c2df98b8aaff8a6fa` |\n| Romgi3Ds-arm64.unsigned | `a2354e00ef026bfd4e89c31a6ae4e99d375598f05ff9b1079e88dbcff4ddcc77` |\n\nI checked the 12,095,074-byte unsigned payload against its sidecar and reran review/package.py. Package dev.fatechopper.romgi3ds is 0.5.21, code 27, SDK 30/36, ARM64 only, with the expected permissions, launcher and private components. Debugging and backup are disabled. The ZIP and all four ELF load segments meet 16 KiB alignment. All four expected native exports and eight DEX bridge classes were present. The smoke test class and signature block were absent. This review covers the unsigned payload and the separate emulator run. Signed artifact compatibility and physical hardware require separate verification.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30T17:12:50.269Z",
+  "status": "Candidate approved for main",
+  "updatedUTC": "2026-12-30T17:28:12.236Z",
   "physicalThor": false,
   "issues": [
     {
@@ -814,13 +815,170 @@
     "f449694840faac7dbc93931a0a05a7b7a3a61734bf2ec003bc01992a1d62be27  docs/index.html",
     "a2505a56900852f12bec7fdf0807aa0c013eb24c81756da973c969a273ed2419  upstream.md"
   ],
-  "summary": "All ten teams confirmed the final diff. 90/90 reviews passed, the recovery fix was independently retested, no open findings. Android testing pending.",
-  "pending": "Check chatgpt/review-0521 before any new build. Await candidate Android CI and QA.",
+  "summary": "90/90 reviews passed with no open findings. QA confirmed display restoration, activity wake without replacement and offline ARM64 package checks. No physical Thor result.",
+  "pending": "Verify main head, main build and emulator runs before signing.",
   "suggestions": [
     {
       "id": "D6-520-S1",
       "note": "Optional recheck of file contents after publication to detect later same-length external modifications."
     }
   ],
-  "approvals": 90
+  "approvals": 90,
+  "candidateCI": [
+    {
+      "id": 52799928894,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163434505694,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52799928852,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163434504721,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12095074,
+    "sha256": "a2354e00ef026bfd4e89c31a6ae4e99d375598f05ff9b1079e88dbcff4ddcc77",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.21",
+    "versionCode": 27,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "7923af066b00ddc71bfef0de4757286a61bd769368f63987f89f437b1d9b965f",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "a6b174cedc1932352f90b5bb72c4c4cf3f99e0687c05cacd83a9ea0acdf22b7c",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "candidateArtifact": {
+    "id": 18260688714,
+    "run_id": 52799928894,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "1d2f7ed8b683afa8f7f99c2f6c3e4f2f63040b357b21170d9c8baec31319ac20",
+    "bytes": 6871938
+  },
+  "emulator": {
+    "id": 18262860729,
+    "run_id": 52799928852,
+    "name": "Android-display-check",
+    "sha256": "036ff84bbc22fd35d2c026f6be2df30a1936dbee7f1c514c2df98b8aaff8a6fa",
+    "bytes": 3877308,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 10,
+        "medianOfMeansMs": {
+          "layout": 0.1545,
+          "render": 36.5405,
+          "swap": 31.7475
+        }
+      },
+      "Controls": {
+        "windowsOf20": 22,
+        "medianOfMeansMs": {
+          "layout": 0.4005,
+          "render": 23.4755,
+          "swap": 75.457
+        }
+      }
+    },
+    "passChecks": true,
+    "solo": [
+      "Auto R3 from solo: first request Activity 7 (expected Activity 7)",
+      "Activity-first R3 from solo: first request Activity 7 (expected Activity 7)"
+    ],
+    "wake": "Activity wake companion launches: 0"
+  },
+  "timing": {
+    "../r520/device": [
+      {
+        "screen": 2,
+        "retire_ms": 5161,
+        "frame_ms": 6520
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5087,
+        "frame_ms": 6085
+      }
+    ],
+    "../r520/maindevice": [
+      {
+        "screen": 2,
+        "retire_ms": 5340,
+        "frame_ms": 6639
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5482,
+        "frame_ms": 6711
+      }
+    ],
+    "device": [
+      {
+        "screen": 2,
+        "retire_ms": 5396,
+        "frame_ms": 6551
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5458,
+        "frame_ms": 6853
+      }
+    ]
+  }
 }
