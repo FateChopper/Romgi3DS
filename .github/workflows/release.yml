@@ -111,10 +111,11 @@ jobs:
           apk=Romgi3Ds-arm64.apk
           "$tools/zipalign" -c -P 16 4 "$apk"
           signer=$("$tools/apksigner" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
-          [[ "$signer" == 04baa52587a49d84095d444ae3cae060a1f2707e3492d24930e3efd3ec8a1598 ]]
+          [[ "$signer" == 6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd ]]
           metadata=$("$tools/aapt2" dump badging "$apk")
-          grep -Fq "package: name='dev.fatechopper.romgi' versionCode='$code' versionName='$version'" <<< "$metadata"
+          grep -Fq "package: name='dev.fatechopper.romgi3ds' versionCode='$code' versionName='$version'" <<< "$metadata"
           grep -Fq "application-label:'Romgi3Ds'" <<< "$metadata"
+          grep -Fq "launchable-activity: name='android.app.NativeActivity'" <<< "$metadata"
           grep -Fxq "native-code: 'arm64-v8a'" <<< "$metadata"
           unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libromgi.so'
           # Check the shipped manifest, including the receiver that accepts
@@ -127,6 +128,11 @@ jobs:
           permissions = {p.get(android + "name") for p in manifest.findall("uses-permission")}
           if "android.permission.REQUEST_INSTALL_PACKAGES" not in permissions:
               raise SystemExit("Missing permission to request Android updates")
+          companions = [a for a in manifest.findall("application/activity")
+                        if a.get(android + "name") == "dev.fatechopper.romgi.Companion"]
+          if (len(companions) != 1 or companions[0].get(android + "exported") != "false"
+                  or companions[0].get(android + "taskAffinity") != "dev.fatechopper.romgi3ds.lower"):
+              raise SystemExit("Expected one private lower display activity with its own task")
           pickers = [a for a in manifest.findall("application/activity")
                      if a.get(android + "name") == "dev.fatechopper.romgi.RomFolders$Picker"]
           if len(pickers) != 1 or pickers[0].get(android + "exported") != "false":
@@ -165,7 +171,9 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: verified-apk
-          path: ${{ runner.temp }}/verified/Romgi3Ds-arm64.apk
+          path: |
+            ${{ runner.temp }}/verified/Romgi3Ds-arm64.apk
+            ${{ runner.temp }}/verified/Romgi3Ds-arm64.apk.sha256
           if-no-files-found: error
           retention-days: 1
 
@@ -192,18 +200,19 @@ jobs:
           [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$BASE" ]]
           [[ "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" == "$GITHUB_SHA" ]]
           [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" > Romgi3Ds-arm64.apk.sha256
-          sha256sum -c Romgi3Ds-arm64.apk.sha256
+          [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
+          printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          Install **Romgi3Ds-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3.
+          **One-time move to a separate app** · Install **Romgi3Ds-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3. The matching **Romgi3Ds-arm64.apk.sha256** file lets you verify the download.
 
-          Install over the signed 0.4.1 beta to keep your catalogs, favorites and download queue. Romgi3Ds Test uses separate storage.
+          Romgi3Ds 0.5.8 installs alongside 0.4.1 and Romgi3Ds Test. Keep your older app and its data. Each app has separate private storage, so catalogs, favorites, API keys, the download queue and private files stay with the app that created them.
+
+          Open the new app, import your catalogs and reconnect any providers you use. To keep accessible copies of completed downloads, use **Save to Downloads** in the older app. Future releases with the same new application ID and signing certificate can update this installation in place.
 
           **New in 0.5.8 (Android version code 14)**
 
           - **Catalog** includes US and UK Switch listings and 4TU homebrew. Import metadata for offline browsing and favorites. Switch aliases in existing catalogs share a single system filter.
-          - **Settings → Choose ROMs folder** connects an internal or SD card folder. New compatible downloads are copied into matching system subfolders. Use **Library → Copy to ROMs folder** for older downloads. The private originals stay in Library.
-
+          - **Settings → Choose ROMs folder** connects an internal or SD card folder. New compatible downloads are copied into matching system subfolders. For completed games in this app, use **Library → File details → Copy to ROMs folder**. The private originals stay in Library.
           - If Android covers the lower controls, tap **One screen** on the preview. The main panel keeps the controls across restarts. Choose **Settings → Reconnect screen** to use both panels again.
           - Turning off dual mode retires the old lower window immediately. A quick second press after **Swap screens** no longer reverses the swap while the other panel shows the old layout.
           - **Settings → App updates** checks GitHub at startup at most once every 12 hours. Choose **Check now** anytime or turn off automatic checks. Downloads require a tap. Romgi3Ds verifies the checksum, app ID, version and signer before Android asks for confirmation.

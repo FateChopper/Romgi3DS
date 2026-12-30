@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.fatechopper.romgi"
+    package="dev.fatechopper.romgi3ds"
     android:versionCode="14"
     android:versionName="0.5.8">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
@@ -64,8 +64,8 @@
         <!-- An alias resolves to the same activity. Give the lower panel its
              own activity class and task while sharing the Rust session. -->
         <activity
-            android:name=".Companion"
-            android:taskAffinity="dev.fatechopper.romgi.lower"
+            android:name="dev.fatechopper.romgi.Companion"
+            android:taskAffinity="dev.fatechopper.romgi3ds.lower"
             android:launchMode="standard"
             android:excludeFromRecents="true"
             android:resizeableActivity="true"

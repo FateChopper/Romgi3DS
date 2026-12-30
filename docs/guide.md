@@ -2,15 +2,31 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**0.4.1** is the [signed Android download](https://github.com/FateChopper/romgi/releases/tag/v0.4.1). Sections marked **0.5.8** describe the reviewed source only. An update for existing installations requires the original signing key.
+**Beta 0.5.8** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.8)
 
-[Installation](#update-the-original-app) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
+[Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-## Update the original app
+## Installation
 
-Install the [signed release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) over an older official build to keep your catalogs, favorites and downloads. If Android reports a signature conflict, **keep the installed app** and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling erases local data.
+Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser or file manager you used to install the APK. Confirm **Install** and open **Romgi3Ds**. First time here? [Add your first catalog](#get-started).
 
-**In the 0.5.8 source**, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
+## Moving from an older app
+
+**Keep the old app installed.** Android treats 0.5.8 as a separate app because it uses a new package and signing certificate. It can sit alongside 0.4.1 or Romgi3Ds Test. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android ID is `dev.fatechopper.romgi3ds`.
+
+Use this checklist once. Android keeps each app’s private data separate, so the new app starts with an empty Library, favorites and queue.
+
+1. **Finish and export files in the old app.** Finish any transfers you want to keep. For each completed file, open **Library → File details → Save to Downloads**. Check the copy in `Downloads/Romgi` using Android Files. Partial files and queued transfers stay in the old app.
+2. **Import your catalogs again in 0.5.8.** Choose **Catalog → Romgi catalog → Import catalog**, or [use the original database or address](../upstream.md#add-a-catalog). For another catalog, open **Catalog → Saved catalogs** and repeat. Recreate favorites with **Y** in title details.
+3. **Choose a destination.** In the new app, select **Settings → Choose ROMs folder**. Grant access to the parent of your system folders on internal storage or an SD card. This sets the destination for [new eligible downloads](#copy-downloads-to-a-roms-folder-in-beta-058).
+4. **Copy older exports with Android Files.** Copy each file from `Downloads/Romgi` into the matching system subfolder, such as `ROMs/gba`. Create that subfolder if needed. Check the copies before relying on them. Selecting a folder does not import these files into the new Library.
+5. **Reconnect optional accounts.** Enter your [TorBox](#connect-torbox) or [SteamGridDB](#steamgriddb-in-beta-058) key again. Settings and saved keys remain private to each app.
+
+## Future updates
+
+Future signed releases update 0.5.8 in place. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+
+Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
 When a newer release is available, choose **Download update**. If Android asks for permission to install apps from Romgi3Ds, allow it, return and choose **Continue installation**. Confirm the update in Android. The app only downloads an APK when you request it.
 
@@ -33,7 +49,7 @@ Review **Metadata only**, then choose **Import catalog** to download the list. A
 
 1. Open **Settings → Choose ROMs folder**. Check the suggested folder in Android’s picker, or open or create a writable folder such as `ROMs` on internal storage or an SD card. Select the parent of your system folders, then choose **Use this folder** and allow access.
 2. Romgi3Ds remembers your choice. As eligible catalog downloads finish, it copies them into matching system folders or creates missing ones. The original stays in **Library**, so leave space for both copies.
-3. For an older game or a retry, open **Library → File details → Copy to ROMs folder**. Choosing a folder leaves existing Library items in place. [See supported files, conflicts and changing folders](../upstream.md#roms-folder-copies).
+3. For a game already in the **0.5.8 Library** or a retry, open **Library → File details → Copy to ROMs folder**. Use [Android Files for exports from earlier apps](#moving-from-an-older-app). [See supported files, conflicts and changing folders](../upstream.md#roms-folder-copies).
 
 ## Get API keys in Beta 0.5.8
 
@@ -70,7 +86,7 @@ Dual screen is experimental on the AYN Thor. Turn on both panels before launchin
 
 Turn on **Dual screen**. If the lower panel still shows Android, dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. [Check the display status](build.md#lower-screen-troubleshooting). Android can cover the lower window even when both displays report frames.
 
-**In the 0.5.8 source**, use the buttons along the bottom of the preview if you cannot reach the controls.
+Use the buttons along the bottom of the preview if you cannot reach the controls.
 
 | Button | What it does |
 | --- | --- |

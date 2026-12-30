@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 
 /** Offline fixtures compiled into the Android smoke build only. */
 public final class ReleaseFeedTest {
-    private static final String APP = "dev.fatechopper.romgi";
+    private static final String APP = "dev.fatechopper.romgi3ds";
     private static final String TEST = APP + ".preview";
     private static final String SHA = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
@@ -69,7 +69,12 @@ public final class ReleaseFeedTest {
                 .put(release("v0.5.10")).put(release("v0.5.9")).put(release("test-v0.7.0"))
                 .put(release("v0.6.0").put("draft", true)).put(release("v0.8.0-rc"))
                 .put(release("v0.05.11")).put(release("v999999999999.0.0"));
-        ReleaseFeed.Release next = ReleaseFeed.select(APP, "0.5.3", releases);
+        JSONArray cutover = new JSONArray().put(release("v0.4.1"))
+                .put(release("test-v0.5.1")).put(release("v0.5.8"));
+        require(ReleaseFeed.select(APP, "0.5.8", cutover) == null);
+        reject(() -> ReleaseFeed.select("dev.fatechopper.romgi", "0.4.1", cutover));
+        reject(() -> ReleaseFeed.select("dev.fatechopper.romgi.preview", "0.5.1", cutover));
+        ReleaseFeed.Release next = ReleaseFeed.select(APP, "0.5.8", releases);
         require("0.5.10".equals(next.version) && next.size == 3 && SHA.equals(next.sha256));
         require(ReleaseFeed.select(APP, "0.5.10", releases) == null);
         require(ReleaseFeed.select(APP, "1.0.0", releases) == null);

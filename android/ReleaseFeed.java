@@ -21,7 +21,9 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Anonymous GitHub release checks. Called only on the updater's background thread. */
 final class ReleaseFeed {
-    private static final String APP = "dev.fatechopper.romgi";
+    // The Java namespace is unchanged. Only the permanent 0.5.8+ install
+    // is eligible for updates, never a legacy or emulator package.
+    private static final String APP = "dev.fatechopper.romgi3ds";
     private static final String API =
             "https://api.github.com/repos/FateChopper/romgi/releases?per_page=100&page=";
     private static final String ASSETS = "https://github.com/FateChopper/romgi/releases/download/";

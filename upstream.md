@@ -2,6 +2,12 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
+## Moving from 0.4.1 or Test
+
+**Keep the old app installed.** The new Romgi3Ds icon has a navy border. Android gives 0.5.8 its own storage, so [follow the one-time setup guide](docs/guide.md#moving-from-an-older-app) to import catalogs again, recreate favorites and reconnect accounts. The old queue, private downloads and API keys stay with the old app.
+
+For each completed file in the old app, choose **Library → File details → Save to Downloads**. In the new app, [choose a ROMs folder](#roms-folder-copies) for future copies. Use Android Files to copy existing exports from `Downloads/Romgi` into the appropriate system subfolders. The new Library tracks downloads made in the new app.
+
 ## Add a catalog
 
 On a fresh install, open **Catalog**. If you already have a database, open **Catalog → Saved catalogs** to find the same import options.
@@ -79,7 +85,7 @@ In Android’s picker, choose internal storage or your SD card, then open or cre
 - **New downloads.** The app copies completed catalog ROMs, disc images and archives in supported formats (for example, `.gba`, `.chd` and `.zip`) into their system folders. Catalog transfers can use direct HTTPS or TorBox. Personal **TorBox → My files** transfers, partial files and unknown systems are skipped. The app keeps the original in **Library**. Budget space for a second full copy, even on the same drive.
 - **Folder matching.** A single matching name wins regardless of case. Otherwise the app can reuse a recognized alias, such as `Game Boy Advance` for `gba`. If neither exists, it creates the system folder, for example `gba`. If several aliases match without an exact match, the app stops. Resolve the ambiguity before retrying.
 - **Duplicates and conflicts.** For a matching filename the app checks file length and SHA-256. Identical contents produce **Already filed**. Different contents stop the copy without overwriting the existing file. Resolve a name conflict in Android Files and retry. A new copy is verified before it receives its final name.
-- **Older games and retries.** Selecting a folder does not copy the whole Library. Open an eligible item in **Library → File details → Copy to ROMs folder**. If prompted to choose a folder here, select it first and then choose **Copy to ROMs folder**. For a failed copy, check free space, card availability and folder access. **Save to Downloads** remains a separate option.
+- **Earlier downloads in this app and retries.** Selecting a folder does not copy the whole Library. Open an eligible item in **Library → File details → Copy to ROMs folder**. If prompted to choose a folder here, select it first and then choose **Copy to ROMs folder**. For a failed copy, check free space, card availability and folder access. **Save to Downloads** remains a separate option.
 - **Change folders.** Choose **Settings → Disconnect ROMs folder**, then **Choose ROMs folder**. Disconnecting leaves your downloads and previously copied games intact. If Android revokes access, select the folder again.
 
 For a new source, try a small authorized file. Check its size, pause the transfer, restart the app and confirm that the completed file appears once in **Library**. For automated catalog and queue checks, see [Build and test](docs/build.md).

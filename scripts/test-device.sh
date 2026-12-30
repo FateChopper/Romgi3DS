@@ -8,12 +8,10 @@ function device_adb() {
   timeout -k 3s 30s adb "$@"
 }
 case "$(device_adb get-serialno)" in emulator-*) ;; *) echo "Use a fresh emulator"; exit 1 ;; esac
-package=dev.fatechopper.romgi
-companion=.Companion
-if [[ "${GITHUB_ACTIONS:-}" == true && "${ROMGI_SIGNED_BETA:-0}" != 1 ]]; then
-  companion="$package.Companion"
-  package="$package.preview"
-fi
+# Both local and CI x86_64 builds use their own app ID. The companion's
+# Java class stays in the original namespace, so ".Companion" is incorrect.
+readonly package=dev.fatechopper.romgi3ds.preview
+readonly companion=dev.fatechopper.romgi.Companion
 mkdir -p captures/device
 function save_log_and_reset_display() {
   device_adb logcat -d -s Romgi:V AndroidRuntime:E RustStdoutStderr:V libc:F ActivityTaskManager:I | tee captures/device/log.txt || true
@@ -21,6 +19,8 @@ function save_log_and_reset_display() {
 }
 trap save_log_and_reset_display EXIT
 device_adb install -r target/android/Romgi3Ds-x86_64.apk
+device_adb shell pm list packages "$package" | tr -d '\r' | grep -Fx "package:$package"
+echo "Checking lower-screen component $package/$companion"
 device_adb logcat -c
 # The app's first frame and a screenshot are the readiness signals. The
 # activity manager's synchronous -W wait can stall on a cold virtual device.
@@ -48,14 +48,16 @@ function capture_display() {
 # Android 13 lists each display's activity history from front to back.
 # Looking only at the focused package can accidentally pass on display 0.
 function wait_for_display_top() {
-  local dump top
+  local dump top component=" $2/${3:-}"
   for i in {1..30}; do
     dump=$(device_adb shell dumpsys activity activities)
     top=$(awk -v id="#$1" '
       $1 == "Display" && $2 ~ /^#[0-9]+$/ { selected = ($2 == id) }
       selected && /Hist[[:space:]]+#[0-9]+: ActivityRecord/ { print; exit }
     ' <<< "$dump")
-    if [[ "$top" == *" $2/${3:-}"* ]]; then
+    # Require the full class token when supplied. Settings may use any
+    # activity in its own package, while Romgi's two display roles differ.
+    if [[ "$top" == *"$component"* && ( $# == 2 || "$top" == *"$component "* || "$top" == *"$component}"* ) ]]; then
       echo "Display $1 top activity: $top"
       return 0
     fi

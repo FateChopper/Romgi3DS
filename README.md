@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.4.1 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.8 beta APK for ARM64"></a>
   <br>
-  <strong>Beta 0.4.1</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Beta 0.5.8</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.4.1">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.8">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -20,15 +20,15 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
-  <a href="#whats-in-development">In development</a> &nbsp;·&nbsp;
+  <a href="#new-in-058">New in 0.5.8</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Which version should I install?** [0.4.1](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) is the latest signed beta for the original app. The 0.5.8 source has passed review. Its APK is waiting for the original signing key. Keep your existing installation and data.
+> **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Beta 0.5.8 installs alongside it. Look for the **navy border** on the new Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app. Future signed updates install over 0.5.8.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If you have the official 0.3.0 or 0.4.0 build, install over it. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -47,7 +47,7 @@ Wake both screens before launching. From **Browse** on the main menu, press **Le
 
 **Still seeing Android on the lower panel?** Dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. Check the status under that row. Even “Frames on 0 and 4” can mean another window covers the app. [Troubleshoot the lower screen](docs/build.md#lower-screen-troubleshooting).
 
-The 0.5.8 source adds **One screen**, **Reconnect** and **Swap screens** on the preview. Recovery passed on the Android emulator. A physical Thor still needs testing.
+Use **One screen** on the preview to bring controls back to the main display. **Reconnect** tries another display method and **Swap screens** exchanges the two views. Recovery passed on the Android emulator. A physical Thor still needs testing.
 
 ## Controls
 
@@ -71,9 +71,7 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
-## What’s in development
-
-**0.5.8 is available as [reviewed source](https://github.com/FateChopper/romgi/tree/0f99265172b79bdf788683a4829422258f69e6c5).** These features are awaiting a signed release and are absent from the 0.4.1 download above.
+## New in 0.5.8
 
 | Feature | How it works in 0.5.8 |
 | --- | --- |
@@ -91,13 +89,13 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
   <img src="docs/rom-folder-settings.png" width="49%" alt="Choose ROMs folder highlighted in Settings">
 </p>
 
-These screenshots come from the Android 13 emulator. [See the folder picker, display recovery and test results](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
+These screenshots come from the Android 13 emulator. [See the folder picker and display recovery checks](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 </details>
 
 ## Build and project information
 
-[Build and test](docs/build.md) · [Complete user guide](docs/guide.md) · [0.5.8 review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md) · [Release history](https://github.com/FateChopper/romgi/releases)
+[Build and test](docs/build.md) · [Complete user guide](docs/guide.md) · [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) · [Release history](https://github.com/FateChopper/romgi/releases)
 
 [![Rust and Android build](https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Amain)
 [![Android display tests](https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=main)](https://github.com/FateChopper/romgi/actions/workflows/device.yml?query=branch%3Amain)

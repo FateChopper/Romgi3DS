@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the arm64 preview with a local development certificate.
+# Local development builds always use the isolated preview application ID.
+# ROMGI_SIGNED_BETA=1 requires ROMGI_KEYSTORE and ROMGI_PASSWORD_FILE.
 # For an x86_64 Android emulator use: bash scripts/build-android.sh x86_64
 # Requires a JDK, zip, Android SDK 36, Build Tools 36.0.0 and NDK r28c.
 set -euo pipefail
@@ -29,12 +30,23 @@ for path in "$clang" "$tools"/{aapt2,zipalign,apksigner,d8} "$platform"; do
   [[ -f "$path" ]] || { echo "Missing $path" >&2; exit 1; }
 done
 
-keystore="${ANDROID_USER_HOME:-$HOME/.android}/romgi-debug.keystore"
-if [[ "${ROMGI_SIGNED_BETA:-0}" == 1 ]]; then
-  [[ "$arch" == arm64 && -s "$keystore" ]] || { echo "A signed beta requires the original ARM64 signing environment." >&2; exit 1; }
+case "$arch:${ROMGI_SIGNED_BETA:-0}:${GITHUB_ACTIONS:-false}" in
+  arm64:1:*) mode=release ;;
+  arm64:0:true) mode=unsigned ;;
+  *:0:*) mode=test ;;
+  *) echo "Use ROMGI_SIGNED_BETA=1 only for ARM64 releases" >&2; exit 1 ;;
+esac
+if [[ "$mode" == release ]]; then
+  : "${ROMGI_KEYSTORE:?Set ROMGI_KEYSTORE to the release PKCS12 file}"
+  : "${ROMGI_PASSWORD_FILE:?Set ROMGI_PASSWORD_FILE to the release password file}"
+  [[ -f "$ROMGI_KEYSTORE" && -s "$ROMGI_KEYSTORE" && -f "$ROMGI_PASSWORD_FILE" && -s "$ROMGI_PASSWORD_FILE" ]] ||
+    { echo "Missing release signing input" >&2; exit 1; }
   expected=$(sed -n 's/^ *\[\[ "\$signer" == \([a-f0-9]\{64\}\) \]\]$/\1/p' .github/workflows/release.yml)
-  actual=$(keytool -exportcert -alias androiddebugkey -keystore "$keystore" -storepass android | openssl dgst -sha256 -r | cut -d' ' -f1)
-  [[ -n "$expected" && "$actual" == "$expected" ]] || { echo "Incorrect beta signing certificate." >&2; exit 1; }
+  [[ "$expected" =~ ^[a-f0-9]{64}$ && ! "$expected" =~ ^0+$ ]] ||
+    { echo "Missing release certificate pin" >&2; exit 1; }
+  actual=$(keytool -exportcert -alias romgi3ds -storetype PKCS12 -keystore "$ROMGI_KEYSTORE" \
+    -storepass:file "$ROMGI_PASSWORD_FILE" | openssl dgst -sha256 -r | cut -d' ' -f1)
+  [[ "$actual" == "$expected" ]] || { echo "Incorrect release signing certificate" >&2; exit 1; }
 fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 features=()
@@ -70,9 +82,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 -Xlint:-opti
 "$tools/d8" --min-api 30 --lib "$platform" --output "$stage" \
   "$stage"/dev/fatechopper/romgi/*.class
 "$tools/aapt2" compile --dir res -o "$stage/res.zip"
-# Only the disposable emulator package is separate from the real app.
-# Compile the original manifest on ARM64. Never sign this build with a
-# temporary key or distribute it under a second application ID.
+# Keep the Java class names and JNI exports independent of the installed app ID.
 version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
 code=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[1-9][0-9]*$ ]] ||
@@ -80,16 +90,15 @@ code=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)
 grep -Fxq "version = \"$version\"" Cargo.toml ||
   { echo "Cargo and Android versions differ" >&2; exit 1; }
 manifest=AndroidManifest.xml
-pkg=dev.fatechopper.romgi
+pkg=dev.fatechopper.romgi3ds
 label=Romgi3Ds
-if [[ "${GITHUB_ACTIONS:-}" == true && "$arch" == x86_64 ]]; then
+if [[ "$mode" == test ]]; then
   version="Beta ${version%.0}"
-  pkg=dev.fatechopper.romgi.preview
+  pkg=dev.fatechopper.romgi3ds.preview
   label="Romgi3Ds Test"
   manifest="$stage/AndroidManifest.xml"
-  sed -e 's/package="dev.fatechopper.romgi"/package="dev.fatechopper.romgi.preview"/' \
-      -e 's/android:name="\.Companion"/android:name="dev.fatechopper.romgi.Companion"/' \
-      -e 's/android:taskAffinity="dev.fatechopper.romgi.lower"/android:taskAffinity="dev.fatechopper.romgi.preview.lower"/' \
+  sed -e 's/package="dev\.fatechopper\.romgi3ds"/package="dev.fatechopper.romgi3ds.preview"/' \
+      -e 's/android:taskAffinity="dev\.fatechopper\.romgi3ds\.lower"/android:taskAffinity="dev.fatechopper.romgi3ds.preview.lower"/' \
       -e "s/android:versionName=\"[0-9.]*\"/android:versionName=\"$version\"/" \
       -e 's/android:label="Romgi3Ds"/android:label="Romgi3Ds Test"/' AndroidManifest.xml > "$manifest"
 fi
@@ -102,29 +111,49 @@ grep -F "package: name='$pkg' versionCode='$code' versionName='$version'" <<< "$
 grep -Fx "application-label:'$label'" <<< "$metadata"
 grep -F "launchable-activity: name='android.app.NativeActivity'" <<< "$metadata"
 grep -Fx "native-code: '$abi'" <<< "$metadata"
-if [[ "${GITHUB_ACTIONS:-}" == true && "$arch" == arm64 && "${ROMGI_SIGNED_BETA:-0}" != 1 ]]; then
+checksum() {
+  if command -v sha256sum >/dev/null; then
+    sha256sum "$1"
+  else
+    shasum -a 256 "$1"
+  fi
+}
+if [[ "$mode" == unsigned ]]; then
   # The CI output is a signing input, not a user-installable APK.
   mv "$stage/aligned.apk" "$out/Romgi3Ds-arm64.unsigned"
-  (cd "$out" && sha256sum Romgi3Ds-arm64.unsigned | tee Romgi3Ds-arm64.unsigned.sha256)
+  (cd "$out" && checksum Romgi3Ds-arm64.unsigned | tee Romgi3Ds-arm64.unsigned.sha256)
   exit 0
 fi
 
-# Keep the development key outside the checkout. Never use this for a store release.
-if [[ ! -f "$keystore" ]]; then
-  [[ "${ROMGI_SIGNED_BETA:-0}" != 1 ]] || exit 1
-  (
-    umask 077
-    mkdir -p "$(dirname "$keystore")"
-    keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
-      -alias androiddebugkey -keyalg RSA -keysize 3072 -validity 10000 \
-      -dname "CN=Romgi Development,O=Android,C=US"
-  )
+name="Romgi3Ds-$arch.apk"
+if [[ "$mode" == release ]]; then
+  # Reuse the PKCS12 store password for the key without reading the file twice.
+  signing=(--ks "$ROMGI_KEYSTORE" --ks-type PKCS12 --ks-key-alias romgi3ds
+           --ks-pass "file:$ROMGI_PASSWORD_FILE")
+else
+  [[ "$pkg" == dev.fatechopper.romgi3ds.preview ]] || exit 1
+  if [[ "$arch" == arm64 ]]; then name=Romgi3Ds-Test-arm64.apk; fi
+  keystore="${ANDROID_USER_HOME:-$HOME/.android}/romgi3ds-test.keystore"
+  if [[ ! -f "$keystore" ]]; then
+    (
+      umask 077
+      mkdir -p "$(dirname "$keystore")"
+      keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+        -alias androiddebugkey -keyalg RSA -keysize 3072 -validity 10000 \
+        -dname "CN=Romgi Development,O=Android,C=US"
+    )
+  fi
+  signing=(--ks "$keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android)
 fi
-apk="$stage/Romgi3Ds-$arch.apk"
-"$tools/apksigner" sign --ks "$keystore" --ks-key-alias androiddebugkey \
-  --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false \
-  --out "$apk" "$stage/aligned.apk"
+apk="$stage/$name"
+"$tools/apksigner" sign "${signing[@]}" --v4-signing-enabled false \
+  --out "$apk" "$stage/aligned.apk" </dev/null
 "$tools/zipalign" -c -P 16 4 "$apk"
-"$tools/apksigner" verify --verbose "$apk"
-mv "$apk" "$out/Romgi3Ds-$arch.apk"
-echo "Verified $out/Romgi3Ds-$arch.apk"
+signer=$("$tools/apksigner" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+[[ "$signer" =~ ^[a-f0-9]{64}$ ]]
+if [[ "$mode" == release ]]; then
+  [[ "$signer" == "$expected" ]] || { echo "Unexpected APK signing certificate" >&2; exit 1; }
+fi
+(cd "$stage" && checksum "$name" > "$name.sha256")
+mv "$apk" "$apk.sha256" "$out/"
+echo "Verified $out/$name"
