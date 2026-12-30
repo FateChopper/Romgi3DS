@@ -428,6 +428,11 @@ impl Panel {
                 }
                 other.retired = true;
             } else {
+                // Check at lease expiry even if this probe ran just before it.
+                // A stale independent owner would keep the probe due forever.
+                if other.companion {
+                    next_probe = next_probe.min(other.frames.last + GRACE);
+                }
                 empty = false;
             }
         }
@@ -674,8 +679,14 @@ mod tests {
     fn paused_companion_cannot_keep_a_covered_surface_linked() {
         let mut panels = HashMap::new();
         add(&mut panels, 1, 0, false);
+        let launch = Instant::now();
+        let host = panels.get_mut(&1).unwrap();
+        host.resumed = false;
+        host.resume(launch);
+        assert!(host.probe_due(false, launch));
+        assert!(Panel::reconnect(&mut panels, 1, false, launch));
         add(&mut panels, 2, 4, true);
-        let now = Instant::now();
+        let now = launch + Duration::from_millis(10);
         panels.get_mut(&1).unwrap().frames.presented(now);
         let peer = panels.get_mut(&2).unwrap();
         peer.frames.presented(now);
@@ -685,9 +696,55 @@ mod tests {
         peer.resumed = false;
         assert!(!peer.update_visibility(true));
         assert!(!panels[&1].linked(&panels, now));
-        assert!(!Panel::reconnect(&mut panels, 1, false, now));
-        assert!(Panel::reconnect(&mut panels, 1, false, now + GRACE));
+        // The first scheduled probe lands 10 ms before the last swap expires.
+        let early = launch + GRACE;
+        let expiry = now + GRACE;
+        assert!(panels[&1].probe_due(false, early));
+        assert!(!Panel::reconnect(&mut panels, 1, false, early));
+        assert!(!panels[&2].retired);
+        assert!(!panels[&1].probe_due(false, expiry - Duration::from_millis(1)));
+        assert!(panels[&1].probe_due(false, expiry));
+        assert!(Panel::reconnect(&mut panels, 1, false, expiry));
         assert!(panels[&2].retired);
+        assert!(!panels[&1].probe_due(false, expiry));
+        assert!(panels[&1].probe_due(false, expiry + GRACE));
+    }
+
+    #[test]
+    fn fresh_swap_before_expiry_prevents_replacement_and_moves_the_next_probe() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 4, true);
+        let now = Instant::now();
+        let peer = panels.get_mut(&2).unwrap();
+        peer.route = Route::Presentation;
+        peer.frames.presented(now);
+        let midway = now + GRACE / 2;
+        assert!(panels[&1].probe_due(false, midway));
+        assert!(!Panel::reconnect(&mut panels, 1, false, midway));
+        let expiry = now + GRACE;
+        let swap = expiry - Duration::from_millis(1);
+        panels.get_mut(&2).unwrap().frames.presented(swap);
+        assert!(panels[&1].probe_due(false, expiry));
+        assert!(!Panel::reconnect(&mut panels, 1, false, expiry));
+        assert!(!panels[&2].retired);
+        assert!(!panels[&1].probe_due(false, expiry + GRACE / 2));
+        assert!(panels[&1].probe_due(false, swap + GRACE));
+        assert!(Panel::reconnect(&mut panels, 1, false, swap + GRACE));
+    }
+
+    #[test]
+    fn stale_independent_owner_neither_retires_nor_causes_continuous_probes() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        let other = Panel::attach(&mut panels, 4, false, false, false);
+        panels.insert(2, other);
+        let now = Instant::now() + GRACE;
+        assert!(panels[&1].probe_due(false, now));
+        assert!(!Panel::reconnect(&mut panels, 1, false, now));
+        assert!(!panels[&2].retired);
+        assert!(!panels[&1].probe_due(false, now + GRACE / 2));
+        assert!(panels[&1].probe_due(false, now + GRACE));
     }
 
     #[test]
@@ -827,14 +884,16 @@ mod tests {
             assert!(peer.update_visibility(true));
             let midway = wake + GRACE / 2;
             peer.resume(midway);
+            assert!(panels[&1].probe_due(false, midway));
             assert!(!Panel::reconnect(&mut panels, 1, false, midway));
             let peer = panels.get_mut(&2).unwrap();
             peer.resumed = false;
             assert!(!peer.update_visibility(true));
             peer.resume(midway);
             assert!(peer.update_visibility(true));
-            assert!(!Panel::reconnect(&mut panels, 1, false, midway));
+            assert!(!panels[&1].probe_due(false, midway));
             let probe = if manual { midway } else { wake + GRACE };
+            assert!(panels[&1].probe_due(manual, probe));
             assert!(Panel::reconnect(&mut panels, 1, manual, probe));
             assert!(panels[&2].retired);
         }

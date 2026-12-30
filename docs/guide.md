@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.20 candidate** (Android version code 26) fixes a delay in [automatic lower-screen recovery](#using-two-screens). Release is pending. The signed download above is 0.5.19.
+
 Beta **0.5.19** (Android version code 25) changes how [the lower screen wakes](#using-two-screens) and how [taps work when controls move](#controls). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.19.md)
 
 Beta **0.5.18** (Android version code 24) changes how [touch works under an overlay](#controls) and adds a [lower-screen test](build.md#android-emulator). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.18.md)
@@ -161,6 +163,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.20 candidate** · If the lower screen stops drawing while the main screen stays active, Romgi3Ds schedules a check for five seconds after the last frame. An early check no longer restarts that wait. If the lower screen draws again in time, Romgi3Ds keeps the connection. Android may take longer to show the controls. Press **R3** to reconnect manually.
 
 **Since 0.5.19** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. The controls stay on one screen until the lower panel draws again. Press **R3** to skip the wait.
 

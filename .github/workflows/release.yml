@@ -203,15 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.19 beta** · Android version code 25 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.20 beta** · Android version code 26 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.14 through 0.5.18?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.19?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 
-          **Waking both screens** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. Controls stay on one screen until a fresh frame arrives. Press **R3** to skip the wait. Physical AYN Thor visibility remains unverified.
+          **Lower-screen recovery** · If the lower screen stops drawing while the main screen stays active, Romgi3Ds schedules a check for five seconds after the last frame. An early check no longer adds up to five more seconds. If the lower screen draws again in time, Romgi3Ds keeps the connection.
 
-          **Taps when controls move** · Lift your finger and tap again after a lower-screen disconnect, **One screen**, **Swap screens** or **Reconnect**. For example, releasing over **Done** after the controls move won’t submit your search.
+          Android may take longer to show the controls. Press **R3** to reconnect manually or **L3** to continue on one screen. Physical AYN Thor visibility remains unverified.
 
           **Unfinished TorBox My files transfers from before 0.5.12** · Keep your old partial files. Use **TorBox → My files → Refresh** and select, review and confirm the file again. This starts a new job because the old selection lacks the exact remote filename.
 

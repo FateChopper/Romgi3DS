@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.19 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19)** advances the Android version code from **24** to **25**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.19.md)
+**0.5.20 candidate** advances the Android version code from **25** to **26**. Release is pending. The signed APK and checksum below are for 0.5.19.
+
+**[0.5.19 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19)** advanced the Android version code from **24** to **25**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.19.md)
 
 **[0.5.18 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18)** advanced the Android version code from **23** to **24**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.18.md)
 
@@ -30,6 +32,15 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.20** automatic recovery with simulated times, run the [display tests](../src/display.rs).
+
+```sh
+cargo test --locked --lib display::
+```
+
+- **Covered Activity.** Keep the host active and pause the lower Activity after a frame. An automatic check at 4.990 seconds after that frame keeps the Activity. The next check is due at 5.000 seconds, down from 9.990 seconds. The host can request a replacement on its first available frame at or after that deadline. Android controls when the new window appears.
+- **Fresh frame.** A Presentation that draws again one millisecond before the deadline stays connected. Its new frame starts another five-second interval. An independent window that has stopped drawing must neither trigger continuous checks nor close automatically.
 
 To reproduce the **0.5.19** wake and input checks offline, run these tests with simulated times.
 
