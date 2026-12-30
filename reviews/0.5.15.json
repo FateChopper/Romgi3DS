@@ -779,9 +779,9 @@
     "retest8.md": "# D8 independent QA retest\n\nI reviewed final candidate `bf1297347dc06716128053ee16de3088a665a393`. The app tree matched `48275fb0c947ab7ddc288faf65f82ea4a6532b8c` and the diff against local baseline `f3b2f3f` matched `review/changes.diff`. All nine peer reviews were repeated on the final candidate.\n\n## D5-515-02 · P2 · Fixed\n\nD2 reported this to D5. On the first candidate a user confirming Cancel while a manifest result arrived could start an unwanted import. The default focus could also change from Checking to Import and accept a queued A before the new row appeared.\n\nI verified that D2’s pre-fix test checkout had the first candidate tree `bdd58e2e042efd7cd0a7b60ea358d318dd364cf8` plus only `review/d5-red-tests.patch`. I built a separate temporary Rust test binary from that checkout using the local dependency artifacts, then reran the two manifest cases. Both failed. My output matched D2’s red run and D5’s `review/d5-red.log`.\n\n| Regression | First candidate with tests only | Final candidate |\n| --- | --- | --- |\n| manifest_preview_preserves_cancel_on_queued_confirmation | Cancel started an import | A and Start returned to Source without loading |\n| manifest_preview_requires_visible_controls_before_install | Stale Ok left ReviewCatalog for Source | Stale input was rejected. Fresh Controls allowed host confirmation and completed the local import |\n\nI compared the final source diff from the first tree with `review/d5-fix.patch` byte for byte. Its SHA-256 was `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`. The candidate tests include the panel reset extension.\n\nIn `src/graphics.rs`, polling runs before input. In `src/catalog_ui.rs`, polling now moves a pending Cancel selection to the final Cancel row and advances the review serial. A successful manifest requires that same serial from a prior Controls or Solo frame. In `src/view.rs`, a recovery shortcut takes priority over confirmation, and a Hero or cleared fade target cannot grant permission. Link changes in `src/android.rs` and recovery actions in `src/model.rs` invalidate the prior serial. The tests rejected stale taps and controller confirmation after reset, accepted confirmation after redraw, and passed the independent full Solo import. The Switch reviews still open offline and return to their source on Cancel.\n\n## D1-515-01 · P1 · Fixed\n\nD1 and QA reported this to D1. A manual switch during display loss could put controls back behind the same overlay. I verified the source prefixes for the two replay binaries and reran both. Starting from a working Activity, R3 followed by an empty probe returned Activity on the original code. The final implementation kept the alternate choice in both directions. The added host tests for repeated empty probes, a dropped callback, One screen, a fresh peer and fallback after a real attempt passed.\n\n## D2-515-01 · Low priority · Fixed\n\nD8 reported the misleading footer to D2. I reran the original and final focus binaries. The first US Switch catalog description originally showed Select and registered a footer tap. The final version omitted both on the description and restored both on Import and Cancel.\n\n## Independent runs\n\n- The final host binary passed 191 tests, with zero failures and one ignored replay. The queue fixtures used local loopback only.\n- I ran the ignored replay separately with local synthetic fixtures. US and GB each produced 128 listings and zero download links. HB produced 160 listings and 128 links.\n- A focused rerun passed all 19 controller, confirmation and panel tests. Another selection passed 74 queue, provider, import, security and rendering tests, with the replay skipped there. These selections overlap the full suite.\n- The existing `target/debug/examples/dual_test` passed 30 routes in three layouts, live resizing, role swap and single-screen fallback.\n- Bash syntax, diff whitespace, the prior APK checksum and `review/check10.py` passed. The Android workflow builds the isolated x86_64 preview and runs the script on API 33. The detached R3 check requires two new acknowledgements, then a fresh visible Presentation on a display where Auto would use Activity. Host PID and launch counters guard against restarts and fallback.\n\nNo unresolved finding in my nine reviews. Actual Android execution, signed upgrade installation and physical Thor visibility are separate checks. No external provider or live transfer was used.\n",
     "retest5.md": "# D5-515-02 · P2 · Catalog confirmation after a manifest response\n\n**Reported by D2, reproduced and fixed by D5 in the isolated candidate.** The first D5 pass exercised completed imports and Switch reviews. It missed a state change between rendering and dispatch. A user trying to cancel a pending manifest review could start an unwanted transfer.\n\n## Reproduction\n\nThe test sends a local fixture manifest through the preview channel after drawing Checking and Cancel. It then calls `Model::poll` followed by `View::input`, matching the order in `src/graphics.rs`. The original poll selected row zero and advanced the screen serial. That row had become Import. The focused-row guard checked only matching serials. The pre-fix run with just the two new tests failed twice. One case reported “Cancel started an import”. The other left Review for Source on stale A. See `review/d5-red-tests.patch` and `review/d5-red.log`.\n\n## Correction\n\n- `src/catalog_ui.rs` keeps Cancel selected when the response inserts storage or version rows. A or Start on that selection returns to Source without starting work.\n- `src/view.rs` records the review serial in the shared model only when the previous controls or solo frame has a current catalog action in its hit map. The model rejects a manifest install until that serial matches. A hero-only frame or a faded frame with cleared targets cannot grant permission. The host can confirm after the controls display the review.\n- `src/model.rs` invalidates that serial on a panel reset. Closing the review clears the recorded serial. Direct file and Switch reviews keep their existing confirmation behavior.\n\n## Retest\n\nThe frozen `review/d5-fix.patch` has SHA-256 `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`. Tests ran offline against `d5fix` with a separate Cargo target. No main workspace files were edited by D5.\n\n- All 9 focused cases passed, including both new regressions. Tests covered A and Start cancellation, stale taps, stale confirmation, hero-only and faded frames, an explicit panel reset after arming, and a successful host confirmation after the controls redraw. See `review/d5-green.log`.\n- All 54 cases in the broader catalog, import and favorites selection passed. The focused cases are included. The separate synthetic replay passed with 128 US and 128 GB listings, zero regional download links, and 160 homebrew listings with 128 ZIP links. See `review/d5-offline-fixed.log` and `review/d5-replay-fixed.log`.\n- Formatting, diff whitespace and Clippy with warnings denied passed. This is host evidence. Physical panel visibility, Android input timing and live provider transfers remain untested here.\n\nReproduce from `r515` with the following commands.\n\n```bash\nsource ./env\nexport CARGO_TARGET_DIR=\"$PWD/target-d5\"\ncd d5fix\ncargo test --locked --lib -- catalog_ui:: catalog_review_\ncargo test --locked --lib -- --skip switch_snapshot_replay backend::catalog:: backend::tests:: import::tests:: model::catalog_ui:: model::switch_ui:: model::tests::persistence_and_saved_games model::tests::picker_rejects_replaced_catalog_rows_until_redraw model::tests::subroutes_back_confirm_and_no_catalog view::focus_tests::catalog_review_select_prompt_tracks_actionable_focus\nROMGI_FEED_FIXTURES=$PWD/../review/fixtures cargo test --locked --lib switch_snapshot_replay -- --ignored --nocapture\ncargo fmt --check\ngit diff --check\ncargo clippy --locked --lib --tests -- -D warnings\n```\n"
   },
-  "status": "Reviewed source on main, awaiting emulator rerun",
-  "summary": "All 90 directed reviews passed and all three corrections were independently retested. The [main ARM64 build](https://github.com/FateChopper/Romgi3DS/actions/runs/52731354051) passed, including 191 tests, formatting, Clippy and dual EGL. Its payload matches the reviewed build. [Main Android 13 rerun](https://github.com/FateChopper/Romgi3DS/actions/runs/52731354076) pending. Physical Thor unverified. Keep 0.5.14 live.",
-  "updatedUTC": "2026-12-30T10:35:28.161Z",
+  "status": "Main CI passed, awaiting signature",
+  "summary": "All 90 directed reviews passed. All three corrections independently retested. [Rust and ARM64](https://github.com/FateChopper/Romgi3DS/actions/runs/52731354051) and [Android 13](https://github.com/FateChopper/Romgi3DS/actions/runs/52731354076) passed on main. 191 Rust tests plus synthetic replay. Physical Thor unverified. Keep 0.5.14 live.",
+  "updatedUTC": "2026-12-30T10:42:13.528Z",
   "base": "5b3318edc9a69e7f5aa222a4802b2fd505104de8",
   "branch": "chatgpt/review-0515",
   "issues": [
@@ -849,14 +849,14 @@
     {
       "id": 52731354076,
       "name": "Android display smoke test",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "jobs": [
         [
           163201428408,
-          "in_progress",
-          null,
-          "Exercise standalone, dual and disconnected displays"
+          "completed",
+          "success",
+          null
         ]
       ]
     },
@@ -1215,7 +1215,7 @@
     "D2-515-01",
     "D5-515-02"
   ],
-  "pending": "On main. Android 13 repeat CI still running on main. Check 52731354076 before signing or publishing. Public links remain v0.5.14.",
+  "pending": "Ready to sign main artifact 18233380780 after identity and branch checks. No new release published.",
   "previousSigned": "v0.5.14",
   "physicalThor": false,
   "testRunner": "#!/usr/bin/env bash\n# Run one command with private scratch storage, even if a later PID repeats.\nset -euo pipefail\n\nif (( $# == 0 )); then\n  printf 'Usage: %s COMMAND [ARG ...]\\n' \"$0\" >&2\n  exit 64\nfi\n\nparent=${TMPDIR:-/tmp}\nif [[ \"$parent\" != /* ]]; then\n  parent=\"$PWD/$parent\"\nfi\nscratch=$(mktemp -d -- \"${parent%/}/romgi-qa.XXXXXXXXXX\")\nreadonly scratch\ntrap 'rm -rf -- \"$scratch\"' EXIT\ntrap 'exit 129' HUP\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\nexport TMPDIR=\"$scratch\"\n# Preserve the caller's working directory, literal arguments and exit status.\n( exec -- \"$@\" )\n",
@@ -1313,5 +1313,38 @@
     "sha256": "2ffa51a73f6512fc07ab9ff957b95db579f933f80e7cb7231fae0639a40cc7ec",
     "bytes": 6863660
   },
-  "buildComparison": "Verified all five entries in both APKs. Only DOS and extended UT timestamp fields differ between unsigned checksums. No other byte changes."
+  "buildComparison": "Verified all five entries in both APKs. Only DOS and extended UT timestamp fields differ between unsigned checksums. No other byte changes.",
+  "mainDevice": {
+    "id": 18233253664,
+    "run_id": 52731354076,
+    "name": "Android-display-check",
+    "sha256": "2e846673b44be0f4c5c9fdb56e19f392cf0da56a284a6960118fb4dd8b8f84a4",
+    "bytes": 3778496,
+    "pass": true,
+    "pngs": 41,
+    "reconnect": [
+      "Reconnect pending: no launch attempted, next route Presentation",
+      "Reconnect pending: no launch attempted, next route Presentation",
+      "Presentation on display 6 presented first frame"
+    ],
+    "timing": {
+      "Hero": {
+        "windowsOf20": 9,
+        "medianOfMeansMs": {
+          "layout": 0.319,
+          "render": 39.297,
+          "swap": 24.812
+        }
+      },
+      "Controls": {
+        "windowsOf20": 20,
+        "medianOfMeansMs": {
+          "layout": 0.3775,
+          "render": 20.196,
+          "swap": 72.396
+        }
+      }
+    },
+    "environment": "Android 13 x86_64 emulator. Panel samples are emulator-only. CI tested cold launch, overlay restoration, detached R3, portrait wake, touch, controller and fallback."
+  }
 }
