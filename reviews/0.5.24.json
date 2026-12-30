@@ -1,0 +1,218 @@
+{
+  "version": "0.5.24",
+  "versionCode": 30,
+  "base": "bcac8ea5ad828f6dc00444821838668d1c3b88af",
+  "branch": "chatgpt/review-0524",
+  "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+  "tree": "eded6240ae93ed5aec510448ba0911b28d167add",
+  "completed": 0,
+  "passed": 0,
+  "findings": [],
+  "matrix": [
+    [
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      ""
+    ]
+  ],
+  "audit": [],
+  "outputs": {
+    "5.md": "## D5 · Switch and catalogs\n\n0.5.23 at bcac8ea5ad828f6dc00444821838668d1c3b88af, clean before and after. No reproducible defect in scope. Fresh offline host runs passed 38 normal tests and the separately enabled snapshot replay.\n\n```sh\n../review/run ../review/baseline backend::catalog:: backend::tests::switch_ backend::tests::failed_refresh backend::tests::upgrade_offline backend::queue::tests::package_ model::catalog_ui:: model::switch_ui:: view::focus_tests::homebrew view::focus_tests::switch\nROMGI_FEED_FIXTURES=$PWD/../review/fixtures ../review/run ../review/baseline --ignored switch_snapshot_replay --nocapture\n```\n\n- Synthetic US and GB each reopened with 128 titles and zero downloads. The 4TU fixture contained 80 games and 80 tools, with 64 SHA-256 values per category. Replay found 160 titles, 128 fixed-endpoint ZIP links and no unexpected targets. Separate tests verified optional import and cancel, Games and Apps filtering, metadata-only entries and rejection of malformed SHA-256 even with a valid legacy MD5.\n- Queue mock tests verified the entire staged file before publication. Bad prefix on resume and bad replacement body cleared partial data and validators. A valid resume and full restart succeeded. Legacy MD5 distinguishes revisions only (src/backend/catalog/import/switch.rs 79–107, src/backend/queue.rs 950–974).\n- Exact standalone base IDs matched across NSP, NSZ, XCI and XCZ. Adjacent multilingual letters or digits, multiple IDs, updates, DLC and nested paths failed. Local scanning required explicit action and a replaced cloud row required fresh review.\n- Same-source refresh preserved the favorite slot and slug across offline reopen. Failed refresh preserved the old catalog and removal followed by reimport did not reuse the identity (src/backend/catalog/registry.rs 296–324). These tests use local databases. No live provider, production ZIP, device folder or live account was exercised.\n",
+    "1.md": "## D1 — Android lifecycle, 0.5.23 bcac8ea\n\nNo reproducible defect in scope. From the clean app checkout, `../review/run ../review/baseline display::tests` passed 40/40. I independently parsed both saved preview logs and inspected the four covered/restored PNG pairs.\n\n- With the independently launched lower Activity still attached, Android Settings covered display 2 (744×648) and 4 (1240×1080). Each time the same process retired one stale window, launched one Companion on the same display and swapped a fresh frame before Settings was removed. Settings START to swap took 6.269 and 6.064 s in device/log.txt (60–82, 177–199), 7.567 and 5.771 s in maindevice/log.txt (60–84, 174–195). No Presentation frame or duplicate launch intervened through Settings removal ≥10.734 s later. scripts/test-device.sh 236–260 and 361–379 check both top activity and live window again after six seconds.\n- Both runs drew via Activity on reattachment to display 5, retained detached R3 through two empty probes, then presented on 6 in the same process (device 207–231, maindevice 203–222). Activity-first wake drew fresh frames on 0 and 7 in opposite orders across runs, then R3 switched to Presentation (321–353 and 311–343).\n- src/android.rs 30–41, 731–780 and src/display.rs 213–225, 280–320 guard cold or superseded companion launches through session, randomized generation and destination checks. android/Companion.java listens across pause for destination removal. Both render paths mark the first frame after successful swap. A continuing swap behind a non-pausing overlay cannot establish visibility. Physical Thor, process-death replay on Android and OEM overlays remain unverified. These were archived emulator runs, not a new device execution.\n",
+    "9.md": "## D9 · Build, release and updater · 0.5.24 (30)\n\n**Pass for source and offline fixtures.** Ran `source ./env && python3 review/d9-check.py` from `r523check`. See `review/d9-check.log`.\n\n- Locked Cargo metadata, Cargo.lock and Android manifest agree on 0.5.24. Only versions changed in those files from bcac8ea. Android code 30 exceeds public 0.5.22 (28) and withheld 0.5.23 (29). Package remains `dev.fatechopper.romgi3ds`, min SDK 30, target 36.\n- The build script, updater Java sources, Android and device workflows, and release workflow outside the notes match both local baselines byte for byte. Verify and publish require repository 1516393229 and owner 136498979. Pinned action revisions, current-main and branch checks, version gates, ARM64, 16 KiB alignment, 64 MiB limit and digest handoff remain intact. The signing pin `6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd` matches the previously verified 0.5.22 certificate record.\n- Java fixtures ran extracted production methods with mock Android and JSON types. A feed skipping 0.5.23 offered 0.5.24 to both previous builds. Both upgrades passed with the same package and current signer. Drafts, repeats, downgrades, wrong version or package, invalid signers, unsafe redirects, malformed assets and altered bytes were rejected. The cached 0.5.22 APK passed digest verification and a one-bit mutation failed.\n\nNo live feed, CI execution, credentials, signing, new APK build or device install. Actual 0.5.24 package identity and installability still need verification on a signed artifact. The 0.5.23 upgrade assumes the same signing certificate.\n",
+    "2.md": "## D2 · UI and touch\n\n0.5.23 at bcac8ea5ad828f6dc00444821838668d1c3b88af, clean before and after. No reproducible UI defect found. Fresh offline host run from app passed 85 tests with 0 failed, 0 ignored and 146 filtered out.\n\n```sh\n../review/run ../review/baseline model::torbox_ui::tests:: keyboard held_tap swapping_retires touch::tests:: display::tests:: uncached_retry_upgrades cached_only_recognizes queue_fetch_shows view::focus_tests:: model::switch_ui::tests:: model::tests::stick_ model::tests::hero_ edits_commit_only\n```\n\n- Solo and Controls tests rejected a footer press, A or Enter/Start begun on Cached only and delivered after focus moved to Fetch. Fresh presses succeeded. Direct row taps worked, same-batch focus and submit were blocked, and Back and Cancel stayed available. Reopening required fresh review.\n- Checked the cache-miss path in src/model.rs (869, 1525), src/torbox_ui.rs (239–307) and src/backend/queue.rs (61–69, 490–502). Review starts on Cached only. Leaving clears pending consent. Only explicit Fetch on a catalog item enables uncached retrieval. The queue test verified in-place retry and rollback on a save failure.\n- Held keyboard Done taps expired across panel loss, swap or reconnect. Fresh taps worked, keypad text and focus survived recovery, and a replacement panel required a new controls frame and 200 ms delay.\n\nLimits include simulated events and separate UI and queue coverage. No live account retry, Android input timing or physical dual-screen verification in this pass.\n",
+    "8.md": "## D8 · Independent QA · 0.5.24 (30)\n\n**Pass.** The staged tree was `eded6240ae93ed5aec510448ba0911b28d167add` before and after the suite, identical to review/tree for candidate `d4bf9ec495233a89722d17c3b41dbe6a0b99a603` in review/sha. No unstaged changes. The local checkout retained parent bcac8ea as HEAD. This comparison verifies tree content only.\n\n- `bash review/suite.sh >review/qa.log 2>&1` exited 0 offline. The Rust suite passed 234 tests, including 40 display tests. The one ignored snapshot replay passed separately with synthetic US/GB/HB data. Formatting, Clippy on all targets with warnings denied, diff checks, build and device script syntax, Companion lifecycle, ROM export, 33 panel window checks and 10 touch checks all passed. Software EGL passed all 30 routes in three layouts, live resize, both roles, swap and single-screen fallback. See review/{qa,fmt,clippy,tests,snapshot,egl}.log.\n- **D3-523-04 closed in independent host retest.** `bash review/d8-mock.sh` compiled the production resolver and relevant validators in a temporary Rust harness. Middleware intercepted every request. Thirteen fixtures ran in both list orders for cached resolution and explicit fetch. Create returned no inline details. Fetch first polled an unfinished item, recorded a simulated two-second wait at 50%, then polled ready. All 52 cases passed. In 36 rejection runs no link was requested. In 16 controls exactly one link was requested for the expected torrent and file IDs. Cases included an exact path competing with a repeated root, wrong size, infection, normalized duplicates, ID reuse, case-conflicting unsafe siblings, malformed siblings, missing catalog directories and nested backups. See review/d8-cases.rs and review/d8-mock.log.\n- **Display recovery evidence.** The unchanged .github/workflows/device.yml runs scripts/test-device.sh on API 33 x86_64. The script checks top and visible windows after coverage and a retry interval, actual single-display inventory during removal, unchanged PID, fresh frames on reattachment, two empty R3 probes, wake after verified sleep, and Activity-first recovery from solo (lines 345–454, 477–524, 602–708). A fresh parse of the archived emulator logs with `python3 review/d8-display.py` found one replacement Activity on 4, one on 5 after reattachment, then two pending probes and Presentation on 6 in the same process, without an extra launch. Each Activity-first run logged two first frames per display on 0 and 7 before switching to Presentation and back to Activity. See device/log.txt 170–231 and 328–365, maindevice/log.txt 167–222 and 318–355, and review/d8-display.log.\n\nLimits include simulated provider responses, host rendering, and earlier emulator evidence. Logs alone cannot establish visibility. This pass did not exercise a live account, build or sign an APK, run a new emulator workflow, or test a physical handheld.\n",
+    "3.md": "## D3 · TorBox and SteamGridDB · 0.5.23 bcac8ea\n\n**D3-523-04 · P2 · Owner D3, TorBox resolver.** The shared selector can download a different member from a nested directory. In `src/backend/torbox.rs` lines 160–205, either path may lose any number of leading segments. An omitted pack root and an unrelated extra directory get the same rank.\n\n- Reproduction. Use a matching hash, both ready flags true and two usable members. ID 7 is `Pack/fr/sample.zip` at 7 bytes. ID 8 is `Pack/backup/fr/sample.zip` at 6 bytes. Call `Torrent::select(\"fr/sample.zip\", 6)`.\n- Expected. Omitting the pack root leaves `fr/sample.zip` at the wrong size. Stop before requesting a link.\n- Actual. The selector returned `Ok(8)`. The cached and fetch flows both pass that ID to `request_link`. In a second case, requesting `Pack/fr/sample.zip` at 6 bytes accepted a lone six-byte `sample.zip`. A control with just the correct six-byte `Pack/fr/sample.zip` selected ID 7 with or without the root. I ran the exact selector, readiness and member checks extracted from the frozen source in a disposable local Rust harness.\n- Risk and scope. An inconsistent catalog can silently deliver the wrong edition under the expected filename. The existing matcher is shared with the new uncached flow. Limit normalization to a verified pack root, preserve remaining directories and reject a size mismatch. Retest both flows and assert zero link requests on these mismatches.\n\n**Fresh regression evidence.** From the clean checkout, the following command passed 45 tests with zero failures or skips.\n\n```sh\n../review/run ../review/baseline backend::torbox::tests:: backend::queue::tests::uncached backend::queue::tests::unsaved_new_fetch backend::queue::tests::pack_targets model::torbox_ui::tests::catalog_ model::torbox_ui::tests::uncached grid_api::tests:: grid_cache::tests:: model::grid_ui::tests:: art::tests:: --test-threads=1\n```\n\nD3-523-01 through D3-523-03 passed for unsafe duplicates, contradictory ready flags and cached misses on HTTP 200/400/404. Mocks verified hash and ID pinning, both ready flags, one submit per attempt, backoff and a simulated 30-minute stall. New and legacy jobs default to cached only. A reviewed retry retained the same job and partial bytes. Pause, disconnect and local cancellation discarded late progress. SteamGridDB replies stayed with the original title, ended sessions lost storage access, hidden artwork replies were discarded and a failed refresh kept the cached cover.\n\nOnly synthetic replies and local files were used. No live provider, remote cancellation or device behavior was tested. The checkout remained clean.\n\n### D3-523-04 · Owner retest · 0.5.24\n\nD3 changed only `src/backend/torbox.rs` in the application. Before the fix, `../review/run cargo test --locked --lib backend::torbox::tests::catalog_` on 0.5.23 failed all four new tests and passed the earlier duplicate-identity test. The middleware intercepted an unexpected request to `requestdl` for the nested backup case. Evidence is in `review/d3-red.log`.\n\nThe resolver now retains every catalog path segment. It accepts a normalized exact path or one omitted leading directory common to all remote members, including unsafe members. For a single member, its first directory can be the root. Mixed slash styles and one leading separator are supported. Malformed components and conflicting roots disable the omission rule. Exact-path precedence, size matching, duplicate detection and ID checks remain in force. Catalogs depending on arbitrary suffixes may now need corrected paths.\n\nWith `source ./env` from the candidate directory, then `cd app`, I ran `../review/run cargo test --locked --lib torbox` offline on 0.5.24. All 40 tests passed, including 22 backend TorBox tests. Both cached and explicit fetch paths rejected the mismatched nested backup without a link request. The malformed-root, mixed-slash, missing-segment, unsafe and duplicate cases also passed. See `review/d3-green.log`. The file passed `git diff --check`. The retest used synthetic responses only.\n",
+    "7.md": "## D7 · Graphics, audio and performance · 0.5.23 bcac8ea\n\nNo additional reproducible defect. The D3 candidate changes worker cost. No new pack scan occurs during drawing.\n\n**Archived emulator timings.** Parsed each Romgi panel timing line in device/log.txt and maindevice/log.txt independently. The following are medians of the logged 20-frame averages, in milliseconds, grouped by role and size. Triples show layout / render / swap. Each surface reports once after a stable linked interval (src/graphics.rs 37–65, 430–447).\n\n| Run and panel | Samples .22 → .23 | 0.5.22 | 0.5.23 |\n|---|---:|---:|---:|\n| device Hero 640×320 | 10 → 10 | 0.439 / 38.78 / 33.12 | 0.162 / 29.34 / 24.60 |\n| device Controls 744×648 | 7 → 7 | 0.363 / 20.74 / 47.47 | 0.257 / 17.72 / 35.80 |\n| device Controls 1240×1080 | 6 → 6 | 0.398 / 23.63 / 84.23 | 0.213 / 18.70 / 70.71 |\n| device Controls 1080×1240 | 9 → 9 | 0.368 / 24.69 / 75.59 | 0.296 / 19.21 / 59.74 |\n| maindevice Hero 640×320 | 9 → 8 | 0.671 / 37.43 / 31.96 | 0.127 / 42.94 / 26.36 |\n| maindevice Controls 744×648 | 7 → 7 | 0.397 / 16.71 / 44.33 | 0.255 / 15.58 / 39.63 |\n| maindevice Controls 1240×1080 | 6 → 6 | 0.739 / 23.76 / 81.96 | 0.348 / 19.08 / 67.71 |\n| maindevice Controls 1080×1240 | 9 → 9 | 0.530 / 20.63 / 72.12 | 0.286 / 15.65 / 62.53 |\n\nControls still spend most measured time in swap. Hero render rose on main and fell on the other run. No swap failures logged. Unequal samples, changing host load and excluded model-lock time limit comparisons. These runs cannot establish handheld FPS, visibility, worst-frame latency or candidate performance.\n\n**Visible work and errors.** The draw path requests one Hero row, four Game rows or five regular rows. Windowed Favorites preserved the selected index with five of 4,096 formatted. Switch details returned one and four of 505. Downloads formats the visible slice, with per-ID caching progress or a cache-miss retry hint. Transfer finds the selected job by linear search and shows its local error. On a Jobs notice the UI still replaces the snapshot and reindexes the whole library (src/backend.rs 343, 487–505). A burst of failures on a long queue could cost UI time. Archived samples do not isolate that case.\n\n**Resolver.** A disposable optimized Rust harness extracted the selector, readiness and member checks from HEAD and candidate TorBox blob 7f12493. Using 50,000 six-byte entries named Pack/NNNNNN/sample.zip with unique IDs, both selected ID 49999 for 049999/sample.zip and rejected missing/sample.zip. Median of 11 host calls for hit / miss was 2.93 / 2.68 ms on HEAD and 19.90 / 10.23 ms on the candidate. Root validation adds a full scan. This synthetic same-leaf stress case excludes JSON, I/O and network. Resolution runs in a spawned download thread (src/backend/queue.rs 712–715, 745–778), outside the renderer.\n\n**Audio and host retest.** Replayed the 0.5.22 wake harness against current Session::audio, Panel and the audio worker with a simulated NDK stream. A drawing peer sustained output after host swap loss. Cover released it. Resume stayed silent across 500 updates until a fresh swap. Retirement, recovery, mute, unmute and teardown yielded four opens, four stops, zero live and peak one, matching the prior test. Physical output remains unverified. Frozen host tests passed 78/78.\n\n```sh\n../review/run ../review/baseline graphics:: audio:: display:: art:: model::tests::queue_fetch model::tests::failed_cancel model::tests::large_lists model::switch_ui::tests::switch_details_limit view::scrollbar_tests:: backend::torbox::tests:: backend::queue::tests::uncached --test-threads=1\n```\n",
+    "6.md": "## D6 · Queue, Library and exports · 0.5.23 bcac8ea\n\n**D3-523-04 impact confirmed by tracing the frozen source.** No independent D6 defect found. Both TorBox routes call the same selector before requesting a link (src/backend/torbox.rs 512–514, 558–563). Each attempt, including a restored download, resolves before touching staged data. Rejecting the nested substitute there suffices for new attempts against the reported listing. On rejection the job fails, keeps its partial and cannot be exported or filed (src/backend/queue.rs 617–647, 745–778).\n\nA successful wrong choice can pass the size check and reach Library and, if enabled and eligible, the selected ROM folder. The queue retains the requested path and size, without the resolved catalog member ID or per-file digest. Restore accepts an existing file of matching length and export checks length for these jobs (queue.rs 169–175, 306–318, 722–740 and src/backend/export.rs 34–74). A selector fix cannot identify prior same-size completions or undo copies. Range validators protect resumed transfers but do not prove which member supplied an old prefix.\n\n**Fresh host run.** 52 passed, zero failed or ignored. A failed save rolled back fetch permission. The reviewed retry kept the job ID and three staged bytes. Missing or changed TorBox validators rejected append. Pause and disconnect suppressed late progress. Failed cancellation preserved the job and bytes, and completion after durable local cancellation did not publish. Tests also covered unsafe duplicates, filing exclusions, export length and direct-package digest checks.\n\n```sh\n../review/run ../review/baseline backend::queue::tests:: model::tests::completed_ model::tests::export_ model::tests::failed_cancel model::tests::held_controls model::tests::queue_fetch model::switch_ui::tests::completed_games backend::torbox::tests:: --test-threads=1\n```\n\nUsed the frozen binary and HEAD source, excluding concurrent resolver edits. Local fixtures and mocks only. No live provider, remote cancellation, Android storage or end-to-end wrong-file export was exercised.\n",
+    "4.md": "## D4 — Security, 0.5.23 bcac8ea\n\nClean checkout before and after. No reproducible defect in scope. Fresh offline run from app passed 17 tests with 0 failed, 0 ignored and 214 filtered out.\n\n```sh\n../review/run ../review/baseline vault::tests uncached_wait_ disconnect_pauses_only_cloud missing_key_pauses signed_cdn_transfer cloud_resume_metadata pack_targets_reject rejects_credentials_traversal rejects_permalinks_insecure disconnect_requires_confirmation key_editor_never ended_session_cannot unreadable_key_can\n```\n\n- Disconnect during uncached wait stopped the slot, suppressed late 90% progress after 25% and restored a paused job with its three partial bytes intact. Direct jobs continued. Separate mocked polling stopped without requesting a link. The account clears the shared key before queue notification and vault cleanup. The resolver checks key identity and stop state during waits and before transfer (src/backend/account.rs 119–125, queue.rs 605–615 and 757–778, torbox.rs 51–62).\n- Queue JSON excluded the synthetic key and restored remote jobs with empty URLs. Missing keys blocked resume and add. The mock CDN received no Authorization header and the reflected signed URL stayed out of the validator and serialized job. Failed credential removal could be retried.\n- Archived maindevice/log.txt lines 6–365 contain 19 Keystore success messages across six PIDs and zero failure messages. OnceLock caches the result per process (src/vault.rs 426–464). The smoke test saves and reads both synthetic credentials, checks files for plaintext and clears each independently.\n\nLimits include separate component tests, no live service or in-flight HTTP interruption check, and archived emulator evidence only. Production credentials and physical hardware were outside scope.\n",
+    "10.md": "## D10 · Documentation and release notes · 0.5.24 (30)\n\n**Pass.** Updated the README, user guide, catalog guide, build guide and release notes. The five staged publication files in `public-docs/` include the landing page. Both sets describe the cache choices, slot use, retry and cancellation. The path example rejects a nested backup and a missing folder even at the requested size. Only one shared leading folder may be absent from the catalog.\n\n- `python review/d10-check.py` passed. The manifest reads 0.5.24 (30). Workflow YAML parses and everything outside the notes body matches `bcac8ea` byte for byte. The documentation diff passed `git diff --check`.\n- Candidate pages retain 0.5.22 downloads and an unchanged landing page. Checked 229 local or main-branch references, including 164 fragments. Staged pages target 0.5.24 with 231 references and 166 fragments. Each set has five APK and four matching checksum links.\n- 0.5.14 through 0.5.22 can check for updates after publication. The unpublished 0.5.23 build can update in place with matching package and signer. No 0.5.23 release or review links were introduced. The manual path for 0.5.8 through 0.5.13 remains.\n\nAll checks were local. External links were checked for their intended targets only. No signing or publication performed.\n",
+    "retest0.md": "## Integrator verification · D3-523-04\n\nThe new GitHub commit d4bf9ec495233a89722d17c3b41dbe6a0b99a603 is directly on bcac8ea5ad828f6dc00444821838668d1c3b88af, the held 0.5.23 source. I verified the parent, GitHub tree eded6240ae93ed5aec510448ba0911b28d167add, index, clean working files against the index, full diff, document hashes and QA input tree. A fresh shallow copy of the exact 0.5.23 commit was used. PR 1 and PR 2 were already merged and the repository identity, owner and canonical name matched.\n\nI checked the two calls to the shared selector, reviewed the failing synthetic nested-backup request and reran 26 tests on the frozen binary with filters backend::torbox::tests:: uncached catalog_fetch. They passed. The new selector can remove one validated common remote root only. It never removes catalog segments. Both original failure and reversed order were independently confirmed by the reporter. D8 separately ran 52 mocked permutations through cached and polled fetch paths. This correction cannot establish the identity of previously completed same-size files.\n\nReleaseFeed.java and AppUpdate.java were byte-identical in the GitHub tags 0.5.14 through 0.5.22 and on the 0.5.23 parent. I checked the corresponding manifest codes 20 to 28. I ran the common JVM selection and body verifier on the actual withheld 0.5.23 signed APK using synthetic metadata, and it rejected altered bytes, truncation and repeats. That verifies compatibility logic only. 0.5.23 remains withdrawn. D9 separately verified the source and simulated the upgrade to 0.5.24. Android CI, package verification, signing and deployment remain separate gates.\n",
+    "retest3.md": "## D3 reporting-team retest · D3-523-04 · Pass on the frozen 0.5.24 tree\n\nThe candidate reference in `review/sha` is `d4bf9ec495233a89722d17c3b41dbe6a0b99a603`. Both `review/tree` and `review/qa.tree` contain `eded6240ae93ed5aec510448ba0911b28d167add`. I compared the Git index and working copy to that tree with `git diff --exit-code` and its `--cached` variant. Both matched. The release lead independently confirmed the commit-to-tree mapping and parent via GitHub. I tested the recorded tree directly because the candidate commit object was absent locally. The original source came from HEAD `bcac8ea5ad828f6dc00444821838668d1c3b88af`.\n\nI read each version from Git and compiled the original Rust selector, readiness, identity and size checks independently in separate disposable directories. The two TorBox source blobs were `4ece72905a73a18b6f2ebb29c2b132a005117409` and `7f124936ffdab372a56c8afd9d451788e3c9c4f3`. Both ready flags were true. Each pair below gives the result for six-byte requests `fr/sample.zip` and `Pack/fr/sample.zip`, in that order. “Reject” means the resolver returned `NO_MATCH`.\n\n| Synthetic list | 0.5.23 | 0.5.24 |\n|---|---|---|\n| ID 7 at Pack/fr/sample.zip, 7 bytes, then ID 8 at Pack/backup/fr/sample.zip, 6 bytes | 8 / reject | reject / reject |\n| Same two members in reverse order | 8 / reject | reject / reject |\n| Nested backup only | 8 / reject | reject / reject |\n| ID 8 at bare sample.zip, 6 bytes | 8 / 8 | reject / reject |\n| Correct ID 7 at Pack/fr/sample.zip, 6 bytes | 7 / 7 | 7 / 7 |\n\nAll 20 outcomes matched the predicted baseline and corrected behavior. The five incorrect selections on 0.5.23 became rejections and both positive controls retained ID 7. These are isolated synthetic selector calls. No network, provider account, signing or app edits were involved.\n"
+  },
+  "status": "Frozen for cross-review",
+  "updatedUTC": "2026-12-30T21:04:54.752Z",
+  "physicalThor": false,
+  "summary": "0.5.24 fixes D3-523-04. The 0.5.23 build is withdrawn. Both TorBox paths now reject nested substitutes and missing directories. Host QA passed. Cross-review in progress.",
+  "pending": "Complete 90 reviews on d4bf9ec, ARM64 and emulator CI, package verification on candidate and main. Keep public assets and Pages at 0.5.22.",
+  "issues": [
+    {
+      "id": "D3-523-04",
+      "severity": "P2",
+      "reporter": "D3",
+      "owner": "D3",
+      "prior": "bcac8ea5ad828f6dc00444821838668d1c3b88af",
+      "status": "Resolved on 0.5.24. Evidence in 3.md, retest3.md, 8.md and retest0.md."
+    }
+  ],
+  "issuesResolved": [
+    "D3-523-04"
+  ],
+  "activeFindings": [],
+  "documentHashes": "7324164292fcda1935c63ab9a640eb074477811aa34ada712c6597b60365795d  README.md\nd57e40d603a3ead40b783f08774c6414d0166988e3003e0e5ee23442baf93a45  docs/build.md\ne00898eedc6e7ea5394fb8c4034e271ff01f4a1289c4ddb4a9f25ff810f31c43  docs/guide.md\n0e17976b970df738caf840838e564aeb54494f0379bbbbd45a091fff420a808c  docs/index.html\nf73783e534fa3fe310313fa1d1d4766208ddd4581e7e332f7bac81b6f344422c  upstream.md\n",
+  "host": "234 tests plus Switch replay, 52 independent synthetic TorBox checks, formatting, Clippy, JVM, dual EGL passed.",
+  "integration": "PRs 1 and 2 already merged. Review parent 0.5.23 held back. Most recent public release is 0.5.22 code 28. New code 30 supports in-place upgrades over code 29 too.",
+  "priorSigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.apk",
+    "bytes": 12116557,
+    "sha256": "dfc9317780c3c998295e56c2f007abbf9463b4b02ecba5baa34b90b4cf16417b",
+    "checksum_verified": true,
+    "signed": true,
+    "certificate_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "signature_schemes": [
+      "v3"
+    ],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.22",
+    "versionCode": 28,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "442fc7c78b74a90baba948f92c6205b665cfa9f59e8f871f6f53c2da66767864",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "8ab385a04e0756402bc7c14ce8efd71f16baeb45491e9bf9bdb6f570e0da6ef2",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  }
+}
