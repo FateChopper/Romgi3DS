@@ -775,8 +775,8 @@
     "owner1.md": "# D1 · Android lifecycle and lower display\n\n## D1-522-01 · P3 · Replacement host counted an orphaned Presentation\n\n**Status** · Confirmed and fixed locally in `src/display.rs`. Integrator approved. Independent D8 retest requested.\n\n**Reproduction** · A host on display 0 and its Presentation on display 4 have both swapped frames. Android replaces the host on 0 while the old Presentation worker has yet to detach. The new host can evaluate the link and poll for a second screen before the worker gets another turn. The old owner rejects all callbacks, but its Presentation has no Activity launch ID. The previous retirement check therefore left its panel in the live set. The host could show the preview without controls after its own first swap, and its initial automatic reconnect check scheduled the next probe five seconds later. Removing the old worker did not bring that deadline forward.\n\n**Evidence** · The isolated reproduction on fa798ef7d83b175bfc8797e9c2f20ef58c78cce0 found a retired owner, rejected token, live Presentation, linked pair and suppressed probe. After the worker exited, a check at 4,999 ms was still too early. The probe was due at 5,000 ms. The new Rust regression failed against the original implementation at the assertion that the replacement must be unlinked. See `owner1-takeover-base.log` and `owner1-red.log`.\n\n**Owner response** · The new owner now retires managed Presentation panels in the same critical section as managed Activity companions. No independent Activity is retired by that check. The new host can probe immediately and keeps one-screen controls until the replacement peer swaps. An old callback cannot claim the new token and delayed removal of the old entry leaves the replacement intact. The standalone probe also confirms that a launch rejected during an import preserves the original owner and Presentation, and an independently opened lower Activity stays linked across a later replacement. See `owner1-takeover-work.log`.\n\n## Regression checks\n\n- The standalone Rust and Cargo display suites each passed all 39 tests. The additional Cargo filter passed 12 tests including controller recovery, stale input rejection and the display status explanation. These filters overlap.\n- The previous L3 then R3 recovery selected the correct first route in all 72 cases, across both startup preferences, both transports, both panel orientations, repeated solo frames and empty probes.\n- All 16 worker simulations passed. The host harness compiles production display code, session role selection, CopyTask start and finish, host polling and backend filing slot methods. It blocks a real Rust worker at a substitute for the Android provider call. Both Activity pause and Presentation detach returned to one-screen controls. Resume or reattachment required a new swap. Each case then spent 120 frames in solo, switched transport and optionally replaced the host before the worker returned success or failure. Exactly one completion retained its job and selection IDs. The harness keeps the session alive and simulates the provider response. It does not exercise process death, actual storage or Android JNI.\n- D6-522-01 inspection found the additional digest passed to Java inside the existing folder worker. The frame loop polls the result without waiting for the worker. Android folder disconnect waits for the file lock in the settings executor. No display-side hashing or joins were added.\n\n## Replay from r522\n\nThe first command intentionally fails on the pinned old revision. The remaining commands pass on the candidate.\n\n```bash\nbash review/owner1-takeover.sh base\nbash review/owner1-takeover.sh work\nbash review/owner1-worker.sh\nbash review/solo.sh work\nsource ./env\ncd app\n../review/run bash -c 'rustc --edition 2021 --test src/display.rs -o \"$TMPDIR/d1\" && \"$TMPDIR/d1\"'\n../review/run cargo test --locked --lib display::tests\n../review/run cargo test --locked --lib -- reconnect one_screen stick_ settings_explains_frames\nrustfmt --edition 2021 --check src/display.rs\ngit diff --check -- src/display.rs\n```\n\n**Visibility limit** · “Frames on 0 and 4” reports recent EGL swaps. The app cannot infer that the Android dashboard is absent. The takeover defect explains a temporary stale link during host replacement. It does not establish a cause for persistent physical occlusion. With the app focused, L3 restores one-screen controls. Once those controls appear, R3 requests the alternate route in the same session if the earlier transport had drawn. No APK, emulator, physical handheld or external transfer was used in this owner check.\n",
     "retest0.md": "# Integrator retests\n\nD6-522-01. Ran `source ./env; python3 review/reproduce.py` against the main tree. The baseline open and copy logic accepted a one-byte edit at offsets 0, 65536 and 131072 of a 131073-byte synthetic file despite the SHA-256 mismatch. Ran `review/run bash review/recheck.sh` against a disposable candidate copy. A separate test edits those same bytes after opening the source. It observed InvalidData in all three cases, unchanged private bytes and a successful retry after restoring the original. Ran `bash app/scripts/test-rom-export.sh` independently against the production Java methods. Checksum, provider readback, cleanup, retry, conflicts and legacy checks passed. Accepted the fix for the two export paths. This does not rehash the full Library on launch.\n\nD1-522-01. `bash review/owner1-takeover.sh base` returned a linked orphan despite a revoked token and no immediate probe. The next probe was due at five seconds. The work run retired both the old host and its Presentation, left the new host unlinked and allowed an immediate probe. The initial Rust suite also captured the red regression test before the production change. Hardware dashboard behavior remains unknown.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30T18:17:29.125Z",
+  "status": "Android CI failed, D1-522-02 open",
+  "updatedUTC": "2026-12-30T18:27:13.460Z",
   "physicalThor": false,
   "issues": [
     {
@@ -802,9 +802,22 @@
       "actual": "The new owner treated the orphaned window as linked. The first automatic probe was deferred for five seconds.",
       "risk": "Temporarily missing controls, delayed recovery or retiring an independently opened activity.",
       "retests": "See owner1.md, retest0.md, owner7.md and owner8.md. Baseline blocked 32 of 32 first probes. Candidate blocked zero and preserved independent Activities."
+    },
+    {
+      "id": "D1-522-02",
+      "owner": 1,
+      "reporter": "Integrator",
+      "path": "android/Companion.java and scripts/test-device.sh after thor-reattached",
+      "priority": "P1",
+      "reproduction": "Android 13 emulator run 52811366871. Remove the overlay after the Activity is reattached on display 5. Wait for the primary NativeActivity to regain display 0.",
+      "expected": "Only the main activity should have focus on display 0 after display removal.",
+      "actual": "Only display 0 remained, but task 21 Companion was resumed and focused above the stopped primary task 16. The captured log has no display-move event.",
+      "risk": "Companion hides host controls after detaching a panel. Must not finish independent activities or disrupt a live secondary."
     }
   ],
-  "activeFindings": [],
+  "activeFindings": [
+    "D1-522-02"
+  ],
   "issuesResolved": [
     "D6-522-01",
     "D1-522-01"
@@ -828,13 +841,48 @@
     "d95c6baeadebac19694fc839d365098074fc8da87210cc9d835f7b439a726997  docs/index.html",
     "29ad14415132a9199303e9159be2e54a835d2eafcbfe870b08f15528d47127bf  upstream.md"
   ],
-  "summary": "All ten teams confirmed the final diff. 90/90 reviews passed, both fixes were independently retested, no open findings. Android testing pending.",
-  "pending": "Check chatgpt/review-0522 before any new build. Await candidate Android CI and QA.",
+  "summary": "Release withheld. The 90 reviews on 314615a predate an Android emulator failure on the second display removal. D1-522-02 returned to lifecycle owner. New code requires fresh approvals.",
+  "pending": "Fix display removal and retest, then freeze a new SHA and recheck all reviews. No release or main update.",
   "suggestions": [
     {
       "id": "D6-520-S1",
       "note": "Addressed for Downloads and ROMs folder copies. No full-library scan or change to hashless downloads."
     }
   ],
-  "approvals": 90
+  "approvals": 90,
+  "failedCI": [
+    {
+      "id": 52811366912,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163473695593,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52811366871,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        [
+          163473694744,
+          "completed",
+          "failure",
+          "Exercise standalone, dual and disconnected displays"
+        ]
+      ]
+    }
+  ],
+  "failedArtifact": {
+    "id": 18266279031,
+    "sha256": "7110d23f203dce8b61bcac43f43ab5b64165886ce2f0e2102bb1c72fbf2acea4",
+    "evidence": "activities.txt, log.txt"
+  }
 }
