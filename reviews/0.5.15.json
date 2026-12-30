@@ -779,9 +779,9 @@
     "retest8.md": "# D8 independent QA retest\n\nI reviewed final candidate `bf1297347dc06716128053ee16de3088a665a393`. The app tree matched `48275fb0c947ab7ddc288faf65f82ea4a6532b8c` and the diff against local baseline `f3b2f3f` matched `review/changes.diff`. All nine peer reviews were repeated on the final candidate.\n\n## D5-515-02 · P2 · Fixed\n\nD2 reported this to D5. On the first candidate a user confirming Cancel while a manifest result arrived could start an unwanted import. The default focus could also change from Checking to Import and accept a queued A before the new row appeared.\n\nI verified that D2’s pre-fix test checkout had the first candidate tree `bdd58e2e042efd7cd0a7b60ea358d318dd364cf8` plus only `review/d5-red-tests.patch`. I built a separate temporary Rust test binary from that checkout using the local dependency artifacts, then reran the two manifest cases. Both failed. My output matched D2’s red run and D5’s `review/d5-red.log`.\n\n| Regression | First candidate with tests only | Final candidate |\n| --- | --- | --- |\n| manifest_preview_preserves_cancel_on_queued_confirmation | Cancel started an import | A and Start returned to Source without loading |\n| manifest_preview_requires_visible_controls_before_install | Stale Ok left ReviewCatalog for Source | Stale input was rejected. Fresh Controls allowed host confirmation and completed the local import |\n\nI compared the final source diff from the first tree with `review/d5-fix.patch` byte for byte. Its SHA-256 was `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`. The candidate tests include the panel reset extension.\n\nIn `src/graphics.rs`, polling runs before input. In `src/catalog_ui.rs`, polling now moves a pending Cancel selection to the final Cancel row and advances the review serial. A successful manifest requires that same serial from a prior Controls or Solo frame. In `src/view.rs`, a recovery shortcut takes priority over confirmation, and a Hero or cleared fade target cannot grant permission. Link changes in `src/android.rs` and recovery actions in `src/model.rs` invalidate the prior serial. The tests rejected stale taps and controller confirmation after reset, accepted confirmation after redraw, and passed the independent full Solo import. The Switch reviews still open offline and return to their source on Cancel.\n\n## D1-515-01 · P1 · Fixed\n\nD1 and QA reported this to D1. A manual switch during display loss could put controls back behind the same overlay. I verified the source prefixes for the two replay binaries and reran both. Starting from a working Activity, R3 followed by an empty probe returned Activity on the original code. The final implementation kept the alternate choice in both directions. The added host tests for repeated empty probes, a dropped callback, One screen, a fresh peer and fallback after a real attempt passed.\n\n## D2-515-01 · Low priority · Fixed\n\nD8 reported the misleading footer to D2. I reran the original and final focus binaries. The first US Switch catalog description originally showed Select and registered a footer tap. The final version omitted both on the description and restored both on Import and Cancel.\n\n## Independent runs\n\n- The final host binary passed 191 tests, with zero failures and one ignored replay. The queue fixtures used local loopback only.\n- I ran the ignored replay separately with local synthetic fixtures. US and GB each produced 128 listings and zero download links. HB produced 160 listings and 128 links.\n- A focused rerun passed all 19 controller, confirmation and panel tests. Another selection passed 74 queue, provider, import, security and rendering tests, with the replay skipped there. These selections overlap the full suite.\n- The existing `target/debug/examples/dual_test` passed 30 routes in three layouts, live resizing, role swap and single-screen fallback.\n- Bash syntax, diff whitespace, the prior APK checksum and `review/check10.py` passed. The Android workflow builds the isolated x86_64 preview and runs the script on API 33. The detached R3 check requires two new acknowledgements, then a fresh visible Presentation on a display where Auto would use Activity. Host PID and launch counters guard against restarts and fallback.\n\nNo unresolved finding in my nine reviews. Actual Android execution, signed upgrade installation and physical Thor visibility are separate checks. No external provider or live transfer was used.\n",
     "retest5.md": "# D5-515-02 · P2 · Catalog confirmation after a manifest response\n\n**Reported by D2, reproduced and fixed by D5 in the isolated candidate.** The first D5 pass exercised completed imports and Switch reviews. It missed a state change between rendering and dispatch. A user trying to cancel a pending manifest review could start an unwanted transfer.\n\n## Reproduction\n\nThe test sends a local fixture manifest through the preview channel after drawing Checking and Cancel. It then calls `Model::poll` followed by `View::input`, matching the order in `src/graphics.rs`. The original poll selected row zero and advanced the screen serial. That row had become Import. The focused-row guard checked only matching serials. The pre-fix run with just the two new tests failed twice. One case reported “Cancel started an import”. The other left Review for Source on stale A. See `review/d5-red-tests.patch` and `review/d5-red.log`.\n\n## Correction\n\n- `src/catalog_ui.rs` keeps Cancel selected when the response inserts storage or version rows. A or Start on that selection returns to Source without starting work.\n- `src/view.rs` records the review serial in the shared model only when the previous controls or solo frame has a current catalog action in its hit map. The model rejects a manifest install until that serial matches. A hero-only frame or a faded frame with cleared targets cannot grant permission. The host can confirm after the controls display the review.\n- `src/model.rs` invalidates that serial on a panel reset. Closing the review clears the recorded serial. Direct file and Switch reviews keep their existing confirmation behavior.\n\n## Retest\n\nThe frozen `review/d5-fix.patch` has SHA-256 `fc2baf088970511171b243b3809634fbee707f993984e6a66ab831f76f447078`. Tests ran offline against `d5fix` with a separate Cargo target. No main workspace files were edited by D5.\n\n- All 9 focused cases passed, including both new regressions. Tests covered A and Start cancellation, stale taps, stale confirmation, hero-only and faded frames, an explicit panel reset after arming, and a successful host confirmation after the controls redraw. See `review/d5-green.log`.\n- All 54 cases in the broader catalog, import and favorites selection passed. The focused cases are included. The separate synthetic replay passed with 128 US and 128 GB listings, zero regional download links, and 160 homebrew listings with 128 ZIP links. See `review/d5-offline-fixed.log` and `review/d5-replay-fixed.log`.\n- Formatting, diff whitespace and Clippy with warnings denied passed. This is host evidence. Physical panel visibility, Android input timing and live provider transfers remain untested here.\n\nReproduce from `r515` with the following commands.\n\n```bash\nsource ./env\nexport CARGO_TARGET_DIR=\"$PWD/target-d5\"\ncd d5fix\ncargo test --locked --lib -- catalog_ui:: catalog_review_\ncargo test --locked --lib -- --skip switch_snapshot_replay backend::catalog:: backend::tests:: import::tests:: model::catalog_ui:: model::switch_ui:: model::tests::persistence_and_saved_games model::tests::picker_rejects_replaced_catalog_rows_until_redraw model::tests::subroutes_back_confirm_and_no_catalog view::focus_tests::catalog_review_select_prompt_tracks_actionable_focus\nROMGI_FEED_FIXTURES=$PWD/../review/fixtures cargo test --locked --lib switch_snapshot_replay -- --ignored --nocapture\ncargo fmt --check\ngit diff --check\ncargo clippy --locked --lib --tests -- -D warnings\n```\n"
   },
-  "status": "Signed and verified, release submission",
-  "summary": "90/90 reviews passed, zero open findings. Main CI, package, update identity, APK signature, SHA-256, native and ZIP alignment checks passed. Payload matches both builds. Physical Thor unverified. Check [Actions](https://github.com/FateChopper/Romgi3DS/actions) before continuing. Keep 0.5.14 links live until the new release verifies.",
-  "updatedUTC": "2026-12-30T10:46:37.720Z",
+  "status": "Published, verified and closed",
+  "summary": "[Signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15) · [Homepage](https://fatechopper.github.io/Romgi3DS/)\n\nAPK SHA-256 `5e1e101abac5fe190cd20dd8994ef5200b92de1d3b07c115bd39aa1e7089a593`\n\nAll ten departments approved all nine peers on this commit. No open findings. After reconnect, R3 remembers the alternate method while the display is absent. Read-only catalog rows no longer show Select. A version check preserves Cancel and requires a newly displayed review before import. The initial candidate was held for D5-515-02 and superseded. Both reporters confirmed the fix.\n\n191 Rust tests plus a synthetic Switch replay, formatting, Clippy, dual EGL, [main ARM64](https://github.com/FateChopper/Romgi3DS/actions/runs/52731354051), [Android 13 emulator](https://github.com/FateChopper/Romgi3DS/actions/runs/52731354076) and [publication](https://github.com/FateChopper/Romgi3DS/actions/runs/52733943962) passed. Two emulator runs showed restoration after Settings and a fresh frame after disconnected R3. Android logged timing warnings on the candidate. Physical Thor visibility and device installation remain unverified.\n\nBoth public assets matched the tested files byte for byte. Verified package, code, certificate, ABI, ZIP and ELF alignment, checksum and updater selection. The [documentation follow-up](https://github.com/FateChopper/Romgi3DS/commit/f62e04f94e587b8d8aa7bb45a6e1cfacdc89137d) only changes five documents. [Pages deployment](https://github.com/FateChopper/Romgi3DS/actions/runs/52734869897) passed and the live files match the tested site.",
+  "updatedUTC": "2026-12-30T10:54:08.402Z",
   "base": "5b3318edc9a69e7f5aa222a4802b2fd505104de8",
   "branch": "chatgpt/review-0515",
   "issues": [
@@ -1215,7 +1215,7 @@
     "D2-515-01",
     "D5-515-02"
   ],
-  "pending": "Prepared signed APK and checksum on direct parent bf1297347dc06716128053ee16de3088a665a393. Check publish/v0.5.15 branch and workflow before acting. Do not rebuild or sign again. Update documentation and Pages only after the release verifies.",
+  "pending": null,
   "previousSigned": "v0.5.14",
   "physicalThor": false,
   "testRunner": "#!/usr/bin/env bash\n# Run one command with private scratch storage, even if a later PID repeats.\nset -euo pipefail\n\nif (( $# == 0 )); then\n  printf 'Usage: %s COMMAND [ARG ...]\\n' \"$0\" >&2\n  exit 64\nfi\n\nparent=${TMPDIR:-/tmp}\nif [[ \"$parent\" != /* ]]; then\n  parent=\"$PWD/$parent\"\nfi\nscratch=$(mktemp -d -- \"${parent%/}/romgi-qa.XXXXXXXXXX\")\nreadonly scratch\ntrap 'rm -rf -- \"$scratch\"' EXIT\ntrap 'exit 129' HUP\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\nexport TMPDIR=\"$scratch\"\n# Preserve the caller's working directory, literal arguments and exit status.\n( exec -- \"$@\" )\n",
@@ -1382,5 +1382,84 @@
   "publishCommit": {
     "sha": "03a63c524a61c4a59afd2521a1933c489a355a0c",
     "tree": "5f1ef1764d25b21625dbde2500bcb79da8dd441c"
-  }
+  },
+  "live": {
+    "result": "PASS",
+    "sha256": "5e1e101abac5fe190cd20dd8994ef5200b92de1d3b07c115bd39aa1e7089a593",
+    "bytes": 12096077,
+    "sidecar_verified": true,
+    "package": "dev.fatechopper.romgi3ds",
+    "version": "0.5.15",
+    "code": 21,
+    "signer_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "abi": "arm64-v8a",
+    "zip_alignment": 16384,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.REQUEST_INSTALL_PACKAGES"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ]
+  },
+  "releaseCI": {
+    "id": 52733943962,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      [
+        163210164859,
+        "success",
+        null
+      ],
+      [
+        163212119022,
+        "success",
+        null
+      ]
+    ]
+  },
+  "published": {
+    "url": "https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15",
+    "sha": "bf1297347dc06716128053ee16de3088a665a393",
+    "prerelease": true,
+    "published": "2026-12-30T10:51:13Z",
+    "assets": [
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk",
+        "sha256": "5e1e101abac5fe190cd20dd8994ef5200b92de1d3b07c115bd39aa1e7089a593",
+        "bytes": 12096077
+      },
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk.sha256",
+        "sha256": "5f41b1e634a3e6b8b9f66cbdfd018867abb5981b34b749b2d90b3aa1807b6756",
+        "bytes": 85
+      }
+    ]
+  },
+  "updater": "Extracted production ReleaseFeed.select with host wrappers and public GitHub feed. Version 0.5.14 found 0.5.15 matching the live SHA and size, 0.5.15 found no duplicate. HTTP 200 on both assets with byte comparison. Physical install not tested.",
+  "site": {
+    "docsMain": "f62e04f94e587b8d8aa7bb45a6e1cfacdc89137d",
+    "pages": "00a88df6e7460afff323883396eef5db7d0f0dce",
+    "deployment": 52734869897,
+    "website": "https://fatechopper.github.io/Romgi3DS/",
+    "result": "PASS",
+    "details": "Only index.html changed on gh-pages. 12-file tree preserved including .nojekyll. All 11 public files matched the locally tested versions byte for byte. 138 references and six widths tested, including JavaScript disabled. Main after tag changed only five documents, outside Android CI paths."
+  },
+  "openFindings": [],
+  "approvals": 90,
+  "next": "Start with current main and latest releases. PR #1 and rename already integrated and live. Physical AYN Thor panel visibility and in-place device installation not measured."
 }
