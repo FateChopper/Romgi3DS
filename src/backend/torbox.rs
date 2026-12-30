@@ -127,8 +127,19 @@ pub(super) fn valid_cloud_name(name: &str) -> Option<String> {
 }
 
 impl Torrent {
+    fn failed(&self) -> bool {
+        self.download_state.as_deref().is_some_and(|state| {
+            ["failed", "error", "dead"]
+                .iter()
+                .any(|s| state.eq_ignore_ascii_case(s))
+        })
+    }
+
     fn ready_files(&self) -> &[Member] {
-        if self.download_present == Some(true) && self.download_finished == Some(true) {
+        if self.download_present == Some(true)
+            && self.download_finished == Some(true)
+            && !self.failed()
+        {
             self.files.as_deref().unwrap_or_default()
         } else {
             &[]
@@ -177,7 +188,9 @@ impl Torrent {
                 ambiguous = false;
                 rank = score;
             }
-            if score == rank && file.usable() && file.size == size {
+            // Count all matching identities before checking usability. An
+            // unsafe duplicate must not make another ID appear unique.
+            if score == rank && file.size == size {
                 ambiguous |= best.replace(file.id).is_some();
             }
         }
@@ -197,6 +210,19 @@ fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> R
     decode_data(result)?.ok_or(INVALID)
 }
 
+fn rejection(bytes: &[u8], fallback: &'static str) -> &'static str {
+    #[derive(Deserialize)]
+    struct Rejection {
+        error: String,
+    }
+    let code = serde_json::from_slice::<Rejection>(bytes).ok();
+    match code.as_ref().map(|reply| reply.error.as_str()) {
+        Some("DOWNLOAD_NOT_CACHED") => NOT_CACHED,
+        Some("DOWNLOAD_TOO_LARGE") => "This pack exceeds your TorBox plan limit.",
+        _ => fallback,
+    }
+}
+
 // A newly accepted torrent may have a successful but empty lookup before
 // it becomes visible. Only an item lookup treats that as pending.
 fn decode_data<T: DeserializeOwned>(
@@ -207,19 +233,18 @@ fn decode_data<T: DeserializeOwned>(
     match status {
         200 => {}
         400 | 404 => {
-            let code = response
+            let bytes = response
                 .body_mut()
                 .with_config()
                 .limit(16 * 1024)
                 .read_to_vec()
-                .ok()
-                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
-            return Err(match code.as_ref().and_then(|v| v["error"].as_str()) {
-                Some("DOWNLOAD_NOT_CACHED") => NOT_CACHED,
-                Some("DOWNLOAD_TOO_LARGE") => "This pack exceeds your TorBox plan limit.",
-                _ if status == 404 => NOT_READY,
-                _ => "TorBox rejected this torrent.",
-            });
+                .unwrap_or_default();
+            let fallback = if status == 404 {
+                NOT_READY
+            } else {
+                "TorBox rejected this torrent."
+            };
+            return Err(rejection(&bytes, fallback));
         }
         401 => return Err(BAD_KEY),
         403 => return Err("Check your TorBox plan and permissions."),
@@ -236,7 +261,10 @@ fn decode_data<T: DeserializeOwned>(
         .read_to_vec()
         .map_err(|_| INVALID)?;
     let reply: Envelope<T> = serde_json::from_slice(&bytes).map_err(|_| INVALID)?;
-    reply.success.then_some(reply.data).ok_or(INVALID)
+    if !reply.success {
+        return Err(rejection(&bytes, INVALID));
+    }
+    Ok(reply.data)
 }
 
 // Reject the same bearer in any URL component, including percent-encoded
@@ -478,11 +506,7 @@ impl<'a> Client<'a> {
                         return Err(INVALID);
                     }
                     id = Some(item.id);
-                    if item.download_state.as_deref().is_some_and(|state| {
-                        ["failed", "error", "dead"]
-                            .iter()
-                            .any(|s| state.eq_ignore_ascii_case(s))
-                    }) {
+                    if item.failed() {
                         return Err("TorBox could not fetch this pack. Check your account.");
                     }
                     if !item.ready_files().is_empty() {
@@ -1085,6 +1109,56 @@ mod tests {
         assert_eq!(item.select("wrong/sample.zip", 6), Err(NO_MATCH));
         assert_eq!(item.select("other.zip", 12), Err(NO_MATCH));
         assert_eq!(item.select("pack.zip", 24), Err(NO_MATCH));
+    }
+
+    #[test]
+    fn catalog_rejects_duplicate_identity_even_if_one_member_is_unsafe() {
+        for flag in ["infected", "zipped"] {
+            let mut item = pack();
+            item["files"][0]["name"] = json!("Pack/fr/sample.zip");
+            item["files"][0][flag] = json!(true);
+            let item: Torrent = serde_json::from_value(item).unwrap();
+            for path in ["Pack/fr/sample.zip", "fr/sample.zip"] {
+                assert_eq!(item.select(path, 6), Err(NO_MATCH));
+            }
+        }
+    }
+
+    #[test]
+    fn terminal_torrent_overrides_stale_ready_flags_on_all_paths() {
+        for state in ["Failed", "ERROR", "dead"] {
+            let mut item = pack();
+            item["download_state"] = json!(state);
+            let item: Torrent = serde_json::from_value(item).unwrap();
+            assert!(item.ready_files().is_empty());
+            assert_eq!(item.check_member(0, 6).err(), Some(NOT_READY));
+            assert_eq!(item.select("fr/sample.zip", 6), Err(NOT_READY));
+        }
+    }
+
+    #[test]
+    fn cached_only_recognizes_unsuccessful_cache_miss_envelopes_without_retry() {
+        for status in [200, 400, 404] {
+            let client = Client {
+                key: KEY,
+                http: Agent::config_builder()
+                    .middleware(move |req: Request<SendBody>, _: MiddlewareNext| {
+                        assert_eq!(req.uri().path(), "/v1/api/torrents/createtorrent");
+                        let body = std::io::read_to_string(req.into_body().into_reader()).unwrap();
+                        assert!(body.contains("name=\"add_only_if_cached\"\r\n\r\ntrue\r\n"));
+                        response(
+                            status,
+                            json!({
+                                "success":false, "error":"DOWNLOAD_NOT_CACHED",
+                                "data":null, "detail": KEY
+                            }),
+                        )
+                    })
+                    .build()
+                    .into(),
+            };
+            assert_eq!(client.cached(HASH, &|| false).err(), Some(NOT_CACHED));
+        }
     }
 
     #[test]

@@ -67,12 +67,18 @@ A favorite belongs to the catalog where you saved it. Refreshing the same addres
 
 [Connect TorBox in Settings](README.md#connect-torbox) to browse recent completed torrents or use compatible catalog entries. Your account plan, service limits and cached file availability still apply.
 
-**0.5.16** · Check the filename and size, then confirm **Download** with a fresh tap or button press. A press begun before the review appears or during its first 200 ms cannot start a transfer. This applies to My files, catalog links and matched Switch files.
+Check the filename and size, then confirm your choice with a fresh tap or button press. A press begun before the review appears or during its first 200 ms cannot start a transfer. This applies to My files, catalog links and matched Switch files.
 
 - **My files** requests up to 100 recent torrents and shows up to 250 eligible files. Use **Refresh** to check again. Torrent and file IDs distinguish similar filenames. Entries flagged as infected or packaged as a whole-torrent ZIP are skipped.
-- **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. **Cached only** requests a cached add. **Fetch and download** lets TorBox retrieve an uncached pack and may use a download slot. The app submits once per attempt and checks readiness every 2 to 30 seconds. Local cancellation stops polling and leaves the remote pack alone. A pack can appear in your account even if file matching later fails.
-- **File selection** checks the torrent identity, filename, path and size. A pack’s outer folder may be present in only one listing. If more than one file matches, the app stops instead of guessing. Only the chosen file transfers to Android.
+- **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. A pack can appear in your account even if file matching later fails.
+- **File selection** checks the torrent identity and requires a ready pack. Exact paths take priority. If a listing omits outer folders, the remaining path must match at a folder boundary. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
+
+**0.5.23 candidate** (Android version code 29) · **Pending release**. The signed 0.5.22 beta only requests cached packs. [TorBox catalog download options](docs/guide.md#torbox-catalog-downloads)
+
+- **Cached only** is the default, including for jobs saved before 0.5.23. If TorBox reports a cache miss, select **Review download options** in **Downloads** to retry that job. A cache miss alone never authorizes an uncached fetch.
+- **Fetch and download** allows TorBox to retrieve the whole pack and may use an account slot. The queue remembers this choice across pauses and restarts. Romgi3Ds submits the pack once per attempt, then waits between checks, starting at two seconds and backing off to 30 seconds. After 30 minutes without reported progress, choose **Resume** to start another attempt.
+- **Cancel download** removes the local job and partial file only. TorBox can continue fetching after a pause, cancellation or disconnect. Manage the remote pack in your TorBox account.
 
 The app encrypts the saved API key in private storage using Android Keystore. It uses TorBox’s authenticated API for account checks, listing and confirmed adds. TorBox requires the key as an HTTPS query parameter for its download-link request. The app disables redirects for that request and fetches the returned file separately. Saved jobs contain a torrent hash and file path or a pair of TorBox IDs. The key and temporary link stay out of the queue. See TorBox’s [authentication](https://api-docs.torbox.app/docs/authentication) and [torrent](https://api-docs.torbox.app/docs/torrents) references.
 

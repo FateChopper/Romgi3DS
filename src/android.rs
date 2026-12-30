@@ -3,7 +3,10 @@ mod folders;
 mod presentation;
 use crate::{
     audio::Audio,
-    display::{destinations, launch_candidates, ActivityLaunch, Display, Panel, Retry, Route},
+    display::{
+        activity_session, destinations, launch_candidates, ActivityLaunch, Display, Panel, Retry,
+        Route,
+    },
     graphics::Surface,
     model::{ApiProvider, Key, Model, Role},
     touch::{gesture, track, Touch},
@@ -725,7 +728,8 @@ fn android_main(app: AndroidApp) {
     });
     let companion = {
         let mut lock = mutex.lock().unwrap();
-        let data = lock.get_or_insert_with(|| {
+        let launch = launch_id.filter(|_| document.is_none());
+        let Some(data) = activity_session(&mut lock, launch, || {
             let mut model = Model::new(
                 app.external_data_path()
                     .or_else(|| app.internal_data_path())
@@ -743,14 +747,35 @@ fn android_main(app: AndroidApp) {
                 filing: None,
                 switch_scan: folders::SwitchScan::default(),
             }
-        });
+        }) else {
+            // A stale companion has no host. Release the session lock before
+            // calling Android and keep acknowledging lifecycle events until
+            // the task is destroyed, even if a real host starts meanwhile.
+            drop(lock);
+            let finishing = with_activity(&app, |e, a| {
+                e.call_method(a, "finish", "()V", &[]).map(|_| ())
+            });
+            if finishing.is_none() {
+                // NativeActivity glue requests finish when android_main returns.
+                return;
+            }
+            let mut destroyed = false;
+            while !destroyed {
+                app.poll_events(None, |event| {
+                    if matches!(event, PollEvent::Main(MainEvent::Destroy)) {
+                        destroyed = true;
+                    }
+                });
+            }
+            return;
+        };
         // Files launches a standard Activity with a transient grant.
         // Leave the previous grant intact while a copy is already running.
         let busy = document.is_some() && data.opening.is_some();
         let panel = Panel::attach_activity(
             &mut data.panels,
             display,
-            launch_id.filter(|_| document.is_none()),
+            launch,
             data.model.prefs.dual,
             busy,
         );

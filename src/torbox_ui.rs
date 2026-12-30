@@ -384,23 +384,80 @@ mod tests {
         });
     }
 
+    fn catalog_review() -> Model {
+        let (mut m, _) = session(false);
+        m.backend.account.connected = true;
+        m.review_torbox(
+            Game::default(),
+            Link {
+                target: Some(Target::Catalog {
+                    hash: "a".repeat(40),
+                    path: "Pack/one.zip".into(),
+                }),
+                filename: "one.zip".into(),
+                size: 6,
+                ..Link::default()
+            },
+        );
+        m
+    }
+
+    #[test]
+    fn catalog_fetch_rejects_confirmation_started_under_another_choice() {
+        const ORIGIN: i64 = 10_000_000_000;
+        for role in [Role::Controls, Role::Solo] {
+            for confirm in [Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+                let mut m = catalog_review();
+                m.set_input_origin(Some(ORIGIN));
+                let ctx = egui::Context::default();
+                let mut view = View::new(&ctx);
+                draw(&mut view, &ctx, &mut m, role);
+                view.input(&mut m, &[], 1., 0.);
+                // Begin a press on Cached only. Focus changes to Fetch before
+                // release (touch) or delivery (A, Start or Enter).
+                let held = confirm.pressed_at(ORIGIN + 500_000_000);
+                view.input(&mut m, &[Key::Down], 1., 0.6);
+                draw(&mut view, &ctx, &mut m, role);
+                view.input(&mut m, &[], 1., 0.61);
+                view.input(&mut m, &[held], 1., 1.);
+                assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 1));
+                assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+                let fresh = confirm.pressed_at(ORIGIN + 1_100_000_000);
+                view.input(&mut m, &[fresh], 1., 1.2);
+                assert_eq!(m.route, Route::Downloads);
+                assert!(m.cloud.pending.is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn catalog_choice_rejects_same_batch_submit_but_allows_direct_taps_and_cancel() {
+        for (tap, route) in [
+            (Key::Tap(450., 210.), Route::Downloads),
+            (Key::Tap(450., 290.), Route::Downloads),
+            (Key::Tap(450., 370.), Route::Home),
+            (Key::Back, Route::Home),
+        ] {
+            let mut m = catalog_review();
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            draw(&mut view, &ctx, &mut m, Role::Solo);
+            view.input(&mut m, &[], 1., 0.);
+            view.input(&mut m, &[Key::Down, Key::Ok, Key::Submit], 1., 0.5);
+            assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 1));
+            view.input(&mut m, &[Key::Up], 1., 0.6);
+            draw(&mut view, &ctx, &mut m, Role::Solo);
+            let time = if route == Route::Home { 0.6 } else { 1. };
+            view.input(&mut m, &[tap], 1., time);
+            assert_eq!(m.route, route);
+            assert!(m.cloud.pending.is_none());
+        }
+    }
+
     #[test]
     fn uncached_review_requires_a_fresh_visible_press_for_each_choice() {
         for role in [Role::Controls, Role::Solo] {
-            let (mut m, _) = session(false);
-            m.backend.account.connected = true;
-            m.review_torbox(
-                Game::default(),
-                Link {
-                    target: Some(Target::Catalog {
-                        hash: "a".repeat(40),
-                        path: "Pack/one.zip".into(),
-                    }),
-                    filename: "one.zip".into(),
-                    size: 6,
-                    ..Link::default()
-                },
-            );
+            let mut m = catalog_review();
             let ctx = egui::Context::default();
             let mut view = View::new(&ctx);
             let cached = Action::Cloud(TorBoxAction::Download);

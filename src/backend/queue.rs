@@ -385,10 +385,16 @@ pub(super) fn run(
     dispatch(&mut queue, actions);
 }
 
+enum Change<'a> {
+    Update,
+    Add,
+    Retry(&'a Job),
+}
+
 fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
-    queue.publish(false);
+    queue.publish(Change::Update);
     for action in actions {
-        let adding = matches!(action, Action::Add(..));
+        let mut change = Change::Update;
         match action {
             Action::Disconnect => queue.pause_torbox(),
             Action::SetFiling(selection) => {
@@ -485,11 +491,12 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     // A reviewed retry keeps the original destination and any
                     // partial bytes. Never upgrade another or an active job.
                     if job.can_retry_miss(&link) {
+                        let previous = job.clone();
                         job.link.allow_uncached = link.allow_uncached;
                         job.state = State::Queued;
                         job.error.clear();
                         job.filing = queue.filing_selection.filter(|_| job.rom_candidate());
-                        queue.publish(false);
+                        queue.publish(Change::Retry(&previous));
                         continue;
                     }
                     let _ = queue
@@ -529,6 +536,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                 job.path = destination(&queue.root, &job);
                 job.filing = queue.filing_selection.filter(|_| job.rom_candidate());
                 queue.jobs.push(job);
+                change = Change::Add;
             }
             Action::Pause(id) => {
                 if let Some(job) = queue
@@ -585,7 +593,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
             }
             Action::Finished(id, result) => queue.finish(id, result),
         }
-        queue.publish(adding);
+        queue.publish(change);
     }
 }
 
@@ -639,7 +647,7 @@ impl Queue {
         }
     }
 
-    fn publish(&mut self, adding: bool) {
+    fn publish(&mut self, change: Change<'_>) {
         if !self.connected() {
             self.pause_torbox();
         }
@@ -654,10 +662,12 @@ impl Queue {
             }
         }
         if let Err(error) = save_queue(&self.root, &self.jobs, MAX_QUEUE_BYTES) {
+            // A new job can still be queued when all slots are occupied.
+            // Don't let a later update start an addition we failed to save.
+            if matches!(change, Change::Add) {
+                self.jobs.pop();
+            }
             let message = if error.kind() == io::ErrorKind::FileTooLarge {
-                if adding {
-                    self.jobs.pop();
-                }
                 "Download queue full. Remove pending items to free space."
             } else {
                 "Can't save the queue. Check free space."
@@ -666,6 +676,13 @@ impl Queue {
                 if let Some(j) = self.jobs.get_mut(index) {
                     j.state = State::Failed;
                     j.error = message.into();
+                }
+            }
+            // A later unrelated save must not silently activate a retry
+            // whose fetch permission could not be recorded.
+            if let Change::Retry(previous) = change {
+                if let Some(job) = self.jobs.iter_mut().find(|job| job.id == previous.id) {
+                    job.clone_from(previous);
                 }
             }
             // A request we could not persist must not disable explicit retry.
@@ -1023,6 +1040,73 @@ mod tests {
     }
 
     #[test]
+    fn unsaved_new_fetch_cannot_survive_a_later_queue_update() {
+        for occupied in [PARALLEL, PARALLEL - 1] {
+            let folder = Folder::new();
+            let jobs: Vec<_> = (1..=occupied)
+                .map(|id| {
+                    let mut job = game_job(&folder.0, id as u64);
+                    job.link.url = format!("https://example.org/{id}.gba");
+                    job
+                })
+                .collect();
+            let active = jobs
+                .iter()
+                .map(|job| {
+                    (
+                        job.id,
+                        Slot {
+                            stopped: Arc::new(AtomicBool::new(false)),
+                            path: job.path.clone(),
+                        },
+                    )
+                })
+                .collect();
+            let (tx, notices) = mpsc::channel();
+            let mut queue = Queue {
+                root: folder.0.clone(),
+                active,
+                jobs,
+                tx,
+                replies: mpsc::channel().0,
+                http: http(),
+                keys: Arc::new(std::sync::RwLock::new(Some("test-key".into()))),
+                filing_selection: None,
+                copying: None,
+            };
+            let ledger = folder.0.join("queue.json");
+            save_queue(&folder.0, &queue.jobs, MAX_QUEUE_BYTES).unwrap();
+            let original = fs::read(&ledger).unwrap();
+            let blocked = folder.0.join("queue.json.new");
+            fs::create_dir(&blocked).unwrap();
+            let fetch = Link {
+                allow_uncached: true,
+                size: 6,
+                target: Some(Target::Catalog {
+                    hash: "a".repeat(40),
+                    path: "pack/new.gba".into(),
+                }),
+                ..Default::default()
+            };
+            let (cmd, actions) = mpsc::channel();
+            cmd.send(Action::Add(Game::default(), Box::new(fetch)))
+                .unwrap();
+            drop(cmd);
+            dispatch(&mut queue, actions);
+            assert_eq!(fs::read(&ledger).unwrap(), original);
+            assert_eq!(queue.jobs.len(), occupied);
+            assert!(notices
+                .try_iter()
+                .all(|n| !matches!(n, Notice::Jobs(snapshot) if snapshot.len() != occupied)));
+
+            // A successful unrelated update must only write the original jobs.
+            fs::remove_dir(blocked).unwrap();
+            queue.publish(Change::Update);
+            assert_eq!(fs::read(&ledger).unwrap(), original);
+        }
+    }
+
+    #[test]
     fn uncached_retry_upgrades_only_the_reviewed_cache_miss_in_place() {
         let folder = Folder::new();
         let mut job = fixture(&folder.0);
@@ -1069,6 +1153,22 @@ mod tests {
             filing_selection: None,
             copying: None,
         };
+        // A storage error must leave the original miss reviewable, even if
+        // no transfer slot is free and the failed retry would just be queued.
+        fs::write(partial(&job.path), b"abc").unwrap();
+        save_queue(&folder.0, &queue.jobs, MAX_QUEUE_BYTES).unwrap();
+        let blocked = folder.0.join("queue.json.new");
+        fs::create_dir(&blocked).unwrap();
+        let (failed, requests) = mpsc::channel();
+        failed
+            .send(Action::Add(job.game.clone(), Box::new(retry.clone())))
+            .unwrap();
+        failed.send(Action::Stop).unwrap();
+        dispatch(&mut queue, requests);
+        assert!(queue.jobs[0].cache_miss());
+        assert!(restore(&folder.0).unwrap()[0].cache_miss());
+        fs::remove_dir(blocked).unwrap();
+
         cmd.send(Action::Add(job.game, Box::new(retry))).unwrap();
         cmd.send(Action::Stop).unwrap();
         dispatch(&mut queue, actions);
@@ -1076,7 +1176,73 @@ mod tests {
         assert_eq!(restored.len(), 1);
         assert_eq!(restored[0].id, job.id);
         assert_eq!(restored[0].state, State::Queued);
+        assert_eq!(restored[0].done, 3);
         assert!(restored[0].error.is_empty() && restored[0].link.allow_uncached);
+    }
+
+    #[test]
+    fn uncached_wait_discards_late_progress_on_pause_disconnect_or_cancel() {
+        for action in [Action::Pause(8), Action::Disconnect, Action::Cancel(8, 1)] {
+            let folder = Folder::new();
+            let mut job = game_job(&folder.0, 8);
+            job.link.url.clear();
+            job.link.allow_uncached = true;
+            job.link.target = Some(Target::Catalog {
+                hash: "a".repeat(40),
+                path: format!("pack/{}", job.link.filename),
+            });
+            let part = partial(&job.path);
+            fs::write(&part, b"abc").unwrap();
+            let stopped = Arc::new(AtomicBool::new(false));
+            let (tx, notices) = mpsc::channel();
+            let (cmd, actions) = mpsc::channel();
+            let mut queue = Queue {
+                root: folder.0.clone(),
+                active: HashMap::from([(
+                    8,
+                    Slot {
+                        stopped: stopped.clone(),
+                        path: job.path.clone(),
+                    },
+                )]),
+                jobs: vec![job],
+                tx,
+                replies: cmd.clone(),
+                http: http(),
+                keys: Arc::new(std::sync::RwLock::new(Some("test-key".into()))),
+                filing_selection: None,
+                copying: None,
+            };
+            let cancelled = matches!(action, Action::Cancel(..));
+            for event in [
+                Action::Caching(8, Some(25)),
+                action,
+                Action::Caching(8, Some(90)),
+                Action::Finished(8, Err("Paused")),
+                Action::Stop,
+            ] {
+                cmd.send(event).unwrap();
+            }
+            dispatch(&mut queue, actions);
+            let progress: Vec<_> = notices
+                .try_iter()
+                .filter_map(|n| match n {
+                    Notice::Caching(8, progress) => progress,
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(progress, [25]);
+            assert!(stopped.load(Ordering::Acquire));
+            let saved = restore(&folder.0).unwrap();
+            if cancelled {
+                assert!(saved.is_empty() && !part.exists());
+            } else {
+                assert_eq!(saved[0].state, State::Paused);
+                assert!(saved[0].link.allow_uncached);
+                assert_eq!(saved[0].done, 3);
+                assert_eq!(fs::read(part).unwrap(), b"abc");
+            }
+        }
     }
 
     #[test]
@@ -1085,7 +1251,13 @@ mod tests {
         let root = &dir.0;
         let old = game_job(root, 1);
         let first = game_job(root, 2);
-        let second = game_job(root, 3);
+        let mut second = game_job(root, 3);
+        second.link.url.clear();
+        second.link.allow_uncached = true;
+        second.link.target = Some(Target::Catalog {
+            hash: "a".repeat(40),
+            path: format!("pack/{}", second.link.filename),
+        });
         fs::write(&old.path, b"legacy").unwrap();
         for job in [&first, &second] {
             fs::write(partial(&job.path), b"abcdef").unwrap();
@@ -1108,7 +1280,7 @@ mod tests {
             tx,
             replies: cmd.clone(),
             http: http(),
-            keys: Keys::default(),
+            keys: Arc::new(std::sync::RwLock::new(Some("test-key".into()))),
             filing_selection: None,
             copying: None,
         };
@@ -1143,6 +1315,13 @@ mod tests {
         assert_eq!(jobs[0].filing, None);
         assert_eq!(jobs[1].filing, Some(44));
         assert_eq!(jobs[2].filing, Some(44));
+        assert!(jobs[2].link.allow_uncached);
+        let export = jobs[2].export_source();
+        let mut copy = Vec::new();
+        export
+            .copy_pending(&mut export.open().unwrap(), &mut copy)
+            .unwrap();
+        assert_eq!(copy, b"abcdef");
 
         // Simulate process death before Java could acknowledge the first copy.
         assert!(filing_run(root, []).is_empty());

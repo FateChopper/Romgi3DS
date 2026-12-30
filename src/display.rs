@@ -210,6 +210,20 @@ pub(crate) struct ActivityLaunch {
     pub display: i32,
 }
 
+// A replayed companion Intent can arrive before any host after process
+// death. Only a launcher or Files window may start the download queue.
+pub(crate) fn activity_session<T>(
+    session: &mut Option<T>,
+    launch: Option<ActivityLaunch>,
+    start: impl FnOnce() -> T,
+) -> Option<&mut T> {
+    if launch.is_some() {
+        session.as_mut()
+    } else {
+        Some(session.get_or_insert_with(start))
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Panel {
     pub display: i32,
@@ -454,6 +468,20 @@ impl Panel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn activity_session_rejects_cold_companion_and_reuses_the_host_queue() {
+        let launch = Some(ActivityLaunch { id: 8, display: 7 });
+        let mut session = None;
+        let unexpected = || panic!("companion or replacement started another queue");
+        assert!(activity_session(&mut session, launch, unexpected).is_none());
+        let host = activity_session(&mut session, None, Vec::new).unwrap();
+        host.push((41, 25)); // An existing job waiting at 25% on TorBox.
+        for incoming in [launch, None, launch] {
+            let queue = activity_session(&mut session, incoming, unexpected).unwrap();
+            assert_eq!(queue, &[(41, 25)]);
+        }
+    }
 
     #[test]
     fn prefer_handheld_over_external_screen_in_either_orientation() {

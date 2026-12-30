@@ -925,7 +925,14 @@ impl Model {
                 ));
                 rows.push(Row::new(
                     "Cancel download",
-                    "Delete the partial file",
+                    if b.jobs
+                        .iter()
+                        .any(|j| j.id == self.job && j.link.allow_uncached)
+                    {
+                        "Local only. TorBox may keep fetching."
+                    } else {
+                        "Delete the partial file"
+                    },
                     22,
                     Action::Confirm,
                 ))
@@ -1240,9 +1247,16 @@ impl Model {
         }
         // Native events can arrive long after the physical press began.
         // Untimed callers still need the same visible action and frame guard.
-        let Some(down) = down_ns else { return true };
-        self.press_time(down)
-            .is_some_and(|when| when >= review.after && when <= self.ticks)
+        // Both catalog choices are visible at once. A held Select tap or
+        // queued A/Enter must not follow focus from Cached only to Fetch.
+        let cloud_choice = matches!(
+            action,
+            Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch)
+        );
+        let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
+        pressed.is_some_and(|when| {
+            when >= review.after && when <= self.ticks && (!cloud_choice || when > self.picked)
+        })
     }
 
     pub(crate) fn press_time(&self, down: i64) -> Option<f64> {
@@ -2393,6 +2407,38 @@ mod tests {
             m.linked = true;
             m.display_status = frames.into();
         }
+    }
+
+    #[test]
+    fn queue_fetch_shows_remote_progress_and_warns_before_local_cancel() {
+        let (mut m, _) = completed_export(b"abcdef", None);
+        m.backend.jobs[0].state = State::Downloading;
+        m.backend.jobs[0].done = 3;
+        m.backend.jobs[0].link = crate::backend::Link {
+            allow_uncached: true,
+            target: Some(crate::backend::Target::Catalog {
+                hash: "a".repeat(40),
+                path: "pack/export.zip".into(),
+            }),
+            filename: "export.zip".into(),
+            size: 6,
+            ..Default::default()
+        };
+        m.backend.caching.insert(m.job, 0);
+        assert_eq!(m.rows()[0].hint, "Waiting for TorBox");
+        m.backend.caching.insert(m.job, 25);
+        assert!(m.rows()[0].hint.contains("25%"));
+        assert_eq!(m.backend.jobs[0].done, 3);
+        m.act(Action::Cancel);
+        assert_eq!(m.route, Route::Confirm);
+        assert_eq!(m.rows()[0].action, Action::Back);
+        assert!(m.rows()[1].hint.contains("TorBox may keep fetching"));
+        m.act(Action::Back);
+        m.backend.caching.remove(&m.job);
+        assert_eq!(m.rows()[0].hint, format!("{} of {}", bytes(3), bytes(6)));
+        m.backend.jobs[0].link.allow_uncached = false;
+        m.act(Action::Cancel);
+        assert_eq!(m.rows()[1].hint, "Delete the partial file");
     }
 
     #[test]

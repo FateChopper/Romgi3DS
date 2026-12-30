@@ -91,10 +91,18 @@ Tap the music icon to mute the menu. **Settings → Reduce motion** turns off wa
 TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/settings), then open **Settings → TorBox → Enter API key → Paste → Done**. Use **Test connection** to check it.
 
 - **My files** lists ready files from your account without a catalog.
-- **Browse → Title → TorBox** offers **Cached only** and **Fetch and download**. The second option lets TorBox fetch a missing pack, which can use an account slot. Only the selected file downloads to your device.
+- **Browse → Title → TorBox** checks for a cached match after you confirm. Review the file and size before continuing.
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## TorBox in the 0.5.23 candidate
+
+**Pending release** · Android version code 29. The signed 0.5.22 APK above supports cached catalog packs only.
+
+- **Cached only** is the default for catalog files. If TorBox reports **Not cached**, open the item in **Downloads → Review download options**. You can try the cache again or confirm **Fetch and download** on the same queue entry.
+- **Fetch and download** lets TorBox fetch the whole pack and may use an account slot. Only the selected file downloads to Android. After 30 minutes without reported progress, choose **Resume** to try again.
+- **Cancel download** removes the local job and partial file. TorBox may keep fetching. [Manage a stalled or cancelled transfer](docs/guide.md#torbox-catalog-downloads).
 
 ## New in 0.5.22
 

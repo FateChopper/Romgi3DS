@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.23 candidate** (Android version code 29) · **Pending release**. The [new TorBox options](#torbox-catalog-downloads) are available in the candidate source. The signed 0.5.22 APK checks the cache only.
+
 Beta **0.5.22** (Android version code 28) rechecks [file copies](#checking-a-file-copy) and improves [control recovery](#using-two-screens) when the lower display disconnects or Android recreates the main window. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.22.md)
 
 Beta **0.5.21** (Android version code 27) changes how you [reconnect from one screen](#using-two-screens). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.21.md)
@@ -131,20 +133,31 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | Where to start | What happens |
 | --- | --- |
 | **TorBox → My files** | Browse up to 250 compatible files from the 100 most recent torrents on your account. Choose a ready file and confirm its download. No catalog is required. |
-| **Browse → Title → TorBox** | Choose **Cached only** to stop on a cache miss, or **Fetch and download** to let TorBox fetch the pack if needed. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
+| **Browse → Title → TorBox** | In 0.5.22, confirming adds the pack only if TorBox already has it cached. See [the new options in 0.5.23](#torbox-catalog-downloads). |
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
-**Fetch and download** may use a TorBox slot for the entire pack. The displayed file size is the amount selected for your device. Check **Downloads** for TorBox progress, followed by the local transfer. After 30 minutes without progress, choose **Resume** to try again. Pausing, cancelling or disconnecting here leaves the remote pack on TorBox. Manage it in your TorBox account.
-
-If an earlier job says **Not cached**, open it in **Downloads → Review download options → Fetch and download**. This reuses the same queue entry. Existing jobs keep their original choice until you confirm a change.
-
-Review the filename and size, then tap your download option or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
+Review the filename and size, then tap the option you want or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
 
 If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](../upstream.md#torbox-transfers).
 
 **0.5.13:** A returned download URL that echoes the API key, including percent-escaped forms, is rejected. If a ready file changes size but keeps the same original filename and IDs, use **Refresh**, review the current size and explicitly confirm a separate job. The previous partial or completed file stays intact. The old job cannot resume against the changed size, and an unchanged exact duplicate is still blocked.
+
+### TorBox catalog downloads
+
+**0.5.23 candidate only.** The signed 0.5.22 beta cannot start an uncached fetch.
+
+In **Browse**, open a title and select a **TorBox** file. The size on the review screen is for the file you’ll save to Android. The full pack on TorBox may be much larger.
+
+- **Cached only** is selected first. Romgi3Ds asks TorBox to add the pack only if it’s already cached. If the item says **Not cached**, open it in **Downloads** and choose **Review download options**. Confirm either option to retry the same queue entry. Older catalog jobs keep their cached-only setting until you approve a fetch.
+- **Fetch and download** lets TorBox retrieve the whole pack if needed. This can use an account slot and is subject to your plan limits. After changing the selection, press **A** again to confirm. **My files** and matched Switch files offer only ready files from your account.
+
+**Follow the two stages in Downloads.** First you may see **Waiting for TorBox** or **TorBox caching** with a percentage for the pack. Once the pack is ready, Romgi3Ds checks the file path and size. If there’s a unique match, the display switches to bytes transferred to Android. A pack may remain in your account even if the match fails.
+
+**If progress stops**, check the pack in your TorBox account. After 30 minutes without an increase in reported progress, Romgi3Ds stops waiting. Choose **Resume** later to retry with the saved permission to fetch. You can pause the job and resume it later, even after restarting the app. If you disconnected, reconnect first.
+
+**Cancel download affects this device only.** Confirming removes the queue entry and its local partial file. Pausing, cancelling or disconnecting in Romgi3Ds can leave TorBox fetching and the slot in use. To stop the remote fetch, manage the pack in your TorBox account.
 
 ### Older My files downloads
 
