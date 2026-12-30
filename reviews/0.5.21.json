@@ -5,132 +5,763 @@
   "branch": "chatgpt/review-0521",
   "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
   "tree": "6b22c79175b1e7158b0fc7d1fe967d2f962d01e3",
-  "completed": 0,
-  "passed": 0,
+  "completed": 90,
+  "passed": 90,
   "findings": [],
   "matrix": [
     [
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending"
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending"
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       ""
     ]
   ],
-  "audit": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/android.rs, ButtonThumbl and ButtonThumbr suppress repeats. src/view.rs takes the first recovery action before a concurrent submit. Model::act invalidates both hit maps and sets the manual flag for R3 and Settings Dual on. My rerun passed stick_reconnect_retires_both_hit_maps_even_when_still_linked and stick_recovery_preserves_keypad_focus_text_and_history. The new launch cannot reuse stale controls or erase an active editor.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/torbox_ui.rs, Download consumes cloud.pending only in TorBoxReview. Session::role resets the confirmation on link changes. src/backend/torbox.rs rechecks the exact remote name and size before link issuance. My rerun passed hidden_cloud_review_cannot_authorize_the_replacement_panel, stick_recovery_preempts_an_armed_cloud_download_in_either_order and cloud_retry_rejects_renames_hidden_by_local_filename_sanitization. A panel switch confers no provider approval.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/import.rs inspect excludes history intents and Request::open checks the actual URI read grant. When staging finishes src/android.rs sets clear_input on every panel before offering review. The new device-smoke log contains only route and numeric display ID. My rerun passed catalog_import_requires_a_press_begun_after_the_offer_is_visible and rejects_oversize_cancelled_and_redirected_copies. An old display event cannot accept an arriving file.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/android/folders.rs SwitchScan::select drops the old receiver on a folder change, and the host polls it independently of companion replacement. src/backend.rs switch_cloud_id requires the stored remote name to equal the link name. My rerun passed local_scan_is_explicit_and_disconnect_removes_matches and only_a_current_exact_cloud_match_opens_transfer_review. The separate offline replay reproduced 128 US and 128 GB titles without download links and 160 homebrew titles with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/android.rs only the host consumes pending_folder and starts next_filing when no filing is active. src/backend/queue.rs finish checks active ownership and Downloading state before rename. My rerun passed filing_is_durable_serial_and_bound_to_the_selected_folder, cancel_during_completion_never_publishes_partial_file and held_controls_cannot_export_or_file_a_just_completed_job. A retired companion cannot duplicate a folder worker or export a newly completed transfer through stale input.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/android.rs Session::audio recomputes eligibility after swap failure and panel removal. Panel::audible requires a fresh frame, focus, resume and a nonretired panel. A remembered transport alone cannot enable sound. src/art.rs begin_pass clears old textures on a context change. My rerun passed audio_tracks_failed_swaps_retirement_and_recovery_across_panels and scroll_cancels_queued_covers_and_discards_hidden_replies. I checked the software EGL report for role swap and solo fallback.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I exercised scripts/test-device.sh check_solo_reconnect and its log parsers with synthetic adb responses and stubbed timing/window checks. Under both Auto and Activity-first, direct Activity and a no-frame Activity followed by Presentation passed. Presentation first followed by successful Activity, a wrong assigned display, a changed PID and a launch in solo each failed. All 12 shell outcomes matched expectations. The 72-case solo harness returned zero wrong routes and my frozen host suite passed 214 tests plus the separate snapshot. Device execution remains a CI check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I confirmed AndroidManifest.xml 0.5.21 code 27 matches Cargo.toml and the romgi lock entry. The separate non-exported Companion retains its lower task affinity. The device workflow enables device-smoke for x86_64, so the first-route log is present there and excluded from normal builds. My rerun passed all five src/update_ui.rs tests including hidden_update_requires_a_fresh_confirmation_after_recovery. The corrected workflow notes include 0.5.20 among in-app upgrade sources. Signed APK checks remain separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I compared the final ten-file diff byte for byte with review/changes.diff, verified all five publication hashes and compared each overlay file with app. docs/guide.md correctly distinguishes a same-session R3 or Settings Dual on from a fresh host startup. docs/build.md matches the first Activity request and allowed fallback in the device script. The solo regression and cancellation tests passed in my rerun. Candidate links stay on 0.5.20, publication links move to 0.5.21, and the FAQ retains the physical Thor caveat. Both web reports show zero errors and warnings.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "D1-521-01 retest passed. In src/display.rs Retry::observe preserves the confirmed route through solo while Panel::disable_dual revokes the companion. Reconnect in src/model.rs requests a manual probe. reconnect_from_solo_switches_the_last_drawing_route_once covered both prior routes, both policies and repeated empty probes. stick_reconnect_retires_both_hit_maps_even_when_still_linked rejected stale input on either screen.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/torbox_ui.rs review_torbox stages the selection and only Download on TorBoxReview takes it. The mixed stick and confirmation test left the queue empty in both event orders. Delayed presses failed on Solo and Controls, and Back then reopening required a fresh review. The src/grid_ui.rs lookup test also showed a late cover reply stayed with the original title.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "The editor in src/view.rs draws masked_key and src/android.rs key_page builds the URL from a provider enum alone. browser_failure_reaches_both_keyboards_without_exposing_the_key checked rendered text on all three roles. Recovery preserved focus and blocked stale R1 submission. The new smoke log contains just route and display number.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/switch_ui.rs switch_window leaves local filenames informational and uses an indexed review action for a cloud match. The same-title replacement and busy-shortcut tests required a redraw before selection, then explicit review. The separate offline snapshot replay yielded 128 US and 128 GB entries with zero retail links and 160 homebrew entries with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/model.rs mark_visible_actions and accepts_press bind Export to the job and Copy to the folder selection. held_controls_cannot_export_or_file_a_just_completed_job rejected old taps, OK and Submit when Pause and Cancel became Export and Copy. Fresh input selected only the requested action. The export source length recheck passed. D6-520-S1 remains an optional same-length integrity improvement.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/graphics.rs layout clears resized hit targets before View::input and invalidates cached page geometry. Both resize tests passed, including a held tap across redraws. In src/display.rs Panel::audible requires a current frame, focus and resume on a live panel. The audio retirement and recovery test passed. The EGL log confirms swap and solo fallback across the layout run.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In scripts/test-device.sh check_solo_reconnect injects L3 and R3 on display 0 under Auto and Activity first. It checks inactivity in solo, the first new PID-filtered request, then the visible window after six seconds. src/android.rs open_other logs before launch, so a fallback cannot hide an incorrect first route. Bash syntax passed and a synthetic route_requests replay preserved Activity then Presentation while excluding a frame log.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Cargo.toml, Cargo.lock and AndroidManifest.xml agree on 0.5.21, Android code 27. src/update_ui.rs set_update_status compares against the crate version and keeps Check now separate from Download. All five update UI tests passed, including invalid or older status, opt-out and renewed confirmation for download and permission retry after recovery. Signing remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Compared all five public-docs files against app and verified their publication checksums. docs/guide.md matches the L3, R3 and Settings paths in src/model.rs. The startup preference test confirmed that changing startup alone does not reconnect. The workflow now includes 0.5.20 among in-app upgrade sources. Candidate links still target 0.5.20 and the overlay advances them to 0.5.21. Both web logs report zero errors or warnings.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I compared the final ten-file diff byte for byte with changes.diff and verified the staged tree with no unstaged changes. In src/display.rs, Retry::observe preserves only an already working route through solo. The reconnect_from_solo and solo_cancels tests verified both startup policies, empty probes and cancellation of unconfirmed attempts. Session::role in src/android.rs still resets review when linkage changes. D1-521-01 is resolved for host routing without restoring old TorBox approval.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/view.rs View::input returns after the first recovery shortcut, before processing queued taps or marking review actions visible. The armed cloud test passed with both input orders. The hidden review test kept the queue empty at 190 ms on the replacement controls and accepted a separate press at 250 ms. Keypad recovery and held-tap tests also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/vault.rs Credential::alias and the storage paths separate both providers and smoke builds. The independent removal and alias isolation fixtures passed. I checked the new device-smoke log in src/android.rs open_other. It includes the route and display number only. Mock TorBox tests rejected encoded credential echoes and the Grid privacy test excluded paths and signed links on refresh.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend.rs switch_cloud_id requires the exact remote leaf to match the row and switch_cloud_matches excludes busy or disconnected accounts. Refresh invalidation and same-title replacement tests required redraw and a new review. I replayed switch_snapshot_replay separately. The US and UK fixtures each produced 128 metadata-only titles, while 128 of 160 homebrew entries had download targets.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/backend/queue.rs the restored cloud name must match both the displayed leaf and its sanitized destination. The persisted binding, signed URL omission, selective disconnect and personal cloud filing exclusion tests passed. The src/backend/torbox.rs retry fixtures rejected renamed members before link generation, including names with the same sanitized output. Panel recovery does not initiate a new transfer.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/art.rs begin_pass resets pending work and texture state when the egui context changes. Pending::complete checks request identity and recency before upload. The two-panel decode, discarded hidden reply and queue-pressure tests passed, as did the per-screen original cover fallback fixture in src/grid_ui.rs. The EGL log separately records all 30 routes in three layouts.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I checked scripts/test-device.sh syntax and replayed route_requests on synthetic logs. It preserved Activity then Presentation and ignored an unrelated display message. check_solo_reconnect checks the first new request for the same process and lower display under Auto before force-stop and Activity-first afterwards. A later fallback cannot mask a wrong first route. No credentials or live provider are needed for this check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "AndroidManifest.xml and Cargo.toml/Cargo.lock advance to 0.5.21, Android code 27. The package, permissions and dependency graph are unchanged, preserving the provider storage namespace. The release workflow diff is confined to the notes. All five src/update_ui.rs fixtures passed, including the fresh confirmation required after recovery. Signed package verification is a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I verified the five publication.sha256 entries and compared each proposed file to the candidate. docs/guide.md keeps separate TorBox confirmation after recovery and explains optional SteamGridDB title lookup and cached-only catalog transfers. Both align with the host fixtures. Candidate download links remain on 0.5.20. The staged publication copy advances to 0.5.21 and the workflow notes now include upgrades from 0.5.20 and retain the legacy My files warning.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Confirmed the complete final diff against changes.diff, staged tree 6b22c79175b1e7158b0fc7d1fe967d2f962d01e3 and clean unstaged files. D1-521-01 passed. In src/display.rs, Retry::observe preserves a confirmed route alone. Panel::disable_dual revokes launch generations and retires companions. The two solo regression tests switched both routes once and discarded unconfirmed attempts, so an outgoing peer cannot restore launch authority.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/view.rs View::input prioritizes recovery over other input and rejects stale layouts. android/PanelPresentation.java cancels tracking on obscured motion. The held-tap, stale R1 and armed cloud tests passed. Neither input order submitted a pending job during recovery, and a replacement panel rejected a press at 190 ms before accepting one at 250 ms.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend/torbox.rs disables redirects for requestdl and checks the raw and normalized result for an echoed token. Mock tests rejected encoded bearer echoes and canceled follow-up calls. In src/grid_ui.rs the session check runs under the storage lock. Late replies lost write access, and private paths and signed links stayed out of lookups during refresh.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend.rs switch_cloud_id requires the bound remote name to equal the link name before switch_file_id accepts a single base ID. Same-title replacement and explicit scan tests required a fresh review and removed stale folder matches. Separate synthetic replay produced 128 US and 128 GB entries with zero retail downloads, plus 160 homebrew entries with 128 targets.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend/queue.rs offer_filing serializes copies by selection ID. The filing tests excluded personal cloud files and prevented redirection to a changed folder. Resume metadata omitted signed URLs. src/export.rs checks the byte count and syncs before clearing MediaStore pending status. The completed-length test passed. D6-520-S1 remains optional hardening for same-length changes after verification.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/art.rs fetch disables automatic redirects and checks each new destination, including the Grid cover restriction. Direct URL, hidden reply and shared decode tests passed. src/display.rs Panel::audible requires a current frame, focus, resume and a live panel. The failed-swap and retirement test passed, so dormant route memory alone cannot keep audio eligible.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "scripts/test-device.sh passed bash syntax checks. I replayed route_requests with synthetic logs and checked the PID filter, request order and exclusion of unrelated lines. Both Auto and Activity-first require Activity first on the same display after L3 then R3, before allowing a no-frame fallback. The new src/android.rs open_other log is smoke-only and contains route and display ID alone.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Manifest and Cargo version changes agree on 0.5.21 and code 27, preserving disabled backups, private components and dependencies. Only notes changed in .github/workflows/release.yml. The signer pin, owner checks and verified digest handoff remain in place. android/AppUpdate.java upgrade requires matching signer, package and version name plus a higher code. The hidden update test required new confirmation after recovery. Signed artifact verification is separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Compared all five publication files to the candidate and verified every publication.sha256 entry. Counted five APK and four checksum links in each set, all on the project release path for 0.5.20 in the pending copy and 0.5.21 in the publication copy. docs/guide.md explains session scope and restart. Workflow notes now cover updates through 0.5.20. Keep the overlay gated on signed verification.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "D1-521-01 retest passed. In src/display.rs, Retry::observe preserves a confirmed route through solo frames and begin_probe consumes the alternate choice on a manual attempt. The reconnect_from_solo and solo_cancels tests passed for both startup preferences. In src/android.rs the host alone still polls switch_scan. A retired companion cannot start a second folder scan or establish a working route while solo.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/view.rs View::input handles recovery before pending actions. src/model.rs invalidates the visible review serial on reconnect. The Switch catalog press and picker_rejects_replaced_catalog_rows_until_redraw tests passed, so an earlier press cannot select a replacement catalog or install a feed before its review appears.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend/torbox.rs Torrent::ready_files and Client::resolve require a finished, present file and recheck the unique member, original remote leaf and size. The mock rename and duplicate-ID tests passed. In src/switch_ui.rs, a same-title cloud replacement needed a redraw and explicit review before transfer, and refresh retired stale cloud-only matches.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/import.rs stage checks the header and size, rejects redirected inboxes and creates a new private file with mode 0600. The overwrite, cancellation, redirected-copy and confirmed-private-copy tests passed. A changed panel cannot reuse an old catalog approval. The device-smoke log in src/android.rs includes only route and display ID.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend/catalog/import/switch.rs homebrew passes ZIP metadata through queue validation. Tests rejected an invalid SHA-256 even with legacy MD5. src/backend/queue.rs verified the full resumed package before publication. Restore reconciled missing files and filing tests kept interrupted copies tied to the original folder. Completed Library matches remained available offline.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/switch_ui.rs switch_window kept absolute row identities in the 505-row fixture, formatting one Hero row and four Controls rows. A completed file hid only its cloud counterpart. The focus tests rejected a new match at the old shortcut until redraw. src/android.rs Session::role requires a live pair, so a dormant route alone cannot draw controls or qualify a peer for audio.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "scripts/test-device.sh check_solo_reconnect checks Auto before restart and Activity-first after restart. I passed synthetic log lines through route_requests and confirmed it preserved the first new Activity request before a later Presentation fallback. The PID, lower display and fresh-frame checks distinguish reconnect from restart, which would discard session-only scans. Shell syntax passed and the independent retest recorded 0 wrong routes in 72 cases.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "The final diff changes only the versions in AndroidManifest.xml, Cargo.toml and Cargo.lock to 0.5.21, code 27. The package, content VIEW filters and SQLite dependencies remain unchanged. The legacy slot upgrade, same-source favorite refresh, missing-active-copy fallback and hidden-update confirmation tests passed. The release workflow notes now include updates from 0.5.20.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I compared all five publication files to the candidate and verified their checksums. docs/guide.md and upstream.md retain in-place update guidance and distinguish refreshing a catalog from removing it. Offline replay confirmed 128 titles and zero downloads in each retail list, plus 128 ZIP targets among 160 homebrew entries. The guide accurately describes Matched games, optional 4TU downloads and same-session reconnect. Both web reports recorded zero errors or warnings.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "D1-521-01 passed. In src/display.rs Retry::observe preserves a confirmed route across solo frames and Panel::disable_dual revokes launches. The solo reconnect tests switched the route once across empty probes and ignored unconfirmed peers. In src/android.rs only the host consumes pending_folder and polls the active copy. Switching panels leaves the serial filing worker and its selection intact. The durable filing test recovered the original pending copy after restart.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/view.rs View::input prioritizes a recovery shortcut over the rest of the batch. src/model.rs reset_panel_review advances the Transfer serial so stale actions cannot export a newly completed job. Held controls and completed transfer redraw tests passed. A progress-only change still accepted a visible job tap, and the busy folder test rejected a stale picker choice.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend/account.rs cloud_link keeps the exact remote leaf separately from the local filename. src/backend/torbox.rs resolve checks that leaf, member and size on retry and checks cancellation before requesting a link. The simulated retry rejected a rename hidden by filename sanitization and cancellation stopped follow-up requests. The armed cloud review test kept the queue empty on either ordering of reconnect and confirmation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/backend/account.rs clears the live key and sends Disconnect to the queue before removing the saved key. In src/backend/queue.rs the disconnect and missing-key tests paused provider-dependent jobs without deleting private files. The CDN fixture sent no Authorization header and saved no reflected link in the resume sidecar or serialized job. The new smoke log in src/android.rs open_other prints just route and display ID.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "The local switch_snapshot_replay produced zero retail links across 128 US and 128 GB titles and 128 links for 160 homebrew entries. src/backend/catalog/import/switch.rs routes 4TU ZIPs through queue::validated. A malformed SHA-256 could not fall back to a legacy revision key. The resumed ZIP test rejected a damaged prefix before publication. src/backend.rs switch_cloud_id requires the exact remote leaf and stale Switch matches failed review.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/android.rs Session::role invalidates transfer review when linking changes. In src/display.rs Panel::linked requires fresh frames on distinct displays and any_audible excludes retired panels. A remembered route confers neither input eligibility nor audio eligibility. The audio swap and retirement test and src/graphics.rs resize tests passed, including a held tap across multiple redraws. The EGL log reports 30 routes in three layouts and live resize.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "scripts/test-device.sh passed bash syntax checking. I exercised route_requests with synthetic smoke lines. It retained Presentation, Activity, Presentation in order and discarded unrelated output. check_solo_reconnect requires Activity first on the same display under both Auto and Activity-first before allowing fallback. The later picker check requires OPEN_DOCUMENT_TREE and sends Back only while DocumentsUI retains focus. No live picker or device run in this review.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "The final AndroidManifest.xml diff changes only the version to 0.5.21 code 27. The package, backup exclusion and private RomFolders picker remain intact. Cargo.toml and Cargo.lock agree. No queue format or private storage migration accompanies the upgrade. The update UI tests passed, including fresh confirmation after recovery. The corrected release workflow notes cover upgrades through 0.5.20. Signing and installation remain separate checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I compared all five public-docs files with app and verified their publication checksums. The candidate guide links signed 0.5.20 assets. The overlay moves the APK and checksum to 0.5.21 together and advises keeping the app installed to preserve queue and Library. docs/guide.md distinguishes 4TU verification before completion from legacy revisions and describes explicit folder retry. Those instructions agree with the resumed checksum and serial filing fixtures. Both site check logs report zero errors or warnings.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Verified D1-521-01 on the final src/display.rs and src/android.rs blobs. Retry::observe preserves only a confirmed route. Panel::disable_dual revokes the launch, so the remembered route cannot keep the peer linked or audible. My host decision-loop replay saw the correct first callback on 16/16 reconnects versus 0/16 at baseline, including empty destinations. The frozen solo and failed-swap audio tests passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/view.rs View::input prioritizes a recovery shortcut before processing stale hits. src/model.rs increments recovery_id without resetting the editor. The frozen stick_reconnect and stick_recovery tests retired old targets on both screens, preserved keypad state and blocked stale R1. The held-tap test also rejected input after resize before and after intervening redraws.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/grid_ui.rs GridUi::poll caches a reply under its returned title. Model::cover falls back to the current game's art. Frozen lookup and refresh tests kept a mismatched reply off the active game and preserved Browse, Favorites and detail originals. src/art.rs tests also passed for two panels sharing an in-flight decode and for abandoning hidden covers.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/android.rs Session::role invalidates pending reviews on a link change. src/model.rs mark_visible_actions ties the delay to a shown action and its serial. In the frozen hidden_cloud_review test the replacement panel rejected a press at 190 ms and accepted fresh input at 250 ms. Obscured gestures and catalog install before visible controls were also rejected. The new smoke log contains only route and display ID.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/switch_ui.rs switch_window computes absolute positions across Library, local and cloud rows before formatting the requested slice. The frozen 505-row test rendered data for one Hero row and four Controls rows. A replacement with the same title needed redraw and review. Separate fixture replay returned 128 US and 128 UK titles without download links and 160 homebrew titles with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/model.rs mark_visible_actions binds Export to the job and CopyToFolder to the filing selection. Hero has no actionable row to arm either after recovery. Frozen completed_transfer_requires_redraw_before_controller_exports and held_controls tests blocked stale actions on completion. Progress on the same job preserved a valid tap, and open_export_source rejected a changed length.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "scripts/test-device.sh check_solo_reconnect checks Auto before restart and Activity-first after switching a drawing Activity to Presentation. I exercised route_requests with synthetic log lines and verified the PID filter, display IDs and ordering across an unrelated entry. The first request must be Activity on the original lower panel before a fallback can count. A new frame, same process and window checks after six seconds are separate requirements. Shell syntax passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "AndroidManifest.xml retains required GLES 3 and the companion component at code 27. Cargo.toml and Cargo.lock agree on 0.5.21 with unchanged renderer dependencies. The device workflow enables the x86_64 smoke feature through scripts/build-android.sh. The new prelaunch log in src/android.rs is gated by that feature. All five frozen update UI tests passed, including re-confirmation after a hidden panel. Signing and device installation remain separate checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "Compared all five publication files against the frozen app and verified their checksums. docs/guide.md and the Pages FAQ explain same-session L3 then R3 recovery and avoid promising physical visibility. docs/build.md separates the initial Activity request from possible visible fallback. The workflow notes now identify 0.5.21 code 27. The pending copy keeps 0.5.20 downloads while the overlay advances them. Both web reports show zero errors or warnings at 320–1440 px.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I reproduced D1-521-01 on the baseline and retested the frozen src/display.rs. Wrong first launches fell from 36/72 to 0/72. Retry::observe preserves a confirmed route in solo, while Panel::disable_dual revokes launch IDs. The solo and queued-generation tests passed. I verified the new device-smoke log in src/android.rs::open_other runs before each Java request, so a failed Presentation cannot masquerade as an Activity-first recovery.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/view.rs::View::input handles the first stick recovery action before processing taps or confirmations. src/model.rs::Model::act advances recovery_id even when already linked. I reran the stick, hero, startup and held-tap tests. Both hit maps expired while keypad focus, text and history survived. Changing the startup setting alone did not reconnect, which keeps the first emulator sequence in its existing Auto session.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/grid_ui.rs::lookup, connection, in-flight work, title eligibility and the attempted title limit repeat requests during redraws. Grid channel tests kept stale replies off the current game. I checked the duplicate-member count before filtering in src/backend/torbox.rs::files and reran ambiguous ID, changed remote name and cloud retry tests. The hidden cloud review test also rejected authorization from a replaced panel.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "The added src/android.rs smoke log exposes only the route and numeric display ID. I checked src/vault.rs::Credential file and alias separation and src/import.rs::stage, which checks the real inbox directory and opens a new private file. The four vault and five import tests passed, including redirected staging and pending-file overwrite rejection. The mixed stick and confirmation test left an armed cloud action unsubmitted.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I checked src/backend.rs::switch_file_id and switch_cloud_id for a standalone base ID and matching remote leaf. The multilingual filename, filter-before-paging and same-title replacement tests passed, including the redraw and explicit review required when a match changes. Offline switch_snapshot_replay returned 128 US and 128 GB titles with zero retail downloads, plus 160 homebrew titles with 128 targets.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/android.rs only the host consumes pending_folder and starts a copy when no filing task is active. The src/backend/queue.rs filing tests passed for serialized requests, folder binding and restart. I also reran resumed checksum, held controls, transfer redraw and export length tests. Restoring controls cannot turn a held press into an export. src/export.rs checks the current length, so equal-length post-verification edits remain outside that guarantee.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/android.rs::Session::audio uses Panel::any_audible, and src/display.rs requires fresh frames, focus, resume and a non-retired panel. A remembered transport alone cannot enable audio. I reran the failed-swap and retirement test, stereo gain and loop tests, and stale cover cancellation. The frozen software EGL run passed 30 routes in three layouts, resizing, role swap and solo fallback. D7's simulated wake log showed four opens, four stops and peak concurrency one.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I verified that Cargo.toml, Cargo.lock and AndroidManifest.xml move together to 0.5.21 and code 27 without changing the app ID, SDK levels or dependency list. The device workflow enables ROMGI_DEVICE_SMOKE on x86_64 for the route parser. I compared .github/workflows/release.yml to baseline outside the notes and found identical logic. All five src/update_ui.rs tests passed, including fresh confirmation after panel recovery and permission retry.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I matched docs/guide.md and docs/build.md to the manual reconnect flag, same-host route memory and the first-request assertion under both startup policies. The final workflow notes now include 0.5.20 among in-app upgrade sources. I compared all five publication files and verified their checksums. Each set has five APK links and four checksum links, pinned to 0.5.20 on the candidate and 0.5.21 in the staged publication copy. Both web reports show zero errors or warnings. The physical Thor caveat remains explicit.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "D1-521-01 retest passed. I compared the complete final diff to changes.diff, verified tree 6b22c79175b1e7158b0fc7d1fe967d2f962d01e3 and reran solo.sh against both versions. Wrong first routes fell from 36/72 to 0/72. In src/display.rs, Retry::observe preserves only Working as Dormant. Retry::begin_probe alternates on manual reconnect. The frozen solo cancellation and dropped callback tests passed. This state is session-local and needs no preference migration on update.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/model.rs, Model::act invalidates both panels on OneScreen and Reconnect and resets the Updates review serial. Changing the startup preference alone does not reconnect. I reran both startup tests, stick_reconnect_retires_both_hit_maps_even_when_still_linked and all five update_ui cases. After L3/R3 an old press cannot trigger download or permission retry on the replacement screen.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I checked src/backend/torbox.rs::resolve against prior-version cloud jobs. A missing remote_name stops a legacy retry and a named job must still match the refreshed member ID, size and original leaf. The frozen cloud_retry_rechecks_member_before_issuing_a_download_link, hidden cloud review and stick recovery cases passed. Route recovery grants no transfer approval. This agrees with the older-job instructions in release.yml.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I checked the new src/android.rs::open_other log against scripts/build-android.sh. It records only the route and display ID inside device-smoke, which the build script restricts to x86_64. The ARM64 build keeps the original package, backup disabled and private installer receiver in AndroidManifest.xml. I reran the vault alias separation, cloud resume metadata and fresh catalog confirmation tests. All passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "The 0.5.21 Cargo.lock diff changes only the app version. In src/backend/catalog/import/switch.rs, homebrew ZIP candidates still pass through queue::validated and an invalid SHA-256 cannot fall back to the legacy MD5 revision. I reran the malformed checksum and favorite slot refresh tests and the local snapshot replay. The US and GB feeds each returned 128 titles and no download links, while 160 homebrew titles yielded 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "In src/android.rs the host takes pending_folder once and tracks filing independently of display retries. In src/export.rs::write_and_publish the copy must match expected length and sync before MediaStore clears is_pending. I reran the stale folder, completed transfer redraw and export length tests. They passed. D6-520-S1 remains an optional same-length content recheck for private files after initial verification.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "src/android.rs::Session::role and Session::audio still use current panel state. A Dormant route cannot serve as a linked peer or keep audio active. I reran the failed swap and retirement audio case, gain reversal, panel timing and resize tests. All passed. The software EGL log covers 30 routes in three layouts, role swap and solo fallback. No hardware throughput or audible output is inferred.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "I checked the Romgi tag and device-smoke Trying log in src/android.rs immediately before the Java route call. I ran bash -n and exercised the actual scripts/test-device.sh route_requests and check_solo_reconnect functions with synthetic PID-filtered logcat, frames and window stubs. Under both Auto and Activity-first, Activity first and a no-frame Activity followed by Presentation passed. A rejected Presentation request preceding Activity failed both runs as required. Real emulator execution remains a CI check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "evidence": "D9's older notes observation is resolved. I inspected the final release.yml diff and reran the locked metadata, action pin and updater harness. The release notes now match 0.5.21 code 27 and the simulated 0.5.14 through 0.5.20 update range. I compared all five public-docs files with app, verified their publication.sha256 entries and checked both web logs. Candidate links remain on 0.5.20. The staged documentation advances APK and checksum links together after signed release verification.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "I confirmed the final diff against the baseline and the frozen tree 6b22c79175b1e7158b0fc7d1fe967d2f962d01e3. In src/display.rs, Retry::observe preserves a Working route through repeated solo frames and begin_probe switches it only for manual recovery. Both new solo regressions passed on the frozen binary. The integrator’s 36 failures before and zero after in 72 cases support closing D1-521-01. The guide correctly limits this behavior to the same session and keeps physical visibility unverified."
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "In src/model.rs, OneScreen clears reconnect and persists dual off, while Reconnect and re-enabling Dual set the manual flag. SetActivityFirst only changes the saved preference. The stick recovery keypad, held tap across reconnect and startup preference tests passed. The guide can safely tell users to wait for main controls before pressing R3 and expect the editor to stay open."
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "In src/torbox_ui.rs, Select stages a cloud file through review_torbox and only Download on TorBoxReview consumes the pending item. I replayed the armed cloud action in both input orders and the hidden review test. Both passed, consistent with the guide’s separate confirmation after recovery. The src/grid_ui.rs deduplication test also kept a late reply off the new title."
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "The new log in src/android.rs::open_other is gated by device-smoke and prints only the route and destination display. src/vault.rs separates service and smoke file names and aliases. The distinct credential paths, independent disconnect, malformed record and masked Grid input tests passed. Reconnecting adds no key entry or disclosure step to the user guide."
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "src/backend.rs::switch_file_id checks the leaf extension and splits on Unicode alphanumeric boundaries. I replayed the multilingual and single base token tests plus the offline completed Library match. Separate fixture replay produced 128 US and 128 UK entries with no download links, and 160 homebrew entries with 128 links. The guide’s distinction between finding a local file and downloading homebrew holds."
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "src/android.rs takes the export request separately from the launch loop. src/model.rs::open_export_source rechecks the completed file length on its open handle. The held Pause, controller redraw and changed source length tests passed, supporting the guide’s fresh Save to Downloads instruction. This check covers length only. D6-520-S1 remains optional for same-length edits after verification."
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "In src/android.rs, Session::role requires a live linked pair and Session::audio uses Panel::any_audible. A Dormant method cannot create a second active screen or keep a retired peer audible. The failed swap and recovery audio test and both graphics resize checks passed. The EGL log covers all 30 routes in three layouts. The guide correctly cautions that drawing alone cannot establish visibility on a Thor."
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "scripts/test-device.sh runs check_solo_reconnect before the Auto host restarts and again under Activity first. It checks the first additional PID-filtered request for Activity on the secondary display before allowing fallback, then rechecks windows after a retry interval. Bash syntax passed. I fed route_requests synthetic Presentation, unrelated frame, Activity and Presentation lines. It returned all three requests in order. Android execution remains a CI check."
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "16309f6251719cc67778bc72b3a5bedfaffcd8d8",
+      "verdict": "pass",
+      "evidence": "AndroidManifest.xml now specifies 0.5.21 code 27, matching Cargo.toml and the romgi lock entry on version. android/AppUpdate.java::upgrade checks app identity, increasing code and the selected name. All five update_ui tests passed, including fresh confirmation after recovery. The final workflow changes only release notes and now covers 0.5.14 through 0.5.20. I rechecked the five publication hashes and both document sets. All five APK and four checksum links per set stay on 0.5.20 for the candidate and move to 0.5.21 only in the overlay. Signing remains separate."
+    }
+  ],
   "outputs": {
     "owner3.md": "# D3 • Provider integration and transfer review\n\nD1-521-01 passed the host integration checks. I found no additional D3 defect and made no application changes.\n\n- In `src/display.rs`, the dormant state retains a confirmed drawing route across solo frames. It does not contain a title, account, job or transfer approval. In `src/model.rs`, OneScreen and Reconnect advance the input generation and reset a pending TorBox review. The hidden-panel and stick-recovery tests showed that a queued press in either order leaves the pending file intact and the job list empty. The replacement controls require a fresh frame, delay and new press.\n- In `src/grid_ui.rs`, an unconnected game produces no lookup. Model polling supplies a title only on Game. The synthetic channel tests switched titles during a lookup and verified that the reply remained keyed to the original title. Repeated polls deduplicate work, paths and signed links are skipped, and an expired worker loses storage access. The cover tests checked original art fallback on each screen and hidden image replies.\n- In `src/backend/torbox.rs`, only present and finished torrents contribute files. Duplicate member IDs are excluded even when one occurrence is unsafe. A cloud retry reloads the torrent and checks the unique ID, original remote leaf and size before requesting a link. Catalog selection ranks exact paths over directory-boundary suffixes, requires size and rejects ambiguous or invalid members. The mock verified a hash-only magnet, add_only_if_cached=true, allow_zip=false and the selected member ID. Cancellation stops follow-up requests.\n- In `src/torbox_ui.rs`, selecting a connected catalog or cloud file stages it for review. Only the subsequent Download action on TorBoxReview consumes it. Back, a changed row and a stale Switch match do not authorize a transfer.\n\n**Evidence.** 63 selected tests passed, zero failed or ignored. See `review/owner3-tests.log`. I used a temporary directory with socket creation, connect and sendto blocked for the test process. The equivalent filter command from r521 is below.\n\n```bash\nreview/run review/final-tests grid_api:: grid_cache:: model::grid_ui:: art:: backend::torbox:: model::torbox_ui:: model::switch_ui:: model::tests::cloud_picker model::tests::held_tap model::tests::stick_ model::tests::hero_ display::tests::reconnect_from_solo display::tests::solo_cancels backend::account::cloud_link backend::account::switch_cloud_index\n```\n\nThese checks use host fixtures and mocked requests. Live provider behavior, real transfers and physical panel visibility were outside this check.\n",
     "owner6.md": "# D6 · Queue, recovery and exports\n\nPass for candidate `16309f6251719cc67778bc72b3a5bedfaffcd8d8`. The index matched `6b22c79175b1e7158b0fc7d1fe967d2f962d01e3` and the unstaged diff was clean. No D6 regressions found.\n\n## D1-521-01 integration\n\n`Retry::observe` in `src/display.rs` remembers only the confirmed route through solo mode. The manual probe chooses the alternate once. Tests covered both preferences, repeated empty probes, fallback and discarding outgoing peers. The model invalidates old hit maps on L3 and R3. Separate fixtures rejected held taps across reconnect, an armed cloud action in either input order, stale folder choices and a controller export before a completed transfer redraws.\n\nIn `src/android.rs`, the host takes each `pending_folder` command once and handles copy completion separately from display launch. Replacing the lower panel does not create another filing worker. In `src/android/folders.rs`, a busy startup poll preserves pending filing until selection settles.\n\n## Recovery and integrity\n\n- In `src/backend/queue.rs`, the pause, resume, cancel and late completion sequence left no private file, partial or job. When cancellation could not be saved, the paused bytes and validator survived until a successful retry. Restore reconciled stale totals, partial lengths and missing files. An oversized queue update preserved the readable ledger.\n- The 4TU importer in `src/backend/catalog/import/switch.rs` rejects malformed SHA-256 values even when a legacy MD5 revision key exists. The transfer fixture rejected damaged prefix bytes plus a valid 206 suffix and cleared the partial and validator. It accepted the intact resumed package and a full 200 restart. Only the queue owner publishes a successful active job.\n- The filing fixture recovered a copy after simulated process death, rejected stale acknowledgements and duplicate requests, and required explicit retry after failure. Selecting a different tree did not redirect the interrupted completed job. Three private originals remained byte-identical.\n- Android source inspection confirmed that the non-exported `RomFolders$Picker` checks the current request and tree grant. `RomFolders.write` checks provider readback before rename and accepts an identical existing file on retry. Cleanup after provider failure is best effort. Downloads export in `src/export.rs` checks the copy length and syncs before publishing the pending MediaStore row.\n\n**D6-520-S1 remains optional.** Restore and Downloads export check length. SAF compares against the current private file. A same-length change to that file after initial verification could go undetected. Rechecking an available catalog SHA-256 before reuse would address this.\n\n## Reproduction\n\n47 selected tests passed with no failures or ignored tests. Run from r521.\n\n```sh\nreview/run review/final-tests backend::queue:: backend::tests::cancel_ignores backend::catalog::import::switch::tests::switch_homebrew model::tests::failed_cancel model::tests::busy_folder model::tests::completed model::tests::held_controls model::tests::export_checks model::tests::folder_settings model::tests::held_tap model::tests::stick_ model::tests::download_progress display::tests::queued_display_actions display::tests::reconnect display::tests::solo_ display::tests::host_first_wake model::torbox_ui::tests::stick_recovery model::tests::hero_one_screen --test-threads=1\n```\n\nThese were host fixtures using temporary files, mocks and loopback. Live Android picker, provider and physical panel behavior during a transfer remain untested here. No external traffic, APK work or application changes.\n",
@@ -144,8 +775,8 @@
     "owner1.md": "# D1 Android lifecycle and lower display\n\n**D1-521-01 · P2 · Integrator report · D1 owner · fixed locally**\n\n**Reproduction and risk.** Use Auto with a 1240 × 1080 lower display. A Presentation can swap frames successfully while Android covers it. In the same host session, press L3 to use one screen, let the host observe several solo frames and press R3. The next launch should try Activity first. Before the fix, `Retry::observe(false, …)` reset to `Detect`, so Auto selected Presentation again. This could leave controls covered even after the user requested recovery.\n\n**Owner reply.** Accepted. In `src/display.rs`, repeated solo observations preserve only a previously confirmed `Working` route as `Dormant`. No peer, display ID, launch token or surface is retained in that state. An outgoing peer seen during solo cannot establish a route. Pending requests and unconfirmed attempts are canceled. The existing `Panel::disable_dual` still retires companions and revokes launches.\n\nBoth R3 and turning Dual screen back on in Settings set the model's manual reconnect flag. A manual probe switches the dormant route once, and the request survives repeated presses, empty probes and dropped callbacks until a real attempt or a new drawing peer. Automatic probes from dormant use startup detection. A new host starts with the existing Auto or Activity first preference. Failed launches retain the existing fallback rules.\n\n**Evidence.** In the first baseline reproduction, the candidate launcher returned `Some(Presentation)` instead of `Some(Activity)`. The final regression test also checks the initial manual probe, which returned `None` instead of `Some(Activity)` on baseline production code. The baseline solo filter had two passes and one failure. All 38 display tests pass both standalone and through Cargo after the change. The new tests cover both routes and both startup preferences, repeated solo frames, empty probes, a real attempt with fallback, and cancellation of unconfirmed routes. Rustfmt and whitespace checks passed.\n\n**D8 integration.** With integrator approval, `src/android.rs` now logs `Trying {route:?} on display {dest}` in `open_other` before each Android launch call in device-smoke builds only. This lets QA distinguish the first route from a later successful fallback. The script's `route_requests` parser preserved the order of synthetic Presentation and Activity log lines and discarded an unrelated display check. The shell syntax check passed.\n\nRun from r521 with the local toolchain.\n\n```bash\nsource ./env\ncd app\n../review/run bash -c 'rustc --edition 2021 --test src/display.rs -o \"$TMPDIR/d1\" && \"$TMPDIR/d1\"'\n../review/run cargo test --offline --locked --lib display::tests\nrustfmt --edition 2021 --check src/display.rs src/android.rs\ngit diff --check -- src/display.rs src/android.rs\nbash -n scripts/test-device.sh\n```\n\n**Limits.** Host tests verify route selection. Android may still deny a launch or cover the new window. The local Rust toolchain lacks the ARM64 Android standard library, so the Android-only log awaits CI compilation. No APK, emulator or physical handheld was used in this owner check.\n",
     "retest0.md": "# Independent retest by the integrator\n\nD1-521-01, P2, reported by the integrator to D1. I independently reproduced the loss of the working route on the main tree and repeated the same test against the owner patch. From the run folder, `bash review/solo.sh base` detected 36 incorrect route selections in 72 cases and exited with an assertion failure as expected. `bash review/solo.sh work` selected the alternate method first in all 72 cases.\n\nThe test drives Retry and launch_candidates on synthetic display 4. It crosses two confirmed routes, both startup preferences, both orientations of a 1240 × 1080 panel, one, five or 120 solo frames and zero, one or three empty probes before a display is available. The first solo observation includes the outgoing peer. I accept the owner fix for this reproduction. It does not establish physical visibility on a Thor.\n"
   },
-  "status": "Frozen for cross-review",
-  "updatedUTC": "2026-12-30T17:08:12.551Z",
+  "status": "Approved for Android CI",
+  "updatedUTC": "2026-12-30T17:12:50.269Z",
   "physicalThor": false,
   "issues": [
     {
@@ -183,12 +814,13 @@
     "f449694840faac7dbc93931a0a05a7b7a3a61734bf2ec003bc01992a1d62be27  docs/index.html",
     "a2505a56900852f12bec7fdf0807aa0c013eb24c81756da973c969a273ed2419  upstream.md"
   ],
-  "summary": "D1-521-01 fixed and independently retested. GitHub commit maps to the tested tree with the current main as sole parent. All ten owner reports present.",
-  "pending": "Finish independent reviews on 16309f6 before Android CI. Preserve the published 0.5.20 APK and site until verification.",
+  "summary": "All ten teams confirmed the final diff. 90/90 reviews passed, the recovery fix was independently retested, no open findings. Android testing pending.",
+  "pending": "Check chatgpt/review-0521 before any new build. Await candidate Android CI and QA.",
   "suggestions": [
     {
       "id": "D6-520-S1",
       "note": "Optional recheck of file contents after publication to detect later same-length external modifications."
     }
-  ]
+  ],
+  "approvals": 90
 }
