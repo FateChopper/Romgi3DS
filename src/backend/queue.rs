@@ -460,6 +460,16 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     .position(|j| j.id == id && j.state != State::Complete)
                 {
                     let job = queue.jobs.remove(index);
+                    // A cancellation must be durable before destroying data.
+                    // If the ledger cannot be saved, keep both the job and its
+                    // partial file so the user can try again after fixing storage.
+                    if save_queue(&queue.root, &queue.jobs, MAX_QUEUE_BYTES).is_err() {
+                        queue.jobs.insert(index, job);
+                        let _ = queue.tx.send(Notice::Status(
+                            "Can't cancel the download. Check app storage and try again.".into(),
+                        ));
+                        continue;
+                    }
                     if let Some(slot) = queue.active.get(&id) {
                         slot.stopped.store(true, Ordering::Release);
                     }
@@ -1465,6 +1475,46 @@ mod tests {
         let date = "Tue, 29 Dec 2026 10:00:00 GMT";
         assert_eq!(cloud_validator(tag, date, url), tag);
         assert_eq!(cloud_validator("W/\"weak\"", date, url), date);
+    }
+
+    #[test]
+    fn cancel_keeps_partial_when_removal_cannot_be_persisted() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        job.state = State::Paused;
+        let part = partial(&job.path);
+        let tag = validator(&job.path);
+        fs::write(&part, b"abc").unwrap();
+        fs::write(&tag, b"\"fixture\"").unwrap();
+        save_queue(&folder.0, std::slice::from_ref(&job), MAX_QUEUE_BYTES).unwrap();
+        // Force ledger publication to fail without modifying the readable
+        // previous ledger or the partial download.
+        fs::create_dir(folder.0.join("queue.json.new")).unwrap();
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        cmd.send(Action::Cancel(job.id)).unwrap();
+        cmd.send(Action::Stop).unwrap();
+        run(folder.0.clone(), actions, tx, cmd, Keys::default());
+        assert!(rx
+            .try_iter()
+            .any(|n| matches!(n, Notice::Status(text) if text.starts_with("Can't cancel"))));
+        let restored = restore(&folder.0).unwrap();
+        assert_eq!(restored.len(), 1);
+        assert_eq!(restored[0].state, State::Paused);
+        assert_eq!(restored[0].done, 3);
+        assert_eq!(fs::read(&part).unwrap(), b"abc");
+        assert_eq!(fs::read(&tag).unwrap(), b"\"fixture\"");
+
+        // The user can retry cancellation after resolving the storage failure.
+        fs::remove_dir(folder.0.join("queue.json.new")).unwrap();
+        let (cmd, actions) = mpsc::channel();
+        let (tx, _) = mpsc::channel();
+        cmd.send(Action::Cancel(job.id)).unwrap();
+        cmd.send(Action::Stop).unwrap();
+        run(folder.0.clone(), actions, tx, cmd, Keys::default());
+        assert!(restore(&folder.0).unwrap().is_empty());
+        assert!(!part.exists());
+        assert!(!tag.exists());
     }
 
     #[test]

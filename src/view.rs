@@ -859,8 +859,11 @@ impl View {
                 title_color,
                 col,
             );
+            let recovery = row
+                .filter(|r| r.action == Action::Reconnect)
+                .and_then(|_| subtitle.rsplit_once('\n'));
             let mut job = text::LayoutJob::simple_singleline(
-                subtitle.to_owned(),
+                recovery.map_or(subtitle, |(status, _)| status).to_owned(),
                 FontId::proportional(24.),
                 SOFT,
             );
@@ -868,7 +871,19 @@ impl View {
             job.wrap.max_rows = 3;
             job.wrap.break_anywhere = false;
             let g = stage.layout_job(job);
-            stage.galley(pos2(x + 2., center.y + 33.), g, SOFT);
+            let start = pos2(x + 2., center.y + 33.);
+            if let Some((_, hint)) = recovery {
+                label(
+                    &stage,
+                    start + vec2(0., g.size().y + 17.),
+                    LEFT,
+                    hint,
+                    18.,
+                    TEAL,
+                    col,
+                );
+            }
+            stage.galley(start, g, SOFT);
         }
         // Thin rails reserve the centre for the artwork, even when swapped.
         let rail = Rect::from_min_max(r.min, pos2(w, 60.));
@@ -1051,16 +1066,31 @@ impl View {
             let left = q.left() + 78.;
             let line = q.width() - 145.;
             let info = !row.hint.is_empty();
+            let recovery = (row.action == Action::Reconnect)
+                .then(|| row.hint.rsplit_once('\n'))
+                .flatten();
             label(
                 p,
-                pos2(left, y - if info { 11. } else { 0. }),
+                pos2(
+                    left,
+                    y - if recovery.is_some() {
+                        17.
+                    } else if info {
+                        11.
+                    } else {
+                        0.
+                    },
+                ),
                 LEFT,
                 &row.label,
                 21.,
                 INK,
                 line,
             );
-            if info {
+            if let Some((status, hint)) = recovery {
+                label(p, pos2(left, y + 3.), LEFT, status, 16.5, SOFT, line);
+                label(p, pos2(left, y + 19.), LEFT, hint, 15., TEAL, line);
+            } else if info {
                 label(p, pos2(left, y + 13.), LEFT, &row.hint, 16.5, SOFT, line);
             }
             if matches!(row.action, Action::Volume(5)) {

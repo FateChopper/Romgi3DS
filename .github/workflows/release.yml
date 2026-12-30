@@ -203,15 +203,19 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.10 beta** · Android version code 16 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.11 beta** · Android version code 17 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.8 or 0.5.9?** Choose **Settings → App updates → Check now** or install **Romgi3Ds-arm64.apk** over your current app. Android updates it in place. Your catalogs, favorites, queue and Library stay in the app. Use **Romgi3Ds-arm64.apk.sha256** to check a manual download.
+          **Updating from 0.5.8, 0.5.9 or 0.5.10?** Choose **Settings → App updates → Check now** or install **Romgi3Ds-arm64.apk** over your current app. Android updates it in place. Your catalogs, favorites, queue and Library stay in the app. Use **Romgi3Ds-arm64.apk.sha256** to check a manual download.
 
-          **New controller shortcuts** · If the lower controls are hidden, give Romgi3Ds controller focus. Click the left stick (**L3**) for **One screen** to bring the controls back to the main display. This choice survives a restart. Click the right stick (**R3**) for **Reconnect** to try both displays again, even from one screen.
+          **More resilient lower-screen launch** · If Android rejects a Presentation request or raises a Java/JNI error, Romgi3Ds tries an Activity on that same display. If the Activity request also fails, it can try the remaining eligible displays. A failure inspecting one display no longer stops the search.
 
-          The shortcuts keep your selection and typed text. If you were reviewing a TorBox download or an app update, wait for the controls to reappear and confirm separately. The preview still offers **One screen**, **Reconnect** and **Swap screens**.
+          **Clearer status** · Settings distinguishes arriving frames from visible controls: **Frames arriving • Android may cover app**. The Reconnect row keeps the route and display IDs and adds a reminder: **R3 reconnect • L3 one screen**.
 
-          If Android keeps covering the lower panel at launch, choose **Settings → Lower screen startup → Activity first**. Leave **Dual screen** on, fully close Romgi3Ds and reopen it with both panels awake. **Auto** remains the default. Physical AYN Thor support remains experimental.
+          **Storage reliability** · If cancelling a download cannot save the queue, Romgi3Ds reports the error and keeps the job, partial file and resume information. Check app storage and try again. On startup the app can clean up newly interrupted private catalog publication when a staging marker proves the file identity and the catalog list does not reference it. This cleanup leaves registered files and older unmarked numbered copies alone.
+
+          Give Romgi3Ds controller focus and click the left stick (**L3**) for **One screen** to bring the controls back to the main display. This choice survives a restart. Click the right stick (**R3**) for **Reconnect** to try both displays again, even from one screen. These shortcuts retain your selection and typed text and never confirm a TorBox download or update review. Wait for the controls to reappear, check the details and confirm separately.
+
+          If Android keeps covering the lower panel at launch, choose **Settings → Lower screen startup → Activity first**. Leave **Dual screen** on, fully close Romgi3Ds and reopen it with both panels awake. **Auto** remains the default. Physical AYN Thor support remains experimental; arriving frames are not proof that the lower window is visible.
 
           **Coming from 0.4.1 or Romgi3Ds Test?** Keep the older app installed. This release installs alongside it. Look for the navy border on the new icon and follow the one-time setup guide to move your catalogs and files.
           MD

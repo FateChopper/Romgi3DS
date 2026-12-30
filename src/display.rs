@@ -84,6 +84,33 @@ impl Route {
     }
 }
 
+// A candidate may reject a Presentation or an Activity, or disappear while
+// Android is opening it. Stop only when a route actually accepts the request.
+// Return the last route tried so the reconnect loop retains its retry policy.
+pub(crate) fn launch_candidates<E>(
+    screens: impl IntoIterator<Item = Display>,
+    presentation_requested: bool,
+    automatic: bool,
+    mut launch: impl FnMut(Display, Route) -> Result<bool, E>,
+) -> Option<Route> {
+    let mut attempted = None;
+    for screen in screens.into_iter().take(6) {
+        // During detection only the Thor panel prefers Presentation. A retry
+        // that explicitly asks for it may try other displays too.
+        if presentation_requested
+            && (!automatic || screen.is_thor_panel())
+            && matches!(launch(screen, Route::Presentation), Ok(true))
+        {
+            return Some(Route::Presentation);
+        }
+        attempted = Some(Route::Activity);
+        if matches!(launch(screen, Route::Activity), Ok(true)) {
+            break;
+        }
+    }
+    attempted
+}
+
 // Keep the last transport even when a window stops drawing before the user
 // selects Reconnect. A failed launch already needs the other transport.
 #[derive(Default, Clone, Copy)]
@@ -339,6 +366,124 @@ mod tests {
                 }]
             );
         }
+    }
+
+    #[test]
+    fn rejected_or_exceptional_presentation_falls_back_to_the_same_display() {
+        let first = Display {
+            id: 9,
+            width: 1240,
+            height: 1080,
+        };
+        let second = Display { id: 2, ..first };
+        for failure in [Ok(false), Err("presentation unavailable")] {
+            let mut calls = Vec::new();
+            let attempted = launch_candidates([first, second], true, true, |screen, route| {
+                calls.push((screen.id, route));
+                match route {
+                    Route::Presentation => failure,
+                    Route::Activity => Ok(true),
+                }
+            });
+            assert_eq!(attempted, Some(Route::Activity));
+            assert_eq!(calls, [(9, Route::Presentation), (9, Route::Activity)]);
+        }
+    }
+
+    #[test]
+    fn failed_activity_continues_to_next_ranked_display() {
+        let thor = Display {
+            id: 9,
+            width: 1080,
+            height: 1240,
+        };
+        let hdmi = Display {
+            id: 2,
+            width: 1920,
+            height: 1080,
+        };
+        let extra = Display { id: 5, ..hdmi };
+        let mut screens = vec![hdmi, thor, extra];
+        destinations(0, &mut screens);
+        for failure in [Ok(false), Err("startActivity failed")] {
+            let mut calls = Vec::new();
+            let attempted = launch_candidates(screens.clone(), true, true, |screen, route| {
+                calls.push((screen.id, route));
+                if screen.id == thor.id {
+                    failure
+                } else {
+                    Ok(true)
+                }
+            });
+            assert_eq!(attempted, Some(Route::Activity));
+            assert_eq!(
+                calls,
+                [
+                    (9, Route::Presentation),
+                    (9, Route::Activity),
+                    (2, Route::Activity)
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn accepted_presentation_stops_launches_and_explicit_routes_are_respected() {
+        let screen = Display {
+            id: 2,
+            width: 1920,
+            height: 1080,
+        };
+        let thor = Display {
+            width: 1240,
+            height: 1080,
+            ..screen
+        };
+        for (candidate, presentation_requested, automatic, expected) in [
+            (screen, true, false, Route::Presentation),
+            (screen, true, true, Route::Activity),
+            (thor, true, true, Route::Presentation),
+            (thor, false, false, Route::Activity),
+        ] {
+            let mut calls = Vec::new();
+            let attempted = launch_candidates(
+                [candidate, candidate],
+                presentation_requested,
+                automatic,
+                |_, route| {
+                    calls.push(route);
+                    Ok::<_, ()>(true)
+                },
+            );
+            assert_eq!(attempted, Some(expected));
+            assert_eq!(calls, [expected]);
+        }
+    }
+
+    #[test]
+    fn empty_probe_does_not_consume_a_retry_and_attempts_stay_bounded() {
+        let screen = Display {
+            id: 9,
+            width: 1240,
+            height: 1080,
+        };
+        let mut calls = 0;
+        let attempted = launch_candidates([], true, true, |_, _| {
+            calls += 1;
+            Err::<bool, _>(())
+        });
+        assert_eq!(attempted, None);
+        assert_eq!(calls, 0);
+        let attempted = launch_candidates([screen; 7], true, true, |_, _| {
+            calls += 1;
+            Err::<bool, _>(())
+        });
+        assert_eq!(attempted, Some(Route::Activity));
+        assert_eq!(calls, 12);
+        assert_eq!(
+            Retry::Attempted(attempted.unwrap()).next(false, false),
+            Some(Route::Presentation)
+        );
     }
 
     #[test]

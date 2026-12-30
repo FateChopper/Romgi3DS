@@ -788,7 +788,7 @@ impl Model {
                     if !self.prefs.dual {
                         "Off"
                     } else if self.linked {
-                        "Connected"
+                        "Frames arriving • Android may cover app"
                     } else {
                         "On • Single-screen controls"
                     },
@@ -818,11 +818,14 @@ impl Model {
                 rows.push(self.torbox_shortcut());
                 rows.push(Row::new(
                     "Reconnect screen",
-                    if self.prefs.dual {
-                        &self.display_status
-                    } else {
-                        "Look for the lower display again"
-                    },
+                    format!(
+                        "{}\nR3 reconnect • L3 one screen",
+                        if self.prefs.dual {
+                            &self.display_status
+                        } else {
+                            "Look for the lower display again"
+                        }
+                    ),
                     13,
                     Reconnect,
                 ));
@@ -1535,6 +1538,80 @@ mod tests {
         view.input(&mut m, &[tap, Key::Back], 1., 1.1);
         assert!(m.prefs.activity_first);
         assert_eq!(m.route, Route::Home);
+    }
+
+    #[test]
+    fn settings_explains_frames_are_not_visibility_and_shows_recovery_shortcuts() {
+        use crate::view::View;
+        let mut m = fixture();
+        m.go(Route::Settings);
+        let frames = "Presentation • Frames on 0 and 4";
+        let warning = "Frames arriving • Android may cover app";
+        let hint = "R3 reconnect • L3 one screen";
+        m.prefs.dual = true;
+        m.linked = true;
+        m.display_status = frames.into();
+        assert_eq!(m.rows()[0].hint, warning);
+        assert_eq!(m.rows()[4].hint, format!("{frames}\n{hint}"));
+
+        // Check the actual laid-out glyphs (not just the untruncated source
+        // string) on the narrow supported panel as well as a wider panel.
+        // The row position and both existing recovery actions stay unchanged.
+        for width in [686., 1080.] {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 540.));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            for role in [Role::Controls, Role::Solo, Role::Hero] {
+                for (cursor, expected) in [(0, vec![warning]), (4, vec![frames, hint])] {
+                    m.cursor = cursor;
+                    let frame = ctx.run(
+                        egui::RawInput {
+                            screen_rect: Some(rect),
+                            ..Default::default()
+                        },
+                        |ctx| view.draw(ctx, &mut m, role, rect, 1.),
+                    );
+                    for value in expected {
+                        assert!(
+                            frame.shapes.iter().any(|shape| {
+                                if let egui::Shape::Text(text) = &shape.shape {
+                                    text.galley.text() == value
+                                        && !text.galley.elided
+                                        && rect.contains_rect(text.visual_bounding_rect())
+                                        && shape
+                                            .clip_rect
+                                            .contains_rect(text.visual_bounding_rect())
+                                } else {
+                                    false
+                                }
+                            }),
+                            "missing or truncated {value:?} at {width} / {role:?}"
+                        );
+                    }
+                }
+            }
+            // Actual hero tap targets stay operable; a stale tap on the old
+            // reconnect hit map after L3 must not re-enable dual mode.
+            view.input(&mut m, &[Key::OneScreen], 1., 1.);
+            assert!(!m.prefs.dual && !m.reconnect);
+            assert_eq!(m.rows()[0].hint, "Off");
+            assert_eq!(
+                m.rows()[4].hint,
+                format!("Look for the lower display again\n{hint}")
+            );
+            view.input(&mut m, &[Key::Tap(width - 80., 514.)], 1., 1.01);
+            assert!(!m.prefs.dual && !m.reconnect);
+            view.input(&mut m, &[Key::Reconnect], 1., 1.02);
+            assert!(m.prefs.dual && m.reconnect);
+            m.linked = false;
+            assert_eq!(m.rows()[0].hint, "On • Single-screen controls");
+            assert_eq!(
+                m.rows()[4].hint,
+                format!("Looking for a second display\n{hint}")
+            );
+            m.linked = true;
+            m.display_status = frames.into();
+        }
     }
 
     #[test]

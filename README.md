@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.10 beta APK for ARM64"></a>
   <br>
-  <strong>Beta 0.5.10</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Published beta 0.5.10</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
   <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.10">Release notes</a> &nbsp;·&nbsp;
   <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
@@ -20,6 +20,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0511-unreleased">0.5.11 (unreleased)</a> &nbsp;·&nbsp;
   <a href="#new-in-0510">New in 0.5.10</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
 </p>
@@ -47,7 +48,7 @@ The app includes no games or emulator. Only download files you have permission t
 
 Wake both screens before launching. From **Browse** on the main menu, press **Left**, then **A** to open **Settings / Other**. Enable **Dual screen**.
 
-**Still seeing Android on the lower panel?** Dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. Check the status under that row. Even “Frames on 0 and 4” can mean another window covers the app. [Troubleshoot the lower screen](docs/build.md#lower-screen-troubleshooting).
+**Still seeing Android on the lower panel?** Dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. Check the status under that row. “Frames on 0 and 4” confirms rendering, not that the app is visible. The upcoming 0.5.11 source makes that distinction explicit in Settings. [Troubleshoot the lower screen](docs/build.md#lower-screen-troubleshooting).
 
 **New in 0.5.9** · If Android keeps covering the controls at launch, try **Settings → Lower screen startup → Activity first**. Fully close and reopen Romgi3Ds with both panels awake. [Auto is the default](docs/guide.md#using-two-screens). Both modes can fall back to the other display method.
 
@@ -75,6 +76,17 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.11 (unreleased)
+
+This source targets **0.5.11 beta** (Android version code 17). The published signed beta is still **0.5.10** (code 16); use the download and checksum above.
+
+- If Android rejects a Presentation request or raises a Java/JNI error when opening it, the app can try an Activity on that same display immediately. If the Activity fails too, it continues with the remaining eligible display candidates instead of abandoning the search.
+- Settings now distinguishes successful rendering from visible controls: **Frames arriving • Android may cover app**. The Reconnect row still reports the route and display IDs and also reminds you of **R3 reconnect • L3 one screen**.
+- If a cancellation cannot be saved, the download stays in the queue with its partial file and resume information. Check app storage before retrying.
+- Startup can recover newly staged, private catalog files left by an interrupted import or refresh. Cleanup requires proof that the file is unregistered and matches a staging marker; it does not remove older unmarked numbered catalog copies.
+
+The [recovery shortcuts from 0.5.10](#new-in-0510) remain available. Android emulator validation of this source is pending; physical AYN Thor support remains experimental.
 
 ## New in 0.5.10
 

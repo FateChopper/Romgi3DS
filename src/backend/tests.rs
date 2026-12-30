@@ -86,7 +86,7 @@ fn interrupted_import_cleanup_keeps_installed_active_and_unrelated_files() {
     let folder = Folder::new();
     let dir = folder.0.join("catalogs");
     fs::create_dir(&dir).unwrap();
-    let old = format!("incoming-{}-7", std::process::id() + 1);
+    let old = format!("incoming-{}-7", u32::MAX);
     let journal = format!("{old}-journal");
     let current = format!("incoming-{}-9", std::process::id());
     let keep = ["7.db", "incoming-demo-1", "incoming-7-8-user", &current];
@@ -99,6 +99,131 @@ fn interrupted_import_cleanup_keeps_installed_active_and_unrelated_files() {
     for name in keep {
         assert_eq!(fs::read(dir.join(name)).unwrap(), b"fixture");
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn interrupted_publication_removes_only_proven_uncommitted_candidate() {
+    let folder = Folder::new();
+    let input = fixture(&folder.0, false);
+    let root = folder.0.join("app");
+    let mut app = Backend::new(root.clone());
+    import(&mut app, &input);
+    assert_eq!(app.slot, 0);
+    let favorite = app.games[0].slug.clone();
+    drop(app);
+    let dir = root.join("catalogs");
+    let old = u32::MAX;
+    let marker = |pid, id| dir.join(format!("pending-{pid}-{id}"));
+    let numbered = |id| dir.join(format!("{id}.db"));
+    let active = numbered(0);
+    let active_bytes = fs::read(&active).unwrap();
+    // Crash after rename but before catalogs.json save, and before rename.
+    fs::copy(&active, numbered(1)).unwrap();
+    fs::hard_link(numbered(1), marker(old, 1)).unwrap();
+    let incoming = dir.join(format!("incoming-{old}-2"));
+    fs::copy(&active, &incoming).unwrap();
+    fs::hard_link(&incoming, marker(old, 2)).unwrap();
+    // Crash after the commit: preserve the registered file, drop only marker.
+    fs::hard_link(&active, marker(old, 0)).unwrap();
+    // A different inode, unmarked numbered file, current-PID work, symlink,
+    // malformed name and marker with no sibling are not ownership proof.
+    for id in 3..=6 {
+        fs::copy(&active, numbered(id)).unwrap();
+    }
+    fs::copy(&active, marker(old, 3)).unwrap();
+    fs::hard_link(numbered(5), marker(std::process::id(), 5)).unwrap();
+    std::os::unix::fs::symlink(numbered(6), marker(old, 6)).unwrap();
+    fs::write(dir.join(format!("pending-{old}-007")), b"keep").unwrap();
+    fs::copy(&active, marker(old, 8)).unwrap();
+    #[cfg(target_os = "linux")]
+    {
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        let parent: u32 = status
+            .lines()
+            .find_map(|s| s.strip_prefix("PPid:"))
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        fs::copy(&active, numbered(9)).unwrap();
+        fs::hard_link(numbered(9), marker(parent, 9)).unwrap();
+    }
+    let mut reopened = Backend::new(root);
+    wait(&mut reopened, |s| !s.busy);
+    assert!(reopened.available);
+    assert_eq!(reopened.slot, 0);
+    assert_eq!(reopened.games[0].slug, favorite);
+    assert_eq!(fs::read(active).unwrap(), active_bytes);
+    assert!(input.is_file());
+    for path in [
+        numbered(1),
+        marker(old, 1),
+        incoming,
+        marker(old, 2),
+        marker(old, 0),
+    ] {
+        assert!(!path.exists(), "publication recovery left {path:?}");
+    }
+    for path in [
+        numbered(3),
+        numbered(4),
+        numbered(5),
+        numbered(6),
+        marker(old, 3),
+        marker(std::process::id(), 5),
+        marker(old, 6),
+        marker(old, 8),
+        dir.join(format!("pending-{old}-007")),
+    ] {
+        assert!(path.exists(), "recovery removed unproven file {path:?}");
+    }
+    #[cfg(target_os = "linux")]
+    assert!(numbered(9).is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn unpublished_first_import_and_registry_failure_keep_original_data() {
+    let folder = Folder::new();
+    let input = fixture(&folder.0, false);
+    let root = folder.0.join("app");
+    let dir = root.join("catalogs");
+    fs::create_dir_all(&dir).unwrap();
+    let old = u32::MAX;
+    let candidate = dir.join("0.db");
+    let marker = dir.join(format!("pending-{old}-0"));
+    fs::copy(&input, &candidate).unwrap();
+    fs::hard_link(&candidate, &marker).unwrap();
+    let index = root.join("catalogs.json");
+    fs::write(&index, b"not-json").unwrap();
+    let mut app = Backend::new(root.clone());
+    wait(&mut app, |s| !s.busy);
+    assert!(!app.available && app.catalog_error);
+    assert!(candidate.is_file() && marker.is_file());
+    drop(app);
+    // A genuinely absent registry at first import is different from a corrupt one.
+    fs::remove_file(index).unwrap();
+    let mut app = Backend::new(root.clone());
+    wait(&mut app, |s| !s.busy);
+    assert!(!app.available);
+    assert!(!candidate.exists() && !marker.exists());
+    import(&mut app, &input);
+    assert!(app.available);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    let old_copy = fs::read(&candidate).unwrap();
+    let old_source = app.source.clone();
+    let next_index = root.join("catalogs.json.new");
+    fs::create_dir(next_index).unwrap();
+    // Force the index save to fail after candidate publication.
+    let second = folder.0.join("second.db");
+    fs::copy(&input, &second).unwrap();
+    import(&mut app, &second);
+    assert!(app.catalog_error);
+    assert_eq!(app.source, old_source);
+    assert_eq!(fs::read(&candidate).unwrap(), old_copy);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    assert!(input.is_file() && second.is_file());
 }
 
 #[test]

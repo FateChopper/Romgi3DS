@@ -72,6 +72,9 @@ function frame_count() {
   device_adb logcat -d -s Romgi:I | awk -v pattern="${2:-Display} $1 presented first frame" \
     '$0 ~ pattern { count++ } END { print count + 0 }'
 }
+function companion_attempts() {
+  device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
+}
 # Android 13 reports Presentation windows separately from activity history.
 # Match all fields within a single window so a live host on 0, an old window
 # without a surface or a companion activity cannot satisfy this check.
@@ -190,12 +193,16 @@ device_adb shell input keyevent KEYCODE_BUTTON_X
 sleep 2
 capture_display search
 device_adb shell input keyevent KEYCODE_BACK
+attempts=$(companion_attempts)
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*'
-capture_display dual
 secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
 [[ "$secondary" =~ ^[1-9][0-9]*$ ]]
 wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$((attempts + 1))"
+capture_display dual
 
 # Simulate a handheld launcher starting a second copy independently, without
 # the app's companion extra. It needs to draw and remain recoverable.
@@ -203,18 +210,33 @@ previous=$(frame_count "$secondary")
 device_adb shell am start --display "$secondary" -f 0x18000000 -n "$package/android.app.NativeActivity"
 wait_for_frame "$secondary" "$((previous + 1))"
 device_adb logcat -d -s Romgi:I | grep -F "Native window on display $secondary, companion=false"
+wait_for_display_top "$secondary" "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
 capture_display independent
 
 # Cover the lower panel without removing the display. Confirm Android is
 # actually on top there, then require a fresh frame and Romgi on that same
 # panel before closing Settings or sending any input to the app.
+attempts=$(companion_attempts)
+presentations=$(frame_count "$secondary" "Presentation on display")
 device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
 wait_for_display_top "$secondary" com.android.settings
 previous=$(frame_count "$secondary")
 sleep 1
 capture_display covered
 wait_for_frame "$secondary" "$((previous + 1))"
-wait_for_display_top "$secondary" "$package"
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+# The last working route was Activity; a delayed second launch or hidden
+# Presentation would defeat recovery even if the first frame was logged.
+sleep 6
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$((attempts + 1))"
+test "$(frame_count "$secondary" "Presentation on display")" -eq "$presentations"
 capture_display restored
 device_adb shell am force-stop com.android.settings
 
@@ -246,6 +268,11 @@ capture_display disconnected
 previous=$(frame_count '[1-9][0-9]*')
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
 capture_display reconnected
 device_adb shell input keyevent KEYCODE_DPAD_LEFT
 sleep 2
@@ -259,9 +286,6 @@ device_adb shell settings put global overlay_display_devices 1240x1080/369
 sleep 3
 previous=$(frame_count '[1-9][0-9]*' "Presentation on display")
 primary=$(frame_count 0)
-function companion_attempts() {
-  device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
-}
 attempts=$(companion_attempts)
 device_adb shell am start -n "$package/android.app.NativeActivity"
 wait_for_frame 0 "$((primary + 1))"
@@ -483,12 +507,19 @@ sleep 6
 check_activity_first
 capture_display thor-activity-first
 
-# A startup preference must still allow the host to switch routes manually.
-device_adb shell input -d 0 tap "$tap_x" "$tap_y"
+# R3 must switch transports even when the lower Activity is already linked
+# and drawing; Activity-first is only the startup preference. Host touch
+# Reconnect was exercised above, so use the host controller here.
+activities=$(frame_count "$secondary")
+device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBR
 wait_for_frame "$secondary" "$((presentations + 1))" "Presentation on display"
 wait_for_presentation_window "$secondary"
 wait_for_display_top 0 "$package" android.app.NativeActivity
+sleep 6
+wait_for_presentation_window "$secondary"
+wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
+test "$(frame_count "$secondary")" -eq "$activities"
 capture_display thor-activity-reconnect
 
 # L3 must dismiss the live Presentation. Activity history alone is already
@@ -507,13 +538,20 @@ activities=$(frame_count "$secondary")
 presentations=$(frame_count "$secondary" "Presentation on display")
 device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBR
 wait_for_frame "$secondary" "$((activities + presentations + 1))" '(Display|Presentation on display)'
+# Observe one more retry interval: a first frame is evidence of rendering,
+# not proof the window remains visible or that a stale launch won't replace it.
+sleep 6
 if [[ $(frame_count "$secondary") -gt "$activities" ]]; then
   check_activity_first
 else
   wait_for_presentation_window "$secondary"
   wait_for_display_top 0 "$package" android.app.NativeActivity
   wait_for_presentation_window 0 activity
-  test "$(companion_attempts)" -eq "$attempts"
+  # A single failed/no-frame Activity attempt may precede the Presentation
+  # fallback; don't confuse an attempted startActivity with a visible task.
+  test "$(companion_attempts)" -ge "$attempts"
+  test "$(companion_attempts)" -le "$((attempts + 1))"
+  test "$(frame_count "$secondary")" -eq "$activities"
 fi
 capture_display thor-r3-reconnect
 

@@ -3,7 +3,7 @@ mod folders;
 mod presentation;
 use crate::{
     audio::Audio,
-    display::{destinations, Display, Panel, Retry, Route, GRACE},
+    display::{destinations, launch_candidates, Display, Panel, Retry, Route, GRACE},
     graphics::Surface,
     model::{ApiProvider, Key, Model, Role},
 };
@@ -282,6 +282,111 @@ fn panel_hz(app: &AndroidApp, high: bool) -> f32 {
     })
     .unwrap_or(0.)
 }
+// Local JNI references and pending Java exceptions belong to a single
+// probe/launch, not the whole display search. A disconnected or rejected panel
+// must not poison the next route or display's JNI calls.
+fn display_request<T>(
+    env: &mut JNIEnv,
+    f: impl FnOnce(&mut JNIEnv) -> JavaResult<T>,
+) -> JavaResult<T> {
+    let result = env.with_local_frame(32, f);
+    if env.exception_check()? {
+        env.exception_clear()?;
+        return result.and(Err(jni::errors::Error::JavaException));
+    }
+    result
+}
+
+fn launch_activity(
+    e: &mut JNIEnv,
+    a: &JObject,
+    dest: i32,
+    launch_id: usize,
+    replacing: bool,
+) -> JavaResult<bool> {
+    let class = e.get_object_class(a)?;
+    let intent = e.new_object(
+        "android/content/Intent",
+        "(Landroid/content/Context;Ljava/lang/Class;)V",
+        &[a.into(), (&class).into()],
+    )?;
+    let name = e.new_string("dev.fatechopper.romgi.Companion")?;
+    e.call_method(
+        &intent,
+        "setClassName",
+        "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+        &[a.into(), (&name).into()],
+    )?;
+    // Never reuse a task which is still processing finish().
+    // LAUNCH_ADJACENT requests split-screen on a single display.
+    let flags = if replacing { 0x18000000 } else { 0x10000000 };
+    e.call_method(
+        &intent,
+        "addFlags",
+        "(I)Landroid/content/Intent;",
+        &[JValue::Int(flags)],
+    )?;
+    let key = e.new_string("romgi.control")?;
+    e.call_method(
+        &intent,
+        "putExtra",
+        "(Ljava/lang/String;Z)Landroid/content/Intent;",
+        &[(&key).into(), JValue::Bool(1)],
+    )?;
+    let key = e.new_string("romgi.launch")?;
+    e.call_method(
+        &intent,
+        "putExtra",
+        "(Ljava/lang/String;J)Landroid/content/Intent;",
+        &[(&key).into(), JValue::Long(launch_id as i64)],
+    )?;
+    let activity_service = e.new_string("activity")?;
+    let activity_manager = e
+        .call_method(
+            a,
+            "getSystemService",
+            "(Ljava/lang/String;)Ljava/lang/Object;",
+            &[(&activity_service).into()],
+        )?
+        .l()?;
+    let allowed = e
+        .call_method(
+            &activity_manager,
+            "isActivityStartAllowedOnDisplay",
+            "(Landroid/content/Context;ILandroid/content/Intent;)Z",
+            &[a.into(), dest.into(), (&intent).into()],
+        )?
+        .z()?;
+    if !allowed {
+        return Ok(false);
+    }
+    log::info!("Opening the companion window on display {dest}");
+    let options = e
+        .call_static_method(
+            "android/app/ActivityOptions",
+            "makeBasic",
+            "()Landroid/app/ActivityOptions;",
+            &[],
+        )?
+        .l()?;
+    e.call_method(
+        &options,
+        "setLaunchDisplayId",
+        "(I)Landroid/app/ActivityOptions;",
+        &[dest.into()],
+    )?;
+    let bundle = e
+        .call_method(&options, "toBundle", "()Landroid/os/Bundle;", &[])?
+        .l()?;
+    e.call_method(
+        a,
+        "startActivity",
+        "(Landroid/content/Intent;Landroid/os/Bundle;)V",
+        &[(&intent).into(), (&bundle).into()],
+    )?;
+    Ok(true)
+}
+
 fn open_other(
     app: &AndroidApp,
     here: i32,
@@ -327,133 +432,71 @@ fn open_other(
             let mut choices = Vec::new();
             let mut message = String::from("No second display detected");
             for i in 0..e.get_array_length(&screens)? {
-                let object = e.get_object_array_element(&screens, i)?;
-                let display = e.auto_local(object);
-                let dest = e.call_method(&display, "getDisplayId", "()I", &[])?.i()?;
-                if dest == here {
-                    continue;
-                }
-                // Some panels initially report STATE_UNKNOWN. Let the launch
-                // policy decide, but leave sleeping and dozing displays alone.
-                let state = e.call_method(&display, "getState", "()I", &[])?.i()?;
-                if !matches!(state, 0 | 2) {
-                    message = format!("Display {dest} is asleep");
-                    continue;
-                }
-                let mode = e
-                    .call_method(&display, "getMode", "()Landroid/view/Display$Mode;", &[])?
-                    .l()?;
-                let mode = e.auto_local(mode);
-                choices.push(Display {
-                    id: dest,
-                    width: e.call_method(&mode, "getPhysicalWidth", "()I", &[])?.i()?,
-                    height: e.call_method(&mode, "getPhysicalHeight", "()I", &[])?.i()?,
-                });
-            }
-            destinations(here, &mut choices);
-            for screen in choices.into_iter().take(6) {
-                attempted = Some(Route::Activity);
-                let dest = screen.id;
-                log::info!(
-                    "Checking display {dest} ({} x {})",
-                    screen.width,
-                    screen.height
-                );
-                // This path uses no activity launch at all. Android may
-                // expose a public presentation even if it blocks new tasks.
-                // By default Thor uses the focus-preserving window first.
-                // Activity-first launches have no Presentation token.
-                // Unsupported firmware falls through immediately to the task.
-                if let Some(token) = token.filter(|_| !automatic || screen.is_thor_panel()) {
-                    if presentation::open(e, a, dest, token)? {
-                        attempted = Some(Route::Presentation);
-                        return Ok(format!("Presentation • Waiting on display {dest}"));
+                // The display can disappear while getDisplays() is being
+                // traversed. Skip that entry instead of losing later ones.
+                match display_request(e, |e| {
+                    let display = e.get_object_array_element(&screens, i)?;
+                    let dest = e.call_method(&display, "getDisplayId", "()I", &[])?.i()?;
+                    if dest == here {
+                        return Ok(None);
+                    }
+                    // Some panels initially report STATE_UNKNOWN. Let the launch
+                    // policy decide, but leave sleeping and dozing displays alone.
+                    let state = e.call_method(&display, "getState", "()I", &[])?.i()?;
+                    if !matches!(state, 0 | 2) {
+                        message = format!("Display {dest} is asleep");
+                        return Ok(None);
+                    }
+                    let mode = e
+                        .call_method(&display, "getMode", "()Landroid/view/Display$Mode;", &[])?
+                        .l()?;
+                    Ok(Some(Display {
+                        id: dest,
+                        width: e.call_method(&mode, "getPhysicalWidth", "()I", &[])?.i()?,
+                        height: e.call_method(&mode, "getPhysicalHeight", "()I", &[])?.i()?,
+                    }))
+                }) {
+                    Ok(Some(display)) => choices.push(display),
+                    Ok(None) => (),
+                    Err(error) => {
+                        log::warn!("Could not inspect display entry {i}: {error:?}");
+                        message = "Android launch failed".into();
                     }
                 }
-                let class = e.get_object_class(a)?;
-                let intent = e.new_object(
-                    "android/content/Intent",
-                    "(Landroid/content/Context;Ljava/lang/Class;)V",
-                    &[a.into(), (&class).into()],
-                )?;
-                let name = e.new_string("dev.fatechopper.romgi.Companion")?;
-                e.call_method(
-                    &intent,
-                    "setClassName",
-                    "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
-                    &[a.into(), (&name).into()],
-                )?;
-                // Never reuse a task which is still processing finish().
-                // LAUNCH_ADJACENT requests split-screen on a single display.
-                let flags = if replacing { 0x18000000 } else { 0x10000000 };
-                e.call_method(
-                    &intent,
-                    "addFlags",
-                    "(I)Landroid/content/Intent;",
-                    &[JValue::Int(flags)],
-                )?;
-                let key = e.new_string("romgi.control")?;
-                e.call_method(
-                    &intent,
-                    "putExtra",
-                    "(Ljava/lang/String;Z)Landroid/content/Intent;",
-                    &[(&key).into(), JValue::Bool(1)],
-                )?;
-                let key = e.new_string("romgi.launch")?;
-                e.call_method(
-                    &intent,
-                    "putExtra",
-                    "(Ljava/lang/String;J)Landroid/content/Intent;",
-                    &[(&key).into(), JValue::Long(launch_id as i64)],
-                )?;
-                let activity_service = e.new_string("activity")?;
-                let activity_manager = e
-                    .call_method(
-                        a,
-                        "getSystemService",
-                        "(Ljava/lang/String;)Ljava/lang/Object;",
-                        &[(&activity_service).into()],
-                    )?
-                    .l()?;
-                let allowed = e
-                    .call_method(
-                        &activity_manager,
-                        "isActivityStartAllowedOnDisplay",
-                        "(Landroid/content/Context;ILandroid/content/Intent;)Z",
-                        &[a.into(), dest.into(), (&intent).into()],
-                    )?
-                    .z()?;
-                if !allowed {
-                    message = format!("Android blocked display {dest}");
-                    log::info!("Android declined activity launch on display {dest}");
-                    continue;
-                }
-                log::info!("Opening the companion window on display {dest}");
-                let options = e
-                    .call_static_method(
-                        "android/app/ActivityOptions",
-                        "makeBasic",
-                        "()Landroid/app/ActivityOptions;",
-                        &[],
-                    )?
-                    .l()?;
-                e.call_method(
-                    &options,
-                    "setLaunchDisplayId",
-                    "(I)Landroid/app/ActivityOptions;",
-                    &[dest.into()],
-                )?;
-                let bundle = e
-                    .call_method(&options, "toBundle", "()Landroid/os/Bundle;", &[])?
-                    .l()?;
-                e.call_method(
-                    a,
-                    "startActivity",
-                    "(Landroid/content/Intent;Landroid/os/Bundle;)V",
-                    &[(&intent).into(), (&bundle).into()],
-                )?;
-                return Ok(format!("Activity • Waiting on display {dest}"));
             }
+            destinations(here, &mut choices);
+            let mut checking = None;
+            attempted = launch_candidates(choices, token.is_some(), automatic, |screen, route| {
+                let dest = screen.id;
+                if checking != Some(dest) {
+                    log::info!(
+                        "Checking display {dest} ({} x {})",
+                        screen.width,
+                        screen.height
+                    );
+                    checking = Some(dest);
+                }
+                // A public Presentation can work even if Android blocks
+                // new tasks. Both routes run in independent JNI frames so an
+                // exception in show() cannot poison the Activity fallback.
+                let result = display_request(e, |e| match route {
+                    Route::Presentation => presentation::open(e, a, dest, token.unwrap()),
+                    Route::Activity => launch_activity(e, a, dest, launch_id, replacing),
+                });
+                match &result {
+                    Ok(true) => message = format!("{route:?} • Waiting on display {dest}"),
+                    Ok(false) if route == Route::Activity => {
+                        message = format!("Android blocked display {dest}");
+                        log::info!("Android declined activity launch on display {dest}");
+                    }
+                    Err(error) => {
+                        log::warn!("{route:?} launch failed on display {dest}: {error:?}");
+                        message = "Android launch failed".into();
+                    }
+                    _ => (),
+                }
+                result
+            });
             Ok(message)
         });
         // A probe before the second display wakes must not consume the

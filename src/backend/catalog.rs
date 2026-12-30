@@ -126,12 +126,7 @@ pub(super) fn run(
     }
 }
 
-fn install(
-    tmp: &Path,
-    path: &Path,
-    source: &str,
-    tx: &Sender<Notice>,
-) -> Result<(Catalog, Metadata), String> {
+fn install(tmp: &Path, source: &str, tx: &Sender<Notice>) -> Result<(Catalog, Metadata), String> {
     let manifest = import::stage(source, tmp, tx)?;
     let _ = tx.send(Notice::ImportProgress("Checking catalog…".into()));
 
@@ -155,7 +150,6 @@ fn install(
     index(tmp).map_err(|_| "Can't index catalog. Check free space and the source.")?;
     let (indexed, mut metadata) = Catalog::open(tmp, source.to_string()).map_err(|_| INVALID)?;
     metadata.version = manifest.map(|m| m.version).unwrap_or_default();
-    fs::rename(tmp, path).map_err(|_| "Can't install catalog.")?;
     Ok((indexed, metadata))
 }
 

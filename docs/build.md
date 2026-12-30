@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. **0.5.10** advances the Android version code from **15** to **16**. A release signed with the same certificate and application ID (`dev.fatechopper.romgi3ds`) updates [Beta 0.5.9](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/romgi/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. **Unreleased 0.5.11 beta** advances the Android version code from **16** to **17**. The published signed beta remains [0.5.10](https://github.com/FateChopper/romgi/releases/tag/v0.5.10) (code 16). A 0.5.11 release signed with the same certificate and application ID (`dev.fatechopper.romgi3ds`) is intended to update 0.5.10, [Beta 0.5.9](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/romgi/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
@@ -22,6 +22,12 @@ The standard tests run without a live catalog, TorBox account or game downloads.
 Mock TorBox responses exercise cache-only adds, account errors and cloud retries. Tests check that a retry still identifies one ready file with the expected name and size, that disconnect pauses cloud jobs and that cancellation blocks further API calls. Input tests cover rapid presses while the download review is opening.
 
 The 0.5.10 input tests check that **L3** and **R3** preserve keyboard focus, typed text and navigation history. The first recovery shortcut in a batch takes priority over taps, **A** and **Start**. Both panels discard stale touch targets. A TorBox download or app update requires a fresh controls frame and a separate confirmation after recovery.
+
+The 0.5.11 source adds host tests for rejected or exceptional Presentation requests falling through to an Activity on the same display, unsuccessful Activity requests continuing through ranked display candidates, and preserving the startup/retry choices. Settings layout tests check that the frame-versus-visibility warning and recovery-key hint render without clipping, and that recovery still discards stale touch targets.
+
+The 0.5.11 queue test blocks ledger publication during cancellation and checks the restored job, partial bytes and resume validator, then retries once storage is writable. Cancellation reports a storage error before deleting data if the removal cannot be recorded.
+
+The catalog recovery source uses a hard-link staging marker for future interrupted publication of private numbered databases. On startup it checks the saved registry (or its confirmed absence) and file identity before removing an unpublished candidate. Registered files, unmarked numbered copies and candidates without verified identity are preserved by this cleanup. Regression fixtures cover interrupted first imports and refreshes, the failed registry save path, and files that must not be deleted.
 
 ### Switch and ROMs folder checks
 
@@ -127,9 +133,11 @@ After wake, the test taps **Reconnect** at the bottom right of the preview on di
 
 With the simulated lower panel still attached, the test taps **One screen** on the main display. It checks that the lower activity closes and stays closed through a retry interval and a process restart. The controller then turns **Dual screen** back on. A fresh frame and a visible Presentation must appear on the same display. Compare `thor-single.png`, `thor-single-restart.png` and `thor-dual-return.png`.
 
-The 0.5.9 test selects **Activity first** and checks that the current Presentation stays open. After a force-stop and restart it requires exactly one companion launch, fresh frames on both screens and no new Presentation frames. Tapping **Reconnect** must restore a Presentation on the same panel. Compare `thor-startup-setting.png`, `thor-activity-first.png` and `thor-activity-reconnect.png`.
+The 0.5.9 test selects **Activity first** and checks that the current Presentation stays open. After a force-stop and restart it requires exactly one companion launch, fresh frames on both screens and no new Presentation frames. In the 0.5.11 device script, **R3** on the host while the Activity is linked must restore a Presentation on the same panel. Compare `thor-startup-setting.png`, `thor-activity-first.png` and `thor-activity-reconnect.png`.
 
 The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
+
+The unreleased 0.5.11 device script also checks that a non-Thor-sized simulated display stays on the Activity route after automatic recovery and reattachment, that a linked Activity can switch to Presentation with **R3**, and that recovery from **L3** to **R3** stays on a visible lower window beyond a retry interval. It checks display IDs, top activities or Presentation windows, and launch/frame counts separately. These describe the checks to run; Android emulator validation of 0.5.11 is pending.
 
 ### Manual folder checks on Android
 
@@ -155,7 +163,7 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
-In **0.5.10**, if you cannot reach Settings, return controller focus to Romgi3Ds and click the left stick (**L3**) for **One screen**. Click the right stick (**R3**) for **Reconnect** when both panels are awake. It works even from one screen. If the controller lacks stick buttons, tap **One screen** or **Reconnect** on the preview.
+Since **0.5.10**, if you cannot reach Settings, return controller focus to Romgi3Ds and click the left stick (**L3**) for **One screen**. Click the right stick (**R3**) for **Reconnect** when both panels are awake. It works even from one screen. If the controller lacks stick buttons, tap **One screen** or **Reconnect** on the preview.
 
 If Android keeps covering the controls at launch, **0.5.9** adds **Settings → Lower screen startup → Activity first**. Leave **Dual screen** on, fully close the app and reopen it with both panels awake. Choose **Auto** and repeat to restore the default. The 0.4.1 screenshot below shows an earlier version of **Reconnect screen**.
 
@@ -166,9 +174,11 @@ If Android keeps covering the controls at launch, **0.5.9** adds **Settings → 
 | Message | What to check |
 | --- | --- |
 | No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
-| Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
+| Android blocked display, or Android launch failed | Android declined the launch or a display probe or launch request failed. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
 | Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
-| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. Tap **One screen** on the preview to recover controls on the main display, or **Reconnect** to try another display method. If Android remains visible, record which panel and which display IDs appear in the status. |
+| Activity or Presentation • Frames on … | Both windows presented a frame, but this does not establish that the app is visible. Dismiss the Thor dashboard if it covers the lower window. Tap **One screen** on the preview to recover controls on the main display, or **Reconnect** to try another display method. If Android remains visible, record which panel and which display IDs appear in the status. |
+
+In the unreleased 0.5.11 source, **Dual screen** shows **Frames arriving • Android may cover app** when both panels are linked, and **Reconnect screen** includes **R3 reconnect • L3 one screen** beneath the route/status. The existing display IDs and recovery actions are unchanged.
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
@@ -178,6 +188,8 @@ The main activity and its companion share one model and one audio stream. Each h
 
 - **Auto** is the default, including on upgrade. The app first tries a touchable Presentation on a Thor-sized panel to keep controller focus on the host. If Android rejects this window, it immediately tries a companion activity. Other panel sizes start with the activity.
 - **Activity first** in 0.5.9 tries the companion activity first on the next full start. Changing this setting leaves the current session alone, even if you toggle **Dual screen**.
+
+In the unreleased 0.5.11 source, a rejected or exceptional Presentation request falls through immediately to the Activity request on the same candidate display. If the Activity is blocked or encounters a Java/JNI failure, the search continues to subsequent eligible candidates (up to six). Display discovery skips individual entries that fail inspection. JNI local references and pending Java exceptions are isolated per probe or launch attempt so one failure does not poison later requests. A request accepted by Android still needs to produce a frame; the app does not infer that the window is unobscured.
 
 With either setting, if the first method never draws, the next attempt switches methods where supported. Manual **Reconnect screen** tries the alternate method even if the last working window stopped drawing. Automatic retries can reuse the last working method. The app waits for a successful frame before treating a display as connected.
 

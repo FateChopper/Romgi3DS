@@ -5,6 +5,81 @@ use super::*;
 
 const INDEX: &str = "catalogs.json";
 
+// A hard-link marker is both atomic and proof of which file was staged, without
+// duplicating the catalog or trusting a path written by an input database.
+fn pending_name(pid: u32, id: u64) -> String {
+    format!("pending-{pid}-{id}")
+}
+
+fn active_pid(pid: u32) -> bool {
+    if pid == std::process::id() {
+        return true;
+    }
+    // Android uses a single catalog worker in this process. A visible live
+    // PID (including reuse) is another reason to conservatively keep a file.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    return Path::new("/proc").join(pid.to_string()).is_dir();
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    false
+}
+
+#[cfg(unix)]
+fn same_regular_file(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (a.symlink_metadata(), b.symlink_metadata()) {
+        (Ok(a), Ok(b)) => a.is_file() && b.is_file() && a.dev() == b.dev() && a.ino() == b.ino(),
+        _ => false,
+    }
+}
+
+#[cfg(not(unix))]
+fn same_regular_file(_a: &Path, _b: &Path) -> bool {
+    // Without a verified file identity, preserve the candidate.
+    false
+}
+
+fn clean_unpublished(root: &Path, index: &Registry) {
+    let dir = root.join("catalogs");
+    if !dir.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+        return;
+    }
+    let Ok(files) = fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in files.flatten() {
+        let name = entry.file_name();
+        let Some(stem) = name.to_str().and_then(|n| n.strip_prefix("pending-")) else {
+            continue;
+        };
+        let Some((pid, id)) = stem.split_once('-') else {
+            continue;
+        };
+        let (Ok(pid), Ok(id)) = (pid.parse::<u32>(), id.parse::<u64>()) else {
+            continue;
+        };
+        if active_pid(pid)
+            || name.to_str() != Some(pending_name(pid, id).as_str())
+            || !entry.file_type().is_ok_and(|t| t.is_file())
+        {
+            continue;
+        }
+        let marker = entry.path();
+        let numbered = dir.join(format!("{id}.db"));
+        let incoming = dir.join(format!("incoming-{pid}-{id}"));
+        let referenced = index.records.iter().any(|r| r.file == Some(id));
+        if same_regular_file(&marker, &numbered) {
+            if !referenced && fs::remove_file(&numbered).is_err() {
+                continue; // Retain proof so a later startup can retry.
+            }
+            let _ = fs::remove_file(marker);
+        } else if same_regular_file(&marker, &incoming) {
+            // Interrupted before the rename. The old staging cleanup below
+            // owns incoming, and the marker owns only another link to it.
+            let _ = fs::remove_file(marker);
+        }
+    }
+}
+
 // The catalog worker stages imports as incoming-<pid>-<slot>. A process
 // killed while building the SQLite indexes can leave both a database and
 // a journal here. Keep this process's work, installed copies and user files.
@@ -26,7 +101,7 @@ fn clean_interrupted_imports(root: &Path) {
         let (Ok(pid), Ok(id)) = (pid.parse::<u32>(), id.parse::<u64>()) else {
             continue;
         };
-        if pid != std::process::id()
+        if !active_pid(pid)
             && base == format!("{pid}-{id}")
             && entry.file_type().is_ok_and(|t| t.is_file())
         {
@@ -139,8 +214,19 @@ impl Registry {
     }
 
     pub(super) fn initial(root: &Path) -> Result<(Catalog, Metadata), String> {
+        let loaded = Self::load(root);
+        if let Ok(index) = &loaded {
+            // A corrupt/unreadable registry is not evidence that a DB is
+            // unreferenced. Verify absence rather than follow a broken link.
+            let registry = root.join(INDEX).symlink_metadata();
+            if registry.as_ref().is_ok_and(|m| m.is_file())
+                || registry.is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
+            {
+                clean_unpublished(root, index);
+            }
+        }
         clean_interrupted_imports(root);
-        let mut index = Self::load(root)?;
+        let mut index = loaded?;
         if index.records.is_empty() {
             return Err("Import a catalog to start browsing.".into());
         }
@@ -207,6 +293,9 @@ impl Registry {
         let mut index = Self::load(root)?;
         let dir = root.join("catalogs");
         fs::create_dir_all(&dir).map_err(|_| "Can't create the catalog folder.")?;
+        if !dir.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            return Err("Can't create the catalog folder.".into());
+        }
         let id = loop {
             let id = index.next;
             index.next = id.checked_add(1).ok_or("Catalog list is full.")?;
@@ -214,6 +303,7 @@ impl Registry {
                 && !dir
                     .join(format!("incoming-{}-{id}", std::process::id()))
                     .exists()
+                && !dir.join(pending_name(std::process::id(), id)).exists()
             {
                 break id;
             }
@@ -228,10 +318,29 @@ impl Registry {
         };
         let path = record.path(root);
         let tmp = dir.join(format!("incoming-{}-{id}", std::process::id()));
+        let marker = dir.join(pending_name(std::process::id(), id));
         if tmp.exists() {
             return Err("Catalog staging file is already in use.".into());
         }
-        let imported = install(&tmp, &path, &source, tx);
+        let imported = install(&tmp, &source, tx).and_then(|ready| {
+            // Publish only after a marker durably identifies the candidate.
+            // Never remove an existing marker on a create failure.
+            fs::hard_link(&tmp, &marker).map_err(|_| "Can't stage catalog publication.")?;
+            let prepared = File::open(&marker)
+                .and_then(|file| file.sync_all())
+                .and_then(|_| File::open(&dir)?.sync_all());
+            if prepared.and_then(|_| fs::rename(&tmp, &path)).is_err() {
+                let _ = fs::remove_file(&marker);
+                return Err("Can't install catalog.".into());
+            }
+            if File::open(&dir).and_then(|dir| dir.sync_all()).is_err() {
+                if fs::remove_file(&path).is_ok() {
+                    let _ = fs::remove_file(&marker);
+                }
+                return Err("Can't install catalog.".into());
+            }
+            Ok(ready)
+        });
         if imported.is_err() {
             let _ = fs::remove_file(&tmp);
         }
@@ -246,11 +355,16 @@ impl Registry {
         index.active = slot;
         if let Err(e) = index.save(root) {
             drop(db);
-            let _ = fs::remove_file(path);
+            if fs::remove_file(path).is_ok() {
+                let _ = fs::remove_file(marker);
+            }
             return Err(e);
         }
-        if let Some(old) = stale {
-            let _ = fs::remove_file(old.path(root));
+        if File::open(root).and_then(|dir| dir.sync_all()).is_ok() {
+            if let Some(old) = stale {
+                let _ = fs::remove_file(old.path(root));
+            }
+            let _ = fs::remove_file(marker);
         }
         Ok(index.tag(db, meta, slot))
     }
