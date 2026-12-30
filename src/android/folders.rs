@@ -9,24 +9,29 @@ const SERVICE: &str = "dev.fatechopper.romgi.RomFolders";
 const FAILED: &str = "error|Could not copy. Retry from Library.";
 
 fn copy(app: &AndroidApp, job: Filing) -> String {
-    let Some(path) = job.path.to_str() else {
+    let Some(path) = job.source.path.to_str() else {
         return FAILED.into();
     };
     with_activity(app, |env, host| {
         let class = app_class(env, host, SERVICE)?;
         let path = env.new_string(path)?;
         let platform = env.new_string(job.folder)?;
+        let sha256 = match job.source.sha256 {
+            Some(hash) => env.new_string(hash)?,
+            None => JString::default(),
+        };
         let result = env
             .call_static_method(
                 class,
                 "copy",
-                "(Landroid/content/Context;Ljava/lang/String;JLjava/lang/String;J)Ljava/lang/String;",
+                "(Landroid/content/Context;Ljava/lang/String;JLjava/lang/String;JLjava/lang/String;)Ljava/lang/String;",
                 &[
                     host.into(),
                     (&path).into(),
-                    (job.expected as i64).into(),
+                    (job.source.expected as i64).into(),
                     (&platform).into(),
                     (job.selection_id as i64).into(),
+                    (&sha256).into(),
                 ],
             )?
             .l()?;

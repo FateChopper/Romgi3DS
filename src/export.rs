@@ -1,5 +1,6 @@
 //! User-requested copies to the system Downloads collection.
 //! MediaStore owns name conflicts. Existing files are never opened for writing.
+use crate::backend::ExportSource;
 use android_activity::AndroidApp;
 use jni::{
     errors::Error as JniError,
@@ -10,21 +11,21 @@ use std::{
     fs::File,
     io,
     os::fd::FromRawFd,
-    path::{Path, PathBuf},
     sync::mpsc::{channel, Receiver},
     thread,
 };
 
-pub fn save(app: &AndroidApp, (path, expected): (PathBuf, u64)) -> Receiver<String> {
+pub fn save(app: &AndroidApp, job: ExportSource) -> Receiver<String> {
     let (tx, rx) = channel();
     let worker = tx.clone();
     let app = app.clone();
     if thread::Builder::new()
         .name("romgi-export".into())
         .spawn(move || {
-            let status = match export(&app, &path, expected) {
+            let status = match export(&app, &job) {
                 Ok(()) => "Saved a copy to Downloads/Romgi",
                 Err(Error::Source) => "File unavailable. Check your library.",
+                Err(Error::Changed) => "File changed. Copy not saved.",
                 Err(Error::Write) => "Could not save. Check free space.",
                 Err(Error::Media) => "Downloads unavailable. Try again.",
             };
@@ -39,6 +40,7 @@ pub fn save(app: &AndroidApp, (path, expected): (PathBuf, u64)) -> Receiver<Stri
 
 enum Error {
     Source,
+    Changed,
     Write,
     Media,
 }
@@ -49,12 +51,13 @@ impl From<JniError> for Error {
 }
 type Result<T> = std::result::Result<T, Error>;
 
-fn export(app: &AndroidApp, path: &Path, expected: u64) -> Result<()> {
-    let name = path
+fn export(app: &AndroidApp, job: &ExportSource) -> Result<()> {
+    let name = job
+        .path
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or(Error::Source)?;
-    let mut source = crate::model::open_export_source(path, expected).ok_or(Error::Source)?;
+    let mut source = job.open().ok_or(Error::Source)?;
 
     // SAFETY: the AndroidApp clone keeps its borrowed global Activity reference
     // valid for this worker. The JVM and Activity are owned by android-activity.
@@ -105,7 +108,7 @@ fn export(app: &AndroidApp, path: &Path, expected: u64) -> Result<()> {
         }
 
         // Make the row visible only after a complete, flushed copy.
-        let result = write_and_publish(env, &resolver, &item, &mut source, expected);
+        let result = write_and_publish(env, &resolver, &item, &mut source, job);
         if result.is_err() {
             let _ = env.exception_clear();
             let null = JObject::null();
@@ -141,7 +144,7 @@ fn write_and_publish(
     resolver: &JObject,
     item: &JObject,
     source: &mut File,
-    expected: u64,
+    job: &ExportSource,
 ) -> Result<()> {
     let mode = env.new_string("w")?;
     let handle = env
@@ -161,9 +164,11 @@ fn write_and_publish(
     }
     // SAFETY: detachFd transfers the sole responsibility to close this fd to us.
     let mut dest = unsafe { File::from_raw_fd(fd) };
-    if io::copy(source, &mut dest).map_err(|_| Error::Write)? != expected {
-        return Err(Error::Write);
-    }
+    job.copy_pending(source, &mut dest)
+        .map_err(|error| match error.kind() {
+            io::ErrorKind::InvalidData => Error::Changed,
+            _ => Error::Write,
+        })?;
     dest.sync_all().map_err(|_| Error::Write)?;
     drop(dest);
 

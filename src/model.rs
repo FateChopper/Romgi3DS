@@ -1,4 +1,4 @@
-use crate::backend::{Backend, Game, State};
+use crate::backend::{Backend, ExportSource, Game, State};
 use serde::{Deserialize, Serialize};
 #[path = "catalog_ui.rs"]
 mod catalog_ui;
@@ -300,7 +300,7 @@ pub struct Model {
     pub direction: f32,
     pub ticks: f64,
     pub hint: String,
-    pub export: Option<(PathBuf, u64)>,
+    pub export: Option<ExportSource>,
     pub(crate) pending_folder: Option<i32>,
     pub(crate) folder_busy: bool,
     pub(crate) folder_ready: bool,
@@ -1558,7 +1558,7 @@ impl Model {
                     .iter()
                     .find(|j| j.id == self.job && j.state == State::Complete)
                 {
-                    self.export = Some((j.path.clone(), j.total));
+                    self.export = Some(j.export_source());
                 }
             }
             ChooseFolder | DisconnectFolder => {
@@ -1596,14 +1596,6 @@ impl Model {
             Nothing => {}
         }
     }
-}
-// Run on the export worker. Validate the same handle that will be copied,
-// using the completed job's length even if the file changed after startup.
-#[cfg(any(target_os = "android", test))]
-pub fn open_export_source(path: &std::path::Path, expected: u64) -> Option<fs::File> {
-    let file = fs::File::open(path).ok()?;
-    let meta = file.metadata().ok()?;
-    (expected > 0 && meta.is_file() && meta.len() == expected).then_some(file)
 }
 
 #[cfg(any(target_os = "android", test))]
@@ -1921,7 +1913,14 @@ mod tests {
             controls.input(&mut m, &held, 1., 1.4);
             assert!(m.export.is_none() && m.backend.jobs[0].filing.is_none());
             controls.input(&mut m, &[fresh.pressed_at(origin + 1_510_000_000)], 1., 1.6);
-            assert_eq!(m.export.take(), (index == 0).then_some((path, 6)));
+            assert_eq!(
+                m.export.take(),
+                (index == 0).then_some(ExportSource {
+                    path,
+                    expected: 6,
+                    sha256: None
+                })
+            );
             assert_eq!(m.backend.jobs[0].filing, (index == 1).then_some(44));
         }
     }
@@ -1983,7 +1982,14 @@ mod tests {
         );
         draw(&mut controls, &lower, &mut m, Role::Controls);
         controls.input(&mut m, &[Key::Ok], 1., 1.1);
-        assert_eq!(m.export.take(), Some((path, 6)));
+        assert_eq!(
+            m.export.take(),
+            Some(ExportSource {
+                path,
+                expected: 6,
+                sha256: None
+            })
+        );
         controls.input(&mut m, &[Key::Back], 1., 1.2);
         assert_eq!((m.route, m.cursor), (Route::Downloads, 0));
     }
@@ -2411,18 +2417,20 @@ mod tests {
         assert_eq!(m.rows()[1].action, Action::Cancel);
     }
 
-    #[test]
-    fn export_checks_completed_length_again_when_worker_opens_file() {
+    fn completed_export(data: &[u8], sha256: Option<String>) -> (Model, PathBuf) {
         let mut m = fixture();
-        let path = m.root.join("export.bin");
-        fs::write(&path, b"abcdef").unwrap();
+        let path = m.root.join("export.zip");
+        fs::write(&path, data).unwrap();
         m.job = 1;
         m.backend.jobs.push(crate::backend::Job {
             id: m.job,
             game: Game::default(),
-            link: Default::default(),
-            done: 6,
-            total: 6,
+            link: crate::backend::Link {
+                sha256,
+                ..Default::default()
+            },
+            done: data.len() as u64,
+            total: data.len() as u64,
             state: State::Complete,
             error: String::new(),
             path: path.clone(),
@@ -2433,22 +2441,61 @@ mod tests {
             Action::Export,
             Some(&RowIdentity::Transfer(m.job)),
         )));
+        (m, path)
+    }
+
+    #[test]
+    fn export_checks_completed_length_again_when_worker_opens_file() {
+        let (mut m, path) = completed_export(b"abcdef", None);
         fs::write(&path, b"abcde").unwrap();
         m.act(Action::Export);
-        let (source, expected) = m.export.take().unwrap();
-        assert_eq!(source, path);
-        assert_eq!(expected, 6);
-        assert!(open_export_source(&source, expected).is_none());
+        let mut source = m.export.take().unwrap();
+        assert_eq!(source.path, path);
+        assert_eq!(source.expected, 6);
+        assert!(source.open().is_none());
         assert_eq!(fs::read(&path).unwrap(), b"abcde");
         fs::write(&path, b"abcdef").unwrap();
-        assert!(open_export_source(&source, expected).is_some());
+        let mut copy = Vec::new();
+        source
+            .copy_pending(&mut source.open().unwrap(), &mut copy)
+            .unwrap();
+        assert_eq!(copy, b"abcdef");
         fs::write(&path, b"abcdefg").unwrap();
-        assert!(open_export_source(&source, expected).is_none());
+        assert!(source.open().is_none());
         fs::write(&path, b"").unwrap();
-        assert!(open_export_source(&source, 0).is_none());
+        source.expected = 0;
+        assert!(source.open().is_none());
+        source.expected = 6;
         fs::remove_file(path).unwrap();
-        assert!(open_export_source(&source, expected).is_none());
+        assert!(source.open().is_none());
     }
+
+    #[test]
+    fn export_checks_package_bytes_after_open_and_preserves_source_for_retry() {
+        let package = vec![b'P'; 131_073];
+        let checksum = "c5976da7c29dae342d8967b9b4010b76b430e3b860f9955695f248eadbbd547e";
+        let (mut m, path) = completed_export(&package, Some(checksum.into()));
+        m.act(Action::Export);
+        let source = m.export.take().unwrap();
+        for offset in [0, 65_536, 131_072] {
+            let mut input = source.open().unwrap();
+            let mut altered = package.clone();
+            altered[offset] ^= 1;
+            fs::write(&path, &altered).unwrap();
+            let mut pending = Vec::new();
+            let error = source.copy_pending(&mut input, &mut pending).unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+            assert_eq!(pending, altered);
+            assert_eq!(fs::read(&path).unwrap(), altered);
+            fs::write(&path, &package).unwrap();
+        }
+        let mut retry = Vec::new();
+        source
+            .copy_pending(&mut source.open().unwrap(), &mut retry)
+            .unwrap();
+        assert_eq!(retry, package);
+    }
+
     #[test]
     fn large_lists_format_only_the_requested_window_without_changing_indices() {
         let mut m = fixture();

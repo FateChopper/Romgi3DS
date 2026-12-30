@@ -203,15 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.21 beta** · Android version code 27 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.22 beta** · Android version code 28 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.14 through 0.5.20?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.21?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 
-          **Reconnecting from one screen** · If Android covers the lower controls, press **L3** to bring them back to the main screen. Press **R3** or turn **Dual screen** back on in Settings. If the lower panel was drawing before you switched, Romgi3Ds now tries the other display method first.
+          **File copies** · If the catalog supplied a SHA-256 checksum, Romgi3Ds checks it again when copying a completed download to Downloads or your ROMs folder. A mismatch stops the copy even if the file size is unchanged. The Library file and existing copies stay in place.
 
-          A full restart uses your **Lower screen startup** setting. Android may still cover the controls. Physical AYN Thor visibility remains unverified.
+          **Lower screen** · When Android recreates the main window, an old Presentation frame could leave you with only a preview. Controls now stay on the main screen until the lower window draws again. Android may still cover the controls. Physical AYN Thor visibility remains unverified.
 
           **Unfinished TorBox My files transfers from before 0.5.12** · Keep your old partial files. Use **TorBox → My files → Refresh** and select, review and confirm the file again. This starts a new job because the old selection lacks the exact remote filename.
 

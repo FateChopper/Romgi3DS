@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.21 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.21)** advances the Android version code from **26** to **27**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.21.md)
+**0.5.22 candidate** advances the Android version code from **27** to **28**. Release is pending. The signed APK and checksum below are for 0.5.21.
+
+**[0.5.21 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.21)** advanced the Android version code from **26** to **27**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.21.md)
 
 **[0.5.20 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.20)** advanced the Android version code from **25** to **26**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.20.md)
 
@@ -34,6 +36,18 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.22**, run the [export tests](../src/model.rs), [ROMs folder test](../scripts/test-rom-export.sh) (JDK 11+) and [display tests](../src/display.rs).
+
+```sh
+cargo test --locked --lib export
+bash scripts/test-rom-export.sh
+cargo test --locked --lib display
+```
+
+- **Downloads.** Change one byte after opening the private file. The [copy worker](../src/backend/export.rs) must reject the pending copy if its SHA-256 differs from the original job’s checksum. Restore the expected bytes and retry. The copy should succeed.
+- **ROMs folder.** The in-memory provider test checks that a checksum mismatch blocks both a new copy and an **Already filed** result. It also checks readback errors, partial file cleanup, retries, conflicts and downloads without a catalog checksum.
+- **Main Activity replacement.** Replace the host just after its lower Presentation draws. The old frame must no longer hide the main controls or delay the first reconnect check. An independently opened lower Activity should stay active.
 
 To check **0.5.21** reconnection from one screen, run the [display tests](../src/display.rs) that simulate **L3** followed by **R3**.
 

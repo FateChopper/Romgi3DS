@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.22 candidate** (Android version code 28) rechecks [file copies](#checking-a-file-copy) and keeps [controls available](#using-two-screens) when Android recreates the main window. Release is pending. The signed download above is 0.5.21.
+
 Beta **0.5.21** (Android version code 27) changes how you [reconnect from one screen](#using-two-screens). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.21.md)
 
 Beta **0.5.20** (Android version code 26) fixes a delay in [automatic lower-screen recovery](#using-two-screens). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.20.md)
@@ -101,6 +103,12 @@ Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalo
 2. Romgi3Ds remembers your choice. As eligible catalog downloads finish, it copies them into matching system folders or creates missing ones. The original stays in **Library**, so leave space for both copies.
 3. For a game already in your **Library** or a retry, open **Library → File details → Copy to ROMs folder**. Use [Android Files for exports from earlier apps](#moving-from-an-older-app). [See supported files, conflicts and changing folders](../upstream.md#roms-folder-copies).
 
+### Checking a file copy
+
+**0.5.22 candidate** · If the catalog supplied a SHA-256 checksum for your download, Romgi3Ds checks the file against that original checksum as it copies. This applies to **Save to Downloads**, automatic ROMs folder copies and **Copy to ROMs folder**, including retries. Without a catalog checksum, the app still checks file size but cannot tell whether the original changed without changing size.
+
+**“File changed. Copy not saved.”** means the file failed a check. Romgi3Ds leaves the Library file and any existing copy in place. Retrying the same file will fail if its contents changed. Check the catalog for an updated version or another trusted source. The app skips duplicate downloads.
+
 ## Get API keys in Beta 0.5.8
 
 Open **Settings → TorBox** or **Settings → SteamGridDB**. Choose **Get API keys** in either menu or above the key-entry keyboard to open that provider’s page in your browser. On a controller, press **Up** from the top row of keys, then **A**. Copy your key and return to the app to paste it.
@@ -165,6 +173,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.22 candidate** · If Android recreates the main window while a lower Presentation is active, Romgi3Ds now ignores the old window’s last frame. You can use the controls on the main screen while the app looks for the lower display. The controls move back once the new lower window draws.
 
 **Since 0.5.21** · If Android covers the lower controls, press **L3** to use one screen. Once the controls appear on the main screen, press **R3** or turn **Dual screen** back on in Settings. If the lower panel was drawing before you switched, Romgi3Ds tries the other display method first. For example, after a Presentation window, it tries a separate Android activity. A full restart clears this memory and uses your **Lower screen startup** setting.
 

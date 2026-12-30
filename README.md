@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#0522-candidate">0.5.22 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0521">New in 0.5.21</a> &nbsp;·&nbsp;
   <a href="#new-in-0520">New in 0.5.20</a> &nbsp;·&nbsp;
   <a href="#new-in-0519">New in 0.5.19</a> &nbsp;·&nbsp;
@@ -94,6 +95,13 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## 0.5.22 candidate
+
+**0.5.22 beta** (Android version code 28) is pending release. The signed download above is 0.5.21.
+
+- **File copies.** If the catalog supplied a SHA-256 checksum, Romgi3Ds checks it again when copying a completed download to [Downloads or your ROMs folder](docs/guide.md#checking-a-file-copy). A mismatch stops the copy even if the file size stays the same.
+- **Lower screen.** When Android recreates the main window, an old frame from the lower screen could leave you with only a preview. Romgi3Ds now keeps the [controls on the main screen](docs/guide.md#using-two-screens) until the lower screen draws again. Physical AYN Thor visibility remains unverified.
 
 ## New in 0.5.21
 

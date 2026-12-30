@@ -294,10 +294,13 @@ impl Panel {
                 }
             }
         } else if !panel.retired {
-            // A new owner must probe afresh even if an old task still swaps
-            // behind the launcher. Preserve independently opened windows.
+            // A Presentation has no Activity launch ID. Retire it before
+            // the new owner's first probe, even if its worker has not yet
+            // seen the revoked token. Keep independently opened Activities.
             for old in panels.values_mut() {
-                if old.companion && old.activity_launch.is_some() {
+                if old.companion
+                    && (old.activity_launch.is_some() || old.route == Route::Presentation)
+                {
                     old.retired = true;
                 }
             }
@@ -1346,6 +1349,47 @@ mod tests {
         panels.insert(6, manual);
         let _owner = Panel::attach_activity(&mut panels, 0, None, true, false);
         assert!(!panels[&6].retired);
+    }
+
+    #[test]
+    fn replacement_host_can_probe_before_the_old_presentation_detaches() {
+        let mut panels = HashMap::new();
+        let now = Instant::now();
+        add(&mut panels, 1, 0, false);
+        let owner = panels.get_mut(&1).unwrap();
+        owner.activity_launch = Some(2);
+        owner.request = Some(2);
+        owner.frames.presented(now);
+        let mut lower = Panel::attach(&mut panels, 4, true, true, false);
+        lower.route = Route::Presentation;
+        lower.frames.presented(now);
+        panels.insert(2, lower);
+        assert!(panels[&1].linked(&panels, now));
+
+        // The new host draws before the previous worker checks its token.
+        let mut host = Panel::attach_activity(&mut panels, 0, None, true, false);
+        host.resume(now);
+        host.frames.presented(now);
+        panels.insert(3, host);
+        assert!(!panels.values().any(|p| p.accepts(2)));
+        assert!(!panels[&3].linked(&panels, now));
+        assert!(Panel::reconnect(&mut panels, 3, false, now));
+        assert!(panels[&2].retired);
+
+        // Late teardown removes only the old token. The replacement needs
+        // its own first frame, even when it uses the same physical panel.
+        let host = panels.get_mut(&3).unwrap();
+        host.activity_launch = Some(4);
+        host.request = Some(4);
+        let mut fresh = Panel::attach(&mut panels, 4, true, true, false);
+        fresh.route = Route::Presentation;
+        assert!(!fresh.retired);
+        panels.insert(4, fresh);
+        panels.remove(&2);
+        assert!(!panels[&3].accepts(2) && panels[&3].accepts(4));
+        assert!(!panels[&3].linked(&panels, now));
+        panels.get_mut(&4).unwrap().frames.presented(now);
+        assert!(panels[&3].linked(&panels, now));
     }
 
     #[test]
