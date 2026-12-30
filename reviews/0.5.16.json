@@ -3,77 +3,65 @@
   "versionCode": 22,
   "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
   "tree": "bb86c6c88cb32abaf14d7935d72d5ea390e02760",
-  "completed": 0,
-  "passed": 0,
+  "completed": 45,
+  "passed": 45,
   "findings": [],
   "matrix": [
     [
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
-    ],
-    [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
       "pending",
       "pending",
       "pending",
       "pending",
-      "pending",
       "",
+      "pending",
       "pending",
       "pending",
       "pending",
@@ -85,8 +73,8 @@
       "pending",
       "pending",
       "pending",
-      "pending",
       "",
+      "pending",
       "pending",
       "pending",
       "pending"
@@ -98,10 +86,22 @@
       "pending",
       "pending",
       "pending",
-      "pending",
       "",
       "pending",
+      "pending",
       "pending"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
     ],
     [
       "pending",
@@ -128,7 +128,323 @@
       ""
     ]
   ],
-  "audit": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Traced src/android.rs Input::drain and android/PanelPresentation.java ACTION_UP into src/android/presentation.rs gesture. Vendored NativeActivity down_time is in nanoseconds. The Java callback passes uptime milliseconds as the final jlong and the worker converts once. View::input decodes all three timed actions after recovery precedence. I reran cloud_review_checks_when_each_press_began_even_after_delayed_delivery and stick_recovery_preempts_an_armed_cloud_download_in_either_order. Cross-panel queued events were rejected and fresh input still worked.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "The two displays share one Session. I checked src/grid_ui.rs storage and src/backend/account.rs with_vault both test session ownership inside the storage lock after remote work. On final-tests, late_reply_loses_storage_access_when_its_session_ends and ended_session_cannot_replace_or_clear_a_newer_key passed. The file selection path also retains the remote leaf through cloud_link, with cloud_retry_rejects_renames_hidden_by_local_filename_sanitization passing offline.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I followed D4-516-01 and D4-516-02 through src/model.rs mark_visible_actions and accepts_press. Session::role invalidates the review serial on linkage changes. src/catalog_ui.rs review_catalog advances it for a replacement Files offer, while ApplyUpdate carries the revision. I reran disabled_update_and_permission_retry_ignore_held_presses, hidden_update_requires_a_fresh_confirmation_after_recovery and catalog_import_requires_a_press_begun_after_the_offer_is_visible. The stalled and replacement cases now require fresh confirmations.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "android/RomFolders.java Rules.switchFile filters leaves before src/android/folders.rs SwitchScan dispatches SwitchFiles::from. A changed grant drops the previous receiver. I checked src/backend.rs switch_file_id keeps ASCII hex validation while splitting at Unicode-aware boundaries, and switch_cloud_id uses the unsanitized remote leaf. The multilingual filename and local_scan_is_explicit_and_disconnect_removes_matches regressions passed. I separately replayed the synthetic snapshots and saw zero downloadable US/GB links and 128 homebrew links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "For D6-516-01, src/model.rs transfer_target binds Export to the job and CopyToFolder(job) to the current grant. I checked src/android/folders.rs apply updates that grant on resume and src/android.rs takes export only after layout. The final held_controls_cannot_export_or_file_a_just_completed_job and completed_transfer_requires_redraw_before_controller_exports tests passed. Old presses triggered neither operation and a new press chose only the intended destination.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/graphics.rs Surface::layout now clears resized hit rectangles before View::input on both Activity and Presentation. I checked the later layout_size update still invalidates rendered layers. The resize_retires_taps_until_redraw_but_keeps_navigation test passed for landscape and portrait, including R3 and Back. audio_tracks_failed_swaps_retirement_and_recovery_across_panels passed with shared-session audio. The software EGL log covers all 30 routes in three layouts. A gesture held across multiple redraws remains outside this resize test.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I ran review/d8-script.sh through isolated-test.sh. The extracted scripts/test-device.sh parsers rejected an obscured companion, unsurfaced Presentation, wrong display and missing window dump. I checked the new smoke-only check_input_clock markers are required for both transports after the lower tap. The frozen binary passed 202 regular cases plus the separately enabled snapshot. The portrait power cycle alone cannot establish Activity resume order, which the deterministic wake regressions cover.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I compared AndroidManifest.xml, Cargo.toml and Cargo.lock with the baseline. Version 0.5.16 advances code 21 to 22 without changing the private Companion task, installer receiver or native library. scripts/build-android.sh still checks the three Presentation exports and compiles the Java sources with D8. AppUpdate.upgrade requires matching identity and increasing code. The offline version and workflow checks passed. Actual package, signer and device installation checks remain separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I checked the wake wording in docs/build.md against the passing resumed_companion tests and the still-paused peer control. docs/guide.md keeps R3 available and README.md explicitly limits hardware claims. Release notes preserve L3 and the manual update path. I ran review/check10.py and verified 138 candidate references, 144 staged references, candidate downloads still targeting 0.5.15, and a notes-only workflow change.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Read MainEvent::Resume in src/android.rs and Frames::resume, Panel::resume and reconnect in src/display.rs. Only a previously drawing Activity companion can take the Lost to Waiting transition. I reran display::tests, including resumed_companion_survives_probe_before_its_first_wake_swap and resumed_companion_gets_only_one_grace_interval_per_successful_frame. They preserve controls on the host until a new swap and allow immediate manual recovery. A physical wake remains unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Traced grid_ui.rs lookup through lookup_allowed, including manual refresh, and backend/torbox.rs resolve through the exact remote name and check_member before requestdl. I reran paths_and_signed_links_stay_local_even_on_refresh, cloud_retry_rejects_renames_hidden_by_local_filename_sanitization and the signed CDN test. The reviewed cloud identity survives a sanitized display filename, and a delayed metadata lookup cannot replace the selected game. All fixtures were offline.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I reproduced D4-516-01 and D4-516-02 with D4's patch before the fix and checked retest4.md and d4-retest.log. The frozen model::update_ui and model::catalog_ui tests passed again. ApplyUpdate is tied to the visible revision plus 200 ms. Catalog Install requires a fresh press on the resolved serial with no extra delay. An older press cannot start either operation, and manifest_preview_preserves_cancel_on_queued_confirmation still returns to Source.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Independently confirmed D5-516-01. d5-red.log shows 0100ABCDEF123000９.NSP previously matched. I reran the exact backend::tests::switch_base_id_must_stand_alone_in_multilingual_filenames test and the Switch UI suite on the frozen binary. src/backend.rs switch_file_id uses Unicode boundaries around ASCII hex, while switch_cloud_id requires the exact remote leaf. The bracketed Japanese fixture remains valid even when local sanitization joins the words. My separate synthetic replay yielded zero links for each retail feed and 128 homebrew links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "D6-516-01 reproduced in my isolated D6 replay and all four unchanged probes passed after the fix. On this revision I reran held_controls_cannot_export_or_file_a_just_completed_job and the filing tests. In backend.rs request_filing takes the currently selected grant, and model.rs transfer_target distinguishes that grant from the job used by Export. A stale Cancel or Pause press requests neither copy, while fresh confirmations produce only the intended export or filing. MediaStore was not exercised.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Checked Surface::layout in src/graphics.rs calls clear_resized_hits before View::input under the new scale. I reran resize_retires_taps_until_redraw_but_keeps_navigation with the shared confirmation changes. A queued resize-frame tap cannot toggle Swap screens, and subsequent navigation, fresh touch, R3 and Back still work. The audio gain and loop fixtures passed. egl.log also records all 30 routes in three layouts. A gesture held across multiple subsequent frames is outside this resize test.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Inspected review/d8-replay.sh and d8-script.sh, the original failing and passing evidence, and the final device-smoke path. The fake displays distinguish 7 from 17 and a hidden Presentation from a visible one. scripts/test-device.sh clears logcat and requires both Activity and Presentation markers from check_input_clock after synthetic presses. Bash syntax passed. I verified the clean tree and reran 136 selected host tests with one ignored snapshot replay, then passed that replay separately. No emulator or physical device result inferred.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Compared AndroidManifest.xml code 22 and version 0.5.16 to Cargo.toml and the romgi stanza of Cargo.lock. Checked android/AppUpdate.java upgrade and sameApp against the recorded synthetic 21 to 22 upgrade results. I reran invalid_or_non_newer_status_never_offers_a_download and the permission retry tests. The Java gesture signature and Presentation JNI callback both include a final long for the original down time. Release signing and actual installation remain separate checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "Compared README.md, docs/guide.md and the notes-only release workflow diff to the frozen tests for Back, Cancel, Pause to Export, the Unicode Switch boundary and resumed lower Activity. The guide keeps published 0.5.15 links separate from pending 0.5.16, states the 200 ms TorBox delay and describes the fresh Import catalog press accurately. The Settings and Browse route names agree with the tested controls. Physical Thor visibility remains explicitly unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/display.rs Frames::resume changes Lost to Waiting only once. The two resumed_companion tests and undrawn_launch_and_duplicate_resume passed. In src/android.rs Session::role, a link change advances the review serial. The host hidden_cloud_review test confirmed an old TorBox approval cannot authorize the replacement panel. Physical wake timing remains unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/view.rs View::input carries original down times from the row, footer and controller to src/model.rs accepts_press. The cloud_review_checks_when_each_press_began_even_after_delayed_delivery test rejected held taps and queued A/Start on Controls and Solo and allowed a fresh press. The immediate Cancel and Back cases passed. src/torbox_ui.rs uses the same pending selection for My files, matched games and catalog downloads.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I reviewed the D4 red probes and retest4 against src/update_ui.rs revision checks and src/catalog_ui.rs review replacement. disabled_update_and_permission_retry_ignore_held_presses and catalog_import_requires_a_press_begun_after_the_offer_is_visible both passed. The same guard protects provider transfers. Masked key entry, path and signed-link suppression, stale-session storage rejection and encoded bearer rejection also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/backend.rs switch_file_id retains exactly one ASCII hex base ID while splitting on Unicode alphanumeric boundaries. The multilingual test rejected adjacent full-width digits and letters for all four extensions. switch_cloud_id used the exact remote leaf when Japanese delimiters disappeared locally. The current exact match and same-title replacement tests required redraw and explicit review before any TorBox transfer.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/model.rs mark_visible_actions separates export and folder copy by action, job and grant. held_controls_cannot_export_or_file_a_just_completed_job rejected old Pause and Cancel presses then selected only the six-byte export or grant 44. Queue tests confirmed personal cloud files skip automatic filing, disconnect pauses only cloud jobs, and signed URLs stay out of resume metadata. This protects private My files transfers at completion.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/graphics.rs Surface::layout clears resized hit rectangles before dispatch. The Controls and Solo resize test retained navigation and accepted a fresh tap after redraw. The integrated EGL log covers 30 routes in three layouts. The art and grid_ui tests kept stale replies off the current game, retained each screen's original cover and shared only in-flight decoding. Audio gain and loop tests also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I matched the staged tree to bb86c6c88cb32abaf14d7935d72d5ea390e02760 and verified a clean unstaged diff. The isolated final binary passed 202 tests without D8 probe names. The optional synthetic replay separately produced zero download links for 128 US and 128 GB titles and 128 links for 160 HB titles. scripts/test-device.sh passed bash syntax. Its Activity and Presentation clock checks consume source labels without exposing provider input values. Device execution remains separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "AndroidManifest.xml retains dev.fatechopper.romgi3ds and existing permissions, with code 22. Cargo.toml and Cargo.lock agree on 0.5.16 without dependency changes. I checked the synthetic 21 to 22 upgrade results in d9-updater.log and reran invalid_or_non_newer_status_never_offers_a_download. The device-smoke feature gates the new input diagnostics. Provider storage identities and upgrade paths remain unchanged in source. No candidate signing or installation checked here.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "docs/guide.md explains the 200 ms TorBox delay across My files, catalog and Switch, immediate Back and Cancel, and standalone IDs. I checked these against the cloud guard, multilingual filename and cached-only mock request tests. README.md labels 0.5.16 pending. The release.yml notes preserve the old My files recovery instructions, consistent with the legacy_cloud_name and legacy_cloud_job tests. The docs log confirms the candidate links still point to 0.5.15.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "In src/display.rs, Panel::resume changes Lost to Waiting only for a returning Activity companion. Frames::visible requires Ready, so grace alone grants neither panel linkage nor audio. Both resumed_companion tests and the duplicate Resume regression passed. In src/android.rs a change in linkage resets the approval serial. A paused or retired window cannot supply a new visible review by resuming alone.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "D4-516-01 and D4-516-02 remain closed. The six source hashes from my original held and fresh press replay match this tree. The final disabled_update_and_permission_retry_ignore_held_presses and catalog_import_requires_a_press_begun_after_the_offer_is_visible tests passed. src/model.rs checks down time against the visible action and serial. Updates additionally bind the revision and 200 ms delay. src/catalog_ui.rs invalidates the serial on replacement Files offers. The delayed TorBox test also passed for controller and touch.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/backend/torbox.rs rejects echoed bearer data in cdn_url before src/backend/queue.rs makes a separate transfer without Authorization. Encoded bearer rejection and the signed CDN persistence test passed. The SteamGridDB paths_and_signed_links_stay_local_even_on_refresh test confirmed that private path and link filtering in src/grid_api.rs still applies on manual lookup.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/backend.rs switch_file_id accepts only isolated ASCII hex tokens between Unicode-aware boundaries. The multilingual test passed and showed that switch_cloud_id uses the original remote leaf even when sanitization removes brackets. This keeps local renaming from redefining the remote selection. I separately replayed the synthetic feeds. Each retail list had 128 titles and zero downloads, while HB had 128 links for 160 titles.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/model.rs distinguishes Export by job and CopyToFolder(job) by the selected folder grant. The held_controls_cannot_export_or_file_a_just_completed_job test passed. A press begun on Pause or Cancel issued neither public export nor filing. Fresh input requested only the intended six-byte export or selection 44. The source-length check and disconnect test passed, protecting private originals and unrelated direct jobs.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/graphics.rs Surface::layout clears outdated rectangles before View::input at a changed scale. The resize_retires_taps_until_redraw_but_keeps_navigation test passed on Controls and Solo. During the resize frame an old tap cannot toggle a different saved setting, while recovery and fresh navigation still work. This covers dispatch in that frame. The audio test also withheld playback after a failed swap.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "I ran review/final-tests in isolated storage with 202 passes and separately passed the optional feed replay. The synthetic d8-script.sh parser rejected a misrouted companion and a stale Presentation. In scripts/test-device.sh the two clock markers correspond to device-smoke calls in both native transports. src/model.rs logs only the transport after checking the synthetic time range, leaving key values and timestamps out of that diagnostic. Device execution remains separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "The AndroidManifest.xml and Cargo changes advance to 0.5.16 code 22 without dependency, export or permission expansion. The private AppUpdate receiver, picker and companion remain checked in .github/workflows/release.yml. The notes-only workflow comparison passed. The non-newer offer regression passed, and android/AppUpdate.java still checks signer, package and version before staging for Android confirmation. Candidate APK identity and signing are separate gates.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "README.md and docs/guide.md separate pending 0.5.16 from the published 0.5.15 assets. Guidance for fresh update and import presses, TorBox cancellation and public export agrees with the passing consent tests. I reran review/check10.py. The 138 candidate references and 144 staged references resolved locally, with all nine APK and checksum references per copy pointing to the appropriate version. The staged copy was not published.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/display.rs Panel::resume and src/android.rs Session::role keep a resumed Activity unlinked until swap. My isolated two-wake replay retained launch 42 through grace minus 1 ns both times. Probing before Resume still retired the stale peer, and the empty-probe R3 regression passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/view.rs routes the Select footer and rows through accepts_press before changing focus. Activity and Presentation pass the original down time to one session. My Controls and Solo replay rejected a pre-review touch and a 199 ms Start, then accepted a fresh A from the other view. The smoke script checks both clock labels.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/backend/torbox.rs resolve rechecks the exact remote leaf and member size before requestdl. The mocked rename regression passed even when local sanitization hid the change. src/grid_ui.rs lookup still checks lookup_allowed on manual refresh, and the paths and signed links fixture passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/model.rs mark_visible_actions checks revision and page serial. src/catalog_ui.rs changes the serial when Files replaces a live review. The final disabled-update and permission-retry test and local manifest, direct and Files import cases rejected old presses while accepting fresh ones.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/backend.rs switch_file_id still requires a single ASCII-hex ID. My isolated replay rejected attached Arabic, Cyrillic and supplementary-plane characters on both sides. The exact Japanese-bracket remote name passed. The local US and GB snapshots yielded no links, while homebrew retained 128.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/model.rs transfer_target binds export to the job and CopyToFolder to the selected grant. All four original D6 probes passed after Pause changed to Export, and the grant 44 regression distinguished copy from export. The in-memory RomFolders.java replay refused same-length conflicting data.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "src/graphics.rs Surface::layout clears old hits before scaling input. My software EGL replay preserved both settings on the resize frame for Controls and Solo and accepted a new tap. Navigation and audio_tracks_failed_swaps passed on the frozen host suite. Multi-frame holds remain outside that resize test.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "AndroidManifest.xml advances to code 22 and version 0.5.16 with the prior package and permissions. Cargo.lock and Cargo.toml agree. My offline ReleaseFeed and AppUpdate stand-in run accepted 21 to 22 once and rejected same-code, mismatched package and bad signer cases. APK checks remain separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "f93f346511595aae192bad230a46c2527f87ef3b",
+      "evidence": "docs/build.md distinguishes a resumed Activity from a still-paused peer, matching both wake probes. README.md keeps pending 0.5.16 separate from published 0.5.15. I reran check10.py and validated 138 candidate and 144 staged references, five staged document changes, and a notes-only workflow change.",
+      "verdict": "pass"
+    }
+  ],
   "outputs": {
     "owner3.md": "# D3 · Provider and download review\n\n**No new API defect found in this pass.** Reviewed the D1, D2 and D5 owner notes, the provider code and the 0.5.16 changes. The first host binary contained four additional D8 probes, including two selected by the primary filters. Treat these runs as instrumented evidence. Recheck the isolated build before using counts for release.\n\n## Offline evidence\n\nFrom r516, each invocation used private scratch storage.\n\n| Command after review/isolated-test.sh | Result | Log |\n| --- | --- | --- |\n| review/final-tests torbox grid switch | 71 passed, 1 optional replay ignored | d3-replay.log |\n| review/final-tests art:: queue:: account:: vault:: | 38 passed, two overlapping the first pass | d3-extra.log |\n| review/final-tests switch_snapshot_replay --ignored --nocapture with ROMGI_FEED_FIXTURES set to the absolute review/fixtures path | Passed. Synthetic US and GB lists each had 128 titles and no download targets. HB had 160 titles and 128 links. | d3-fixtures.log |\n\n- **SteamGridDB.** The disconnected fixture sends no lookup. Game details alone trigger automatic lookup when connected. Manual refresh also skips the tested paths and signed links. The original title keys the response, so a delayed result for Original leaves Different untouched. Ended sessions lose storage access. Ambiguous names, unsafe cover URLs and malformed replies are rejected. The cache revalidates records and limits them to 256 entries and 1 MiB. Failed refresh preserves the portrait. A valid title-only update returns to original art. Browse, favorites and details each retain their own fallback. Art tests cover hidden results, retry, shared decoding and renderer separation.\n- **TorBox.** Intercepted requests verified a cached-only add with a fixed hash, no ZIP and no queued fallback. The mock selected torrent 13, member 0, with redirect disabled. Cloud retry checks ready status, unique member ID, exact remote leaf and size. Catalog selection ranks full paths over component suffixes and rejects ambiguous matches. Cancellation prevents follow-up. Invalid and credential-bearing replies were rejected. Queue fixtures preserve partial files and exclude temporary links. Disconnect pauses cloud jobs independently of direct downloads.\n- **D2-516-01, P1.** A held footer release and delayed A or Start previously took the enqueue branch after a new review became visible. Both Solo and Controls now retain the pending job until a fresh press. Cancel and Back remain immediate. The check is shared by My files, matched games and catalog review. A failed clock sample can block confirmation. Android timing and post-wake panel visibility still need a device check.\n- **D5-516-01, P2.** An adjacent full-width nine previously produced a false match. The regression rejects Unicode letters and digits on either side across all four extensions. Japanese delimiters still permit the exact remote ID, even when local sanitization joins the words. Filenames with an adjoining letter or digit now need a separator.\n\nOnly synthetic fixtures, mocked requests and source inspection were used. No network, provider account, real key, transfer or device was used. No app files changed.\n",
     "owner6.md": "# D6 · Queue, Library and exports\n\n## D6-516-01 · P1 · A press begun on Pause requests public export\n\n**Reproduced before the fix.** A completed job can be copied to shared storage without the user choosing Save to Downloads. This can expose a private My files item or consume space for an unintended second copy. No file was actually exported in the host probe. D2 owns the fix.\n\n1. Show File details on a 900 × 600 controls panel for a six-byte job with three bytes downloaded. Press the Pause row at (450, 235) or A Select at (815, 569) at 1.02 seconds.\n2. While held, finish the job and draw Save to Downloads at 1.10 seconds. Release at 1.40 seconds. A queued A or Start that began at 1.02 and arrived at 1.40 reproduced the same issue.\n3. Expect no export until a fresh press on the completed action. All four probes instead set the export request to the sample path and six bytes. The Android loop consumes that request directly in src/android.rs and starts the MediaStore worker when idle.\n\nThe existing completed_transfer_requires_redraw_before_controller_exports test rejects stale input before the redraw. After the redraw both the focused action and hit map already describe Export. The original D2 timestamp check covered TorBox confirmation. The expanded review guard also needs to account for the transfer action. Verify a fresh tap, A and Start still work after completion, a second redraw does not move the deadline, and opening an existing Library item still works. Keep Copy to ROMs folder and Save to Downloads independent, and check the second row when Cancel changes to a folder action.\n\nRun from r516 after sourcing ./env with `review/isolated-test.sh bash review/d6-replay.sh`. The script injects four variants of the existing test into a disposable source copy. All four failed in d6-red.log before the fix. This is a separate instrumented build.\n\n## Other checks\n\n- `review/isolated-test.sh review/final-tests backend::queue:: model::tests:: model::switch_ui:: model::torbox_ui:: switch_base_id_must_stand_alone cancel_ignores_old_request_failure_notices` passed 73 of 73 on the supplied clean binary in d6-host.log. The tests cover recovery after restart, paused offsets, rejected ranges, resumed checksum mismatch, cloud validators, disconnect, cancel during completion, failed cancellation persistence, stale notices, and completed-source length checks. The queue fixtures use synthetic local bytes and loopback.\n- The same run exercised completed Library matches without a connected account, excluding paused jobs. D5 rejects attached Unicode letters and digits on either side across all four extensions. A verified My files job retains the exact remote leaf even when sanitization strips delimiters. Direct and legacy jobs use their local filename. D1 changes panel lifecycle only. D2's cloud review checks passed.\n- The queue tests cover serial automatic filing, restart with the same selection, changed grants, failed acknowledgement followed by manual retry, duplicate suppression and preservation of the private originals. Source inspection of android/RomFolders.java and src/android/folders.rs covered picker cancellation, persisted read/write grants, stale tokens, disconnection, and selection-bound scan and copy work.\n- `review/isolated-test.sh python3 review/d6-java.py` passed in d6-java.log. This runs extracted production Rules, stream, matches and write methods against a synthetic in-memory provider. Corrupt readback, truncation and disconnect aborted before rename and cleaned up the partial. A fresh retry published once. Identical bytes returned Already filed. Same-length different bytes stopped without overwrite. The private file stayed intact.\n\nNo app files changed. No live account, external network, real downloads, Android picker, MediaStore, SD card or device input was exercised. Device verification still needs real picker grants, disconnect and reconnect, and checking public storage before and after a fresh export press.\n",
@@ -143,11 +459,12 @@
     "retest0.md": "## Integration and independent checks\n\nD1-516-01, D2-516-01 and D5-516-01 failed four regression cases against the 0.5.15 code. All four passed after integration, including the two separate wake deadline checks. QA reproduced the original problems independently and checked that a paused peer may still retire. Integrator triage raised the wake defect to P1 given the outstanding Thor report. This does not establish a physical fix. Security and Queue independently confirmed the D2 follow-ups in retest4 and retest6. The resize EGL probe also passed independently for Controls and Solo via review/isolated-test.sh bash review/d7-probe.sh. A fresh tap worked at the new size.\n\nThe final run of bash review/run.sh passed shell syntax, diff whitespace, formatting, all-target Clippy with warnings denied, 202 host tests and the separately enabled synthetic Switch snapshot test. No temporary probe tests were counted. Earlier provisional results shared a build target with probe code and were discarded. The software EGL test passed all 30 routes in three layouts, live resize, swap and fallback. No real transfers or games were used. A device-smoke-only check in src/model.rs, src/android.rs, src/android/presentation.rs and scripts/test-device.sh requires synthetic confirmation input from both Activity and Presentation to reach the session clock without recording event values. Android CI is a separate gate.\n\nThe integrator included the Pause to Export fix in documentation and release notes. The public-docs copy stays staged until live package verification. Link and workflow validation via python3 review/check10.py passed, and both README and homepage rendered without errors or warnings at 320, 390, 768, 820, 1024 and 1440 pixels on both copies.\n",
     "retest6.md": "# D6-516-01 · P1 · Resolved in source\n\nThe original four tests that failed in d6-red.log passed unchanged on the fixed source. Each test starts a press on Pause and delivers it after completion and redraw. A held row, held A footer, delayed A and delayed Start each left export empty. A fresh press of the same input then requested the expected six-byte file.\n\nThe model now tracks Export and Copy to ROMs folder separately, binding each to the page and its current job or folder grant. The focused tests exercised Cancel changing to Copy and Pause changing to Export. Old presses triggered neither action. A fresh tap or Start on Copy requested selection 44 without public export. A fresh tap or A on Export left the folder request empty. Selection changes, restart, duplicate suppression, failed filing followed by manual retry and source-length checks passed too.\n\n## Independent runs\n\nFrom r516, use the test binary produced by the isolated replay. The main target was untouched.\n\n```bash\nsource ./env\nD6_TARGET=$PWD/review/d6-target review/isolated-test.sh bash review/d6-replay.sh\nbinary=$(find review/d6-target/debug/build/romgi -name 'romgi-*' -type f -executable | head -1)\nreview/isolated-test.sh \"$binary\" held_controls_cannot_export_or_file_a_just_completed_job completed_transfer_requires_redraw_before_controller_exports completed_games_keep_export_and_offer_a_separate_manual_folder_copy export_checks_completed_length_again_when_worker_opens_file filing_ folder_settings_ busy_folder_\nreview/isolated-test.sh python3 review/d6-java.py\n```\n\n- d6-retest.log records 4 passed, 0 failed on the original probes.\n- d6-retest-folder.log records 9 passed, 0 failed on the additional host tests.\n- d6-retest-java.log records the production Java rules and filing methods against an in-memory provider. Corruption, truncation and disconnect aborted before rename, a fresh retry succeeded once, identical bytes were recognized and a same-length conflicting file stayed intact.\n\nAndroid input timing, MediaStore, picker grants and real card writes still need a device check. The visible action is recorded at the next input pass after draw. A press begun before that sample may require a second press. No external service, real download, public export or app edit was used for this retest.\n",
     "retest2.md": "# D2 verification of D4 and D6 follow-ups\n\nAll checks used synthetic local inputs. Commands below start in `r516` with `source ./env`. No provider, device, signing or Android permission flow ran.\n\n## D4-516-01 and D4-516-02 · P2 · Confirmed and fixed\n\nApplied `review/d4-regressions.patch` to the initial D2 candidate and ran `../review/isolated-test.sh cargo test --locked --lib d4_hold` from `app`. Both tests failed independently. A held press over the disabled update row requested operation 3 after Ready. A held Select footer during manifest checking installed the local fixture after the summary arrived. Both should have kept the pending choice unchanged. The same two tests passed after the fix. See `d2-followup-red.log` and `d2-followup-green.log`.\n\nThe model now records the first visible frame for each protected action. It checks the original Android press time and the current page serial before dispatch. TorBox and both update operations retain their 200 ms delay. Catalog imports, exports and manual copies require a fresh press once visible without an extra delay. A replacement Files offer receives a fresh page serial even when replacing an open review. Back and Cancel remain immediate. A press that starts before the first controls frame has been acknowledged must be repeated.\n\nThe permanent tests in `src/update_ui.rs` and `src/catalog_ui.rs` cover delayed and fresh controller, row and footer presses. They exercise download and retry, manifest, direct database and Files imports, and each built-in Switch review. The Switch fixture deliberately keeps its worker busy, verifying dispatch by the busy response without contacting feeds. Local fixtures verify actual installation. The direct and Files tests first reject confirmation before the controls are visible.\n\n## D6-516-01 · P1 · Confirmed and fixed\n\nRan `D6_TARGET=\"$PWD/review/d2-d6-target\" review/isolated-test.sh bash review/d6-replay.sh` before and after the transfer changes. The independent replay uses an isolated target and a scratch source copy. All four cases originally requested public export from a press begun on Pause. All four now ignore the stale press and accept a fresh press after completion. See `d2-d6-red.log` and `d2-d6-green.log`.\n\nThe regression in `review/d2-transfer-red.patch` adds a separate export and copy test without changing D6's original replay fixture. From `app`, `../review/isolated-test.sh cargo test --locked --lib held_controls_cannot_export` failed before the transfer guard. See `d2-transfer-red.log`. After the fix, the regression passed as part of the model suite. It checks that stale actions leave export and filing empty, then that fresh presses select the exact six-byte file or existing grant 44.\n\nThe model uses two fixed slots so Save to Downloads and Copy to ROMs folder can appear independently. An export is tied to the job, and a manual copy to its job and folder selection. The new read-only getter in `src/backend.rs` reads that selection. No per-frame collection allocation, queue format change or grant mutation was introduced.\n\n## Combined checks\n\nFrom `app`, `../review/isolated-test.sh cargo test --locked --lib model::` passed 70 tests with the original D4 probes (`d2-transfer-green.log`) and 71 after expanding them (`d2-combined.log`). These include keyboard and controller focus, both screen roles, swap and recovery, Back, folder copy, export, cloud review and Switch matching. This run preceded the final D7 resize change and Android smoke instrumentation. The final candidate requires the separate combined QA pass.\n",
-    "retest4.md": "# D4 · Independent consent retest for 0.5.16\n\n**D4-516-01 closed in host testing.** The original disabled update row press began at 0.90 s and arrived at 1.51 s. It no longer requested a download after the offer appeared and the 200 ms delay elapsed. A new press at 1.55 s on the same row, delivered at 1.60 s, requested DOWNLOAD once. Reading the operation again returned None.\n\n**D4-516-02 closed in host testing.** The original footer press began while the manifest was pending. Releasing it after the summary appeared left the review open with no catalog installed. A fresh press at 1.55 s on the same footer, delivered at 1.60 s, returned to Source and installed the local fixture without a catalog error.\n\nThe model now binds each confirmation to the visible action and page serial. Updates also require the same revision and 200 ms guard. Catalog imports accept a new press as soon as the review is visible. Both routes compare the initial down time against the applicable threshold.\n\n## Reproduction\n\nFrom r516, run the following commands.\n\n```bash\nbash review/d4-retest.sh > review/d4-retest.log 2>&1\n(cd app && sha256sum --check ../review/d4-retest-source.sha256)\n```\n\nThe script verifies both original test bodies against d4-regressions.patch, inserts them unchanged into a disposable source copy and adds separate fresh-press variants. It uses only review/d4-target, rebuilds romgi and runs cargo test --offline --locked --lib through the isolated wrapper. The first run passed both original cases and both fresh variants before a concurrent resize change. See d4-first-retest.log. The original failures are in d4-red.log. All checks used synthetic input and local data. The update test reads the pending operation without contacting a server or executing Android installation. Physical device timing and Android callbacks remain unverified here.\n\n**Latest source replay.** After the resize change, both unchanged d4_hold tests and both d4_fresh tests passed again. The broader update, catalog, TorBox and resize selection passed 33 tests, including the same four probes, with zero failures and zero ignored. All six source hashes matched the working tree after the run. See d4-retest.log and d4-retest-source.sha256.\n"
+    "retest4.md": "# D4 · Independent consent retest for 0.5.16\n\n**D4-516-01 closed in host testing.** The original disabled update row press began at 0.90 s and arrived at 1.51 s. It no longer requested a download after the offer appeared and the 200 ms delay elapsed. A new press at 1.55 s on the same row, delivered at 1.60 s, requested DOWNLOAD once. Reading the operation again returned None.\n\n**D4-516-02 closed in host testing.** The original footer press began while the manifest was pending. Releasing it after the summary appeared left the review open with no catalog installed. A fresh press at 1.55 s on the same footer, delivered at 1.60 s, returned to Source and installed the local fixture without a catalog error.\n\nThe model now binds each confirmation to the visible action and page serial. Updates also require the same revision and 200 ms guard. Catalog imports accept a new press as soon as the review is visible. Both routes compare the initial down time against the applicable threshold.\n\n## Reproduction\n\nFrom r516, run the following commands.\n\n```bash\nbash review/d4-retest.sh > review/d4-retest.log 2>&1\n(cd app && sha256sum --check ../review/d4-retest-source.sha256)\n```\n\nThe script verifies both original test bodies against d4-regressions.patch, inserts them unchanged into a disposable source copy and adds separate fresh-press variants. It uses only review/d4-target, rebuilds romgi and runs cargo test --offline --locked --lib through the isolated wrapper. The first run passed both original cases and both fresh variants before a concurrent resize change. See d4-first-retest.log. The original failures are in d4-red.log. All checks used synthetic input and local data. The update test reads the pending operation without contacting a server or executing Android installation. Physical device timing and Android callbacks remain unverified here.\n\n**Latest source replay.** After the resize change, both unchanged d4_hold tests and both d4_fresh tests passed again. The broader update, catalog, TorBox and resize selection passed 33 tests, including the same four probes, with zero failures and zero ignored. All six source hashes matched the working tree after the run. See d4-retest.log and d4-retest-source.sha256.\n",
+    "retest8.md": "# D8 · Independent final QA\n\n**Pass for the frozen host and source checks.** Candidate `f93f346511595aae192bad230a46c2527f87ef3b` matched tree `bb86c6c88cb32abaf14d7935d72d5ea390e02760`. Git showed no unstaged changes. The diff against the supplied baseline passed whitespace checks. All nine peer reviews are in `8.json`.\n\n## Final binary and integration\n\nThe frozen `review/final-tests` binary had SHA-256 `cfa0c2cf54a4dd1ef372d19f1b06a004407db697afde327560ebccc1b694c90b` and listed 203 cases with no injected probes. Using `review/isolated-test.sh` from `r516`, the standard run passed 202 with one optional snapshot ignored. I ran that snapshot separately with `ROMGI_FEED_FIXTURES=$PWD/review/fixtures`. US and GB each had 128 titles and no downloadable links. Homebrew had 160 titles and 128 links. A focused rerun passed 17 affected cases. These overlap the full suite.\n\nWith `EGL_PLATFORM=surfaceless` and `LIBGL_ALWAYS_SOFTWARE=1`, `target/debug/examples/dual_test` passed 30 routes in three layouts, live resizing, both display roles, screen swap and single-screen fallback.\n\n## Independent probes\n\nEach instrumented build used a disposable source copy and a private Cargo target. No probe results are included in the standard suite counts.\n\n| Test | Result |\n| --- | --- |\n| D8 independent replay | Four passed. Two genuine Activity wakes retained the launch through grace minus 1 ns. A stale peer still paused at the probe retired. A held TorBox footer and a queued Start at 199 ms left review open before fresh A. Eight Unicode characters tested on each side of the ID. |\n| D4 update and catalog | Both original hold tests and both fresh-press variants passed. The wider 33-case selection included the four probes and passed. |\n| D6 transfer | All four original variants passed. A held row or footer, delayed A and delayed Start each left export empty until a fresh press requested the six-byte fixture. The permanent folder test separately checked selection 44. |\n| D7 software EGL | The resize-frame tap left Dual on and Swap off for Controls and Solo. A fresh tap after redraw toggled Swap. The test covers dispatch in the first resized frame. A gesture held across multiple redraws remains outside this check. |\n\nThe probe scripts were `d8-replay.sh green`, `d4-retest.sh`, `d6-replay.sh` and `d7-probe.sh`. D4 ran from a scratch copy of its scripts and fixtures. Offline Java stand-ins passed the updater identity and 21-to-22 checks and the ROMs folder corruption, disconnect, retry and conflict checks. The device script parser replay passed. The documentation checker passed 138 candidate references, 144 staged references, version agreement and workflow syntax.\n\n## Remaining checks\n\nThe device-smoke script looks for input-clock acknowledgments on both Activity and Presentation. Its power-cycle phase uses Presentation. The Activity callback ordering was controlled in host tests. On-device timing, visibility, Android audio output, picker grants, MediaStore, package verification and installation require separate evidence. I used no provider account, external network, signing or Android device.\n"
   },
-  "status": "Review in progress",
-  "summary": "Frozen after seven regression fixes. Host tests passed 202/202 plus the optional synthetic Switch replay. Software EGL passed 30 routes in three layouts. Android and independent peer verification are in progress. Do not advance main yet.",
-  "updatedUTC": "2026-12-30T11:15:52.455Z",
+  "status": "Peer review and Android CI in progress",
+  "summary": "QA passed the frozen host suite, software dual EGL and independent reproductions. Seven fixes are in source. Keep 0.5.15 live until the rest of the matrix, both CI runs, signing and publication verification are complete.",
+  "updatedUTC": "2026-12-30T11:18:57.647Z",
   "base": "f62e04f94e587b8d8aa7bb45a6e1cfacdc89137d",
   "branch": "chatgpt/review-0516",
   "candidateCI": [
@@ -161,7 +478,7 @@
           163225436572,
           "in_progress",
           null,
-          "Install Android tools"
+          "Check the original ARM64 package before signing"
         ]
       ]
     },
@@ -175,7 +492,7 @@
           163225436847,
           "in_progress",
           null,
-          "Build for Android x86_64"
+          "Exercise standalone, dual and disconnected displays"
         ]
       ]
     }
