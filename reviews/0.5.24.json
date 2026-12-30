@@ -774,13 +774,14 @@
     "4.md": "## D4 — Security, 0.5.23 bcac8ea\n\nClean checkout before and after. No reproducible defect in scope. Fresh offline run from app passed 17 tests with 0 failed, 0 ignored and 214 filtered out.\n\n```sh\n../review/run ../review/baseline vault::tests uncached_wait_ disconnect_pauses_only_cloud missing_key_pauses signed_cdn_transfer cloud_resume_metadata pack_targets_reject rejects_credentials_traversal rejects_permalinks_insecure disconnect_requires_confirmation key_editor_never ended_session_cannot unreadable_key_can\n```\n\n- Disconnect during uncached wait stopped the slot, suppressed late 90% progress after 25% and restored a paused job with its three partial bytes intact. Direct jobs continued. Separate mocked polling stopped without requesting a link. The account clears the shared key before queue notification and vault cleanup. The resolver checks key identity and stop state during waits and before transfer (src/backend/account.rs 119–125, queue.rs 605–615 and 757–778, torbox.rs 51–62).\n- Queue JSON excluded the synthetic key and restored remote jobs with empty URLs. Missing keys blocked resume and add. The mock CDN received no Authorization header and the reflected signed URL stayed out of the validator and serialized job. Failed credential removal could be retried.\n- Archived maindevice/log.txt lines 6–365 contain 19 Keystore success messages across six PIDs and zero failure messages. OnceLock caches the result per process (src/vault.rs 426–464). The smoke test saves and reads both synthetic credentials, checks files for plaintext and clears each independently.\n\nLimits include separate component tests, no live service or in-flight HTTP interruption check, and archived emulator evidence only. Production credentials and physical hardware were outside scope.\n",
     "10.md": "## D10 · Documentation and release notes · 0.5.24 (30)\n\n**Pass.** Updated the README, user guide, catalog guide, build guide and release notes. The five staged publication files in `public-docs/` include the landing page. Both sets describe the cache choices, slot use, retry and cancellation. The path example rejects a nested backup and a missing folder even at the requested size. Only one shared leading folder may be absent from the catalog.\n\n- `python review/d10-check.py` passed. The manifest reads 0.5.24 (30). Workflow YAML parses and everything outside the notes body matches `bcac8ea` byte for byte. The documentation diff passed `git diff --check`.\n- Candidate pages retain 0.5.22 downloads and an unchanged landing page. Checked 229 local or main-branch references, including 164 fragments. Staged pages target 0.5.24 with 231 references and 166 fragments. Each set has five APK and four matching checksum links.\n- 0.5.14 through 0.5.22 can check for updates after publication. The unpublished 0.5.23 build can update in place with matching package and signer. No 0.5.23 release or review links were introduced. The manual path for 0.5.8 through 0.5.13 remains.\n\nAll checks were local. External links were checked for their intended targets only. No signing or publication performed.\n",
     "retest0.md": "## Integrator verification · D3-523-04\n\nThe new GitHub commit d4bf9ec495233a89722d17c3b41dbe6a0b99a603 is directly on bcac8ea5ad828f6dc00444821838668d1c3b88af, the held 0.5.23 source. I verified the parent, GitHub tree eded6240ae93ed5aec510448ba0911b28d167add, index, clean working files against the index, full diff, document hashes and QA input tree. A fresh shallow copy of the exact 0.5.23 commit was used. PR 1 and PR 2 were already merged and the repository identity, owner and canonical name matched.\n\nI checked the two calls to the shared selector, reviewed the failing synthetic nested-backup request and reran 26 tests on the frozen binary with filters backend::torbox::tests:: uncached catalog_fetch. They passed. The new selector can remove one validated common remote root only. It never removes catalog segments. Both original failure and reversed order were independently confirmed by the reporter. D8 separately ran 52 mocked permutations through cached and polled fetch paths. This correction cannot establish the identity of previously completed same-size files.\n\nReleaseFeed.java and AppUpdate.java were byte-identical in the GitHub tags 0.5.14 through 0.5.22 and on the 0.5.23 parent. I checked the corresponding manifest codes 20 to 28. I ran the common JVM selection and body verifier on the actual withheld 0.5.23 signed APK using synthetic metadata, and it rejected altered bytes, truncation and repeats. That verifies compatibility logic only. 0.5.23 remains withdrawn. D9 separately verified the source and simulated the upgrade to 0.5.24. Android CI, package verification, signing and deployment remain separate gates.\n",
+    "retest8.md": "## D8 · Candidate CI artifact retest · 0.5.24 (30) · d4bf9ec495233a89722d17c3b41dbe6a0b99a603\n\n**Pass with emulator warnings.** Recomputed both supplied ZIP SHA-256 values, checked CRCs and unique member names, and compared all 45 extracted files byte for byte.\n\n| Run / artifact | Verified archive SHA-256 |\n| --- | --- |\n| 52840456066 / 18278825077 | `104a9b18f8246cae067c55d2a88cc3c82fe52812a72abb4a6aedf0db7e916ed0` |\n| 52840456250 / 18279080564 | `fa5d69706c0178a8bd10b2b609deb8b25498fb20512445a24c7f562225662dbd` |\n\n**ARM64.** The 12,117,390-byte unsigned package matched its sidecar, `a615b49d9a3f4434874d5db06c709c6f125e9973e9f9d5b233116866d3a45415`. apksigner reported the expected missing signature manifest. No signing block was present. aapt2 confirmed dev.fatechopper.romgi3ds, 0.5.24 (30), SDK 30–36 minimum/target, GLES 3 and arm64-v8a only. zipalign passed. The stored library starts at byte 16,384 and all four ELF load segments satisfy 16 KiB alignment. Native exports and DEX bridges passed review/package.py.\n\n**Emulator.** Verified and visually reviewed all 42 PNGs, including masked fields, Switch review, folder picker and return, and the 0.5.24 update screen. In device/log.txt lines 60–82 and 177–198, covering the independent window with Settings led to one stale retirement and one replacement each. Fresh frames arrived 6.501 s at 744×648 and 5.773 s at 1240×1080 after Settings launched. Both restored captures show controls back before Settings closed.\n\n- On removal of display 2, the host redrew and PID 2727 recovered on 3 (105–121). Removing 4 left solo controls in thor-detached. PID 6859 recovered via Activity on 5. Removing 5 and pressing R3 produced two empty probes, then Presentation on 6 without an intervening Activity launch (199–220).\n- At 1080×1240, wake produced fresh host and Presentation frames, followed by host reconnect to Activity (235–260). Activity-first wake redrew both displays without another launch. R3 switched to Presentation and the later solo recovery returned to Activity (316–355).\n- All 59 warnings came from ActivityTaskManager, including duplicate finish on 2, a Companion pause timeout during removal of 4 and four launch wake-lock timeouts. No app error, crash, ANR, panic or failed swap appeared in the supplied log. The three attached solo captures show recursive emulator mirroring. The workflow checks app window state separately.\n\nThis x86_64 preview cannot verify physical panel visibility, live providers or installation of the signed ARM64 release.\n",
     "retest3.md": "## D3 reporting-team retest · D3-523-04 · Pass on the frozen 0.5.24 tree\n\nThe candidate reference in `review/sha` is `d4bf9ec495233a89722d17c3b41dbe6a0b99a603`. Both `review/tree` and `review/qa.tree` contain `eded6240ae93ed5aec510448ba0911b28d167add`. I compared the Git index and working copy to that tree with `git diff --exit-code` and its `--cached` variant. Both matched. The release lead independently confirmed the commit-to-tree mapping and parent via GitHub. I tested the recorded tree directly because the candidate commit object was absent locally. The original source came from HEAD `bcac8ea5ad828f6dc00444821838668d1c3b88af`.\n\nI read each version from Git and compiled the original Rust selector, readiness, identity and size checks independently in separate disposable directories. The two TorBox source blobs were `4ece72905a73a18b6f2ebb29c2b132a005117409` and `7f124936ffdab372a56c8afd9d451788e3c9c4f3`. Both ready flags were true. Each pair below gives the result for six-byte requests `fr/sample.zip` and `Pack/fr/sample.zip`, in that order. “Reject” means the resolver returned `NO_MATCH`.\n\n| Synthetic list | 0.5.23 | 0.5.24 |\n|---|---|---|\n| ID 7 at Pack/fr/sample.zip, 7 bytes, then ID 8 at Pack/backup/fr/sample.zip, 6 bytes | 8 / reject | reject / reject |\n| Same two members in reverse order | 8 / reject | reject / reject |\n| Nested backup only | 8 / reject | reject / reject |\n| ID 8 at bare sample.zip, 6 bytes | 8 / 8 | reject / reject |\n| Correct ID 7 at Pack/fr/sample.zip, 6 bytes | 7 / 7 | 7 / 7 |\n\nAll 20 outcomes matched the predicted baseline and corrected behavior. The five incorrect selections on 0.5.23 became rejections and both positive controls retained ID 7. These are isolated synthetic selector calls. No network, provider account, signing or app edits were involved.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30T21:08:50.247Z",
+  "status": "Candidate approved for main",
+  "updatedUTC": "2026-12-30T21:21:32.696Z",
   "physicalThor": false,
-  "summary": "90/90 reviews approved on d4bf9ec, zero active findings. Four failures on the held build passed after correction. Verified exact selection across 52 QA mock cases. No physical Thor or live TorBox claims.",
-  "pending": "Check review branch and CI before advancing main. Do not retry publication of 0.5.23.",
+  "summary": "90/90 reviews passed with no open findings. QA confirmed display recovery and ARM64 package checks. No physical Thor result.",
+  "pending": "Verify main head, main build and emulator runs before signing.",
   "issues": [
     {
       "id": "D3-523-04",
@@ -847,5 +848,162 @@
     }
   },
   "webValidation": "Both README and site passed 12 fresh Chromium views per document set at 320, 390, 768, 820, 1024 and 1440 widths with no errors or warnings using a short browser profile path. An initial run stalled with the longer local temporary path. Compared the 12 site paths to 06ae6d7. All 11 public resources matched 0.5.22, including the font license.",
-  "approvals": 90
+  "approvals": 90,
+  "candidateCI": [
+    {
+      "id": 52840456250,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163572492880,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52840456066,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163572492926,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12117390,
+    "sha256": "a615b49d9a3f4434874d5db06c709c6f125e9973e9f9d5b233116866d3a45415",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.24",
+    "versionCode": 30,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "ae5b637133605281f9fcddc7413da7eca72db03273c42dff76dbb93b917f488b",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "596a7678752bcd54a858b46736f3df7fa73a9be550ed3104bcd71d9a7ae9af7a",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  },
+  "candidateArtifact": {
+    "id": 18278825077,
+    "run_id": 52840456066,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "104a9b18f8246cae067c55d2a88cc3c82fe52812a72abb4a6aedf0db7e916ed0",
+    "bytes": 6881343
+  },
+  "emulator": {
+    "id": 18279080564,
+    "run_id": 52840456250,
+    "name": "Android-display-check",
+    "sha256": "fa5d69706c0178a8bd10b2b609deb8b25498fb20512445a24c7f562225662dbd",
+    "bytes": 3891920,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 8,
+        "medianOfMeansMs": {
+          "layout": 0.221,
+          "render": 32.6645,
+          "swap": 26.175
+        }
+      },
+      "Controls": {
+        "windowsOf20": 22,
+        "medianOfMeansMs": {
+          "layout": 0.419,
+          "render": 14.9915,
+          "swap": 59.37
+        }
+      }
+    },
+    "passChecks": true,
+    "solo": [
+      "Auto R3 from solo: first request Activity 7 (expected Activity 7)",
+      "Activity-first R3 from solo: first request Activity 7 (expected Activity 7)"
+    ],
+    "wake": "Activity wake companion launches: 0"
+  },
+  "timing": {
+    "../r523/device": [
+      {
+        "screen": 2,
+        "retire_ms": 5147,
+        "frame_ms": 6269
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5252,
+        "frame_ms": 6064
+      }
+    ],
+    "../r523/maindevice": [
+      {
+        "screen": 2,
+        "retire_ms": 5619,
+        "frame_ms": 7567
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5079,
+        "frame_ms": 5771
+      }
+    ],
+    "device": [
+      {
+        "screen": 2,
+        "retire_ms": 5198,
+        "frame_ms": 6501
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5120,
+        "frame_ms": 5773
+      }
+    ]
+  }
 }
