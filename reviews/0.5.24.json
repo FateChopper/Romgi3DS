@@ -5,81 +5,81 @@
   "branch": "chatgpt/review-0524",
   "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
   "tree": "eded6240ae93ed5aec510448ba0911b28d167add",
-  "completed": 0,
-  "passed": 0,
+  "completed": 54,
+  "passed": 54,
   "findings": [],
   "matrix": [
     [
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
       "pending",
@@ -130,7 +130,386 @@
       ""
     ]
   ],
-  "audit": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/torbox_ui.rs torbox_action consumes the pending review once and enables Fetch only for Target::Catalog. I reran catalog_fetch_rejects_confirmation_started_under_another_choice, hidden_cloud_review_cannot_authorize_the_replacement_panel and stick_recovery_preempts_an_armed_cloud_download_in_either_order. Replacing controls or changing focus requires fresh consent.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "D3-523-04 closed. src/backend/torbox.rs Client::resolve and Client::fetch both call Torrent::select before request_link, including after a restored queue attempt. The frozen nested-backup test rejected the wrong-size original plus matching-size backup without a second endpoint call in either mode. Shared-root, malformed-root and unsafe-member tests passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/queue.rs download reads the current key again on each attempt and checks cancellation before transfer. I reran missing_key_pauses_restored_jobs_and_rejects_new_ones, cloud_resume_metadata_omits_signed_urls and the signed CDN test. A cached URL cannot provide a saved shortcut after restart. src/display.rs activity_session rejected a cold companion and reused an existing queue.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/switch_ui.rs verifies the current title ID before review. src/backend/account.rs cloud_link keeps matched account items outside the catalog Fetch path. Same-title cloud replacement required redraw and a new review. Separate offline snapshot replay passed with 128 US and 128 GB titles without download links, and 160 homebrew titles with 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/queue.rs dispatch saves a reviewed retry against the same failed job and Queue::finish guards publication. Reruns verified the original ID and three bytes after restore, rollback after a failed save, late progress suppression and no partial publication after cancellation. A previously completed same-size file cannot be identified retrospectively by the new selector.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/android.rs Session::audio uses Panel::any_audible and updates after swap or retirement. Reran audio_tracks_failed_swaps_retirement_and_recovery_across_panels, stable linked timing and resize input tests. The new pack scan runs on the spawned download worker in src/backend/queue.rs. Software EGL logged both roles and live resize. Hardware performance remains unmeasured.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "review/qa.tree matches eded6240ae93ed5aec510448ba0911b28d167add. I checked the mock request sequence in review/d8-cases.rs against its 52 recorded outcomes. scripts/test-device.sh rechecks the top task and window six seconds after cover recovery. Both earlier emulator traces show Activity 4 then 5 and two pending probes before Presentation 6. My frozen host rerun passed all 40 display tests. No new Android execution claimed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "AndroidManifest.xml changes only version code 29 to 30 and name to 0.5.24. Both activity declarations and the private Companion affinity are preserved. android/AppUpdate.java upgrade requires increasing code, matching name, package and current signer. I checked the recorded 28 and 29 upgrade fixtures and reran hidden_update_requires_a_fresh_confirmation_after_recovery. Signed artifact verification is separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Verified all five public-docs files against review/publication.sha256. docs/guide.md distinguishes frames from visibility and keeps the physical Thor caveat. Its 200 ms review warning and R3/L3 recovery instructions agree with rapid_confirmation_waits_for_the_controls_frame_on_either_display and stick recovery tests. Candidate downloads remain on 0.5.22 and staged publication targets 0.5.24.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "In src/android.rs, role calls reset_panel_review when the displays link or separate. This invalidates the old review before a new control panel can accept input. The paused-companion, hidden_cloud_review_cannot_authorize_the_replacement_panel and held keyboard tap tests passed on the candidate. Archived emulator results do not verify physical visibility.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "D3-523-04 closed. I checked the earlier unexpected requestdl in the failing log and reran catalog_nested_backup_never_gets_a_cached_or_fetch_link. Both choices in src/torbox_ui.rs reach Torrent::select in src/backend/torbox.rs before a link request. A 7-byte fr/sample.zip cannot be replaced by the 6-byte nested backup. The valid shared-root control and the test for confirmation begun on a different choice also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/view.rs uses masked_key for the private editor and gives the Hero a provider hint. src/backend/account.rs clears shared access before notifying the queue on disconnect. The keyboard browser failure, confirmed disconnect and late progress tests passed. A disconnected transfer cannot keep reporting progress in Downloads through that path.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/view.rs row_matches checks both action and identity against src/model.rs row_identity. The replacement cloud row and homebrew metadata redraw tests passed, preventing stale taps from opening a new file. I reran the synthetic Switch snapshot replay. US and GB each had 128 titles and no download links. Homebrew had 160 titles and 128 links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/model.rs routes a failed cache miss back to review. src/backend/queue.rs resolves before transfer and finish marks a failed match as Failed without publishing. The in-place retry, save rollback, local cancellation warning and held controls at completion tests passed. The selector cannot establish which member supplied an existing same-size completion.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/graphics.rs clears obsolete touch targets on resize. src/view.rs draws 1 Hero row, 4 Game rows or 5 regular rows. The new pack scan runs on the download worker in src/backend/queue.rs. Held taps across redraws, large-list windows and audio recovery after failed swaps passed. No handheld performance or audio measurement was made.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I confirmed the final nine-file diff against review/changes.diff, the index and working tree against eded6240ae93ed5aec510448ba0911b28d167add, and the same QA tree. I reran all 234 host tests and the separate replay successfully. In d8-cases.rs the 13 fixtures check exact request order and IDs across both file orders and both modes, with no requestdl on rejection. The 52-case log and 30-route software EGL log agree with the reported coverage.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "AndroidManifest.xml declares 0.5.24 code 30 and both Cargo files match. The release workflow diff affects only notes. I checked the skipped-version fixture results and reran the src/update_ui.rs tests. Check now stays separate from Download update, and held presses cannot authorize download or permission retry. Signed package verification remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I verified all five publication checksums and compared docs/guide.md and the staged publication guide with src/torbox_ui.rs, src/model.rs and the NO_MATCH message in src/backend/torbox.rs. The default, slot warning, Review download options, local-only cancel and nested backup example agree with the tested controls. The candidate retains 0.5.22 download links and the publication copy targets 0.5.24. I confirm all nine D2 verdicts on this final diff only.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/android.rs android_main delegates session creation to src/display.rs activity_session before constructing the model. The cold-companion and host-queue reuse test passed on the candidate. A replayed companion cannot start a second worker that submits a saved fetch, and the wrong-display test rejected an unrequested panel. Host checks only.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/torbox_ui.rs review_torbox and torbox_action keep Cached only first and grant allow_uncached only to Fetch with a catalog target. I reran the changed-choice, same-batch and replacement-panel tests. All rejected stale authorization before it could change the multipart add request.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/account.rs clears the shared key before Action::Disconnect. src/backend/queue.rs download checks key identity again after resolution. The disconnect-during-wait and signed_cdn_transfer tests passed, including suppressed late progress and no bearer or reflected link carried into CDN transfer metadata.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/catalog.rs PACK_FILES and Catalog::links pass the exact relative path, hash and positive byte count through validation without importing a pack URL. Invalid pack-target tests passed. My separate synthetic replay yielded 128 US and 128 GB titles with zero links in each, and 160 homebrew titles with 128 links, keeping those metadata feeds separate from catalog fetches.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/queue.rs download resolves before transfer, and Queue::finish renames only on a successful result with matching staged size. I reran the in-place retry, save rollback, resume validator and partial-file filing tests. Mismatches cannot enter filing through this path. The correction does not identify previously completed same-size files.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/queue.rs spawns download before the pack scan. Backend::poll in src/backend.rs associates Notice::Caching with the job ID and src/model.rs formats remote progress separately. I reran queue_fetch_shows_remote_progress, windowed list and audio recovery tests. No rendering dependency on the resolver was introduced. Archived timings do not measure this build.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I checked review/d8-cases.rs against src/backend/torbox.rs. The middleware asserts event order, a pending 50 percent poll and exact IDs on success, and fails on any rejected link request. Its log records 52 permutations. My independent frozen-binary run passed 154 tests and the separately enabled snapshot replay. My isolated selector retest covered both list orders and the shorter remote path.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I checked the final manifest code 30, Cargo package and lock version 0.5.24 against the release workflow version and digest gates. The workflow diff only edits notes. src/update_ui.rs set_update_status rejected invalid and non-newer offers in my run. D9's offline feed fixtures cover skipping the held version. This verdict excludes signed APK and CI validation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I confirmed the final nine-file diff against bcac8ea, the staged tree matching review/tree and qa.tree, no unstaged changes, and all five publication hashes. The candidate and staged docs/guide.md correctly describe what Client::fetch and Torrent::select do for a nested backup, a missing folder, and local cancellation. The mock link guard and stalled-wait test passed. All nine D3 peer verdicts are pass for this frozen candidate only.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed final diff and D1 pass. AndroidManifest.xml keeps Companion unexported and backup disabled. src/display.rs activity_session prevents a cold companion from starting the host queue. Panel::attach_activity retires stale generations and wrong destinations. Cold companion and queued action tests passed, protecting saved transfers against replay. Earlier emulator logs do not prove physical recovery.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D2 pass. src/torbox_ui.rs torbox_action consumes the pending review once and sets allow_uncached only for explicit Fetch on a catalog target. Fresh-choice, hidden-panel and same-batch tests passed. A held press cannot silently authorize account slot use when focus changes. The keyboard failure test kept the key hidden.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D3 pass and D3-523-04 closure. src/backend/torbox.rs Torrent::select checks one valid shared remote root across all members, ranks exact paths first and calls check_member before request_link. Both cached and fetch mock paths rejected the wrong-sized original plus nested backup with no link. Unsafe duplicates, malformed roots, encoded bearer rejection and hash pinning also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D5 pass. src/backend/catalog.rs initializes imported links without fetch permission. src/backend/catalog/import/switch.rs homebrew uses fixed package endpoints and queue::validated. A malformed SHA-256 cannot fall back to MD5. Fresh offline replay found 128 US and 128 GB titles without transfers and 128 downloadable entries among 160 homebrew titles. Replacement cloud rows required fresh review.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D6 pass. src/backend/queue.rs publish rolls back unsaved fetch additions and retries. Late progress after disconnect was suppressed, partial bytes preserved and signed CDN requests omitted Authorization. Export length and digest tests passed. src/backend/export.rs copy_pending checks length alone for jobs without a digest, so earlier same-size TorBox completions cannot be authenticated retroactively.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D7 pass. src/graphics.rs records role, dimensions and stage timing without API credentials or queue contents. The timing and held-tap resize tests passed. src/android.rs Session::audio gates output on Panel::any_audible and mute settings. Swap failure and retirement tests passed. The new pack scan runs on the queue worker. Physical audio and candidate device speed remain unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D8 pass. review/qa.tree matches the frozen index. In review/d8-cases.rs probe, middleware records endpoints and checks both requested IDs, rejects any unexpected link and simulates a 50% wait. The log shows 52 cases including reversed order and infected exact matches. I independently reran the built-in nested backup, readiness and cancellation tests. QA logs show 234 passes and separate snapshot and software EGL success.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D9 source pass. The final workflow diff changes only release notes. Both repository and owner gates remain, and the digest is checked before release. android/AppUpdate.java upgrade requires matching package and current signer, a higher code and expected name. Code 30 exceeds 28 and 29. Invalid or non-newer offers and held install retry tests passed. No signed candidate artifact was checked in this review.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Confirmed D10 pass. All five publication hashes matched. docs/guide.md and upstream.md distinguish local cancellation from remote slot use, disclose retained permission on Resume and explain the shared-root exception. The example agrees with the passing missing-folder and backup regressions. Candidate links retain 0.5.22, staged publication targets 0.5.24 and the unpublished build requires matching signing identity for upgrade.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/display.rs activity_session and Panel::attach_activity reject cold or misdirected companions. The host queue reuse test passed, protecting a catalog import or pending download from a second session. Earlier emulator recovery logs alone cannot establish 0.5.24 device behavior.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/torbox_ui.rs torbox_action sets fetch permission only on a catalog target. Fresh tests blocked a press begun under a different choice, required redraw after same-title Switch cloud replacement, and rejected stale input when a 4TU metadata row gained a download.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "D3-523-04 closed on this diff. src/backend/torbox.rs Torrent::select preserves catalog directories and permits one common remote root. The nested backup, malformed root and omitted directory tests passed. Cached resolve and fetch stop before request_link. Cloud retries still check the exact remote leaf separately.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/account.rs clears shared credentials on disconnect. src/backend/queue.rs download rechecks key identity for resolved targets and sends direct ZIPs straight to transfer. Disconnect isolation and signed CDN header tests passed. The homebrew importer rejected malformed SHA-256 without falling back to MD5.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/queue.rs resolves each catalog retry before writing data. In-place cache-miss retry and export_checks_package_bytes_after_open_and_preserves_source_for_retry passed. A resumed 4TU transfer rejected a damaged prefix. The fix cannot retrospectively identify older equal-length pack files already in Library.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/view.rs requests one Hero row or four Game rows from Model::window. switch_details_limit_formatting_to_the_visible_window passed for 505 rows. The added common-root scan runs on the queue worker, outside drawing and src/android.rs Session::audio. Software EGL logs cover 30 routes, with no new hardware timing claim.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I reran review/final-tests with 234 passes and separately replayed US and GB with 128 titles and zero downloads each, plus 160 homebrew entries with 128 ZIP links. review/d8-cases.rs checks exact endpoint sequences and expected member IDs for both orders and both modes. Its 52-case log also covers delayed readiness beyond the inline regression.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "AndroidManifest.xml now specifies code 30 and retains the package. Cargo.toml and Cargo.lock agree on 0.5.24. android/AppUpdate.java checks package and current signer. D9's 28 and 29 upgrade fixtures and the offline favorite-slot reopen test support an in-place upgrade. Signed artifact and installation gates remain separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "I confirmed the final diff against the frozen index and verified all five publication hashes. docs/guide.md and upstream.md correctly distinguish exact Switch base IDs, optional 4TU checksum verification and the single shared TorBox folder exception. The example agrees with catalog_only_omits_one_shared_pack_root and the nested backup regression.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/display.rs activity_session allows only a host to initialize the session. In src/android.rs the model, export receiver and filing task live in that session. The cold-companion and host-queue reuse test passed, protecting against a second worker reopening queue.json on an Activity replay. No new device run.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/torbox_ui.rs torbox_action consumes the pending selection and enables fetch only for a catalog target. Fresh-choice and held-control tests passed. A press begun on Cached only cannot upgrade a retry, and a held control cannot export or file a newly completed job.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "D3-523-04 closed for new attempts. src/backend/torbox.rs Torrent::select checks one shared remote root without shortening the catalog path. The nested backup test rejected cached and fetch attempts before requestdl. queue.rs download resolves before opening a partial. Existing same-size completions cannot be identified retroactively.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/account.rs clears the shared key before Action::Disconnect. queue.rs download checks key identity again after resolution. The disconnect and signed CDN tests passed, with paused TorBox jobs, independent direct transfers, no bearer forwarded and no reflected URL in resume metadata.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/catalog/import/switch.rs validates 4TU ZIP links through queue::validated. Fresh snapshot replay found no downloadable US or GB entries and 128 links among 160 homebrew titles. The resumed package and export stream tests caught bad bytes before publication while keeping the completed export source available for retry.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "src/backend/queue.rs publish spawns the resolver on a worker. src/backend.rs drops caching indicators for inactive jobs and src/model.rs Transfer reads progress by job ID. The visible-window and remote-progress tests passed. I checked the software EGL log for both roles and 30 routes. No device performance inference.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "review/d8-cases.rs checks ordered request history in each list order and verifies the exact member ID on success. Its 52-case log covers polled fetch as well as cached lookup, complementing the inline-details regression. My final binary rerun passed 234 tests and the separate snapshot replay. The code and QA trees matched.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "AndroidManifest.xml retains the application ID at code 30, and Cargo.toml and Cargo.lock agree on 0.5.24. android/AppUpdate.java upgrade requires the same package and current signer plus a higher code. I checked the simulated 28 and 29 upgrade results and reran queue restore and legacy permission tests. Signed installation remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+      "evidence": "Verified all five publication hashes. docs/guide.md and the release notes agree with queue.rs on same-job cache-miss review, persisted fetch choice and local cancellation. The shared-root example matches the rejection tests. I confirmed the final diff against review/changes.diff, tree eded6240ae93ed5aec510448ba0911b28d167add, no unstaged changes and all nine pass verdicts for this candidate only.",
+      "verdict": "pass"
+    }
+  ],
   "outputs": {
     "5.md": "## D5 · Switch and catalogs\n\n0.5.23 at bcac8ea5ad828f6dc00444821838668d1c3b88af, clean before and after. No reproducible defect in scope. Fresh offline host runs passed 38 normal tests and the separately enabled snapshot replay.\n\n```sh\n../review/run ../review/baseline backend::catalog:: backend::tests::switch_ backend::tests::failed_refresh backend::tests::upgrade_offline backend::queue::tests::package_ model::catalog_ui:: model::switch_ui:: view::focus_tests::homebrew view::focus_tests::switch\nROMGI_FEED_FIXTURES=$PWD/../review/fixtures ../review/run ../review/baseline --ignored switch_snapshot_replay --nocapture\n```\n\n- Synthetic US and GB each reopened with 128 titles and zero downloads. The 4TU fixture contained 80 games and 80 tools, with 64 SHA-256 values per category. Replay found 160 titles, 128 fixed-endpoint ZIP links and no unexpected targets. Separate tests verified optional import and cancel, Games and Apps filtering, metadata-only entries and rejection of malformed SHA-256 even with a valid legacy MD5.\n- Queue mock tests verified the entire staged file before publication. Bad prefix on resume and bad replacement body cleared partial data and validators. A valid resume and full restart succeeded. Legacy MD5 distinguishes revisions only (src/backend/catalog/import/switch.rs 79–107, src/backend/queue.rs 950–974).\n- Exact standalone base IDs matched across NSP, NSZ, XCI and XCZ. Adjacent multilingual letters or digits, multiple IDs, updates, DLC and nested paths failed. Local scanning required explicit action and a replaced cloud row required fresh review.\n- Same-source refresh preserved the favorite slot and slug across offline reopen. Failed refresh preserved the old catalog and removal followed by reimport did not reuse the identity (src/backend/catalog/registry.rs 296–324). These tests use local databases. No live provider, production ZIP, device folder or live account was exercised.\n",
     "1.md": "## D1 — Android lifecycle, 0.5.23 bcac8ea\n\nNo reproducible defect in scope. From the clean app checkout, `../review/run ../review/baseline display::tests` passed 40/40. I independently parsed both saved preview logs and inspected the four covered/restored PNG pairs.\n\n- With the independently launched lower Activity still attached, Android Settings covered display 2 (744×648) and 4 (1240×1080). Each time the same process retired one stale window, launched one Companion on the same display and swapped a fresh frame before Settings was removed. Settings START to swap took 6.269 and 6.064 s in device/log.txt (60–82, 177–199), 7.567 and 5.771 s in maindevice/log.txt (60–84, 174–195). No Presentation frame or duplicate launch intervened through Settings removal ≥10.734 s later. scripts/test-device.sh 236–260 and 361–379 check both top activity and live window again after six seconds.\n- Both runs drew via Activity on reattachment to display 5, retained detached R3 through two empty probes, then presented on 6 in the same process (device 207–231, maindevice 203–222). Activity-first wake drew fresh frames on 0 and 7 in opposite orders across runs, then R3 switched to Presentation (321–353 and 311–343).\n- src/android.rs 30–41, 731–780 and src/display.rs 213–225, 280–320 guard cold or superseded companion launches through session, randomized generation and destination checks. android/Companion.java listens across pause for destination removal. Both render paths mark the first frame after successful swap. A continuing swap behind a non-pausing overlay cannot establish visibility. Physical Thor, process-death replay on Android and OEM overlays remain unverified. These were archived emulator runs, not a new device execution.\n",
@@ -145,10 +524,10 @@
     "retest0.md": "## Integrator verification · D3-523-04\n\nThe new GitHub commit d4bf9ec495233a89722d17c3b41dbe6a0b99a603 is directly on bcac8ea5ad828f6dc00444821838668d1c3b88af, the held 0.5.23 source. I verified the parent, GitHub tree eded6240ae93ed5aec510448ba0911b28d167add, index, clean working files against the index, full diff, document hashes and QA input tree. A fresh shallow copy of the exact 0.5.23 commit was used. PR 1 and PR 2 were already merged and the repository identity, owner and canonical name matched.\n\nI checked the two calls to the shared selector, reviewed the failing synthetic nested-backup request and reran 26 tests on the frozen binary with filters backend::torbox::tests:: uncached catalog_fetch. They passed. The new selector can remove one validated common remote root only. It never removes catalog segments. Both original failure and reversed order were independently confirmed by the reporter. D8 separately ran 52 mocked permutations through cached and polled fetch paths. This correction cannot establish the identity of previously completed same-size files.\n\nReleaseFeed.java and AppUpdate.java were byte-identical in the GitHub tags 0.5.14 through 0.5.22 and on the 0.5.23 parent. I checked the corresponding manifest codes 20 to 28. I ran the common JVM selection and body verifier on the actual withheld 0.5.23 signed APK using synthetic metadata, and it rejected altered bytes, truncation and repeats. That verifies compatibility logic only. 0.5.23 remains withdrawn. D9 separately verified the source and simulated the upgrade to 0.5.24. Android CI, package verification, signing and deployment remain separate gates.\n",
     "retest3.md": "## D3 reporting-team retest · D3-523-04 · Pass on the frozen 0.5.24 tree\n\nThe candidate reference in `review/sha` is `d4bf9ec495233a89722d17c3b41dbe6a0b99a603`. Both `review/tree` and `review/qa.tree` contain `eded6240ae93ed5aec510448ba0911b28d167add`. I compared the Git index and working copy to that tree with `git diff --exit-code` and its `--cached` variant. Both matched. The release lead independently confirmed the commit-to-tree mapping and parent via GitHub. I tested the recorded tree directly because the candidate commit object was absent locally. The original source came from HEAD `bcac8ea5ad828f6dc00444821838668d1c3b88af`.\n\nI read each version from Git and compiled the original Rust selector, readiness, identity and size checks independently in separate disposable directories. The two TorBox source blobs were `4ece72905a73a18b6f2ebb29c2b132a005117409` and `7f124936ffdab372a56c8afd9d451788e3c9c4f3`. Both ready flags were true. Each pair below gives the result for six-byte requests `fr/sample.zip` and `Pack/fr/sample.zip`, in that order. “Reject” means the resolver returned `NO_MATCH`.\n\n| Synthetic list | 0.5.23 | 0.5.24 |\n|---|---|---|\n| ID 7 at Pack/fr/sample.zip, 7 bytes, then ID 8 at Pack/backup/fr/sample.zip, 6 bytes | 8 / reject | reject / reject |\n| Same two members in reverse order | 8 / reject | reject / reject |\n| Nested backup only | 8 / reject | reject / reject |\n| ID 8 at bare sample.zip, 6 bytes | 8 / 8 | reject / reject |\n| Correct ID 7 at Pack/fr/sample.zip, 6 bytes | 7 / 7 | 7 / 7 |\n\nAll 20 outcomes matched the predicted baseline and corrected behavior. The five incorrect selections on 0.5.23 became rejections and both positive controls retained ID 7. These are isolated synthetic selector calls. No network, provider account, signing or app edits were involved.\n"
   },
-  "status": "Frozen for cross-review",
-  "updatedUTC": "2026-12-30T21:04:54.752Z",
+  "status": "Cross-review in progress",
+  "updatedUTC": "2026-12-30T21:07:12.168Z",
   "physicalThor": false,
-  "summary": "0.5.24 fixes D3-523-04. The 0.5.23 build is withdrawn. Both TorBox paths now reject nested substitutes and missing directories. Host QA passed. Cross-review in progress.",
+  "summary": "D3-523-04 fixed. D3 independently confirmed five wrong selections are rejected and correct controls still pass. QA verified zero requests for download links across all 36 rejected mock attempts. Reviews continuing.",
   "pending": "Complete 90 reviews on d4bf9ec, ARM64 and emulator CI, package verification on candidate and main. Keep public assets and Pages at 0.5.22.",
   "issues": [
     {
@@ -214,5 +593,6 @@
       "lib/arm64-v8a/libromgi.so": "8ab385a04e0756402bc7c14ce8efd71f16baeb45491e9bf9bdb6f570e0da6ef2",
       "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
     }
-  }
+  },
+  "webValidation": "Both README and site passed 12 fresh Chromium views per document set at 320, 390, 768, 820, 1024 and 1440 widths with no errors or warnings using a short browser profile path. An initial run stalled with the longer local temporary path. Compared the 12 site paths to 06ae6d7. All 11 public resources matched 0.5.22, including the font license."
 }
