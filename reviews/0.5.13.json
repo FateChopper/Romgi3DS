@@ -1,0 +1,143 @@
+{
+  "version": "0.5.13",
+  "versionCode": 19,
+  "base": {
+    "sha": "dfd8e7527c44137fce7d22111e165fb9f53dba00",
+    "tree": "dfd5fa126b2e51b15d3dc74c9d455def134bdf5f"
+  },
+  "sha": null,
+  "completed": 0,
+  "passed": 0,
+  "matrix": [
+    [
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      ""
+    ]
+  ],
+  "findings": [],
+  "audit": [],
+  "tree": null,
+  "status": "owner reproduction and fixes in progress",
+  "updatedUTC": "2026-12-30T07:03:44.357Z",
+  "candidateCI": {},
+  "outputs": {},
+  "publicSummary": "Starting from verified 0.5.12 code18 after independently checking publicly downloaded APK and live Pages. Current main exact tree checked in fresh local checkout; no open issues or PRs. Candidate 0.5.13 code19 work opened. D1 investigating wrong-display automatic companion association; D2 stale action-only focus after list refresh; D3 synthetic CDN credential-boundary repro. No candidate SHA/approvals yet; release remains 0.5.12. Do not start overlapping candidate.",
+  "activeFindings": [],
+  "ownerWork": "D1–D3 running in first batch; other departments pending; no candidate edits pushed."
+}
