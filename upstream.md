@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 or 0.5.9?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published beta is 0.5.10 (Android version code 16). The unreleased 0.5.11 source (code 17) is intended to update the same package in place when signed and published. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8, 0.5.9 or 0.5.10?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published signed beta is 0.5.11 (Android version code 17) and updates the same package in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 

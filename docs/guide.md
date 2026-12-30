@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.10** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.10)
+**Published beta 0.5.11** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.11)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-The current source targets **0.5.11 beta** (Android version code 17), not yet published. The signed 0.5.10 release above remains the installable version.
+The signed **0.5.11 beta** (Android version code 17) is available above.
 
 ## Installation
 
@@ -28,7 +28,7 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The published signed 0.5.10 APK (Android version code 16) updates 0.5.8 and 0.5.9 in place. The unreleased 0.5.11 source (code 17) is intended to update these versions and 0.5.10 in place when released with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.11 APK (Android version code 17) updates 0.5.8, 0.5.9 and 0.5.10 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -41,7 +41,7 @@ When a newer release is available, choose **Download update**. If Android asks f
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
 
-**Upcoming 0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
+**0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
 
 Read the [catalog and storage guide](../upstream.md) for offline switching, updates, file limits and recovery.
 
@@ -110,7 +110,7 @@ If Android pauses the lower activity, the main panel regains the controls while 
 2. With **Dual screen** enabled, fully close Romgi3Ds and reopen it with both screens awake. Returning from the Home screen can resume the same session.
 3. If the activity fails to draw, Romgi3Ds can still try a Presentation window. Use **Reconnect screen** to switch methods now, or select **Auto** and fully restart to restore the default.
 
-**Upcoming 0.5.11** · The source improves launch recovery: if Android rejects the Presentation request or raises a Java/JNI error, Romgi3Ds tries an Activity on the same display. If that request also fails, it can try another eligible display. In Settings, **Frames arriving • Android may cover app** means rendering succeeded; it does not mean the controls are visible. The Reconnect row adds **R3 reconnect • L3 one screen** beneath the existing status. Emulator validation is pending, and physical AYN Thor routing is not yet verified.
+**Since 0.5.11** · The app improves launch recovery: if Android rejects the Presentation request or raises a Java/JNI error, Romgi3Ds tries an Activity on the same display. If that request also fails, it can try another eligible display. In Settings, **Frames arriving • Android may cover app** means rendering succeeded; it does not mean the controls are visible. The Reconnect row adds **R3 reconnect • L3 one screen** beneath the existing status. Android 13 emulator validation passed; physical AYN Thor routing is not yet verified.
 
 **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 

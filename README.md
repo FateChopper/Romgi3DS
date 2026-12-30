@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.10 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.11 beta APK for ARM64"></a>
   <br>
-  <strong>Published beta 0.5.10</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Published beta 0.5.11</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.10">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.11">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -20,18 +20,18 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
-  <a href="#new-in-0511-unreleased">0.5.11 (unreleased)</a> &nbsp;·&nbsp;
+  <a href="#new-in-0511">New in 0.5.11</a> &nbsp;·&nbsp;
   <a href="#new-in-0510">New in 0.5.10</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Already on 0.5.8 or 0.5.9?** Keep your app and its data. Install the signed 0.5.10 APK above or use [Settings → App updates → Check now](docs/guide.md#future-updates) to update in place.
+> **Already on 0.5.8, 0.5.9 or 0.5.10?** Keep your app and its data. Install the signed 0.5.11 APK above or use [Settings → App updates → Check now](docs/guide.md#future-updates) to update in place.
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -48,7 +48,7 @@ The app includes no games or emulator. Only download files you have permission t
 
 Wake both screens before launching. From **Browse** on the main menu, press **Left**, then **A** to open **Settings / Other**. Enable **Dual screen**.
 
-**Still seeing Android on the lower panel?** Dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. Check the status under that row. “Frames on 0 and 4” confirms rendering, not that the app is visible. The upcoming 0.5.11 source makes that distinction explicit in Settings. [Troubleshoot the lower screen](docs/build.md#lower-screen-troubleshooting).
+**Still seeing Android on the lower panel?** Dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. Check the status under that row. “Frames on 0 and 4” confirms rendering, not that the app is visible. 0.5.11 makes that distinction explicit in Settings. [Troubleshoot the lower screen](docs/build.md#lower-screen-troubleshooting).
 
 **New in 0.5.9** · If Android keeps covering the controls at launch, try **Settings → Lower screen startup → Activity first**. Fully close and reopen Romgi3Ds with both panels awake. [Auto is the default](docs/guide.md#using-two-screens). Both modes can fall back to the other display method.
 
@@ -77,16 +77,16 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
-## New in 0.5.11 (unreleased)
+## New in 0.5.11
 
-This source targets **0.5.11 beta** (Android version code 17). The published signed beta is still **0.5.10** (code 16); use the download and checksum above.
+**0.5.11 beta** (Android version code 17) is signed with the permanent certificate and updates 0.5.8, 0.5.9 and 0.5.10 in place.
 
 - If Android rejects a Presentation request or raises a Java/JNI error when opening it, the app can try an Activity on that same display immediately. If the Activity fails too, it continues with the remaining eligible display candidates instead of abandoning the search.
 - Settings now distinguishes successful rendering from visible controls: **Frames arriving • Android may cover app**. The Reconnect row still reports the route and display IDs and also reminds you of **R3 reconnect • L3 one screen**.
 - If a cancellation cannot be saved, the download stays in the queue with its partial file and resume information. Check app storage before retrying.
 - Startup can recover newly staged, private catalog files left by an interrupted import or refresh. Cleanup requires proof that the file is unregistered and matches a staging marker; it does not remove older unmarked numbered catalog copies.
 
-The [recovery shortcuts from 0.5.10](#new-in-0510) remain available. Android emulator validation of this source is pending; physical AYN Thor support remains experimental.
+The [recovery shortcuts from 0.5.10](#new-in-0510) remain available. Android 13 emulator checks passed for cold launch, both orientations, wake, cover and restore, touch and controller recovery. Physical AYN Thor support remains experimental. [View the 90 peer reviews and emulator evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.11.md).
 
 ## New in 0.5.10
 

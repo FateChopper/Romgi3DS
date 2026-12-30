@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. **Unreleased 0.5.11 beta** advances the Android version code from **16** to **17**. The published signed beta remains [0.5.10](https://github.com/FateChopper/romgi/releases/tag/v0.5.10) (code 16). A 0.5.11 release signed with the same certificate and application ID (`dev.fatechopper.romgi3ds`) is intended to update 0.5.10, [Beta 0.5.9](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/romgi/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. **[0.5.11 beta](https://github.com/FateChopper/romgi/releases/tag/v0.5.11)** advances the Android version code from **16** to **17**. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.10](https://github.com/FateChopper/romgi/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/romgi/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
@@ -60,7 +60,7 @@ The script checks the NativeActivity entry point, ELF segment alignment and APK 
 | ARM64 continuous integration | `Romgi3Ds-arm64.unsigned` and checksum | `dev.fatechopper.romgi3ds` |
 | Signed ARM64 release | `Romgi3Ds-arm64.apk` | `dev.fatechopper.romgi3ds` |
 
-Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.10 release](https://github.com/FateChopper/romgi/releases/tag/v0.5.10) or a newer [signed release](https://github.com/FateChopper/romgi/releases).
+Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.11 release](https://github.com/FateChopper/romgi/releases/tag/v0.5.11) or a newer [signed release](https://github.com/FateChopper/romgi/releases).
 
 ### Release signing
 
@@ -77,7 +77,7 @@ Verify the signed APK before distribution. The [release workflow](../.github/wor
 
 ## Verify a downloaded APK
 
-For 0.5.10, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/romgi/releases/download/v0.5.10/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/romgi/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
+For 0.5.11, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/romgi/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
 
 ```sh
 sha256sum -c Romgi3Ds-arm64.apk.sha256
@@ -137,7 +137,7 @@ The 0.5.9 test selects **Activity first** and checks that the current Presentati
 
 The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
 
-The unreleased 0.5.11 device script also checks that a non-Thor-sized simulated display stays on the Activity route after automatic recovery and reattachment, that a linked Activity can switch to Presentation with **R3**, and that recovery from **L3** to **R3** stays on a visible lower window beyond a retry interval. It checks display IDs, top activities or Presentation windows, and launch/frame counts separately. These describe the checks to run; Android emulator validation of 0.5.11 is pending.
+The 0.5.11 device script also checks that a non-Thor-sized simulated display stays on the Activity route after automatic recovery and reattachment, that a linked Activity can switch to Presentation with **R3**, and that recovery from **L3** to **R3** stays on a visible lower window beyond a retry interval. It checks display IDs, top activities or Presentation windows, and launch/frame counts separately. The Android 13 emulator checks passed on the reviewed release commit. [See the review and device evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.11.md).
 
 ### Manual folder checks on Android
 
@@ -178,7 +178,7 @@ If Android keeps covering the controls at launch, **0.5.9** adds **Settings → 
 | Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
 | Activity or Presentation • Frames on … | Both windows presented a frame, but this does not establish that the app is visible. Dismiss the Thor dashboard if it covers the lower window. Tap **One screen** on the preview to recover controls on the main display, or **Reconnect** to try another display method. If Android remains visible, record which panel and which display IDs appear in the status. |
 
-In the unreleased 0.5.11 source, **Dual screen** shows **Frames arriving • Android may cover app** when both panels are linked, and **Reconnect screen** includes **R3 reconnect • L3 one screen** beneath the route/status. The existing display IDs and recovery actions are unchanged.
+In 0.5.11, **Dual screen** shows **Frames arriving • Android may cover app** when both panels are linked, and **Reconnect screen** includes **R3 reconnect • L3 one screen** beneath the route/status. The existing display IDs and recovery actions are unchanged.
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
@@ -189,7 +189,7 @@ The main activity and its companion share one model and one audio stream. Each h
 - **Auto** is the default, including on upgrade. The app first tries a touchable Presentation on a Thor-sized panel to keep controller focus on the host. If Android rejects this window, it immediately tries a companion activity. Other panel sizes start with the activity.
 - **Activity first** in 0.5.9 tries the companion activity first on the next full start. Changing this setting leaves the current session alone, even if you toggle **Dual screen**.
 
-In the unreleased 0.5.11 source, a rejected or exceptional Presentation request falls through immediately to the Activity request on the same candidate display. If the Activity is blocked or encounters a Java/JNI failure, the search continues to subsequent eligible candidates (up to six). Display discovery skips individual entries that fail inspection. JNI local references and pending Java exceptions are isolated per probe or launch attempt so one failure does not poison later requests. A request accepted by Android still needs to produce a frame; the app does not infer that the window is unobscured.
+In 0.5.11, a rejected or exceptional Presentation request falls through immediately to the Activity request on the same candidate display. If the Activity is blocked or encounters a Java/JNI failure, the search continues to subsequent eligible candidates (up to six). Display discovery skips individual entries that fail inspection. JNI local references and pending Java exceptions are isolated per probe or launch attempt so one failure does not poison later requests. A request accepted by Android still needs to produce a frame; the app does not infer that the window is unobscured.
 
 With either setting, if the first method never draws, the next attempt switches methods where supported. Manual **Reconnect screen** tries the alternate method even if the last working window stopped drawing. Automatic retries can reuse the last working method. The app waits for a successful frame before treating a display as connected.
 
