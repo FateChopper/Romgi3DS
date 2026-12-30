@@ -17,7 +17,7 @@ On a fresh install, open **Catalog**. If you already have a database, open **Cat
 | Source | How to import | How to refresh |
 | --- | --- | --- |
 | Weekly Romgi database | Choose **Romgi catalog** and review the version, size and title count. | Choose **Check for updates**. |
-| [Nintendo Switch catalogs](#nintendo-switch-catalogs) in Beta 0.5.8 | Select a regional game list or **Switch homebrew**, then **Import catalog**. | Choose **Refresh catalog → Update catalog**. |
+| [Nintendo Switch catalogs](#nintendo-switch-catalogs) since Beta 0.5.8 | Select a regional game list or **Switch homebrew**, then **Import catalog**. | Choose **Refresh catalog → Update catalog**. |
 | Your own versioned database | Use **Add by address** with a trusted HTTPS URL or accessible local path to `version.json`. Put `romdb.db.gz` alongside it. | Choose **Check for updates**. |
 | Direct database | Use **Add by address** with a v4 SQLite database or gzip archive. | Choose **Refresh catalog**. |
 | Android Files | Open a local `.db` or `.db.gz` and select **Open with → Romgi3Ds**. | Reopen the original file from Files. |
@@ -28,7 +28,7 @@ The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old a
 
 ## Nintendo Switch catalogs
 
-In Beta 0.5.8, open **Catalog** on a fresh install or **Catalog → Saved catalogs** with a catalog active. Each list is a separate saved catalog. Opening the **Metadata only** review makes no request to the source. Choose **Import catalog** to start, or **Cancel** to keep the current catalog.
+Open **Catalog** on a fresh install or **Catalog → Saved catalogs** with a catalog active. Each list is a separate saved catalog. Opening the **Metadata only** review makes no request to the source. Choose **Import catalog** to start, or **Cancel** to keep the current catalog.
 
 | List | What it contains | Download |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Romgi3Ds supports public HTTPS files and TorBox torrents. It skips source-specif
 
 ## ROMs folder copies
 
-In Beta 0.5.8, open **Settings → Choose ROMs folder** once. Romgi3Ds looks for common spellings of `Roms` at the top level and under `Download` on mounted internal storage and removable cards. If Android hides these directories or there are multiple matches, the app suggests the original Romgi location, `Download/Roms`. Android decides which starting location it can show.
+Open **Settings → Choose ROMs folder** once. Romgi3Ds looks for common spellings of `Roms` at the top level and under `Download` on mounted internal storage and removable cards. If Android hides these directories or there are multiple matches, the app suggests the original Romgi location, `Download/Roms`. Android decides which starting location it can show.
 
 In Android’s picker, choose internal storage or your SD card, then open or create the folder that should contain all systems. For example, if you have `ROMs/gba` and `ROMs/psx`, select `ROMs`. Choose **Use this folder** and grant read and write access. If Android disables that button at the top of a drive, choose a writable subfolder.
 

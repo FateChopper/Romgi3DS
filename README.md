@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.8 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.9 beta APK for ARM64"></a>
   <br>
-  <strong>Beta 0.5.8</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Beta 0.5.9</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.8">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.9">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -20,7 +20,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
-  <a href="#new-in-058">New in 0.5.8</a> &nbsp;·&nbsp;
+  <a href="#new-in-059">New in 0.5.9</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
 </p>
 
@@ -30,7 +30,7 @@
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.8/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.9/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -74,6 +74,10 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.9
+
+You can now [choose how the lower screen opens](#using-two-screens) without interrupting the current session. [See the emulator checks and peer review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.9.md).
 
 ## New in 0.5.8
 
