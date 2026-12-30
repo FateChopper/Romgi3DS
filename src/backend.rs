@@ -17,6 +17,8 @@ use url::Url;
 
 mod account;
 mod catalog;
+mod export;
+pub(crate) use export::ExportSource;
 
 // Built-in feeds are identified by their exact canonical URL. Other addresses
 // continue through the existing v4 database or manifest importer.
@@ -144,13 +146,12 @@ pub struct Job {
     pub path: PathBuf,
 }
 
-/// One verified, completed private download for the host's SAF worker.
+/// One completed private download for the host's SAF worker.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub(crate) struct Filing {
     pub id: u64,
     pub selection_id: u64,
-    pub path: PathBuf,
-    pub expected: u64,
+    pub source: ExportSource,
     pub folder: String,
 }
 

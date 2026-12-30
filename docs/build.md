@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.21 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.21)** advances the Android version code from **26** to **27**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.21.md)
+**0.5.22 candidate** advances the Android version code from **27** to **28**. Release is pending. The signed APK and checksum below are for 0.5.21.
+
+**[0.5.21 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.21)** advanced the Android version code from **26** to **27**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.21.md)
 
 **[0.5.20 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.20)** advanced the Android version code from **25** to **26**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.20.md)
 
@@ -34,6 +36,20 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.22**, run the [export tests](../src/model.rs), [ROMs folder test](../scripts/test-rom-export.sh), [companion window test](../scripts/test-companion.sh) and [display tests](../src/display.rs). Both shell scripts require JDK 11 or newer.
+
+```sh
+cargo test --locked --lib export
+bash scripts/test-rom-export.sh
+bash scripts/test-companion.sh
+cargo test --locked --lib display
+```
+
+- **Downloads.** Change one byte after opening the private file. The [copy worker](../src/backend/export.rs) must reject the pending copy if its SHA-256 differs from the original job’s checksum. Restore the expected bytes and retry. The copy should succeed.
+- **ROMs folder.** The in-memory provider test checks that a checksum mismatch blocks both a new copy and an **Already filed** result. It also checks readback errors, partial file cleanup, retries, conflicts and downloads without a catalog checksum.
+- **Lower display removal.** Simulate removal of the companion’s requested display while Android still reports its old display ID. The private companion should call `finish()`. Removing an unrelated display should leave it open.
+- **Main Activity replacement.** Replace the host just after its lower Presentation draws. The old frame must no longer hide the main controls or delay the first reconnect check. An independently opened lower Activity should stay active.
 
 To check **0.5.21** reconnection from one screen, run the [display tests](../src/display.rs) that simulate **L3** followed by **R3**.
 
@@ -228,6 +244,8 @@ The 0.5.9 test selects **Activity first** and checks that the current Presentati
 In **0.5.17**, the **Activity first** test puts the emulator to sleep for seven seconds with the lower panel still attached. It records frame counts while asleep and requires fresh frames on both displays after wake, with the same process and both Activities on top. A host check before the companion resumes can trigger one replacement. Six seconds later, the test checks again for the same windows, no further launch and no Presentation frames. Compare `thor-activity-wake.png` with `log.txt` before the **R3** check. This check cannot establish visibility on physical AYN Thor hardware.
 
 The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
+
+For **0.5.22**, check both removals of the simulated lower display in the device script. Android can move the app’s private `Companion` Activity onto display 0 when its original display disappears. Expect that Activity to close and the host `android.app.NativeActivity` to be on top on display 0. Check again after reattaching and removing the panel a second time, before sending **R3**. A first frame on the reattached display alone does not establish that the host regained focus after removal.
 
 In **0.5.21**, the [device script](../scripts/test-device.sh) checks **L3** then **R3** from a working Presentation under both **Auto** and **Activity first**. Check the first request in the smoke build log. It must target an Activity on the same lower display. Six seconds after a fresh frame, the script checks the process and windows again. A visible Presentation can serve as fallback if the Activity never draws.
 

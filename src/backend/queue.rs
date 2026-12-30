@@ -684,8 +684,7 @@ impl Queue {
             let _ = self.tx.send(Notice::FileRom(Filing {
                 id: job.id,
                 selection_id,
-                path: job.path.clone(),
-                expected: job.total,
+                source: job.export_source(),
                 folder: component(&job.game.platform),
             }));
         }
@@ -908,13 +907,7 @@ fn transfer(
             }
             digest.update(&buf[..n]);
         }
-        let actual: String = digest
-            .finish()
-            .as_ref()
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        if !actual.eq_ignore_ascii_case(expected) {
+        if !export::checksum_matches(digest, expected) {
             drop(file);
             clear_partial(path);
             return Err("Package checksum mismatch. Refresh the catalog and try again.");
@@ -1043,9 +1036,10 @@ mod tests {
         assert_eq!(offered.len(), 1);
         assert_eq!(offered[0].id, first.id);
         assert_eq!(offered[0].selection_id, 44);
-        assert_eq!(offered[0].path, first.path);
+        assert_eq!(offered[0].source.path, first.path);
         assert_eq!(offered[0].folder, "gba");
-        assert_eq!(offered[0].expected, 6);
+        assert_eq!(offered[0].source.expected, 6);
+        assert_eq!(offered[0].source.sha256, None);
         let jobs = restore(root).unwrap();
         assert_eq!(jobs[0].filing, None);
         assert_eq!(jobs[1].filing, Some(44));
@@ -1106,6 +1100,7 @@ mod tests {
         let mut job = game_job(root, 3);
         job.game.platform = " nx ".into();
         job.link.filename = "game.nro".into();
+        job.link.sha256 = Some("AB".repeat(32));
         job.path = destination(root, &job);
         job.filing = Some(42);
         fs::create_dir_all(job.path.parent().unwrap()).unwrap();
@@ -1115,7 +1110,8 @@ mod tests {
         let offers = filing_run(root, [Action::SetFiling(Some(42))]);
         assert_eq!(offers.len(), 1);
         assert_eq!(offers[0].folder, "nx");
-        assert_eq!(offers[0].path, root.join("Roms/nx/3/game.nro"));
+        assert_eq!(offers[0].source.sha256, Some("ab".repeat(32)));
+        assert_eq!(offers[0].source.path, root.join("Roms/nx/3/game.nro"));
     }
 
     #[test]

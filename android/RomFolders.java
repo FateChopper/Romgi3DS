@@ -569,6 +569,22 @@ public final class RomFolders {
         return digest.digest();
     }
 
+    // A provider match alone cannot detect a same-size edit to the private
+    // package. Check the original job digest even on an already-filed retry.
+    private static byte[] sourceDigest(Target target, InputStream input, OutputStream output,
+                                       long expected, String sha256) throws Exception {
+        byte[] digest = stream(target, input, output, expected);
+        if (sha256 != null) {
+            StringBuilder hex = new StringBuilder(64);
+            for (byte b : digest) {
+                hex.append(Character.forDigit((b & 0xff) >>> 4, 16));
+                hex.append(Character.forDigit(b & 0xf, 16));
+            }
+            if (!sha256.equalsIgnoreCase(hex.toString())) throw new Conflict("File changed. Copy not saved.");
+        }
+        return digest;
+    }
+
     private static boolean matches(ContentResolver resolver, Target target, Uri uri,
                                    long expected, byte[] digest) throws Exception {
         try (InputStream input = resolver.openInputStream(uri)) {
@@ -577,12 +593,12 @@ public final class RomFolders {
     }
 
     private static String write(ContentResolver resolver, Target target, Uri folder, File source,
-                                long expected) throws Exception {
+                                long expected, String sha256) throws Exception {
         String name = source.getName();
         Entry previous = find(resolver, target, folder, name, false);
         try (InputStream input = Files.newInputStream(source.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             if (previous != null) {
-                byte[] digest = stream(target, input, null, expected);
+                byte[] digest = sourceDigest(target, input, null, expected, sha256);
                 if (!matches(resolver, target, previous.uri, expected, digest)) {
                     throw new Conflict("File already exists");
                 }
@@ -603,7 +619,7 @@ public final class RomFolders {
                 byte[] digest;
                 try (OutputStream out = resolver.openOutputStream(created, "w")) {
                     if (out == null) throw new IOException();
-                    digest = stream(target, input, out, expected);
+                    digest = sourceDigest(target, input, out, expected, sha256);
                     out.flush();
                 }
                 if (!matches(resolver, target, created, expected, digest)) throw new IOException();
@@ -631,7 +647,8 @@ public final class RomFolders {
 
     // Synchronous JNI entry point for the Rust filing worker, never the UI.
     // The durable selection ID prevents redirected jobs across process restarts.
-    public static String copy(Context context, String path, long expected, String platform, long selectionId) {
+    public static String copy(Context context, String path, long expected, String platform,
+                              long selectionId, String sha256) {
         synchronized (FILES) {
             Target target = selected;
             if (target == null || target.id != selectionId) return "off|Folder selection changed";
@@ -643,7 +660,7 @@ public final class RomFolders {
                 File file = source(app, path, expected, platform);
                 ContentResolver resolver = app.getContentResolver();
                 Uri folder = destination(resolver, target, platform);
-                return write(resolver, target, folder, file, expected);
+                return write(resolver, target, folder, file, expected, sha256);
             } catch (Conflict conflict) {
                 return "error|" + conflict.getMessage();
             } catch (SecurityException denied) {
