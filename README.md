@@ -24,7 +24,9 @@
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Beta 0.5.8 installs alongside it. Look for the **navy border** on the new Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app. Future signed updates install over 0.5.8.
+> **Already on 0.5.8?** The signed 0.5.9 update installs in place. Keep your app and its data.
+>
+> **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
@@ -46,6 +48,8 @@ The app includes no games or emulator. Only download files you have permission t
 Wake both screens before launching. From **Browse** on the main menu, press **Left**, then **A** to open **Settings / Other**. Enable **Dual screen**.
 
 **Still seeing Android on the lower panel?** Dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. Check the status under that row. Even “Frames on 0 and 4” can mean another window covers the app. [Troubleshoot the lower screen](docs/build.md#lower-screen-troubleshooting).
+
+**New in 0.5.9** · If Android keeps covering the controls at launch, try **Settings → Lower screen startup → Activity first**. Fully close and reopen Romgi3Ds with both panels awake. [Auto is the default](docs/guide.md#using-two-screens). Both modes can fall back to the other display method.
 
 Use **One screen** on the preview to bring controls back to the main display. **Reconnect** tries another display method and **Swap screens** exchanges the two views. Recovery passed on the Android emulator. A physical Thor still needs testing.
 

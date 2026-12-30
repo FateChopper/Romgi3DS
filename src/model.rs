@@ -96,6 +96,7 @@ pub struct Prefs {
     pub reduce: bool,
     pub swap: bool,
     pub dual: bool,
+    pub activity_first: bool,
     pub volume: u8,
     pub muted: bool,
     pub high: bool,
@@ -108,6 +109,7 @@ impl Default for Prefs {
             reduce: false,
             swap: false,
             dual: true,
+            activity_first: false,
             volume: 40,
             muted: false,
             high: true,
@@ -140,6 +142,7 @@ pub enum Action {
     Dual,
     OneScreen,
     Reconnect,
+    SetActivityFirst(bool),
     GridRefresh,
     GridForget,
     Motion,
@@ -840,6 +843,16 @@ impl Model {
                     Go(Updates),
                 ));
                 rows.push(self.folder_row(None));
+                rows.push(Row::new(
+                    "Lower screen startup",
+                    if self.prefs.activity_first {
+                        "Activity first • Applies on next app start"
+                    } else {
+                        "Auto • Applies on next app start"
+                    },
+                    13,
+                    SetActivityFirst(!self.prefs.activity_first),
+                ));
             }
             Updates => return self.update_rows(),
             TorBox | TorBoxFiles | TorBoxReview | TorBoxDisconnect => return self.torbox_rows(),
@@ -1202,6 +1215,12 @@ impl Model {
                 self.reconnect = true;
                 self.display_status = "Looking for a second display".into();
             }
+            SetActivityFirst(enabled) => {
+                if self.route == Route::Settings && self.prefs.activity_first != enabled {
+                    self.prefs.activity_first = enabled;
+                    self.persist();
+                }
+            }
             Toggle | Swap | Dual | Motion | Rate | Volume(_) => {
                 let p = &mut self.prefs;
                 match a {
@@ -1428,6 +1447,72 @@ mod tests {
         assert_eq!(m.pending_folder, None);
         m.input(Key::Ok);
         assert_eq!(m.pending_folder.take(), Some(2));
+    }
+
+    #[test]
+    fn lower_screen_startup_defaults_to_auto_and_persists_without_reconnecting() {
+        let m = fixture();
+        assert!(!m.prefs.activity_first);
+        let root = m.root.clone();
+        drop(m);
+        let legacy = br#"{"swap":true,"volume":25}"#;
+        fs::write(root.join("preferences.json"), legacy).unwrap();
+        let mut m = Model::new(root.clone());
+        assert!(!m.prefs.activity_first && m.prefs.swap);
+        assert_eq!(m.prefs.volume, 25);
+        m.linked = true;
+        for key in [Key::Left, Key::Ok, Key::Next, Key::Next, Key::Next] {
+            m.input(key);
+        }
+        assert_eq!((m.route, m.cursor), (Route::Settings, 11));
+        let rows = m.rows();
+        assert_eq!(rows[11].label, "Lower screen startup");
+        assert_eq!(rows[11].hint, "Auto • Applies on next app start");
+        m.input(Key::Ok);
+        assert!(m.prefs.activity_first && m.prefs.dual && m.prefs.swap);
+        assert!(m.linked && !m.reconnect);
+        assert_eq!((m.route, m.cursor), (Route::Settings, 11));
+        assert_eq!(
+            m.rows()[11].hint,
+            "Activity first • Applies on next app start"
+        );
+        let stale = m.rows()[11].action;
+        m.input(Key::Back);
+        assert_eq!((m.route, m.cursor), (Route::Home, 7));
+        m.act(stale);
+        assert!(m.prefs.activity_first);
+        drop(m);
+
+        let mut m = Model::new(root.clone());
+        assert!(m.prefs.activity_first && m.prefs.swap);
+        m.go(Route::Settings);
+        m.cursor = 11;
+        m.input(Key::Submit);
+        assert!(!m.prefs.activity_first && !m.reconnect);
+        drop(m);
+        let m = Model::new(root);
+        assert!(!m.prefs.activity_first && m.prefs.swap);
+        assert_eq!(m.prefs.volume, 25);
+    }
+
+    #[test]
+    fn lower_screen_startup_rejects_repeated_taps_on_the_old_value() {
+        use crate::view::View;
+        let mut m = fixture();
+        m.go(Route::Settings);
+        m.cursor = 11;
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            view.draw(ctx, &mut m, Role::Controls, rect, 1.);
+        });
+        let tap = Key::Tap(450., 445.);
+        view.input(&mut m, &[tap, tap], 1., 1.);
+        assert!(m.prefs.activity_first);
+        view.input(&mut m, &[tap, Key::Back], 1., 1.1);
+        assert!(m.prefs.activity_first);
+        assert_eq!(m.route, Route::Home);
     }
 
     #[test]

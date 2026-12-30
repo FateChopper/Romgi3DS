@@ -39,6 +39,8 @@ fn next_id() -> usize {
 static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
 struct Session {
     model: Model,
+    // Keep the startup route preference fixed across dual mode toggles.
+    activity_first: bool,
     audio: Audio,
     start: Instant,
     panels: HashMap<usize, Panel>,
@@ -359,8 +361,8 @@ fn open_other(
                 );
                 // This path uses no activity launch at all. Android may
                 // expose a public presentation even if it blocks new tasks.
-                // On Thor-sized panels try the focus-preserving window first,
-                // even if an activity could swap frames behind the dashboard.
+                // By default Thor uses the focus-preserving window first.
+                // Activity-first launches have no Presentation token.
                 // Unsupported firmware falls through immediately to the task.
                 if let Some(token) = token.filter(|_| !automatic || screen.is_thor_panel()) {
                     if presentation::open(e, a, dest, token)? {
@@ -632,18 +634,22 @@ fn android_main(app: AndroidApp) {
     log::info!("Native window on display {display}, companion={companion}");
     let companion = {
         let mut lock = mutex.lock().unwrap();
-        let data = lock.get_or_insert_with(|| Session {
-            model: Model::new(
+        let data = lock.get_or_insert_with(|| {
+            let model = Model::new(
                 app.external_data_path()
                     .or_else(|| app.internal_data_path())
                     .expect("App files directory"),
-            ),
-            audio: Audio::new(),
-            start: Instant::now(),
-            panels: HashMap::new(),
-            export: None,
-            opening: None,
-            filing: None,
+            );
+            Session {
+                activity_first: model.prefs.activity_first,
+                model,
+                audio: Audio::new(),
+                start: Instant::now(),
+                panels: HashMap::new(),
+                export: None,
+                opening: None,
+                filing: None,
+            }
         });
         // Files launches a standard Activity with a transient grant.
         // Leave the previous grant intact while a copy is already running.
@@ -908,7 +914,7 @@ fn android_main(app: AndroidApp) {
                     launch = Panel::reconnect(&mut data.panels, id, manual, now);
                     probe = now + GRACE;
                     if launch {
-                        next = retry.next(manual);
+                        next = retry.next(manual, data.activity_first);
                         retry = next.map_or(Retry::Detect, Retry::Attempted);
                         let owner = data.panels.get_mut(&id).unwrap();
                         let generation = next_id();

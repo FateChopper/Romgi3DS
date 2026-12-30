@@ -447,6 +447,47 @@ wait_for_presentation_window "$secondary"
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$attempts"
 capture_display thor-dual-return
+
+# Dual screen is still selected. Change Lower screen startup to Activity
+# first, leaving the working Presentation on the attached Thor panel.
+for step in {1..11}; do device_adb shell input -d 0 keyevent KEYCODE_DPAD_DOWN; done
+device_adb shell input -d 0 keyevent KEYCODE_BUTTON_A
+sleep 2
+wait_for_presentation_window "$secondary"
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-startup-setting
+
+# Count only new frames and launches after force-stop. A briefly working
+# Presentation followed by an Activity fallback must also fail this test.
+device_adb shell am force-stop "$package"
+primary=$(frame_count 0)
+previous=$(frame_count "$secondary")
+presentations=$(frame_count "$secondary" "Presentation on display")
+attempts=$(companion_attempts)
+device_adb shell am start --display 0 -n "$package/android.app.NativeActivity"
+wait_for_frame 0 "$((primary + 1))"
+wait_for_frame "$secondary" "$((previous + 1))"
+function check_activity_first() {
+  wait_for_display_top 0 "$package" android.app.NativeActivity
+  wait_for_presentation_window 0 activity
+  wait_for_display_top "$secondary" "$package" "$companion"
+  wait_for_presentation_window "$secondary" activity
+  test "$(companion_attempts)" -eq "$((attempts + 1))"
+  test "$(frame_count "$secondary" "Presentation on display")" -eq "$presentations"
+}
+check_activity_first
+sleep 6
+check_activity_first
+capture_display thor-activity-first
+
+# A startup preference must still allow the host to switch routes manually.
+device_adb shell input -d 0 tap "$tap_x" "$tap_y"
+wait_for_frame "$secondary" "$((presentations + 1))" "Presentation on display"
+wait_for_presentation_window "$secondary"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$((attempts + 1))"
+capture_display thor-activity-reconnect
+
 # The emulator has no personal files. Verify Android can open the system
 # tree picker from Settings, then cancel without granting storage access.
 device_adb shell mkdir -p /sdcard/Download/Roms

@@ -12,19 +12,21 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Keep the old app installed.** Android treats 0.5.8 as a separate app because it uses a new package and signing certificate. It can sit alongside 0.4.1 or Romgi3Ds Test. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
+**Already on 0.5.8?** Skip this checklist and [update in place](#future-updates).
+
+**Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
 Use this checklist once. Android keeps each app’s private data separate, so the new app starts with an empty Library, favorites and queue.
 
 1. **Finish and export files in the old app.** Finish any transfers you want to keep. For each completed file, open **Library → File details → Save to Downloads**. Check the copy in `Downloads/Romgi` using Android Files. Partial files and queued transfers stay in the old app.
-2. **Import your catalogs again in 0.5.8.** Choose **Catalog → Romgi catalog → Import catalog**, or [use the original database or address](../upstream.md#add-a-catalog). For another catalog, open **Catalog → Saved catalogs** and repeat. Recreate favorites with **Y** in title details.
+2. **Import your catalogs again in the new app.** Choose **Catalog → Romgi catalog → Import catalog**, or [use the original database or address](../upstream.md#add-a-catalog). For another catalog, open **Catalog → Saved catalogs** and repeat. Recreate favorites with **Y** in title details.
 3. **Choose a destination.** In the new app, select **Settings → Choose ROMs folder**. Grant access to the parent of your system folders on internal storage or an SD card. This sets the destination for [new eligible downloads](#copy-downloads-to-a-roms-folder-in-beta-058).
 4. **Copy older exports with Android Files.** Copy each file from `Downloads/Romgi` into the matching system subfolder, such as `ROMs/gba`. Create that subfolder if needed. Check the copies before relying on them. Selecting a folder does not import these files into the new Library.
 5. **Reconnect optional accounts.** Enter your [TorBox](#connect-torbox) or [SteamGridDB](#steamgriddb-in-beta-058) key again. Settings and saved keys remain private to each app.
 
 ## Future updates
 
-Future signed releases update 0.5.8 in place. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.9 APK updates 0.5.8 in place. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -49,7 +51,7 @@ Review **Metadata only**, then choose **Import catalog** to download the list. A
 
 1. Open **Settings → Choose ROMs folder**. Check the suggested folder in Android’s picker, or open or create a writable folder such as `ROMs` on internal storage or an SD card. Select the parent of your system folders, then choose **Use this folder** and allow access.
 2. Romgi3Ds remembers your choice. As eligible catalog downloads finish, it copies them into matching system folders or creates missing ones. The original stays in **Library**, so leave space for both copies.
-3. For a game already in the **0.5.8 Library** or a retry, open **Library → File details → Copy to ROMs folder**. Use [Android Files for exports from earlier apps](#moving-from-an-older-app). [See supported files, conflicts and changing folders](../upstream.md#roms-folder-copies).
+3. For a game already in your **Library** or a retry, open **Library → File details → Copy to ROMs folder**. Use [Android Files for exports from earlier apps](#moving-from-an-older-app). [See supported files, conflicts and changing folders](../upstream.md#roms-folder-copies).
 
 ## Get API keys in Beta 0.5.8
 
@@ -95,6 +97,12 @@ Use the buttons along the bottom of the preview if you cannot reach the controls
 | **Swap screens** | Exchanges the preview and controls while keeping both screens active. |
 
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
+
+**Lower screen startup in 0.5.9** · Leave **Auto** selected if the controls appear normally. If the Thor dashboard keeps covering them at launch, try these steps.
+
+1. Choose **Settings → Lower screen startup → Activity first**. This tells Romgi3Ds to try a separate Android activity for the lower panel first. The current session stays unchanged.
+2. With **Dual screen** enabled, fully close Romgi3Ds and reopen it with both screens awake. Returning from the Home screen can resume the same session.
+3. If the activity fails to draw, Romgi3Ds can still try a Presentation window. Use **Reconnect screen** to switch methods now, or select **Auto** and fully restart to restore the default.
 
 **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 

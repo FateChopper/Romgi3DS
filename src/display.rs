@@ -95,9 +95,11 @@ pub(crate) enum Retry {
 }
 
 impl Retry {
-    pub fn next(self, manual: bool) -> Option<Route> {
+    pub fn next(self, manual: bool, activity_first: bool) -> Option<Route> {
         match self {
-            Self::Detect => None,
+            // None lets Android choose by panel size. The startup preference
+            // must never override a known working route or a failed attempt.
+            Self::Detect => activity_first.then_some(Route::Activity),
             Self::Working(route) if !manual => Some(route),
             Self::Working(route) | Self::Attempted(route) => Some(route.alternate()),
         }
@@ -557,8 +559,25 @@ mod tests {
     }
 
     #[test]
+    fn activity_first_only_overrides_initial_detection() {
+        let activity = Some(Route::Activity);
+        let presentation = Some(Route::Presentation);
+        for manual in [false, true] {
+            assert_eq!(Retry::Detect.next(manual, false), None);
+            assert_eq!(Retry::Detect.next(manual, true), activity);
+            let failed = Retry::Attempted(Route::Activity);
+            assert_eq!(failed.next(manual, true), presentation);
+        }
+        let recovered = Retry::Working(Route::Presentation);
+        assert_eq!(recovered.next(false, true), presentation);
+        assert_eq!(recovered.next(true, true), activity);
+        let working = Retry::Working(Route::Activity);
+        assert_eq!(working.next(false, true), activity);
+        assert_eq!(working.next(true, true), presentation);
+    }
+
+    #[test]
     fn reconnect_after_lost_frame_switches_once_while_auto_retries_last_success() {
-        assert_eq!(Retry::Detect.next(true), None);
         for route in [Route::Activity, Route::Presentation] {
             let mut panels = HashMap::new();
             add(&mut panels, 1, 0, false);
@@ -570,12 +589,12 @@ mod tests {
             let retry = Retry::Working(peer.route);
             peer.frames.lost();
             assert!(!peer.frames.visible(now));
-            assert_eq!(retry.next(false), Some(route));
+            assert_eq!(retry.next(false, false), Some(route));
             assert!(Panel::reconnect(&mut panels, 1, true, now));
-            let attempted = retry.next(true).unwrap();
+            let attempted = retry.next(true, false).unwrap();
             assert_eq!(attempted, route.alternate());
-            assert_eq!(Retry::Attempted(attempted).next(true), Some(route));
-            assert_eq!(Retry::Attempted(attempted).next(false), Some(route));
+            assert_eq!(Retry::Attempted(attempted).next(true, false), Some(route));
+            assert_eq!(Retry::Attempted(attempted).next(false, false), Some(route));
         }
     }
 

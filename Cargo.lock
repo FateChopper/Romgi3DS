@@ -1077,7 +1077,7 @@ dependencies = [
 
 [[package]]
 name = "romgi"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "android-activity",
  "android_logger",

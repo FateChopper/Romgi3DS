@@ -2,9 +2,11 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
+**Updating from 0.5.8?** Install the [signed 0.5.9 update](docs/guide.md#future-updates) in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+
 ## Moving from 0.4.1 or Test
 
-**Keep the old app installed.** The new Romgi3Ds icon has a navy border. Android gives 0.5.8 its own storage, so [follow the one-time setup guide](docs/guide.md#moving-from-an-older-app) to import catalogs again, recreate favorites and reconnect accounts. The old queue, private downloads and API keys stay with the old app.
+**Keep the old app installed.** The new Romgi3Ds icon has a navy border. The new app has its own storage, so [follow the one-time setup guide](docs/guide.md#moving-from-an-older-app) to import catalogs again, recreate favorites and reconnect accounts. The old queue, private downloads and API keys stay with the old app.
 
 For each completed file in the old app, choose **Library → File details → Save to Downloads**. In the new app, [choose a ROMs folder](#roms-folder-copies) for future copies. Use Android Files to copy existing exports from `Downloads/Romgi` into the appropriate system subfolders. The new Library tracks downloads made in the new app.
 

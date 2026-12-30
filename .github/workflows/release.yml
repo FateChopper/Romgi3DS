@@ -203,28 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **One-time move to a separate app** · Install **Romgi3Ds-arm64.apk** on an ARM64 device running Android 11 or newer with OpenGL ES 3. The matching **Romgi3Ds-arm64.apk.sha256** file lets you verify the download.
+          **Romgi3Ds 0.5.9 beta** · Android version code 15 · Android 11+ · ARM64 · OpenGL ES 3
 
-          Romgi3Ds 0.5.8 installs alongside 0.4.1 and Romgi3Ds Test. Keep your older app and its data. Each app has separate private storage, so catalogs, favorites, API keys, the download queue and private files stay with the app that created them.
+          **Updating from 0.5.8?** Choose **Settings → App updates → Check now** or install **Romgi3Ds-arm64.apk** over your current app. Android updates it in place. Your catalogs, favorites, queue and Library stay in the app. Use **Romgi3Ds-arm64.apk.sha256** to check a manual download.
 
-          Open the new app, import your catalogs and reconnect any providers you use. To keep accessible copies of completed downloads, use **Save to Downloads** in the older app. Future releases with the same new application ID and signing certificate can update this installation in place.
+          **New for dual screens** · If Android keeps covering the lower controls at launch, choose **Settings → Lower screen startup → Activity first**. Leave **Dual screen** on, fully close Romgi3Ds and reopen it with both panels awake. The app will try a separate Android activity first. **Auto** remains the default.
 
-          **New in 0.5.8 (Android version code 14)**
+          The setting leaves the current session unchanged. If the first method fails to draw, Romgi3Ds can still try the other method where supported. Tap **Reconnect** to switch methods now or **One screen** to recover the controls on the main display. Physical AYN Thor support remains experimental.
 
-          - **Catalog** includes US and UK Switch listings and 4TU homebrew. Import metadata for offline browsing and favorites. Switch aliases in existing catalogs share a single system filter.
-          - **Settings → Choose ROMs folder** connects an internal or SD card folder. New compatible downloads are copied into matching system subfolders. For completed games in this app, use **Library → File details → Copy to ROMs folder**. The private originals stay in Library.
-          - If Android covers the lower controls, tap **One screen** on the preview. The main panel keeps the controls across restarts. Choose **Settings → Reconnect screen** to use both panels again.
-          - Turning off dual mode retires the old lower window immediately. A quick second press after **Swap screens** no longer reverses the swap while the other panel shows the old layout.
-          - **Settings → App updates** checks GitHub at startup at most once every 12 hours. Choose **Check now** anytime or turn off automatic checks. Downloads require a tap. Romgi3Ds verifies the checksum, app ID, version and signer before Android asks for confirmation.
-          - Choose **Get API keys** in SteamGridDB or TorBox settings or above either key-entry keyboard to open the provider’s page.
-
-          Dual screen remains experimental on physical hardware. If Android still covers the lower panel, select **Settings → Reconnect screen**. After ten seconds, note the status under that row, including any display IDs.
-
-          **TorBox** — Rapid presses cannot confirm a transfer before the review appears. Retries recheck the selected file. Pausing or disconnecting stops follow-up requests. If a cloud file's identity cannot be verified on resume, the next retry starts from the beginning.
-
-          **SteamGridDB** — Optional cover art and metadata use a separate connection. Catalogs remain usable offline.
-
-          **Library** — Save to Downloads checks that the file size still matches the completed download before copying.
+          **Coming from 0.4.1 or Romgi3Ds Test?** Keep the older app installed. This release installs alongside it. Look for the navy border on the new icon and follow the one-time setup guide to move your catalogs and files.
           MD
           printf '\n[Source and setup guide](https://github.com/%s/tree/%s)\n\nAPK SHA-256\n\n    %s\n' "$GITHUB_REPOSITORY" "$BASE" "$DIGEST" >> notes.md
           existing=$(gh api "$repo/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
