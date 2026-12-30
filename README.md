@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.22/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.22 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.24/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.24 beta APK for ARM64"></a>
   <br>
-  <strong>Published beta 0.5.22</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Published beta 0.5.24</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.22">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.22/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.24/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0524">New in 0.5.24</a> &nbsp;·&nbsp;
   <a href="#new-in-0522">New in 0.5.22</a> &nbsp;·&nbsp;
   <a href="#new-in-0521">New in 0.5.21</a> &nbsp;·&nbsp;
   <a href="#new-in-0520">New in 0.5.20</a> &nbsp;·&nbsp;
@@ -37,13 +38,13 @@
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Updating from 0.5.8 through 0.5.13?** Install the signed 0.5.22 APK over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
+> **Updating from 0.5.8 through 0.5.13?** Install the signed 0.5.24 APK over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.22/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.24/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -91,21 +92,21 @@ Tap the music icon to mute the menu. **Settings → Reduce motion** turns off wa
 TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/settings), then open **Settings → TorBox → Enter API key → Paste → Done**. Use **Test connection** to check it.
 
 - **My files** lists ready files from your account without a catalog.
-- **Browse → Title → TorBox** checks for a cached match after you confirm. Review the file and size before continuing.
+- **Browse → Title → TorBox** defaults to **Cached only**. Choose **Fetch and download** only if you want TorBox to fetch a missing pack.
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
-## TorBox in the 0.5.24 candidate
+## New in 0.5.24
 
-**Pending release** · Android version code 30. The signed 0.5.22 APK above supports cached catalog packs only.
-
-Once 0.5.24 is released, use **Settings → App updates → Check now** on 0.5.14 through 0.5.22. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
+**0.5.24 beta** (Android version code 30) updates versions 0.5.8 through 0.5.22 in place. On 0.5.14 through 0.5.22, open **Settings → App updates → Check now**. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
 - **Cached only** is the default for catalog files. If TorBox reports **Not cached**, open the item in **Downloads → Review download options**. You can try the cache again or confirm **Fetch and download** on the same queue entry.
 - **Fetch and download** lets TorBox fetch the whole pack and may use an account slot. Only the selected file downloads to Android. After 30 minutes without reported progress, choose **Resume** to try again.
 - Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. This prevents a file in a backup folder from replacing the one you selected.
 - **Cancel download** removes the local job and partial file. TorBox may keep fetching. [Manage a stalled or cancelled transfer](docs/guide.md#torbox-catalog-downloads).
+
+[Peer reviews and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.24.md) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24)
 
 ## New in 0.5.22
 
