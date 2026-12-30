@@ -776,10 +776,10 @@
     "retest0.md": "Integrator independently replayed D1-518-01 using python3 ../review/overlay-red.py | bash in app. Nine failures in 33 with baseline awk, then all 33 passed with bash scripts/test-panel-window.sh. The real polling function under bash ../review/overlay-poll.sh rejected persistent coverage and accepted cleared lower panels. D2-518-01 retest via bash scripts/test-presentation-touch.sh passed all ten. See owners 1, 2 and 4 for diagnosis, independent reproduction, commands and scope.\n",
     "retest8.md": "# D8 · Candidate emulator and package inspection\n\nRun `52767176535` at `f319dabed2207bf106c783b9c0e0b9e45c265bad` passed this artifact review. The integrator verified artifact provenance. I matched the staged tree to `review/tree`, checked the clean unstaged diff and compared `device/log.txt`, the PNGs and `review/device-grid.png` against `scripts/test-device.sh`. No release blocker found.\n\n- All 41 named captures plus the separate folder picker were present, decoded and passed PNG checks. I reviewed thumbnails of all 42. Both covered views showed Android Settings, and both restored views showed Romgi. The synthetic key fields appeared masked. The Switch review, update screen, folder picker and return to Settings matched the script. The log records the Keystore, update and folder self-tests, manual update check and OPEN_DOCUMENT_TREE intent.\n- The four strengthened handoffs correspond to fresh frames on display 2 for Presentation and then Activity after lower touch, display 4 for Activity after controller input, and display 7 for Activity after host reconnect. Input clock checks appeared 29 times for Activity and once for Presentation. The artifact log contains filtered logcat. The window polling states themselves go to job stdout.\n- Displays 2 and 4 each logged stale-window retirement followed by a fresh companion on the same display after Settings coverage. Display 5 acquired the reattached Activity. Two empty R3 probes preserved the Presentation choice until display 6 appeared at 744 × 648. The portrait Presentation redrew on display 7 after wake. Activity-first wake retired one stale window and launched one replacement, allowed by the script. PID 9176 stayed the same. Displays 0 and 7 drew at 14:22:00.819 and 14:22:01.862. R3 later switched to Presentation and the final reconnect from solo produced a new Activity frame on display 7.\n- The filtered log had 54 warnings, all from ActivityTaskManager. Two launch wake-lock expiries at 14:20:59.748 and 14:22:30.585 followed lower Activity teardown. The first preceded the scripted restart and successful return to dual mode. The second followed a successful Presentation frame and preceded the final solo recovery. The prior 0.5.17 emulator log also had two such warnings. The remaining warnings concerned launch timestamps, configuration, task removal or Settings task fragments. No Romgi warning, rejected route, Presentation launch or EGL error, fatal exception, panic or app ANR appeared in the supplied log.\n- The three solo captures show the attached emulator overlay recursively mirroring the host. This also appears in the prior solo capture. Use the activity and frame checks for route evidence. These captures cannot establish physical Thor visibility. The foreign overlay and obscured motion regressions were exercised with synthetic fixtures, not a live malicious overlay.\n\nI independently hashed `candidate/Romgi3Ds-arm64.unsigned`. The SHA-256 matched `review/package-candidate.json` at `a3962883f4a5098f56c4685bf3ae70c86c6cae74eae313a31eceec3539f8a951`. The report lists package `dev.fatechopper.romgi3ds`, 0.5.18 code 24, ARM64, 16 KiB ZIP and ELF alignment, the Presentation gesture JNI export and Java bridge. This unsigned signing input is separate from the x86_64 preview exercised by the emulator. No release signature or physical-device result is implied.\n"
   },
-  "status": "Signed and verified, release submission",
-  "updatedUTC": "2026-12-30T14:42:27.308Z",
+  "status": "Published, verified and closed",
+  "updatedUTC": "2026-12-30T14:50:30.884Z",
   "physicalThor": false,
-  "summary": "Signed APK verified against pinned production identity and tested main contents. Release submission pending.",
+  "summary": "[Signed 0.5.18 ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.18/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.18/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18) · [Website](https://fatechopper.github.io/Romgi3DS/)\n\n90/90 passes. D1-518-01 and D2-518-01 fixed and independently retested. No open review findings. Touch events flagged by Android as obscured at the contact point cancel the gesture on either screen. The lower window test also checks for another app’s overlay above the panel. Display recovery logic is unchanged.\n\nCandidate and main workflows passed. 206 host tests, the synthetic Switch replay, 33 panel fixtures, 10 Java listener checks and 30 dual EGL routes in three layouts passed. The downloaded APK matched the signed file byte for byte. The updater selected 0.5.18 from 0.5.17 and offered no repeat. Pages deployed and all 11 served files matched.\n\nAndroid Settings coverage and recovery passed on simulated displays. Both emulator runs logged two launch wake-lock warnings. The solo capture can mirror the host in the simulated overlay. Point-obscured motion and third-party window ordering were tested with fixtures. Physical Thor visibility, flag delivery and in-place installation on hardware remain unverified.",
   "issues": [
     {
       "id": "D1-518-01",
@@ -826,7 +826,7 @@
     "panel": 33,
     "javaListener": 10
   },
-  "pending": "Check publish/v0.5.18 branch and workflow before acting. Do not build or sign again",
+  "pending": null,
   "integration": "Verified candidate SHA via GitHub git/commits. Staged tree matched remote 0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a. Diff from 785fb5e matched circulated review/changes.diff, SHA-256 cf96e865432692f22c71917d0f5c643101a43b9aa02664e9b633ad7539dee510.",
   "approvals": 90,
   "candidateCI": [
@@ -1110,5 +1110,106 @@
   "publishCommit": {
     "sha": "4e9b679213dc9c948e8cf2cb18ff5626d8c2f3e9",
     "tree": "869210ff25ad1e74df8fa2687c8f0d522d973039"
-  }
+  },
+  "live": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.apk",
+    "bytes": 12108365,
+    "sha256": "851b6604036040f68968edc36e4fd4b0a431d939c8dbba4fc42193d5fc91cb25",
+    "checksum_verified": true,
+    "signed": true,
+    "certificate_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "signature_schemes": [
+      "v3"
+    ],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.18",
+    "versionCode": 24,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "a328b547b0f8c74c598906ee61cb4959efc80d8cf452cd0a5dc7a0347c85dc0b",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "92cf9e7f86b891f30f19f978a95f35813a0986ba84f2bd6dbc6ac671b6fae6e0",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "releaseCI": {
+    "id": 52772705905,
+    "name": "Publish signed Android preview",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      [
+        163341292646,
+        "completed",
+        "success",
+        null
+      ],
+      [
+        163343517655,
+        "completed",
+        "success",
+        null
+      ]
+    ]
+  },
+  "published": {
+    "url": "https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18",
+    "sha": "f319dabed2207bf106c783b9c0e0b9e45c265bad",
+    "prerelease": true,
+    "published": "2026-12-30T14:47:05Z",
+    "assets": [
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.18/Romgi3Ds-arm64.apk",
+        "sha256": "851b6604036040f68968edc36e4fd4b0a431d939c8dbba4fc42193d5fc91cb25",
+        "bytes": 12108365
+      },
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.18/Romgi3Ds-arm64.apk.sha256",
+        "sha256": "65b1347ab49176d6125fbcdf571480bd353d49891731cf0a90b67a857e2a5643",
+        "bytes": 85
+      }
+    ]
+  },
+  "updater": "Verified ReleaseFeed.select live 0.5.17 to 0.5.18 and no repeat",
+  "site": {
+    "docsMain": "f5a1b97d8628959ee7b83e4c3079c2b430c3907e",
+    "pages": "2c4d656c93d0fdb84454725da1730db860884fc2",
+    "deployment": {
+      "id": 52773786257,
+      "sha": "2c4d656c93d0fdb84454725da1730db860884fc2",
+      "conclusion": "success"
+    },
+    "result": "PASS",
+    "url": "https://fatechopper.github.io/Romgi3DS/",
+    "details": "All 11 served files exactly matched staged site via canonical URLs without cache overrides. Preserved .nojekyll and OFL.txt. Only index.html changed on gh-pages."
+  },
+  "openFindings": [],
+  "next": "Inspect newest release first. Do not rebuild 0.5.18 or reapply PR 1 or the rename. Prioritize Thor visibility when Android covers the lower display despite active frame reports. Test overlay conditions separately from Android Settings. Physical behavior unverified."
 }
