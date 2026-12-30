@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8, 0.5.9 or 0.5.10?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published signed beta is 0.5.11 (Android version code 17) and updates the same package in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.11?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published signed beta is 0.5.12 (Android version code 18) and updates the same package in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -67,7 +67,7 @@ A favorite belongs to the catalog where you saved it. Refreshing the same addres
 
 The app encrypts the saved API key in private storage using Android Keystore. It uses TorBox’s authenticated API for account checks, listing and cached adds. TorBox requires the key as an HTTPS query parameter for its download-link request. The app disables redirects for that request and fetches the returned file separately. Saved jobs contain a torrent hash and file path or a pair of TorBox IDs. The key and temporary link stay out of the queue. See TorBox’s [authentication](https://api-docs.torbox.app/docs/authentication) and [torrent](https://api-docs.torbox.app/docs/torrents) references.
 
-### My files identity checks planned for 0.5.12
+### My files identity checks since 0.5.12
 
 Each new **My files** selection records the exact final component of the remote filename, including punctuation, alongside the torrent and file IDs. For example, `sample!.zip` and `sample?.zip` can both save as `sample.zip`. Romgi3Ds checks the original name before requesting a link on the first attempt and each retry. A change to that name blocks the transfer even if the local name, IDs and size still match.
 

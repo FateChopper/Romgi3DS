@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.11** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.11/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.11)
+**Published beta 0.5.12** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.12)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-The signed **0.5.11 beta** (Android version code 17) is available above.
+The signed **0.5.12 beta** (Android version code 18) is available above.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 through 0.5.11?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.12?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -28,7 +28,7 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.11 APK (Android version code 17) updates 0.5.8, 0.5.9 and 0.5.10 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.12 APK (Android version code 18) updates 0.5.8 through 0.5.11 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -88,7 +88,7 @@ Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfe
 
 ### Older My files downloads
 
-**Planned for 0.5.12.** This applies only to unfinished **TorBox → My files** jobs created before 0.5.12. Completed files stay available in **Library**. Direct HTTPS and catalog downloads, including cached TorBox packs, keep their usual recovery steps.
+**Since 0.5.12.** This applies only to unfinished **TorBox → My files** jobs created before 0.5.12. Completed files stay available in **Library**. Direct HTTPS and catalog downloads, including cached TorBox packs, keep their usual recovery steps.
 
 Older jobs recorded a local filename that could match several different remote names. You may see **Old TorBox selection. Refresh My files and select again.** The app keeps the partial file and its resume information, but neither automatic retry nor **Resume** can continue that job.
 
@@ -116,7 +116,7 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
-**Wake recovery planned for 0.5.12** · A check while the lower panel is asleep or disconnected keeps the last working display method for that session. Wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+**Wake recovery in 0.5.12** · A check while the lower panel is asleep or disconnected keeps the last working display method for that session. Wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
 **Lower screen startup in 0.5.9** · Leave **Auto** selected if the controls appear normally. If the Thor dashboard keeps covering them at launch, try these steps.
 
