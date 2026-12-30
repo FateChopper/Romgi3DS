@@ -776,10 +776,10 @@
     "retest0.md": "Integrator independently replayed D1-518-01 using python3 ../review/overlay-red.py | bash in app. Nine failures in 33 with baseline awk, then all 33 passed with bash scripts/test-panel-window.sh. The real polling function under bash ../review/overlay-poll.sh rejected persistent coverage and accepted cleared lower panels. D2-518-01 retest via bash scripts/test-presentation-touch.sh passed all ten. See owners 1, 2 and 4 for diagnosis, independent reproduction, commands and scope.\n",
     "retest8.md": "# D8 · Candidate emulator and package inspection\n\nRun `52767176535` at `f319dabed2207bf106c783b9c0e0b9e45c265bad` passed this artifact review. The integrator verified artifact provenance. I matched the staged tree to `review/tree`, checked the clean unstaged diff and compared `device/log.txt`, the PNGs and `review/device-grid.png` against `scripts/test-device.sh`. No release blocker found.\n\n- All 41 named captures plus the separate folder picker were present, decoded and passed PNG checks. I reviewed thumbnails of all 42. Both covered views showed Android Settings, and both restored views showed Romgi. The synthetic key fields appeared masked. The Switch review, update screen, folder picker and return to Settings matched the script. The log records the Keystore, update and folder self-tests, manual update check and OPEN_DOCUMENT_TREE intent.\n- The four strengthened handoffs correspond to fresh frames on display 2 for Presentation and then Activity after lower touch, display 4 for Activity after controller input, and display 7 for Activity after host reconnect. Input clock checks appeared 29 times for Activity and once for Presentation. The artifact log contains filtered logcat. The window polling states themselves go to job stdout.\n- Displays 2 and 4 each logged stale-window retirement followed by a fresh companion on the same display after Settings coverage. Display 5 acquired the reattached Activity. Two empty R3 probes preserved the Presentation choice until display 6 appeared at 744 × 648. The portrait Presentation redrew on display 7 after wake. Activity-first wake retired one stale window and launched one replacement, allowed by the script. PID 9176 stayed the same. Displays 0 and 7 drew at 14:22:00.819 and 14:22:01.862. R3 later switched to Presentation and the final reconnect from solo produced a new Activity frame on display 7.\n- The filtered log had 54 warnings, all from ActivityTaskManager. Two launch wake-lock expiries at 14:20:59.748 and 14:22:30.585 followed lower Activity teardown. The first preceded the scripted restart and successful return to dual mode. The second followed a successful Presentation frame and preceded the final solo recovery. The prior 0.5.17 emulator log also had two such warnings. The remaining warnings concerned launch timestamps, configuration, task removal or Settings task fragments. No Romgi warning, rejected route, Presentation launch or EGL error, fatal exception, panic or app ANR appeared in the supplied log.\n- The three solo captures show the attached emulator overlay recursively mirroring the host. This also appears in the prior solo capture. Use the activity and frame checks for route evidence. These captures cannot establish physical Thor visibility. The foreign overlay and obscured motion regressions were exercised with synthetic fixtures, not a live malicious overlay.\n\nI independently hashed `candidate/Romgi3Ds-arm64.unsigned`. The SHA-256 matched `review/package-candidate.json` at `a3962883f4a5098f56c4685bf3ae70c86c6cae74eae313a31eceec3539f8a951`. The report lists package `dev.fatechopper.romgi3ds`, 0.5.18 code 24, ARM64, 16 KiB ZIP and ELF alignment, the Presentation gesture JNI export and Java bridge. This unsigned signing input is separate from the x86_64 preview exercised by the emulator. No release signature or physical-device result is implied.\n"
   },
-  "status": "Candidate approved for main",
-  "updatedUTC": "2026-12-30T14:25:58.503Z",
+  "status": "Main CI passed, awaiting signature",
+  "updatedUTC": "2026-12-30T14:38:03.366Z",
   "physicalThor": false,
-  "summary": "90/90 reviews passed with no open findings. QA confirmed all 42 emulator captures and both Android Settings recovery cases. Android logged two wake-lock warnings following lower Activity teardown. Physical Thor unverified. Signed download remains 0.5.17.",
+  "summary": "90/90 reviews, both issues independently retested and no open findings. Candidate and main checks passed including both Android Settings recovery cases, wake, reconnect and fallback. Two Android wake-lock warnings per run. Physical Thor unverified.",
   "issues": [
     {
       "id": "D1-518-01",
@@ -826,7 +826,7 @@
     "panel": 33,
     "javaListener": 10
   },
-  "pending": "Verify main head, main build and emulator runs before signing.",
+  "pending": "Sign main and verify publication",
   "integration": "Verified candidate SHA via GitHub git/commits. Staged tree matched remote 0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a. Diff from 785fb5e matched circulated review/changes.diff, SHA-256 cf96e865432692f22c71917d0f5c643101a43b9aa02664e9b633ad7539dee510.",
   "approvals": 90,
   "candidateCI": [
@@ -942,5 +942,120 @@
       }
     },
     "passChecks": true
-  }
+  },
+  "mainCI": [
+    {
+      "id": 52769795463,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163331354649,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52769795460,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163331354526,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "mainDevice": {
+    "id": 18249014538,
+    "run_id": 52769795463,
+    "name": "Android-display-check",
+    "sha256": "22b012a28f792da850304b3431a4c64d72fe4c636cb1c97993c2f41ee082e497",
+    "bytes": 3880393,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 10,
+        "medianOfMeansMs": {
+          "layout": 0.2475,
+          "render": 29.8815,
+          "swap": 24.4445
+        }
+      },
+      "Controls": {
+        "windowsOf20": 21,
+        "medianOfMeansMs": {
+          "layout": 0.485,
+          "render": 15.319,
+          "swap": 56.187
+        }
+      }
+    },
+    "passChecks": true
+  },
+  "mainBuild": {
+    "id": 18249132762,
+    "run_id": 52769795460,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "c75c9d82ee841a9dce744b1c628c00b32614c9caf756c12e5898b4f9ff3e766c",
+    "bytes": 6872724
+  },
+  "mainUnsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12096914,
+    "sha256": "b086c049d514f26ac3ddb6577eee5e78af4a3b076163384db82c59a346c172ad",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.18",
+    "versionCode": 24,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "a328b547b0f8c74c598906ee61cb4959efc80d8cf452cd0a5dc7a0347c85dc0b",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "92cf9e7f86b891f30f19f978a95f35813a0986ba84f2bd6dbc6ac671b6fae6e0",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "comparison": "All five payload entries, including compression, match. Byte comparison passed after masking ZIP DOS and extended timestamps only."
 }
