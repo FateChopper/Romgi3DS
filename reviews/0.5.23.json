@@ -773,12 +773,13 @@
     "owner8.md": "# D8 · Independent host QA for 0.5.23\n\nThe supplied candidate SHA is bcac8ea5ad828f6dc00444821838668d1c3b88af. I verified that the staged tree equals 11012bcf6121e6ff1bb1f4a0a9025285e036fa50. Local HEAD represents main 277dc6c. Its complete diff matched review/changes.diff byte for byte. There were no unstaged changes or untracked sources. The identity check uses the supplied SHA-to-tree mapping.\n\n## Retests\n\nFrom the candidate folder, `bash review/owner8-check.sh` checked the frozen diff and passed 63 overlapping tests on review/final-tests. See owner8-regression.log. I also ran three independent tests in a temporary copy under review with `source ./env` and `review/run python3 review/owner8-retest.py`. The script verified the source path and fresh compilation with a distinct package suffix. All three passed in owner8-matrix.log. These extra cases are separate from the main suite.\n\n- **D2-523-01.** The stale confirmation, simultaneous navigation and submit, delayed delivery and review visibility tests passed. My test moved from Cached only to Fetch, back and then to Fetch again on both Solo and Controls. A, Submit and the footer tap each rejected events from earlier selections, the exact focus change instant and a future timestamp. A fresh event entered Downloads. The queue had no working transfer key.\n- **D3-523-01, D3-523-02 and D3-523-03.** I intercepted all requests in the test client. With duplicate normalized paths and equal sizes, reversing member order, omitting the pack root or marking one duplicate unsafe never led to a link. Failed, error and dead states overrode both ready flags even at 100% progress. HTTP 200, 400 and 404 cache misses without data produced the local miss message. Plan-limit and unknown errors remained separate, and the synthetic key stayed out of messages. The suite also checked exact member selection, both readiness flags, cancellation, a simulated 30-minute stall and one submission per attempt.\n- **D4-523-01 and D6-523-01.** I held both worker slots and attempted each combination of new addition or existing miss and cached-only or approved fetch. Three consecutive blocked writes left every queue snapshot unchanged in count and permission. A successful unrelated update left the ledger byte-identical. An explicit new attempt then saved the intended choice. Retried jobs retained ID 8 and four partial bytes. The suite also covered a first add with a free slot.\n- **D6-523-02.** The transfer test retained three local bytes with 25% remote progress, kept Back first and showed the local-only warning on final confirmation. Clearing progress restored the byte hint. An ordinary cancellation retained its normal message. Pause, disconnect and cancellation suppressed delayed progress.\n- **D1-523-01.** My owner8-activity.py probe reused D1's Android stubs with separate lifecycle cases and the extracted production attach block. A moved stale launch started one model on the original PR instead of zero, exit 101. On frozen code a failed finish call started no model and did not poll. A second stale launch triggered a regular host launch during its lifecycle drain. One startup and one surviving host panel retained the waiting marker. I also replayed d1-attach.py and the activity_session regression. The cold launch started no model, Files started a host and 100 reattachments reused one model. See owner8-activity-red.log and owner8-activity-freeze.log.\n- **D10-523-01.** I compared workflow notes, candidate instructions and publication text against the UI choices, queue behavior, timeout and remote cancellation limits. The five publication digests matched. I repeated d10-check.py and confirmed five APK and four checksum references per set, at 0.5.22 for the pending candidate and 0.5.23 for publication. Local links and fragments passed in both sets. See owner8-doc.log.\n\n## Full suite\n\n**Host QA passed.** `bash review/suite.sh` exited 0 with Cargo offline and locked. Formatting, Clippy with warnings denied, shell syntax and whitespace passed. All 230 regular Rust tests passed. The one ignored Switch replay passed separately with local fixtures for 128 US, 128 GB and 160 Homebrew titles. Companion and ROM export JVM tests passed, along with 33 panel-window and ten Presentation touch checks. Software EGL exercised all 30 routes in three layouts, live resizing, role swaps and solo fallback. The staged tree and complete diff remained unchanged. See owner8.log, tests.log, snapshot.log, clippy.log and egl.log.\n\nNo new host blocker found. These isolated checks cannot establish Android lifecycle behavior on a device, live provider operations, actual screen visibility, signer identity or publication status. I made no application edits, provider requests, APK builds or signing operations.\n",
     "owner7.md": "# D7 · Graphics and audio · 0.5.23\n\nNo new defect found in the reviewed paths. The working tree includes PR 2 and corrections. The checks below use synthetic data, host layout and a simulated audio endpoint. They cannot establish physical visibility, device performance, actual AAudio behavior or audible output.\n\n## Display and interaction\n\nBoth the Activity loop in `src/android.rs` and `draw` in `src/android/presentation.rs` resolve the role against the shared session. Each window owns its own `Surface`, lays out under the session lock, then renders and swaps outside that lock. The Presentation checks its current host before layout. A retired panel cannot regain authority from a late swap. Hero draws the selected hint. Only Controls or Solo supplies review row hits. The D2 checks for focus changes, stale presses and role replacement passed in the host binary.\n\n- 91 of 91 selected tests passed in `owner7-host.log`, including 39 display tests. After D1 added cold companion rejection, a standalone build of `src/display.rs` passed 40 of 40, including that new case. The counts overlap. A cold companion cannot initialize the session containing the shared audio worker.\n- `owner7-labels.sh` used the app's font, scaling and single-line label code with the list's narrower unfocused row width and the Hero subtitle rules. At 1920 × 1080, 1240 × 1080, 686 × 540, 640 × 320 and 400 × 800, the fetch warning, cancellation warning, cache miss, wait and 100% hints all fit. The longest measured list label was 378.5 points against 447 available at 686 × 540. The 128 GiB Fetch title also fit the list. Hero hints used at most two of three lines. This checks text layout only.\n\n## Progress costs\n\n`src/backend/torbox.rs` waits on a worker. Poll delays step through 2, 4, 8, 16 and 30 seconds with a 30-second ceiling. The 100 ms cancellation check does not send progress every tick. `queue::dispatch` validates a downloading job and forwards each caching notice without saving or cloning the queue. The worker's lookup scans jobs. The model updates a transient map keyed by job ID. A full Jobs notice prunes stale entries with a scan per tracked job, with two worker slots in normal operation.\n\n`View::draw` and `Model::large_window` format at most five Downloads or Library rows on Controls or Solo and one on Hero. Each visible job gets a map lookup. A remote hint replaces an already formatted byte string, so there is some avoidable string work. The bar still uses local bytes. The transfer test retained three of six bytes while displaying 25% remote progress and returned to the byte hint after clearing status. Pause, disconnect and cancellation reject late progress. The large-list fixtures verified five of 4,096 Favorites and one or four of 505 Switch detail rows.\n\n**Optional follow-up.** Select the hint before formatting bytes. Transfer already scans jobs by ID for its detail row and heading. Confirm adds a scan per layout to choose its warning. If large queues show frame delays, profile those lookups on a device before introducing another index.\n\n## Covers and single audio\n\n- `src/art.rs` shares in-flight decode work and keeps texture handles per renderer. `owner7-covers.sh` replaced fetch workers with local channels. A stale completion left the current upload available. Two calls in one pass accepted one texture. Replacing the egui context cleared four handles and rejected a late reply for the same URL.\n- `owner7-audio.sh` ran the current `Session::audio` method and audio worker with simulated NDK handles. After the host lost a swap, a focused, resumed Activity peer with fresh frames maintained one stream through 500 updates. Peer retirement, host recovery, mute, unmute and shutdown produced three opens, three stops, zero remaining handles and peak concurrency of one. Stereo gain reversal and the loop boundary passed separately.\n\n## Replay from the review root\n\n```bash\nsource ./env\n(cd app && ../review/run ../review/host-tests --test-threads 2 art::tests:: audio::tests:: display::tests:: graphics:: view:: model::torbox_ui::tests:: preferred_cover refresh_retains_cached_cover large_lists_format switch_details_limit download_progress queue_fetch uncached_ held_tap_cannot_submit swapping_retires panels_negotiate stick_reconnect hero_reconnect hero_one_screen restored_volume)\nbash review/owner7-labels.sh\nbash review/owner7-covers.sh\nbash review/owner7-audio.sh\nreview/run bash -c 'rustc --edition=2021 -Awarnings --test app/src/display.rs -o \"$TMPDIR/display\" && \"$TMPDIR/display\"'\n```\n",
     "owner1.md": "# D1 · Android lifecycle and lower display\n\nReviewed PR 2 (`27f488f`) and the 0.5.23 integration against main `277dc6c`. One pre-existing startup defect affected the new TorBox wait path. The correction and host regression tests passed.\n\n## D1-523-01 · P2 · A replayed companion could start the queue without a host\n\n**Reporter and owner** D1, Android lifecycle. **Paths** `src/android.rs` (`android_main`) and `src/display.rs` (`activity_session` and its regression test).\n\n**Reproduction.** Start with an empty session. Replay a private companion launch for display 7 with an old launch generation and no document. Count model constructors before the task is rejected. Run `../review/run python3 ../review/d1-attach.py` from the original PR tree and from the corrected app tree. The fixture extracts the production attachment block and uses the real display module with mock Android callbacks and a model constructor counter.\n\n**Expected.** The stale task should close without creating a session. A launcher or Files window can start one. Reattachment while a host is alive should reuse its queue.\n\n**Actual before correction.** The task was retired but started one model. `Model::new` starts the backend. In `src/backend/queue.rs`, restore converts interrupted downloads to queued jobs and dispatch publishes before receiving Stop. With a saved connection, an abandoned task could therefore restart an approved fetch during restoration. A repeated provider submission is a risk inferred from the code. No provider request was made or observed.\n\n**Correction and retest.** The new helper lets a private companion borrow only an existing session. The caller drops the lock before asking Android to finish, then processes lifecycle events through Destroy. If the JNI request fails, returning hands finish to the NativeActivity glue. The existing document exception and independent launcher path remain. The same fixture now reports zero model starts on a cold replay, one unlocked finish, lifecycle polling through Destroy and successful Files startup. Across 100 attach, pause, resume, swap and detach cycles with one live host, it counted one model and preserved a synthetic job marker at 25%. See `d1-attach-red.log` and `d1-attach-green.log`.\n\n## Display and queue checks\n\n- The `display` host filter passed 42 checks before the fix, including 39 display tests. The corrected standalone display module passed 40/40 including `activity_session_rejects_cold_companion_and_reuses_the_host_queue`. See `owner1-display.log` and `d1-display-retest.log`. Scoped formatting and diff checks passed.\n- The Companion JVM fixture passed removal while stopped, display migration, display 0, relaunch and listener cleanup. All 33 synthetic panel-window checks and ten Presentation touch cases passed, including obscured gestures, cancellation and detach. See `owner1-java.log`.\n- Integration filters on the supplied host binary passed 20/20 and 5/5, with some overlap with display coverage. The tests exercised hidden review invalidation, new presses after panel changes, solo and controls review, waiting progress separate from local bytes, and late notices after pause, account disconnect or cancellation. See `owner1-integration.log` and `owner1-queue.log`.\n- In `src/android/presentation.rs`, the worker token guards replacement, stale input and detach. Replacing the same token joins the old renderer before spawning. A different live token blocks another worker. In `src/backend/queue.rs`, the active-job map prevents another worker from starting for the same ID while the live session owns the queue. Display reattachment does not send an Add or Resume action.\n- A paused companion loses its frame lease. A new successful swap is needed to restore the link. A frame cannot prove the screen is unobscured. The display tests cover bounded wake recovery, launcher takeover, independent windows, stale callbacks, route fallback and solo recovery.\n\nThese are isolated host checks and source inspection. The attachment fixture counts model starts and simulates a waiting marker. It does not instrument Android threads, actual EGL swaps, a live TorBox connection or provider-side effects. Emulator and physical handheld validation are separate.\n",
-    "retest0.md": "# Integration checks for 0.5.23\n\nThe parent of PR 2 is 277dc6c5e88a0dfc1e9a05d4f0a4be02e7980a08. I compared the checkout tree with d6aaa0182cadbba7668971186a73a1f1141a3244 and the applied PR with ef522f850e42ece46dcd4d55755c07a4384a5f89. The new changes build on the original PR commit. PR 1 is already merged. The previous signed APK and checksum downloaded from v0.5.22 matched the previous release verification byte for byte. I repeated the prior package, ABI, alignment, checksum and signer checks.\n\nFor D2-523-01, D3-523-01 through D3-523-03 and D6-523-01 through D6-523-02, I copied only the test modules for model, torbox_ui, queue and torbox into a disposable PR 2 checkout. A first attempt reused a shared Cargo test binary and was discarded. I isolated the build with a disposable version suffix and confirmed Cargo rebuilt the PR logic. The following six filters failed against that PR in root-pr.log and passed on 0.5.23. I also ran the same-batch confirmation and delayed-progress checks. All nine selected tests passed on the updated code. No provider requests were made.\n\n```bash\nreview/run review/host-tests catalog_rejects_duplicate_identity terminal_torrent_overrides cached_only_recognizes uncached_retry_upgrades queue_fetch_shows catalog_fetch_rejects catalog_choice_rejects uncached_wait\n```\n\nThe old implementation let confirmation follow a changed selection, accepted an ambiguous file, exposed failed packs with stale ready flags and misclassified an unsuccessful cache-miss envelope. The retry could change permission despite failed persistence, and the final cancellation screen dropped the warning about remote fetches. Owner reports describe the fixes and broader tests. D4-523-01 separately covers a failed first add.\n\nD1-523-01. I independently replayed d1-attach.py on original and final sources. Before, a stale task started a model, exit 101. After, zero starts, finish called without lock, Destroy processed, Files allowed, and 100 reattachments with one host. The risk of restarting an approved fetch is inferred, not a live transfer observation.\n\nD4-523-01. Both security and queue ran separate red reproductions. D6 now rolls back fresh additions on any save error. D4 independently rebuilt the repro with the fix, seeing no runnable job in memory, on disk or after a later update. See owner4.md and owner6.md.\n\nD10-523-01. I reviewed the candidate and the separate five-file publication set. The former describes the current signed release and the pending choice separately, the latter advances to code 29. Only the release notes changed in the workflow. The new notes cover Cached only, Fetch and download, account slots and remote cancellation limits.\nFinal SHA retest. I ran 11 targeted tests on review/final-tests including activity_session, unsaved_new_fetch, consent timing, cancellation, terminal-state, cache miss, ambiguity, retry and progress. All passed.\n"
+    "retest0.md": "# Integration checks for 0.5.23\n\nThe parent of PR 2 is 277dc6c5e88a0dfc1e9a05d4f0a4be02e7980a08. I compared the checkout tree with d6aaa0182cadbba7668971186a73a1f1141a3244 and the applied PR with ef522f850e42ece46dcd4d55755c07a4384a5f89. The new changes build on the original PR commit. PR 1 is already merged. The previous signed APK and checksum downloaded from v0.5.22 matched the previous release verification byte for byte. I repeated the prior package, ABI, alignment, checksum and signer checks.\n\nFor D2-523-01, D3-523-01 through D3-523-03 and D6-523-01 through D6-523-02, I copied only the test modules for model, torbox_ui, queue and torbox into a disposable PR 2 checkout. A first attempt reused a shared Cargo test binary and was discarded. I isolated the build with a disposable version suffix and confirmed Cargo rebuilt the PR logic. The following six filters failed against that PR in root-pr.log and passed on 0.5.23. I also ran the same-batch confirmation and delayed-progress checks. All nine selected tests passed on the updated code. No provider requests were made.\n\n```bash\nreview/run review/host-tests catalog_rejects_duplicate_identity terminal_torrent_overrides cached_only_recognizes uncached_retry_upgrades queue_fetch_shows catalog_fetch_rejects catalog_choice_rejects uncached_wait\n```\n\nThe old implementation let confirmation follow a changed selection, accepted an ambiguous file, exposed failed packs with stale ready flags and misclassified an unsuccessful cache-miss envelope. The retry could change permission despite failed persistence, and the final cancellation screen dropped the warning about remote fetches. Owner reports describe the fixes and broader tests. D4-523-01 separately covers a failed first add.\n\nD1-523-01. I independently replayed d1-attach.py on original and final sources. Before, a stale task started a model, exit 101. After, zero starts, finish called without lock, Destroy processed, Files allowed, and 100 reattachments with one host. The risk of restarting an approved fetch is inferred, not a live transfer observation.\n\nD4-523-01. Both security and queue ran separate red reproductions. D6 now rolls back fresh additions on any save error. D4 independently rebuilt the repro with the fix, seeing no runnable job in memory, on disk or after a later update. See owner4.md and owner6.md.\n\nD10-523-01. I reviewed the candidate and the separate five-file publication set. The former describes the current signed release and the pending choice separately, the latter advances to code 29. Only the release notes changed in the workflow. The new notes cover Cached only, Fetch and download, account slots and remote cancellation limits.\nFinal SHA retest. I ran 11 targeted tests on review/final-tests including activity_session, unsaved_new_fetch, consent timing, cancellation, terminal-state, cache miss, ambiguity, retry and progress. All passed.\n",
+    "retest8.md": "# D8 · Independent Android artifact retest\n\n**Pass for the supplied CI artifacts.** Candidate bcac8ea5ad828f6dc00444821838668d1c3b88af, tree 11012bcf6121e6ff1bb1f4a0a9025285e036fa50. I verified the local tree and full diff again. I used the supplied run-to-artifact mapping and inspected both ZIPs offline. Both SHA-256 values matched. CRCs, unique names, file lists and all extracted bytes matched the archives.\n\n| Run | Artifact | ZIP SHA-256 |\n| --- | --- | --- |\n| ARM64 52832733488 | 18273793931 | `8d570a99a027d8c38ce9968c93330c30bc95c06c0f63b6e6d8bdbae49287e83f` |\n| Emulator 52832733414 | 18274263354 | `f18fb36f13af56f7a393ccf25f2c86eb92e3a35d785db2d73a246e54ad858b0a` |\n\n## ARM64 signing input\n\n- Romgi3Ds-arm64.unsigned is 12,109,438 bytes. Its SHA-256 `b7f9485fb9155ac67d4eae2674062c37f007ad7c6c9a3d12cd0e0f2968dc17b4` matched the adjacent checksum and filename.\n- I ran package.py and independently checked aapt2 badging, zipalign, apksigner verification and binary offsets. The package is dev.fatechopper.romgi3ds, version 0.5.23 code 29, SDK 30/36, GLES 3 and arm64-v8a only. The launcher, permissions, private companion, DEX bridges and JNI exports passed.\n- The uncompressed AArch64 library begins at ZIP byte 16,384. All four ELF load segments use 16,384-byte alignment with congruent offsets and virtual addresses. `zipalign -c -P 16 4` passed. No APK signing block or META-INF entry was present. Verification exited 1 with missing META-INF/MANIFEST.MF as expected for this unsigned input. The final signed APK requires separate verification.\n\n## Emulator evidence\n\nI decoded and visually inspected all 42 distinct PNGs. There were 41 landscape 640 × 320 captures and one 320 × 640 system folder picker. I compared the 396-line filtered log with scripts/test-device.sh and the API 33 x86_64 preview workflow. This is a separate smoke build from the ARM64 input.\n\n- Home, search, offline Switch US review, masked TorBox and SteamGridDB entry, update settings, folder picker and return all had visible content. The log recorded 19 Keystore passes, six update and six folder self-test passes, the manual update check and 29 Activity plus one Presentation input-clock confirmations. The TorBox view is disconnected. There is no live transfer evidence.\n- The smaller overlay moved from display 2 to 0 and the host drew again before Activity returned on 3. The 1240 × 1080 sequence in PID 6409 then went through Presentation, Activity, independent launch, Settings cover and recovery on display 4.\n- **First Thor removal**, log lines 200–219. Display 4 moved to 0. The host presented again after 422 ms. The detached capture shows single-screen controls and no second display. One Activity request on the re-created display 5 produced a fresh frame, with both roles logging timing samples in the same process.\n- **Second Thor removal**, lines 220–233. Display 5 moved to 0 and the same host drew after 384 ms. Detached R3 left two pending Presentation probes 5.009 seconds apart. The new 744 × 648 display 6 presented via Presentation with no intervening Activity attempt. PID 6409 persisted through both removals.\n- **Wake and host recovery.** In PID 7905 the host drew at 20:30:21.174 and the portrait Presentation at 20:30:23.480. Host reconnect produced an Activity frame on display 7. After Activity-first startup in PID 8590, lines 335–349 show the same host and companion threads before and after sleep. The host drew at 20:32:05.314 and display 7 followed 355 ms later, with zero replacement launches during wake. Host R3 later switched to Presentation and the solo reconnect returned to Activity.\n- The log shows 34 first-frame events. The 20-frame timing samples cover 10 Hero and 22 Controls windows. Median window means for layout, render and swap were 0.162, 29.341 and 24.597 ms for Hero and 0.244, 18.029 and 59.677 ms for Controls, rounded to three decimals. These SwiftShader timings do not predict handheld performance.\n\n## Warnings and limits\n\nThere were 60 ActivityTaskManager warnings. These included three duplicate companion finish requests coinciding with removals, two launch wake-lock timeouts and one top-resumed state loss timeout for Android Settings. Twelve force-removal messages coincide with scripted Settings or app restarts. Subsequent host frames or checks continued. I found no Romgi warning or error, fatal exception, panic, fatal signal, app ANR, rejected companion route or Presentation failure in the supplied log.\n\nAndroid overlays visibly overlap the host in dual captures. The single, single-restart and L3-single captures show a recursive mirror inside the attached virtual display. The test script checks for no active lower app window there. Successful dumpsys outputs are not in the ZIP, so I cannot independently replay those focus assertions. The captures and logs establish rendered emulator states. Physical AYN Thor visibility, hardware audio, live services and release signing remain outside this check.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30T20:21:48.294Z",
+  "status": "Candidate approved for main",
+  "updatedUTC": "2026-12-30T20:35:47.186Z",
   "physicalThor": false,
-  "summary": "All ten teams confirmed the final diff. 90/90 reviews passed, no open findings. Android testing pending.",
+  "summary": "90/90 reviews passed with no open findings. QA confirmed display recovery and ARM64 package checks. No physical Thor result.",
   "issues": [
     {
       "id": "D1-523-01",
@@ -854,7 +855,7 @@
     "b219e95cb0bff66105fa1989d72c683f6b3d8c191b23e04f73e22c700a9f0f12  docs/index.html",
     "70428eaff4ad4401be65810597d1e1a4a91d2a2845a5c9945ee4d739683ef2c4  upstream.md"
   ],
-  "pending": "Check chatgpt/review-0523 before any new build. Await candidate Android CI and QA.",
+  "pending": "Verify main head, main build and emulator runs before signing.",
   "integration": {
     "pr": 2,
     "sha": "27f488f323ee02d8070e06e31467dc64e9422a09",
@@ -876,5 +877,162 @@
     "javaProvider": "PASS"
   },
   "webValidation": "Both publication and candidate copies of README and homepage passed 12 Chromium views each, 320, 390, 768, 820, 1024, 1440 widths. One initial click timed out under CPU load. Complete unchanged rerun had zero errors and warnings.",
-  "approvals": 90
+  "approvals": 90,
+  "candidateCI": [
+    {
+      "id": 52832733488,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163546277566,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52832733414,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163546276818,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12109438,
+    "sha256": "b7f9485fb9155ac67d4eae2674062c37f007ad7c6c9a3d12cd0e0f2968dc17b4",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.23",
+    "versionCode": 29,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "c06a447d1ed72307c23c8c7b22b457fe7c805b1fec6706f2b18bb187902ff416",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "7711fbe1f51b0dde74628d7852492a9ac7f525715b8c4e8921076cc33c0fa325",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  },
+  "candidateArtifact": {
+    "id": 18273793931,
+    "run_id": 52832733488,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "8d570a99a027d8c38ce9968c93330c30bc95c06c0f63b6e6d8bdbae49287e83f",
+    "bytes": 6881635
+  },
+  "emulator": {
+    "id": 18274263354,
+    "run_id": 52832733414,
+    "name": "Android-display-check",
+    "sha256": "f18fb36f13af56f7a393ccf25f2c86eb92e3a35d785db2d73a246e54ad858b0a",
+    "bytes": 3882019,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 10,
+        "medianOfMeansMs": {
+          "layout": 0.1615,
+          "render": 29.3405,
+          "swap": 24.5965
+        }
+      },
+      "Controls": {
+        "windowsOf20": 22,
+        "medianOfMeansMs": {
+          "layout": 0.244,
+          "render": 18.029,
+          "swap": 59.6765
+        }
+      }
+    },
+    "passChecks": true,
+    "solo": [
+      "Auto R3 from solo: first request Activity 7 (expected Activity 7)",
+      "Activity-first R3 from solo: first request Activity 7 (expected Activity 7)"
+    ],
+    "wake": "Activity wake companion launches: 0"
+  },
+  "timing": {
+    "../r522/device": [
+      {
+        "screen": 2,
+        "retire_ms": 5115,
+        "frame_ms": 6462
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5231,
+        "frame_ms": 6335
+      }
+    ],
+    "../r522/maindevice": [
+      {
+        "screen": 2,
+        "retire_ms": 5147,
+        "frame_ms": 6045
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5249,
+        "frame_ms": 6658
+      }
+    ],
+    "device": [
+      {
+        "screen": 2,
+        "retire_ms": 5147,
+        "frame_ms": 6269
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5252,
+        "frame_ms": 6064
+      }
+    ]
+  }
 }
