@@ -6,20 +6,20 @@
     "tree": "23e59dc5ff65a8b117f22ec883581b21e8c8c3f1"
   },
   "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
-  "completed": 27,
-  "passed": 27,
+  "completed": 90,
+  "passed": 90,
   "matrix": [
     [
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
       "pass",
@@ -34,28 +34,28 @@
       "pass"
     ],
     [
-      "pending",
-      "pending",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
       "pass",
@@ -70,28 +70,28 @@
       "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass"
     ],
     [
       "pass",
@@ -106,32 +106,95 @@
       "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending"
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       ""
     ]
   ],
   "findings": [],
   "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/view.rs the footer and arrow suppress inactive Switch rows, while src/model.rs compares the live Link for a cloud selection. I reran switch_file_information_has_no_select_prompt, same_title_cloud_replacement_needs_redraw_then_explicit_review, the hidden-panel and rapid-confirmation cases, and swapping_retires_both_panels_old_tap_targets. All passed. A changed row requires redraw and a replacement panel cannot inherit approval.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Traced src/torbox_ui.rs and src/backend/account.rs. Files, Check and confirmed Disconnect clear the listing and retire the matched-only page before the worker reply. Backend::poll invalidates cached indices while busy. I reran settings_refresh_retires_cloud_only_switch_results_before_reply and switch_cloud_index_expires_when_a_refresh_replaces_the_file_list. Both passed with simulated account state shared across panel changes.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "AndroidManifest.xml retains a private picker and companion with no broad storage grant. android/RomFolders.java checks persisted access and active target during enumeration. I reran the Java mock checks for missing grants, depth, caps, closure and disconnect plus all five Rust scanner lifecycle cases including same-label reselection and teardown. The stale account owner test also passed. No device Keystore or actual provider was used.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/backend/catalog.rs the bound ID list limits search before pagination, including FTS. In src/backend/catalog/import/switch.rs regional rows remain metadata and ZIP counts require queue validation. I reran the paging, slot-preserving refresh, malformed sibling digest and usable ZIP count tests, all passing. My separate offline replay found 128 titles per feed, zero US and GB links and 86 HB links. These are synthetic data.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend/queue.rs verifies the full staged file on a worker, checking cancellation on each pass. src/export.rs retains the Activity while a pending MediaStore row is written, then publishes or cleans it up. Both package checksum tests, two cancellation races, selected-folder durability and the export worker length recheck passed locally. MediaStore itself was inspected statically.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/view.rs requests one Hero row and four Game controls. src/switch_ui.rs preserves absolute actions as the Library and cloud groups change under the shared model lock. I reran switch_details_limit_formatting_to_the_visible_window, including one row of 505 and cloud index 1 after deduplication to 504, and audio_tracks_failed_swaps_retirement_and_recovery_across_panels. Both passed. D8's final EGL log also records 30 routes, swap and fallback. Physical timing and audio were not tested.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "I checked scripts/test-device.sh against the display policy. A covered lower Activity needs a fresh frame, top task and single new launch after a retry interval. Detach checks host PID and a single logical display, then rechecks the new destination on reattach. The sleep/wake step checks the actual Presentation surface separately. Bash syntax and all 26 frozen display tests passed locally. I reviewed D8's mock dump cases and independent red and green retests. No emulator result is inferred.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "I compared the staged Cargo and manifest versions, package and companion task affinity. Code 20 and 0.5.14 retain dev.fatechopper.romgi3ds. Both release.yml jobs gate on the specified numeric owner and repository IDs and publication requires verification. My isolated Java run of tests/ReleaseFeedTest.java passed with the renamed URL, version transition, old-path rejection and canTryWindow checks. This covers stubbed host behavior only, with signing and installation separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "I verified all five D10 source digests and checked docs/guide.md and upstream.md against RomFolders.java for root and immediate aliases, 16 subfolders, 32768 entries and 4096 files. The guide preserves focused L3/R3 recovery, separates frame arrival from foreground visibility, and directs older clients to keep the app installed. README and docs/index.html distinguish published 0.5.13 and pending 0.5.14. The frozen Settings warning and recovery shortcut test passed.",
+      "verdict": "pass"
+    },
     {
       "reviewer": 2,
       "owner": 1,
@@ -193,6 +256,132 @@
       "owner": 10,
       "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
       "evidence": "Compared docs/guide.md and docs/index.html with src/catalog_ui.rs and src/switch_ui.rs. Matched games, All sources, scan and separate cloud review correspond to real actions. The frozen controller test passed for both retail feeds. Checked the manual in-place guidance, published 0.5.13 and pending 0.5.14 boundaries against D10's rebase report.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/android.rs defers SwitchScan polling to the shared session after folder operations. In src/android/folders.rs a new selection drops the receiver and clears local names without altering the account. D1's same-label and teardown channel tests passed in d1-scan.log. My frozen run passed the resumed companion and hidden cloud review tests. Real window visibility remains outside host scope.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/view.rs suppresses the arrow and footer Select for inert Switch rows. src/model.rs binds SwitchCloud to the complete live Link. I reran the D2-01 hit-map test and the same-title file ID replacement test. Only Scan offered Select, stale inputs were ignored and the replacement required a new transfer review.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Inspected src/vault.rs record bounds, provider separation, src/backend/account.rs session ownership and src/backend/torbox.rs link validation. Frozen tests passed for malformed records, independent provider disconnect, late-session writes, duplicate member IDs and encoded bearer rejection. Android Keystore itself needs a separate runtime check.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/backend/catalog.rs the optional digest must be text with 64 hex digits and no NUL. src/backend/catalog/import/switch.rs validates fixed 4TU ZIP links through the queue before counting. I reran both D5 fixes and the opt-in synthetic replay. Each regional feed had 128 listings and zero download links, homebrew had 128 and 86 respectively.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend/queue.rs rejects SHA-256 on cloud jobs, binds the original name and distinct local leaf, and excludes personal cloud files from automatic filing. I reran the direct revision, persisted cloud name, disconnect, filing exclusion and export length tests. All passed. The full resumed-file check in final-regressions.txt covers the staged prefix before publication.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/backend.rs the title index is invalidated before account polling while busy and on Library snapshots. src/switch_ui.rs keeps original file indices across windowing. The frozen D7-01 test passed one of 505 rows, then 504 total retaining cloud index 1 after deduplication. The mocked account replacement, cover fallback and panel audio recovery tests passed too.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "scripts/test-device.sh guards the emulator preview, cancels the US review without import and checks the provider key-page smoke log with host focus. Bash syntax passed. I compared retest8-final.md with the frozen executable hash and independently reran D3-01 for Files, Check and Disconnect. All three retired stale matches before reply. This does not establish a CI or device result.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "android/ReleaseFeed.java uses the renamed feed and exact asset path with automatic redirects disabled. tests/ReleaseFeedTest.java rejects the old URL and accepts 0.5.13 to 0.5.14 once. d8-frozen-extra.log records the offline Java self-test pass. I matched Cargo versions to manifest code 20 and both release.yml ID guards to the brief. Signing and publication are separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Verified all five rebased document digests. docs/guide.md and upstream.md match the four filename extensions, optional ready-file lookup with separate review, and direct 4TU ZIP behavior including legacy MD5 as revision only. README.md and docs/index.html distinguish 0.5.13 assets from 0.5.14 under review. Manual migration matches the old feed redirect limitation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/android.rs folder commands take precedence over polling. src/android/folders.rs drops the receiver on a changed selection ID, and android/RomFolders.java checks persisted access and active target. Re-ran review/d1-scan.sh (5/5, including same-label reselection and teardown) and d4-scan.sh (grant loss, bounds and disconnect passed). Mock provider only.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "D2-01 in src/view.rs hides Select and the arrow for Action::Nothing on Switch file screens. Inspected src/model.rs row identity for SwitchCloud. Frozen switch_file_information_has_no_select_prompt and same_title_cloud_replacement_needs_redraw_then_explicit_review passed, preserving real scan actions and separate confirmation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "D3-01 in src/torbox_ui.rs reapplies the active filter when Account::send clears a listing. Frozen settings_refresh_retires_cloud_only_switch_results_before_reply passed for Files, Check and Disconnect. src/switch_ui.rs also checks live account, active retail slot and exact cloud ID before review. Mocked server error redaction passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "D5-01 and D5-02 in src/backend/catalog.rs and src/backend/catalog/import/switch.rs reject malformed text or BLOB digests and validate derived ZIPs before counting. Frozen sibling and usable ZIP regressions passed, retaining two valid siblings and one usable package out of three. Separate replay yielded 128 titles per feed, zero regional downloads and 86 homebrew links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend/queue.rs verifies the synced partial from byte zero before Queue::finish may publish. Frozen package_checksum tests passed for a corrupt resumed prefix, full replacement, revision identity and rejection on cloud links. Also passed folder binding and open-handle export length tests. src/export.rs marks MediaStore pending until copy succeeds. No device export tested.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "D7-01 in src/backend.rs and src/switch_ui.rs retains absolute ready-file indices, filters duplicates with same_download and clears cached matches on library change or account refresh. Frozen window regression passed for 1 of 505 rows, 4 controls and cloud index 1 after deduplication. Mock refresh invalidation in src/backend/account.rs passed. No device timing claim.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Matched the frozen executable SHA-256 against review/final-bin.txt and inspected review/run-qa.sh, final-host.txt and the nine targeted regressions. Independently reran 37 passing host cases plus the ignored replay in d4-frozen.log. scripts/test-device.sh passed bash -n and guards the emulator serial and preview ID, then cancels the picker without a grant. Android CI remains separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Checked .github/workflows/release.yml for both canonical numeric IDs, verify-before-publish, pinned signer and digest recheck. AndroidManifest.xml preserves the package, private callback and disabled backups at 0.5.14 code 20. Re-ran tests/ReleaseFeedTest.java with host stubs. The renamed asset was accepted, old path rejected and same version skipped. No signing or installation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Verified all five hashes in review/d10-rebase-digests.txt and inspected D10-01 and D10-02 guidance in docs/guide.md, docs/build.md, README.md, docs/index.html and upstream.md. Published APK links remain on 0.5.13 while 0.5.14 is under review. Manual in-place migration, optional folder and account checks, explicit cloud review and legacy MD5 limitations agree with the code.",
       "verdict": "pass"
     },
     {
@@ -259,6 +448,132 @@
       "verdict": "pass"
     },
     {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/android.rs and src/android/folders.rs settle folder commands before polling scans. A different selection drops the old receiver and sets the matching filing token, while loading preserves pending work. My frozen busy-folder and serial filing reruns passed. D8's five mocked lifecycle checks include a late same-label result and teardown.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/view.rs suppresses the Select hit and arrow on inert Switch rows. src/model.rs compares the live Link for cloud actions. I reran all three focus tests, same-title replacement, rapid review confirmation and completed transfer redraw. All passed, covering both unintended starts and exports after a row changes.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/torbox_ui.rs retires cloud-only results when account commands clear the listing. src/backend/account.rs retains the exact remote leaf separately from the local destination. The delayed Files, Check and Disconnect test passed, as did the mocked replacement and legacy queue tests, preserving completed Library matches without reviving an obsolete selection.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "android/RomFolders.java constrains enumeration to the grant root and immediate Switch aliases, filters partial and virtual documents and returns names only. I checked the provider mock's cap and disconnect results and reran signed CDN, resume validator and personal-file exclusion tests. No signed link was persisted and personal cloud files remained ineligible for automatic filing.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend/catalog.rs filters NUL and BLOB digests before row decoding. src/backend/catalog/import/switch.rs uses queue validation before counting a package. I reproduced both corrected outcomes on the frozen binary, two usable sibling links and one usable ZIP in three listings. My synthetic replay produced zero US and GB transfers and 86 homebrew links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend.rs invalidates the cloud index on a jobs snapshot and refresh, groups by torrent and member, then applies Job::same_download. I reran src/switch_ui.rs's 505-row case. The one-row window selected Job(250), the four-row view retained original indices and a duplicate completion reduced the total to 504 with SwitchCloud(1) still selectable.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "review/run-qa.sh records the rebuilt executable digest and separates the optional replay from ordinary tests. I checked that digest, repeated all nine named regression cases within 43 targeted passes and ran the replay separately in d6-frozen.log. scripts/test-device.sh passed bash -n. Its picker cancels before a grant, so provider export and device runtime remain separate checks.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Cargo.toml, Cargo.lock and AndroidManifest.xml agree on 0.5.14, code 20, with the production package retained and ring declared for queue SHA-256. I checked both pinned repository and owner gates in release.yml, the new asset prefix in android/ReleaseFeed.java and old URL rejection in tests/ReleaseFeedTest.java. D8's stub self-test passed. Signing and upgrade execution are separate gates.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "I verified all five rebased document digests. docs/guide.md and upstream.md match the staged scanner and queue on exact base IDs, personal file review, same-list refresh, ZIP export and optional SHA-256 before completion. They distinguish legacy MD5 revision identity from verification. README.md and docs/index.html keep the signed 0.5.13 links separate from the candidate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/android.rs keeps one Audio and SwitchScan in Session. src/android/folders.rs polls with try_recv and discards a changed selection's receiver, keeping provider work off layout. The frozen audio_tracks_failed_swaps_retirement_and_recovery_across_panels test passed. D1's five mock scan cases also passed in d8-frozen-extra.log. Hardware focus remains untested.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/view.rs uses hide_inactive for both the arrow and footer while preserving row navigation. I reran all three focus_tests. The 900 × 600 hit map at (815,569) excludes title ID and local name but includes Scan. ZIP and cloud actions replacing a previous row both required a redraw. D2-01 passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/torbox_ui.rs reapplies the active filter as soon as an account action clears a populated list. src/backend/account.rs and src/backend.rs retire cached indices before polling a busy account. My frozen runs passed the three pending-operation paths for D3-01, the two-to-one refresh with a different title, and the same-name replacement redraw test.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "android/RomFolders.java sends only eligible display names from the root and immediate Switch folders. Its scanner rejects partial and virtual documents. The frozen mock provider log covers grants, depth and caps. src/art.rs rechecks HTTPS and credentials on redirects and registers textures as Cover. My checks_redirects_and_direct_urls and recognized-storefront image tests passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend/catalog/import/switch.rs accepts a fixed storefront JPG path and derives 4TU icon paths from restricted IDs. I reran both artwork tests plus D5-01 and D5-02 for malformed sibling digests and usable link counts. All passed. My separate synthetic replay yielded 128 titles per feed, zero US and UK download links, and 86 HB links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "src/backend/queue.rs verifies the entire staged file on the transfer worker and clears partial data and validator on mismatch. I reran both package_checksum tests, the visible-job progress test and export-redraw test. All passed. Progress preserves identity while a newly completed action requires fresh controls.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "I verified the frozen executable SHA-256 against final-bin.txt and reran D7-01. It returns one of 505 rows, four across the boundary and 504 total after deduplication. src/capture.rs exercises rapid reversal and resizing, and final-egl.txt records 30 routes in three layouts. scripts/test-device.sh checks surface visibility separately from frame logs. The synthetic window parser log cannot establish physical placement.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "AndroidManifest.xml retains required GLES 3 and optional touchscreen and gamepad with version 0.5.14 code 20, matching Cargo version. .github/workflows/release.yml gates publication on verify, including dual_test and ARM64 build. tests/ReleaseFeedTest.java rejects the prior asset path and checks 0.5.13 to 0.5.14. The frozen Java stub run passed. No signing or runtime verdict.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "I verified all five files against d10-rebase-digests.txt and inspected the 320–1440 px browser results. docs/index.html separates published 0.5.13 from 0.5.14 under review. docs/guide.md matches the rendered Matched games, Scan ROMs folder and 4TU controls and retains the old Switch anchor. Manual upgrade guidance uses the renamed project. D10-01 and D10-02 remain resolved.",
+      "verdict": "pass"
+    },
+    {
       "reviewer": 8,
       "owner": 1,
       "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
@@ -320,16 +635,142 @@
       "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
       "evidence": "I compared README.md, docs/guide.md, docs/build.md, docs/index.html and upstream.md with main2. The inherited manual upgrade guidance and published 0.5.13 assets remain intact. The candidate distinguishes 4TU ZIPs from retail filename matches. All five frozen digests matched and the static link and version checks passed, with only generated code-line anchor warnings.",
       "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Checked src/android.rs and src/android/folders.rs against android/RomFolders.java. The scanSwitch JNI descriptor accepts Context and long, returning String. Folder commands precede host scan polling, and selection changes drop the prior receiver. All 26 display host tests and explicit scan/disconnect passed in d9-frozen.log. Physical routing remains separate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/view.rs and src/model.rs, inactive Switch rows lose Select and arrow while SwitchCloud uses Link identity. The three focus tests passed, including the 900 × 600 D2-01 hit check and redraw after a pending control changes. The same-title replacement and rapid confirmation tests also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Traced src/torbox_ui.rs, src/backend/account.rs and src/switch_ui.rs. Clearing a populated account list reissues the matched filter, and cloud selection requires an exact title and current slot before review. D3-01 Files, Check and Disconnect pending-reply regression and mock account replacement passed offline.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Checked AndroidManifest.xml, src/vault.rs and android/AppUpdate.java across the rename. Private picker and installer receiver, disabled backups, stable provider aliases, package/signer checks and final byte verification remain intact. Four host vault checks passed including production/smoke separation. No Android Keystore operation was assumed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Reviewed src/backend/catalog.rs and src/backend/catalog/import/switch.rs. The optional digest predicate excludes NUL and BLOB values before decoding. Queue validation precedes link counts. D5-01 and D5-02 passed. I replayed synthetic feeds with the frozen executable and got 128 titles each, 0 US/GB links and 86 HB links.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "In src/backend.rs and src/backend/queue.rs the optional digest defaults to absent for older records. The locked ring dependency supports checking the synced staged file before publication. Both package_checksum tests passed, including rejection and cleanup of a corrupt resumed prefix, a fresh 200 and revision-aware queue restore.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Checked src/view.rs, src/switch_ui.rs and src/backend.rs for the single-row hero and four-row controls across Library and cloud boundaries. D7-01 passed on 505 rows, then 504 with the duplicate removed and original cloud index 1 preserved. The refresh invalidation and src/audio.rs stereo gain tests passed on host.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Compared .github/workflows/device.yml to scripts/build-android.sh and scripts/test-device.sh. API 33 x86_64 uses the preview package and smoke-only ReleaseFeedTest.java, with startup self-test log gates. Both scripts passed bash -n. Verified final-bin.txt SHA-256 and independently passed the nine final-regressions.txt cases among 61 host passes plus separate snapshot replay. Emulator CI is a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Verified all five documentation digests against d10-rebase-digests.txt. README.md, docs/guide.md, docs/index.html and docs/build.md distinguish published 0.5.13 from candidate 0.5.14 code 20 and preserve manual in-place guidance for the old feed. upstream.md accurately limits SHA-256 claims and treats MD5 only as a revision key.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Traced host-only scan polling in src/android.rs and selection changes in src/android/folders.rs. Switching grants drops the receiver and clears old names. The explicit scan, empty wake and fresh companion frame tests passed in d10-frozen.log. The five mock lifecycle cases in d1-scan.log support the guide's rescan instructions. Physical Thor visibility remains unverified.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Compared docs/guide.md navigation with src/catalog_ui.rs, src/switch_ui.rs and src/view.rs. The two regional feeds expose Matched games and All sources, and the folder names are informational. Replayed D2-01 at 900 × 600. Only the scan action offered the Select target. Both feed filters and same-name replacement redraw tests passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Checked the optional account workflow in src/backend/account.rs, src/torbox_ui.rs and src/switch_ui.rs. The exact current remote leaf opens review without queuing a transfer. Files, Check and Disconnect removed the cloud-only result before reply in my D3-01 rerun. The replacement index and same-title confirmation regressions also passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Compared upstream.md scan scope with android/RomFolders.java. The scanner checks selection and grant, enumerates display names without reading files, and limits immediate aliases, entries and eligible names to 16, 32768 and 4096. D4's mock provider log covers rejected grants and disconnect. I reran all four src/vault.rs host tests and the disconnect pause test successfully. No Android Keystore execution inferred.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Reviewed src/backend/catalog.rs and src/backend/catalog/import/switch.rs against both provider descriptions. Typed digest filtering and validation before counting ZIP links match the D5-01 and D5-02 tests, which passed again alongside favorite-slot refresh and pre-pagination filtering. My offline 128-row-per-feed replay returned zero US/GB links and 86 HB links, consistent with listing-only regional data.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Checked the guide's checksum and Library promises against src/backend/queue.rs and the export path. The whole staged file is checked before completion when SHA-256 exists. The resumed-prefix failure, valid resume, full replacement, changed revision and export length tests passed. Legacy revision values do not claim publisher verification, and completed Library matching survived account absence.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Traced src/view.rs, src/model.rs, src/switch_ui.rs and src/backend.rs from the panel's row request to the indexed result. My D7-01 rerun passed for one row of 505, four controls, and 504 after deduplication with cloud index 1 preserved. The src/display.rs audio eligibility regression passed. final-egl.txt records 30 host routes, separate from hardware timing and audio output.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Matched .github/workflows/device.yml API 33 and scripts/test-device.sh to docs/build.md. The smoke script cancels the offline US review and distinguishes frame, top activity, panel and process checks across 13 seconds detached. Bash syntax passed. Reviewed D8's four retest notes and final-regressions.txt, and independently reran 33 targeted tests plus fixture replay on the matching executable. Device CI remains a separate gate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "f34ab496224a1111212f7b6e7ab1ad81f94e84ec",
+      "evidence": "Compared AndroidManifest.xml code 20, Cargo.toml and Cargo.lock version 0.5.14 with release.yml and android/ReleaseFeed.java. Both release jobs use the verified repository and owner IDs and publication depends on verification. tests/ReleaseFeedTest.java covers 0.5.13 to 0.5.14, no repeat and old-path rejection. The logged Java self-test passed. Candidate links correctly stay at 0.5.13 pending signed release verification.",
+      "verdict": "pass"
     }
   ],
   "tree": "6039700cdf6be5f7cc5873ab9fc1d264705c0abe",
-  "status": "Host QA passed, reviewing",
-  "updatedUTC": "2026-12-30T08:18:31.533Z",
+  "status": "90 of 90 passed, awaiting Android display validation",
+  "updatedUTC": "2026-12-30T08:23:04.316Z",
   "candidateCI": {
     "build": {
       "id": 52710077868,
       "job": 163129852946,
-      "conclusion": null
+      "conclusion": "success"
     },
     "device": {
       "id": 52710077925,
@@ -338,6 +779,7 @@
     }
   },
   "outputs": {
+    "build.txt": "Verified dev.fatechopper.romgi3ds 0.5.14 code 20, 13 required DEX classes, private components, arm64-v8a ELF exports, offset 16384, PT_LOAD alignments [16384, 16384, 16384, 16384]\nVerified dev.fatechopper.romgi3ds/dev.fatechopper.romgi.Companion with task affinity dev.fatechopper.romgi3ds.lower\n886173f849f8e09ead328c6117e696468c35247c2c03f48f8067b7ee32d4d9d6  Romgi3Ds-arm64.unsigned\n",
     "final-egl.txt": "   Compiling romgi v0.5.14 (/workspace/scratch/ea72bada65b4/run514/app)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.63s\n     Running `/workspace/scratch/ea72bada65b4/run514/target/debug/examples/dual_test`\nPassed all 30 routes in three layouts and live resizing.\nPassed both display roles, screen swap and single-screen fallback.\n",
     "owner1.md": "# D1 · Android lifecycle\n\nReporter D1. No confirmed new lifecycle defect in the combined app. Host tests and source review only. No claim of Android execution, visible window placement, physical Thor wake, or provider behavior.\n\n## Review and evidence\n\n- Compared src/display.rs and src/android/presentation.rs with main and the shared base. Both files are unchanged. In src/android.rs the scan state belongs to Session, initialized once and removed when the last panel leaves. A non-companion with an active window takes folder work under the session mutex. A pending folder command or due resume poll takes priority over polling scans. Inactive, finishing and retired activities do not enter that scan loop. Presentation workers check owner generation and disallow reusing inputs before visible frames. Display lookup keeps the last display on failure. Only fresh successful EGL swaps establish frame status.\n- Traced src/android/folders.rs SwitchScan::poll, select and apply, AndroidApp clone lifetime in vendored android-activity 0.6.2, and android/RomFolders.java scanSwitch. JNI runs on a scan worker with a cloned AndroidApp holding a global Activity reference. The Java scanner uses application context and checks the selected target before and during listing. A changed folder identity discards the receiver even when the label matches. A session that survives host replacement can retain results for an unchanged selection. Scan completion does not initiate a display launch.\n- From run514 after sourcing env with isolated TMPDIR, ran target/debug/build/romgi/170d773e906a9ea5/out/romgi-170d773e906a9ea5 display::tests:: --test-threads=1. All 26 passed in d1-display.log. Cases include hidden owner replacement, failed and stale frames, pause and fresh lower swap, co-located host relocation, empty wake probes, independently launched lower windows and overlay cleanup, covered Activity recovery, one-screen retirement, late generations, and same-display Activity fallback after Presentation refusal or exception.\n- Ten additional tests passed in d1-ui.log with the same executable. Filters were model::switch_ui, model::tests::busy_folder, model::tests::folder_settings, model::torbox_ui::tests::hidden_cloud_review and model::torbox_ui::tests::rapid_confirmation. These include stale controls, exact matches and explicit scan handling.\n- From run514 with env sourced, bash review/d1-scan.sh passed 5/5 in d1-scan.log. The harness compiles actual SwitchScan and apply extracted from app/src/android/folders.rs with a stub JNI endpoint and minimal model. It injects a queued result before disconnect, a late result after same-label reselection, an unchanged selection on resume, last-window teardown, and a disconnected worker. It verifies a fresh successful scan for the new selection. These are deterministic channel and selection tests, separate from Android lifecycle instrumentation.\n\n## Suggestions\n\nOn a physical Thor, start a scan with a slow local provider, cover the lower window, recover with R3, then sleep and wake. Check actual top windows separately from frame logs. Repeat disconnect and reselect during listing to confirm the previous names stay absent. Provider stalls remain unmeasured.\n",
     "owner10.md": "# D10 · Documentation and local Pages preview\n\nReporter and owner D10. Merged the Switch and rename documentation over the published 0.5.13 tree in README.md, upstream.md, docs/guide.md, docs/build.md and docs/index.html. No network, repository writes outside those five documentation files, signing or external transfers. Physical AYN Thor visibility is unverified.\n\n## Defects addressed\n\n- **D10-01 · P2 · README.md, docs/guide.md, docs/build.md, docs/index.html.** Compare the old links against the canonical project and follow the upgrade instructions for a 0.5.8–0.5.13 installation. Expected the new project address and a manual in-place path. Old links and advice to use the previous address could leave users unable to update. Replaced project, release, badge and review URLs, updated the Pages path, and documented the signed in-place update after the rename. Kept the independent original upstream URL.\n- **D10-02 · P2 · README.md, upstream.md, docs/guide.md, docs/build.md, docs/index.html.** Compare the source list instructions with src/catalog_ui.rs, src/switch_ui.rs, src/model.rs, src/backend.rs, src/backend/catalog/import/switch.rs and android/RomFolders.java. Expected clear release boundaries and instructions for direct ZIPs, exact title-ID matching and saved-list refresh. Existing main described all Switch imports as listings only. The older snapshots also predated the 0.5.13 release. Updated all five files, preserved historical notes, the legacy guide anchor and published 0.5.13 assets, and marked 0.5.14 (code 20) under review. Clarified optional SHA-256 verification, legacy revision keys, Library and local filename checks, optional recent ready TorBox files and separate review.\n\n## Checks\n\nFrom run514, python3 review/d10-check.py passed all five files for local links, anchors, current asset versions, canonical project paths and whitespace. The extra audit flags only Pandoc-generated code line anchors in docs/build.md as unnamed links. These anchors are absent from the source. External destinations were not opened.\n\nThe initial browser process stalled and was stopped. The full retry passed using `CHROMIUM=$PWD/../page-qa/chrome python3 page-qa/check.py --repo \"$PWD/app\" --require-browser` with Playwright API logging. Chromium 131.0.6778.0 reported zero errors and zero warnings. See review/d10-retry.log and page-qa/out/report.json. README and site renders passed at 320, 390, 768, 820, 1024 and 1440 px, including all eight FAQ toggles, preview switching, local images, navigation, no-script site fallback and SVG bounds checks. Inspected the mobile page and expanded Switch answer visually. External badges were blocked by design.\n\n## Rebase retest on main 4a9afa56058892fc71cbd240741cdef8804bc307\n\nD10-01 and D10-02 remain resolved. Compared all five files against main2 and confirmed the former and current API and asset URLs in android/ReleaseFeed.java, with redirects disabled. The README, guides and site retain explicit manual update guidance for 0.5.8 through 0.5.13 and signed 0.5.13 download links. Verified the new 0.5.14 source instructions against the actual source filters, scanning labels, accepted file extensions, favorite behavior and checksum conditions. See review/d10-rebase-verification.log. No source changes during retest.\n\nReran python3 review/d10-check.py. All five files passed with the same generated code-line anchor warnings only. Reran the full offline Chromium command above against the rebased files, with 25 site links, 12 page/width combinations, all eight FAQ disclosures and six no-script checks. Zero errors and zero warnings. Visually inspected the new signed update instructions at 320 px. See review/d10-rebase-check.log, review/d10-rebase-browser.log and page-qa/out/report.json. All five documentation digests verified against review/d10-rebase-digests.txt after QA.\n\n## Suggestions\n\nNone outstanding.\n",
@@ -355,7 +797,7 @@
     "retest8-pre.md": "# D8 · Independent retests after integration and rebase\n\n## D3-01 · D3, P3 · PASS\n\nI compared src/torbox_ui.rs and src/switch_ui.rs with D3's patched working copy. They matched byte for byte. I reviewed the test and fix patches. The Settings account path now reapplies the active Switch filter immediately when a previously populated file list clears.\n\nWith a private TMPDIR I ran settings_refresh_retires_cloud_only_switch_results_before_reply against the saved review/tmp3/d3-red-bin. Its SHA-256 matched D3's 8cf371a97e7228861e61c794edde3ffaf9d3e65f87eb943154b5749906ce046a. The test exited 101 at src/switch_ui.rs:432 with a stale cloud-only game visible while Files was pending. The same test from app via `cargo test --offline --locked --lib settings_refresh_retires_cloud_only_switch_results_before_reply` compiled 0.5.14 and exited 0, one pass, 184 filtered out. That host binary had SHA-256 5fa897d6b21de908589b67a8ef37ba70e440c885da60cdcdd4f20f8f7c810fe8. See d8-pre.log.\n\nThe passing test covers My files, Test connection and confirmed Disconnect in separate iterations. It withholds polling and requires Browse to retain the Matched games filter but lose the cloud-only result before each response. This synthetic delayed-reply check used no account credentials.\n\n## D10-01 · D10, P2 · PASS, already corrected on main2\n\nI compared README.md, upstream.md, docs/guide.md, docs/build.md and docs/index.html across main, main2 and app. The original main contained 56 old owner or Pages path occurrences. main2 had already removed them and explained the in-place manual upgrade. The rebased candidate preserves zero stale paths, all nine canonical download references still point at v0.5.13, and the original caprado/romgi URL is intact. I checked the guide's advice to keep the installed 0.5.8–0.5.13 app and verify a newer signed APK against the new project address in android/ReleaseFeed.java. Treat the rename correction as inherited from main2, not a new defect there.\n\n## D10-02 · D10, P2 · PASS\n\nmain2 still described all three imports as metadata only and had no 0.5.14 instructions. This was appropriate for the published APK but incomplete for the candidate. The rebased documents distinguish published 0.5.13 from 0.5.14 under review, matching Cargo.toml and AndroidManifest.xml code 20. Both the old Switch guide anchor and the new section remain available. I checked the regional versus homebrew instructions against src/catalog_ui.rs, src/switch_ui.rs, android/RomFolders.java, src/backend/catalog/import/switch.rs and src/backend/queue.rs. They distinguish exact ID matching, immediate subfolder scanning, ready account file review, same-list refresh, ZIP link availability, optional SHA-256 verification and MD5 revision keys.\n\nThe offline d10-check.py run in a private scratch directory passed all five files. d8-pre-docs.log contains the static checks and independent counts and file hashes. External URLs were inspected as strings. No network, emulator, signing or source edits in this retest. These checks cover the pre-freeze candidate only.\n",
     "retest8.md": "# D8 independent QA retest\n\nD8 reproduced and retested the three reports in owner2.md and owner5.md. I reviewed the test patches and the four implementation diffs and ran each named test directly with `--exact` against each host executable in a private TMPDIR. d8-retest.log records all six invocations and exit codes. Every failing invocation exited 101 and every passing invocation exited 0, with one test executed each time.\n\n| ID and reporter | Steps and expected behavior | PR #1 with tests only | Combined candidate |\n|---|---|---|---|\n| D2-01 · D2, P3 · src/view.rs | Render retail Switch details at 900 × 600. Inspect the Select hit at (815,569) on title ID, local match, and Scan ROMs folder. Only Scan should offer Select. | Row 1 produced true instead of false. | PASS for all three rows. The list also gates the arrow and explains matching on Sources. |\n| D5-01 · D5, P2 · src/backend/catalog.rs | Load sibling direct links with NULL, uppercase, NUL-suffixed and BLOB digests. Keep the first two, normalize the valid hash. | InvalidColumnType on BLOB aborted the link query. An isolated SQLite check also reproduced truncation of the NUL-suffixed value to the valid prefix. | PASS, exactly two usable links. The extracted SQL predicate separately retained only row IDs 1 and 2 in d8-sql.log. |\n| D5-02 · D5, P3 · src/backend/catalog/import/switch.rs | Convert three checksum-bearing names, demo., zrif-example and safe. Expect three listings with one usable ZIP. | Reported three links. | PASS, only safe has a link. The other entries retain metadata. |\n\nD8 independently confirms these fixes for the tested revision. Misleading controls, dropped valid siblings and inflated link counts are no longer reproduced. The rendering test asserts hit targets. Arrow visibility and the Sources wording were inspected in code.\n\n## Provenance\n\nI unpacked switch.tgz from the integrator, identified by its archive root Romgi3DS-43a297106a9c24018c05058fa9ae86b48bb866f6, compared its contents with switch, applied only d2-test.patch and d5-tests.patch to a private copy and confirmed byte-identical files to independent/app with diff -qr excluding .git. The local synthetic Git HEAD is a baseline commit, distinct from the upstream revision. I relied on the integrator's verified upstream identity and did no network lookup.\n\nCargo test --offline --locked --lib --no-run under rustc 1.101.0, using each tree's own target directory, resolved the exact binary paths in independent/compile.log and d2-green.log. Both SHA-256 values were stable across my reruns. d8-provenance.log lists hashes and paths. The archive listing was repeated through EOF after a closed pipe from a first-line preview.\n\n- RED, 0.5.13, 5280dba08e3b512f78fce22c87925ff56a8ca6db7caa5426cf813c38a5bc81b1\n- GREEN, 0.5.14, ab152c68440cfa170b24af93746ff0c228b81ea56ad49787f06e65472c6b4213\n\nAt review time the two src trees differed only in view.rs, switch_ui.rs, backend/catalog.rs and backend/catalog/import/switch.rs, with identical regression tests. Cargo.toml and Cargo.lock differed only by the app version. This is initial host evidence. The final frozen revision needs its own checks.\n"
   },
-  "publicSummary": "Frozen host QA passed 186 standard tests plus a separate feed replay, nine targeted checks, rustfmt, Clippy and 30-route dual EGL. All seven findings independently retested. Cross-review and Android CI in progress. Main and signed 0.5.13 remain unchanged.",
+  "publicSummary": "All 90 directed reviews passed on f34ab496. Seven owner findings resolved, no open candidate findings. 186 Rust tests plus one synthetic replay, nine targeted checks, rustfmt, Clippy, 30-route dual EGL and ARM64 build passed. Android display testing, main CI, signing and publication pending. Separately tracking a release-day FAQ correction before updating the website. Current signed release remains 0.5.13.",
   "previousSigned": "0.5.13",
   "inputs": {
     "switch": {
@@ -378,5 +820,16 @@
     "D10-01",
     "D10-02",
     "D7-01"
-  ]
+  ],
+  "websiteFollowup": [
+    "D10-PUB-01 label older TorBox and Pause changes as 0.5.13 in staged post-release copy"
+  ],
+  "hostQA": {
+    "passed": 186,
+    "additionalReplay": 1,
+    "focused": 9,
+    "eglRoutes": 30,
+    "layouts": 3
+  },
+  "ownerRetests": "D2 24 focused, D3 67 and synthetic replay, D5 34 and replay, D7 29 and replay on frozen executable passed. D10 digests and static checks confirmed. D8 independently repeated all seven findings, including each owner regression. See outputs."
 }
