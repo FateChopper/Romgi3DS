@@ -764,8 +764,8 @@
     }
   ],
   "tree": "2084a82442c04c9863d07fa2d98f87bc278d92d0",
-  "status": "90/90 — main ARM64 matched candidate, awaiting main emulator",
-  "updatedUTC": "2026-12-30T07:39:25.766Z",
+  "status": "Publication in flight — do not advance main",
+  "updatedUTC": "2026-12-30T07:42:25.241Z",
   "candidateCI": {
     "build": {
       "id": 52701680410,
@@ -785,7 +785,7 @@
     "maindevice": {
       "id": 52703573830,
       "job": 163108564444,
-      "conclusion": null
+      "conclusion": "success"
     }
   },
   "outputs": {
@@ -811,7 +811,7 @@
     "retest8.md": "# D8 initial independent retest (pre-freeze)\n\nBase commit `2b07df928c7f724eabeb536216b300f816a16ef6`, tree `dfd5fa126b2e51b15d3dc74c9d455def134bdf5f`; all commands offline from `run513/app`. No use of reserved `run513/final-exact-target` pre-freeze.\n\n## D1-513-001 and D1-513-002 – independent baseline\n\n```sh\nb=$(mktemp -d ../d8-baseline.XXXXXX)\necho \"$(realpath \"$b\")\" > ../review/d8-baseline-path.txt\ngit archive HEAD | tar -xf - -C \"$b\"\ncd \"$b\"\ngit apply --check ../review/d1-red.patch\ngit apply ../review/d1-red.patch\n../../run510/rust/bin/rustc --edition 2021 --test src/display.rs -o ../review/d8-display-red\n../review/d8-display-red --nocapture current_companion_launch_cannot_claim_an_unrequested_display companion_on_moved_host_display_cannot_block_reconnect > ../review/d8-d1-red.log 2>&1\n# append captured exit status: 101\ncd ../app\n../../run510/rust/bin/rustc --edition 2021 --test src/display.rs -o ../review/d8-display-green\n../review/d8-display-green --nocapture > ../review/d8-d1-green.log 2>&1\nrm ../review/d8-display-red ../review/d8-display-green\n```\n\n- Actual baseline temp in `d8-baseline-path.txt`; red exit 101, 0 passed/2 failed; exact assertion messages in `d8-d1-red.log`.\n- Green exit 0, 26 passed/0 failed. Both new regressions and all prior tests, `d8-d1-green.log`; integrated `src/display.rs` SHA256 `c21c6ceebb12ad1872c5f928e9857dc470c095a3d06d713c24d7952a06ebc606`.\n\n## D2 / D3 independent evidence inspected\n\n- D2 baseline owner and D6 independent red logs `owner2-red.log`, `d6-independent-red.log` match; D2 owner group 27 model/11 TorBox/4 update/7 Grid passes. D6's command/environment documented in D6 report. Exact final suite pending.\n- D3 owner red and D4 independent baseline red + patched green logs `d3-red.log`, `d4-independent-red.log`, `d4-independent-green.log` match; actual independent 12/12 green including encoded path, key name/value and trailing-dot host. See D4 report for commands. Exact final suite pending.\n- D6 new baseline red confirmed from `owner6-red.log` with test-only patch semantics; D3 independently replays per root assignment. No claim independent D6 result here.\n\n## Script guard check\n\n```sh\nbash -n scripts/test-device.sh\ngit diff --check -- scripts/test-device.sh\n# Script functions tested in isolation against stubbed synthetic logcat output:\nsource /dev/stdin < <(sed -n '/^function companion_route_rejections() {/,/^# Require an actual one-display inventory/p' scripts/test-device.sh | sed '$d')\nfunction device_adb() { printf '%s\\n' \"$fixture\"; }\nfixture=$'I/Romgi: Opening the companion window on display 8\\nI/Romgi: Native window on display 8, companion=true\\nI/Romgi: Native window on display 9, companion=false'\ncheck_companion_destination 8; test \"$(companion_route_rejections)\" -eq 0\nfixture+=$'\\nW/Romgi: Rejecting companion launch requested on display 9 but assigned display 0\\nI/Romgi: Retiring companion sharing the host\\x27s display 0'\ntest \"$(companion_route_rejections)\" -eq 2\nif check_companion_destination 9; then exit 1; fi\nfixture+=$'\\nI/Romgi: Opening the companion window on display 9\\nI/Romgi: Native window on display 9, companion=true'\ncheck_companion_destination 9; test \"$(companion_route_rejections)\" -eq 2\n```\n\nExit 0. `d8-smoke-helpers.log` contains positive and expected-negative helper results. Production script SHA256 `69a7898fbe80fb4200c4bc28911eb43c5a23cb6a24b9af4510c47a3a42eafea9`.\n\nNo local Android SDK, no ADB, no physical device. No actual emulator run at this stage. Root will recall D8 for frozen exact candidate host and Android CI artifact checks.\n",
     "retest9-final.md": "# D9 — frozen Android package and nine peer checks\n\nReviewed SHA `79315fc78a94607f437a0655ac903f5014c01ddd`; independently verified local staged tree `2084a82442c04c9863d07fa2d98f87bc278d92d0`, no unstaged/untracked source, no whitespace errors, before/after. Root reports CI ARM64 run 52701680410 passed and artifact from that run at `run513/build.zip`. No remote lookup or signing.\n\n## Independent package rerun\n\n`python3 ../review/package.py ../build.zip` from app, exit 0. Extracted unsigned input to private temp, ran cached SDK android-16 build tools `aapt2 dump badging` and `zipalign -c -P 16 4`, both exit 0. Exact digest `e5ac23be37dd40db49ff9c1d2dbb16263dbd616a85cd5c1dded75e84dc128f39` matches root's `build.txt`; temp removed. App `dev.fatechopper.romgi3ds`, version 0.5.13 code19, only ARM64, exactly two declared permissions, launchable android.app.NativeActivity, 13 required DEX classes, private components, expected task affinity, ELF symbols and offset+four PT_LOAD alignments 16384, unsigned/no device-smoke class/instrumentation. Raw logs `d9-frozen-package.log`, `d9-frozen-sdk.log`. Earlier old unsigned 0.5.12 artifact validated with old checker and rejected by 0.5.13 checker exactly at version assertion. Public unchanged signer pin previously verified, signed candidate does not yet exist in D9 context. No actual Android installation, signer/key access or cert-chain validation of a future signed build.\n\n## Independent exact host testing and source inspection\n\nUsed only D8's fresh exact host binary whose SHA256 `7729208e7f9bc1dc049e6eff8edce4ca2400eb5517601883728b1bf2cff19d08` matches `final-exact-bin.sha256` before and after. Unique private temp fixture dirs via wrapper. All owner reports and retest records inspected against staged diff and relevant actual source. Logs `d9-frozen-owner{1..7}.log` record targeted totals 26/42/27/16/34/32/12 passed, including all new regression tests. D5 deliberately ignored replay separately rerun: pass, 128 titles each, zero downloadable links for US/GB/HB. These groups overlap, not a claim of 189 distinct tests. D8's full test, Clippy, EGL evidence inspected, not independently rebuilt by D9. D8 smoke helpers independently executed using synthetic logcat fixtures and `bash -n`; expected mismatch fails and true assignment succeeds, both diagnostics counted (`d9-frozen-smoke.log`). D10 file hashes checked exactly against owner QA evidence, original release links/lines/href/src preserved, and 12 viewport report inspected (browser execution by D10, not D9). Read-only audit of stable Android updater and catalog/renderer paths verified unaffected code (`d9-frozen-docs.log`).\n\n`9.json` contains nine distinct non-self directed reviews, all pass on frozen source. No additional finding reported. No API calls, live game/transfer requests, credentials, signing, stage, source edits, push or publication. Positive unsigned ARM64 gate passed; candidate emulator verification, actual signed release validation and physical Thor remain separate, not established here.\n"
   },
-  "publicSummary": "All 90 directed reviews passed and five independent findings resolved. Main ARM64 CI succeeded; independently confirmed the exact main package, ABI and 16KiB and all five unsigned APK payload entries are byte-identical to pre-signing candidate input (ZIP metadata differs). Local signed release verified and prepared without restoring signing material again. Main emulator CI still in progress. 0.5.12 remains the verified public release.",
+  "publicSummary": "Full release gate passed: 90/90, no open findings, all owner/reporter red-green evidence, exact host suite, candidate CI and main CI. Main unsigned rebuild bytes match signed candidate's unsigned entries. Main device artifact repeated 40 screenshots plus requested/assigned 2 and 5, 13.63s detach. Permanent certificate verified; signed payload submitted on publish/v0.5.13 directly atop exact main. Await publication workflow and public asset re-verification. Do NOT advance main or Pages while this publication is pending. Until public asset verification, 0.5.12 remains the supported link.",
   "activeFindings": [],
   "resolvedFindings": [
     "D1-513-001",
@@ -873,5 +873,24 @@
     "apkSHA256": "0632ed4fc46917f15300d82a88bf9f27e4579c66d3f277aada6ec7bd92aae0ef",
     "sameEntriesAsCandidate": true,
     "verified": true
+  },
+  "mainDeviceArtifact": {
+    "id": 18222240279,
+    "zipSHA256": "sha256:c08f45139181fec6c638716018d81f1c6adea56a580c1c98abe078ebed78f9f7",
+    "run": 52703573830,
+    "verified": true,
+    "screenshots": 40,
+    "assignmentMarkers": [
+      2,
+      5
+    ],
+    "detachOnlyDisplay0Seconds": 13.63
+  },
+  "publication": {
+    "branch": "publish/v0.5.13",
+    "commit": "385037b2a3ae215e96eff53234794ae75261ac46",
+    "state": "in-flight",
+    "expectedTag": "79315fc78a94607f437a0655ac903f5014c01ddd",
+    "expectedAPK": "0f68a4a3160ba470db240b9fd04f6838e6c20732a8e47b784213c3614453073d"
   }
 }
