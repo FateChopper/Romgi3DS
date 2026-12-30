@@ -773,12 +773,13 @@
     "owner8.md": "# D8 · QA on the frozen 0.5.18 candidate\n\nCandidate SHA in `review/sha` is `f319dabed2207bf106c783b9c0e0b9e45c265bad`. Before and after testing, the index matched `review/tree` (`0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a`), the worktree had no unstaged changes, and `git diff HEAD` matched `review/changes.diff` byte for byte. Local HEAD has baseline tree `14c8d1d21bc09e7540cbfc72dedd213be3dd0f2d`. The candidate commit object was unavailable locally. The remote SHA-to-tree association requires the integrator's separate check.\n\n## Independent rerun\n\nFrom `r518`, `bash review/suite.sh > review/owner8.log 2>&1` exited successfully. Bash syntax, whitespace, formatting and locked all-target Clippy passed. The library suite passed 206 tests and skipped one optional replay, which then passed with synthetic fixtures. US and GB each had 128 titles and no downloadable links. The homebrew fixture had 160 titles and 128 links. Software EGL passed all 30 routes in three layouts with live resizing, both display roles, screen swap and single-screen fallback.\n\n- **D1-518-01**. From `app`, `python3 ../review/overlay-red.py | bash` failed nine of 33 checks on the baseline parser. `bash scripts/test-panel-window.sh` passed all 33. `bash ../review/overlay-poll.sh` exercised the production loop against synthetic adb output. Both routes rejected persistent coverage after 30 polls, accepted transient coverage clearing on poll two, and accepted a clear panel on poll one. No fixture titles appeared in the output.\n- **D2-518-01**. Running the candidate's `scripts/test-presentation-touch.sh` against a temporary copy of HEAD's listener reproduced one gesture instead of zero after clear down, obscured move and clear up. All ten candidate checks passed. The three Rust `touch::tests` passed separately, including cancellation for tap and swipe distances, rejection of duplicate releases and an accepted fresh timed tap. See `review/owner8-overlay.log` for both retests.\n\n## Handoff timing\n\nIn `scripts/test-device.sh` all four additional checks follow a fresh frame and the existing two-second settling delay. The presentation capture requires a live Presentation before the lower tap. Retry, thor-controller and thor-host-reconnect each require the companion on top and the Activity route before capturing. The last also checks the host and exactly one new launch. The checks run before subsequent interaction and reuse the identified display. A stale live Presentation blocks an Activity pass.\n\nUsing the production loop with sleep stubbed, I supplied an empty first dump, then either an Activity awaiting a Presentation or an Activity behind a stale Presentation. For each target route, readiness on poll 2 or 30 passed, while readiness deferred to poll 31 timed out on poll 30. The polling budget includes up to 7.5 seconds of sleeps per check plus adb time. A successful poll is a single sample. Later changes, actual pixel coverage, Android flag delivery and device timing require separate verification.\n\nNo local blocker found. No external service, Android emulator, physical device, release artifact or signing check was part of this run.\n",
     "owner7.md": "# D7 · Graphics, touch and audio\n\nReviewed 0.5.18 at f319dabed2207bf106c783b9c0e0b9e45c265bad. The staged tree matched 0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a with a clean unstaged diff. No regression found in this scope.\n\n- Software EGL. From app with the offline environment, `../review/run cargo run --locked --example dual_test` passed two simultaneous GLES contexts with a shared model, role swap, mute, solo fallback, transition reversal, 30 routes in three layouts and live resizing (owner7-egl.log).\n- Touch. All 16 selected host checks in owner7.log and all 10 Java listener checks in owner7-listener.log passed. The native tracker and Presentation discard the press on an obscured move. Fresh presses still work. Native taps preserve down time for stale-target checks across redraws. Resize tests retained navigation and rejected held taps, and swapping invalidated old targets on both screens. Neither input change adds a graphics pass.\n- Visible rows. View requests one Hero row, four Game rows on Controls or Solo and otherwise five. Model::large_window limited a 4,096-favorite fixture to five entries at indices 2044–2048. Switch details returned one and four rows from 505, preserving the selected job and cloud identities as a completion removed one match. This measures formatting bounds on these routes. Other routes may use the full rows fallback. Tests covered cancellation of hidden cover requests and sharing in-flight decoding.\n- Audio. The shared Session initializes Audio once. Panel::any_audible and mute control one worker holding at most one AAudio stream. Host tests verified eligibility through swap failure, retirement and recovery, reversible stereo gain and a 48 kHz stereo loop at 80 seconds.\n\n## Host timing\n\nMean milliseconds for 12 Home frames per panel after three warmups. Run `bash review/owner7-time.sh` from r518. The probe adds timing only to a disposable copy using two concurrent software EGL pbuffers, a shared model, LP_NUM_THREADS=2 and an unoptimized build. Full output is in owner7-time.log.\n\n| Panel | Layout | Render submission | EGL swap | Readback |\n|---|---:|---:|---:|---:|\n| Hero 1920 × 1080 | 2.302 | 4.855 | 0.016 | 187.730 |\n| Controls 1240 × 1080 | 2.901 | 16.913 | 0.042 | 301.335 |\n\nLock acquisition and barrier waits are excluded. Readback includes pending graphics work and pixel copying. These host timings do not establish device frame rate, compositor pacing or touch latency. Android flag delivery, AAudio playback and physical dual-panel behavior remain unverified here.\n",
     "owner1.md": "# D1 • Android lifecycle and lower display\n\n**D1-518-01 · P2 · test coverage · fixed locally**\nReporter and owner D1. In scripts/test-device.sh, wait_for_presentation_window previously accepted a live Romgi window behind a visible foreign application overlay. Reproduce with Android 13 window records in front-to-back order on display 7. Put a surfaced, visible window from another package with ty=APPLICATION_OVERLAY or ty=2038 ahead of a visible Romgi Activity or Presentation. The old check reported the app route as restored even when the overlay persisted. The expected result is to wait for the covering window to disappear and fail on timeout. A fresh frame and activity history alone could falsely certify recovery.\n\n**Change.** scripts/test-panel-window.sh shares panel_window_state between the emulator and synthetic checks. It tracks visibility, surface, package, type and display per window and keeps the first visible match for each route. A covered window yields obscured, including when a host window exists. Hidden, retired, other-display and lower-order overlays do not block recovery. scripts/test-device.sh runs the offline checks before adb, checks four additional handoffs, and no longer writes raw window dumps or prints titles in this check. Existing bounds and Presentation precedence remain.\n\n**Evidence.** From r518/app, python3 ../review/overlay-red.py | bash ran the same fixtures through the original HEAD awk parser, adapting its first word and empty result to state names. Nine of 33 checks failed (review/overlay-red.log). After the fix, bash scripts/test-panel-window.sh passed all 33 (review/overlay-green.log). bash ../review/overlay-poll.sh exercised the real polling function with stubbed adb and sleep. For both routes a persistent overlay failed after 30 polls, a transient overlay passed on poll two, and a clear panel passed on poll one. The log contained no fixture titles. bash -n passed for both app scripts and git diff --check passed for the device script.\n\n**Limits.** Offline smoke-test coverage only. No app lifecycle code changed. No emulator or physical Thor was used. Window ordering and visibility do not measure pixel coverage, opacity, or device-specific dashboard behavior. This check targets secondary-display application overlays only.\n",
-    "retest0.md": "Integrator independently replayed D1-518-01 using python3 ../review/overlay-red.py | bash in app. Nine failures in 33 with baseline awk, then all 33 passed with bash scripts/test-panel-window.sh. The real polling function under bash ../review/overlay-poll.sh rejected persistent coverage and accepted cleared lower panels. D2-518-01 retest via bash scripts/test-presentation-touch.sh passed all ten. See owners 1, 2 and 4 for diagnosis, independent reproduction, commands and scope.\n"
+    "retest0.md": "Integrator independently replayed D1-518-01 using python3 ../review/overlay-red.py | bash in app. Nine failures in 33 with baseline awk, then all 33 passed with bash scripts/test-panel-window.sh. The real polling function under bash ../review/overlay-poll.sh rejected persistent coverage and accepted cleared lower panels. D2-518-01 retest via bash scripts/test-presentation-touch.sh passed all ten. See owners 1, 2 and 4 for diagnosis, independent reproduction, commands and scope.\n",
+    "retest8.md": "# D8 · Candidate emulator and package inspection\n\nRun `52767176535` at `f319dabed2207bf106c783b9c0e0b9e45c265bad` passed this artifact review. The integrator verified artifact provenance. I matched the staged tree to `review/tree`, checked the clean unstaged diff and compared `device/log.txt`, the PNGs and `review/device-grid.png` against `scripts/test-device.sh`. No release blocker found.\n\n- All 41 named captures plus the separate folder picker were present, decoded and passed PNG checks. I reviewed thumbnails of all 42. Both covered views showed Android Settings, and both restored views showed Romgi. The synthetic key fields appeared masked. The Switch review, update screen, folder picker and return to Settings matched the script. The log records the Keystore, update and folder self-tests, manual update check and OPEN_DOCUMENT_TREE intent.\n- The four strengthened handoffs correspond to fresh frames on display 2 for Presentation and then Activity after lower touch, display 4 for Activity after controller input, and display 7 for Activity after host reconnect. Input clock checks appeared 29 times for Activity and once for Presentation. The artifact log contains filtered logcat. The window polling states themselves go to job stdout.\n- Displays 2 and 4 each logged stale-window retirement followed by a fresh companion on the same display after Settings coverage. Display 5 acquired the reattached Activity. Two empty R3 probes preserved the Presentation choice until display 6 appeared at 744 × 648. The portrait Presentation redrew on display 7 after wake. Activity-first wake retired one stale window and launched one replacement, allowed by the script. PID 9176 stayed the same. Displays 0 and 7 drew at 14:22:00.819 and 14:22:01.862. R3 later switched to Presentation and the final reconnect from solo produced a new Activity frame on display 7.\n- The filtered log had 54 warnings, all from ActivityTaskManager. Two launch wake-lock expiries at 14:20:59.748 and 14:22:30.585 followed lower Activity teardown. The first preceded the scripted restart and successful return to dual mode. The second followed a successful Presentation frame and preceded the final solo recovery. The prior 0.5.17 emulator log also had two such warnings. The remaining warnings concerned launch timestamps, configuration, task removal or Settings task fragments. No Romgi warning, rejected route, Presentation launch or EGL error, fatal exception, panic or app ANR appeared in the supplied log.\n- The three solo captures show the attached emulator overlay recursively mirroring the host. This also appears in the prior solo capture. Use the activity and frame checks for route evidence. These captures cannot establish physical Thor visibility. The foreign overlay and obscured motion regressions were exercised with synthetic fixtures, not a live malicious overlay.\n\nI independently hashed `candidate/Romgi3Ds-arm64.unsigned`. The SHA-256 matched `review/package-candidate.json` at `a3962883f4a5098f56c4685bf3ae70c86c6cae74eae313a31eceec3539f8a951`. The report lists package `dev.fatechopper.romgi3ds`, 0.5.18 code 24, ARM64, 16 KiB ZIP and ELF alignment, the Presentation gesture JNI export and Java bridge. This unsigned signing input is separate from the x86_64 preview exercised by the emulator. No release signature or physical-device result is implied.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30T14:11:12.299Z",
+  "status": "Candidate approved for main",
+  "updatedUTC": "2026-12-30T14:25:58.503Z",
   "physicalThor": false,
-  "summary": "90/90 reviews passed for the frozen tree. Both overlay findings independently retested. Awaiting Android checks. The [signed download](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17) remains 0.5.17.",
+  "summary": "90/90 reviews passed with no open findings. QA confirmed all 42 emulator captures and both Android Settings recovery cases. Android logged two wake-lock warnings following lower Activity teardown. Physical Thor unverified. Signed download remains 0.5.17.",
   "issues": [
     {
       "id": "D1-518-01",
@@ -825,7 +826,121 @@
     "panel": 33,
     "javaListener": 10
   },
-  "pending": "Check chatgpt/review-0518 before any new build. Await candidate Android CI and QA.",
+  "pending": "Verify main head, main build and emulator runs before signing.",
   "integration": "Verified candidate SHA via GitHub git/commits. Staged tree matched remote 0cf00bee42fe0f1bf8b305c897be54a0ac55cd0a. Diff from 785fb5e matched circulated review/changes.diff, SHA-256 cf96e865432692f22c71917d0f5c643101a43b9aa02664e9b633ad7539dee510.",
-  "approvals": 90
+  "approvals": 90,
+  "candidateCI": [
+    {
+      "id": 52767176535,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163322419479,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52767176488,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163322419081,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12096914,
+    "sha256": "a3962883f4a5098f56c4685bf3ae70c86c6cae74eae313a31eceec3539f8a951",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.18",
+    "versionCode": 24,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "a328b547b0f8c74c598906ee61cb4959efc80d8cf452cd0a5dc7a0347c85dc0b",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "92cf9e7f86b891f30f19f978a95f35813a0986ba84f2bd6dbc6ac671b6fae6e0",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "candidateArtifact": {
+    "id": 18248390687,
+    "run_id": 52767176488,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "d62df0c58f41e633cbdb442a1561d4bff87848288a6901bde9e23cd42b0746dd",
+    "bytes": 6872729
+  },
+  "emulator": {
+    "id": 18248597706,
+    "run_id": 52767176535,
+    "name": "Android-display-check",
+    "sha256": "1ea5e1866b03dca6ce521a5ce66b5a92cd8813277bf83c32e83287b7d2d729d3",
+    "bytes": 3878487,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 9,
+        "medianOfMeansMs": {
+          "layout": 0.184,
+          "render": 49.818,
+          "swap": 27.694
+        }
+      },
+      "Controls": {
+        "windowsOf20": 21,
+        "medianOfMeansMs": {
+          "layout": 0.311,
+          "render": 22.951,
+          "swap": 76.807
+        }
+      }
+    },
+    "passChecks": true
+  }
 }
