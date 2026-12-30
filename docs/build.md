@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**0.5.23 candidate** (Android version code 29) · **Pending release**. The download and verification instructions below refer to the signed 0.5.22 beta.
+**0.5.24 candidate** (Android version code 30) · **Pending release**. The download and verification instructions below refer to the signed 0.5.22 beta.
+
+After publication, use **Settings → App updates → Check now** on 0.5.14 through 0.5.22. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
 **[0.5.22 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.22)** advanced the Android version code from **27** to **28**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.22.md)
 
@@ -39,7 +41,7 @@ cargo test --locked --lib
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
 
-To check the **0.5.23** [TorBox catalog choices](guide.md#torbox-catalog-downloads), run these offline tests with synthetic responses and a temporary queue.
+To check the **0.5.24** [TorBox catalog choices](guide.md#torbox-catalog-downloads), run these offline tests with synthetic responses and a temporary queue.
 
 ```sh
 cargo test --locked --lib torbox
@@ -48,6 +50,7 @@ cargo test --locked --lib queue
 
 - **Consent.** In the [review screen](../src/torbox_ui.rs), **Cached only** starts selected. A press begun before focus moves to **Fetch and download** must not authorize it. A fresh confirmation can authorize fetching the whole pack, which may use an account slot.
 - **Resolution.** The [TorBox tests](../src/backend/torbox.rs) check the cached-only request flag, one add per fetch attempt, both readiness flags and the selected file’s identity. Cancellation and 30 minutes of simulated waiting without progress must end the wait without a link request.
+- **Catalog paths.** Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. Put a 7-byte `Pack/fr/sample.zip` next to a 6-byte `Pack/backup/fr/sample.zip`. A request for a 6-byte `fr/sample.zip` must stop before requesting a link in both modes. Also reject a bare `sample.zip` for that request.
 - **Recovery.** The [queue tests](../src/backend/queue.rs) check that a reviewed cache miss reuses the same job and partial bytes. A failed save must leave the previous choice intact. Pausing or disconnecting retains the saved choice. Cancellation removes only the local job and partial file.
 
 These tests do not establish live TorBox availability, account limits or behavior on a physical handheld.

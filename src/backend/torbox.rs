@@ -97,6 +97,24 @@ struct Member {
 }
 
 impl Member {
+    fn member_path(&self) -> &str {
+        self.name.strip_prefix(['/', '\\']).unwrap_or(&self.name)
+    }
+
+    fn pack_root(&self) -> Option<&str> {
+        let path = self.member_path();
+        let (root, _) = path.split_once(['/', '\\'])?;
+        if path.contains([':', '?'])
+            || path.chars().any(char::is_control)
+            || path
+                .split(['/', '\\'])
+                .any(|s| matches!(s.trim(), "" | "." | ".."))
+        {
+            return None;
+        }
+        Some(root)
+    }
+
     fn filename(&self) -> Option<&str> {
         // Keep the exact remote leaf for cloud retries. Local filename
         // sanitization is lossy (e.g. "a!.zip" and "a?.zip" -> "a.zip").
@@ -162,8 +180,11 @@ impl Torrent {
         if files.is_empty() {
             return Err(NOT_READY);
         }
-        // Some catalogs include the pack root, others leave it off. Never
-        // select by array position or size alone, even for a single-file pack.
+        // A catalog can omit one directory shared by the entire pack.
+        // Never drop a catalog component or search arbitrary nested suffixes.
+        let shared_root = files[0]
+            .pack_root()
+            .is_some_and(|root| files[1..].iter().all(|file| file.pack_root() == Some(root)));
         let leaf = path.rsplit('/').next();
         let mut best = None;
         let mut rank = 0;
@@ -172,11 +193,10 @@ impl Torrent {
             if file.name.rsplit(['/', '\\']).next() != leaf {
                 continue;
             }
-            let name = file.name.replace('\\', "/");
-            let name = name.trim_start_matches('/');
+            let name = file.member_path().replace('\\', "/");
             let score = if name == path {
                 2
-            } else if suffix(name, path) || suffix(path, name) {
+            } else if shared_root && name.split_once('/').is_some_and(|(_, rest)| rest == path) {
                 1
             } else {
                 continue;
@@ -198,10 +218,6 @@ impl Torrent {
         self.check_member(id, size)?;
         Ok(id)
     }
-}
-
-fn suffix(full: &str, path: &str) -> bool {
-    full.strip_suffix(path).is_some_and(|s| s.ends_with('/'))
 }
 
 // Only show locally defined messages. Network errors, API detail strings and
@@ -1109,6 +1125,78 @@ mod tests {
         assert_eq!(item.select("wrong/sample.zip", 6), Err(NO_MATCH));
         assert_eq!(item.select("other.zip", 12), Err(NO_MATCH));
         assert_eq!(item.select("pack.zip", 24), Err(NO_MATCH));
+    }
+
+    #[test]
+    fn catalog_nested_backup_never_gets_a_cached_or_fetch_link() {
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                    assert_eq!(req.uri().path(), "/v1/api/torrents/createtorrent");
+                    let mut item = pack();
+                    item["files"] = json!([
+                        {"id": 7, "name": "Pack/fr/sample.zip", "size": 7},
+                        {"id": 8, "name": "Pack/backup/fr/sample.zip", "size": 6}
+                    ]);
+                    let data = json!({"hash": HASH, "torrent_id": 13, "details": item});
+                    response(200, json!({"success": true, "data": data}))
+                })
+                .build()
+                .into(),
+        };
+        let path = "fr/sample.zip";
+        let target = Target::Catalog {
+            hash: HASH.into(),
+            path: path.into(),
+        };
+        assert_eq!(
+            client.resolve(&target, 6, "sample.zip", &|| false),
+            Err(NO_MATCH)
+        );
+        assert_eq!(
+            client.fetch(HASH, path, 6, &|| false, |_, _| panic!()),
+            Err(NO_MATCH)
+        );
+    }
+
+    #[test]
+    fn catalog_only_omits_one_shared_pack_root() {
+        let mut item: Torrent = serde_json::from_value(pack()).unwrap();
+        item.files.as_mut().unwrap()[1].name = "/Pack\\fr/sample.zip".into();
+        assert_eq!(item.select("Pack/fr/sample.zip", 6), Ok(0));
+        assert_eq!(item.select("fr/sample.zip", 6), Ok(0));
+        assert_eq!(item.select("Other/Pack/fr/sample.zip", 6), Err(NO_MATCH));
+
+        item.files.as_mut().unwrap()[2].name = "Other/ignored.zip".into();
+        assert_eq!(item.select("Pack/fr/sample.zip", 6), Ok(0));
+        assert_eq!(item.select("fr/sample.zip", 6), Err(NO_MATCH));
+        item.files.as_mut().unwrap()[1].name = "sample.zip".into();
+        assert_eq!(item.select("Pack/fr/sample.zip", 6), Err(NO_MATCH));
+        assert_eq!(item.select("fr/sample.zip", 6), Err(NO_MATCH));
+    }
+
+    #[test]
+    fn catalog_missing_or_unsafe_member_cannot_be_replaced_by_a_deeper_path() {
+        let mut item: Torrent = serde_json::from_value(pack()).unwrap();
+        item.files.as_mut().unwrap()[0].name = "Pack/backup/fr/sample.zip".into();
+        item.files.as_mut().unwrap()[1].infected = Some(true);
+        assert_eq!(item.select("fr/sample.zip", 6), Err(NO_MATCH));
+        item.files.as_mut().unwrap().remove(1);
+        assert_eq!(item.select("fr/sample.zip", 6), Err(NO_MATCH));
+        assert_eq!(item.select("backup/fr/sample.zip", 6), Ok(7));
+    }
+
+    #[test]
+    fn catalog_malformed_roots_do_not_authorize_path_shortening() {
+        let mut item: Torrent = serde_json::from_value(pack()).unwrap();
+        item.files.as_mut().unwrap().truncate(1);
+        for root in [".", "..", " ", "C:", "bad\nroot", "//Pack", "Pack/"] {
+            item.files.as_mut().unwrap()[0].name = format!("{root}/fr/sample.zip");
+            assert_eq!(item.select("fr/sample.zip", 6), Err(NO_MATCH), "{root:?}");
+        }
+        item.files.as_mut().unwrap()[0].name = "Pack/fr/sample.zip".into();
+        assert_eq!(item.select("fr/sample.zip", 6), Ok(7));
     }
 
     #[test]

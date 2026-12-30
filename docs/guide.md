@@ -6,7 +6,7 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-**0.5.23 candidate** (Android version code 29) · **Pending release**. The [new TorBox options](#torbox-catalog-downloads) are available in the candidate source. The signed 0.5.22 APK checks the cache only.
+**0.5.24 candidate** (Android version code 30) · **Pending release**. The [new TorBox options](#torbox-catalog-downloads) are available in the candidate source. The signed 0.5.22 APK checks the cache only.
 
 Beta **0.5.22** (Android version code 28) rechecks [file copies](#checking-a-file-copy) and improves [control recovery](#using-two-screens) when the lower display disconnects or Android recreates the main window. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.22.md)
 
@@ -45,6 +45,8 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 ## Future updates
 
 The signed 0.5.22 APK (Android version code 28) updates 0.5.8 through 0.5.21 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+
+Once 0.5.24 is released, use **Settings → App updates → Check now** on 0.5.14 through 0.5.22. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
 **After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 and later use the new address.
 
@@ -133,7 +135,7 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | Where to start | What happens |
 | --- | --- |
 | **TorBox → My files** | Browse up to 250 compatible files from the 100 most recent torrents on your account. Choose a ready file and confirm its download. No catalog is required. |
-| **Browse → Title → TorBox** | In 0.5.22, confirming adds the pack only if TorBox already has it cached. See [the new options in 0.5.23](#torbox-catalog-downloads). |
+| **Browse → Title → TorBox** | In 0.5.22, confirming adds the pack only if TorBox already has it cached. See [the new options in 0.5.24](#torbox-catalog-downloads). |
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
 Review the filename and size, then tap the option you want or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
@@ -146,14 +148,16 @@ Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfe
 
 ### TorBox catalog downloads
 
-**0.5.23 candidate only.** The signed 0.5.22 beta cannot start an uncached fetch.
+**0.5.24 candidate only.** The signed 0.5.22 beta cannot start an uncached fetch.
 
 In **Browse**, open a title and select a **TorBox** file. The size on the review screen is for the file you’ll save to Android. The full pack on TorBox may be much larger.
 
-- **Cached only** is selected first. Romgi3Ds asks TorBox to add the pack only if it’s already cached. If the item says **Not cached**, open it in **Downloads** and choose **Review download options**. Confirm either option to retry the same queue entry. Older catalog jobs keep their cached-only setting until you approve a fetch.
+- **Cached only** is selected first. Romgi3Ds asks TorBox to add the pack only if it’s already cached. If the item says **Not cached**, open it in **Downloads** and choose **Review download options**. Confirm either option to retry the same queue entry. Jobs from 0.5.22 and earlier stay cached-only until you approve a fetch.
 - **Fetch and download** lets TorBox retrieve the whole pack if needed. This can use an account slot and is subject to your plan limits. After changing the selection, press **A** again to confirm. **My files** and matched Switch files offer only ready files from your account.
 
-**Follow the two stages in Downloads.** First you may see **Waiting for TorBox** or **TorBox caching** with a percentage for the pack. Once the pack is ready, Romgi3Ds checks the file path and size. If there’s a unique match, the display switches to bytes transferred to Android. A pack may remain in your account even if the match fails.
+**Follow the two stages in Downloads.** First you may see **Waiting for TorBox** or **TorBox caching** with a percentage for the pack. Once the pack is ready, Romgi3Ds looks for a unique match before requesting a download link. The display then switches to bytes transferred to Android.
+
+**If you see “No unique TorBox file matches this catalog entry.”** Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. For example, if every path begins with `Pack/`, the catalog can list `Pack/fr/sample.zip` as `fr/sample.zip`. Romgi3Ds won’t substitute `Pack/backup/fr/sample.zip` or drop `fr/`, even if the size matches. Check the listing against the pack before retrying. The pack may remain in your TorBox account.
 
 **If progress stops**, check the pack in your TorBox account. After 30 minutes without an increase in reported progress, Romgi3Ds stops waiting. Choose **Resume** later to retry with the saved permission to fetch. You can pause the job and resume it later, even after restarting the app. If you disconnected, reconnect first.
 

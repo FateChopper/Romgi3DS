@@ -203,15 +203,17 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.23 beta** · Android version code 29 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.24 beta** · Android version code 30 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.14 through 0.5.22?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.22?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 
           **TorBox catalog files** · Review the file and size under **Browse → Title → TorBox**. **Cached only** is selected by default. **Fetch and download** lets TorBox fetch the whole pack if needed and may use an account slot. Only the selected file downloads to Android.
 
-          **Retry a cache miss** · Open the **Not cached** item in **Downloads** and choose **Review download options**. Confirm either option to retry the same job. Older catalog jobs stay cached-only unless you approve a fetch.
+          **File matching** · Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. Romgi3Ds stops if the selected file is missing or the wrong size, even if a copy in a backup folder has the expected size.
+
+          **Retry a cache miss** · Open the **Not cached** item in **Downloads** and choose **Review download options**. Confirm either option to retry the same job. Catalog jobs from 0.5.22 and earlier stay cached-only unless you approve a fetch.
 
           **Follow progress** · Downloads shows TorBox progress first, then bytes transferred to Android. After 30 minutes without reported progress, choose **Resume** to retry with the saved permission to fetch.
 

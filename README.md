@@ -96,12 +96,15 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
-## TorBox in the 0.5.23 candidate
+## TorBox in the 0.5.24 candidate
 
-**Pending release** · Android version code 29. The signed 0.5.22 APK above supports cached catalog packs only.
+**Pending release** · Android version code 30. The signed 0.5.22 APK above supports cached catalog packs only.
+
+Once 0.5.24 is released, use **Settings → App updates → Check now** on 0.5.14 through 0.5.22. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
 - **Cached only** is the default for catalog files. If TorBox reports **Not cached**, open the item in **Downloads → Review download options**. You can try the cache again or confirm **Fetch and download** on the same queue entry.
 - **Fetch and download** lets TorBox fetch the whole pack and may use an account slot. Only the selected file downloads to Android. After 30 minutes without reported progress, choose **Resume** to try again.
+- Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. This prevents a file in a backup folder from replacing the one you selected.
 - **Cancel download** removes the local job and partial file. TorBox may keep fetching. [Manage a stalled or cancelled transfer](docs/guide.md#torbox-catalog-downloads).
 
 ## New in 0.5.22

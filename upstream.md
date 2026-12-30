@@ -71,12 +71,13 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 
 - **My files** requests up to 100 recent torrents and shows up to 250 eligible files. Use **Refresh** to check again. Torrent and file IDs distinguish similar filenames. Entries flagged as infected or packaged as a whole-torrent ZIP are skipped.
 - **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. A pack can appear in your account even if file matching later fails.
-- **File selection** checks the torrent identity and requires a ready pack. Exact paths take priority. If a listing omits outer folders, the remaining path must match at a folder boundary. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
+- **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
-**0.5.23 candidate** (Android version code 29) · **Pending release**. The signed 0.5.22 beta only requests cached packs. [TorBox catalog download options](docs/guide.md#torbox-catalog-downloads)
+**0.5.24 candidate** (Android version code 30) · **Pending release**. The signed 0.5.22 beta only requests cached packs. Once 0.5.24 is released, use **Settings → App updates → Check now** on 0.5.14 through 0.5.22. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. [TorBox catalog download options](docs/guide.md#torbox-catalog-downloads)
 
-- **Cached only** is the default, including for jobs saved before 0.5.23. If TorBox reports a cache miss, select **Review download options** in **Downloads** to retry that job. A cache miss alone never authorizes an uncached fetch.
+- Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. A request for `fr/sample.zip` can match `Pack/fr/sample.zip` under a shared `Pack/` folder. A nested `Pack/backup/fr/sample.zip` or a bare `sample.zip` cannot replace it.
+- **Cached only** is the default, including for jobs saved in 0.5.22 and earlier. If TorBox reports a cache miss, select **Review download options** in **Downloads** to retry that job. A cache miss alone never authorizes an uncached fetch.
 - **Fetch and download** allows TorBox to retrieve the whole pack and may use an account slot. The queue remembers this choice across pauses and restarts. Romgi3Ds submits the pack once per attempt, then waits between checks, starting at two seconds and backing off to 30 seconds. After 30 minutes without reported progress, choose **Resume** to start another attempt.
 - **Cancel download** removes the local job and partial file only. TorBox can continue fetching after a pause, cancellation or disconnect. Manage the remote pack in your TorBox account.
 
