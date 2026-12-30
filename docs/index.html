@@ -29,17 +29,17 @@
           <h1 id="headline">Your library,<br>in your hands.</h1>
           <p>Browse game catalogs offline, save favorites and manage downloads on your Android handheld. Use touch or a controller, with experimental dual-screen support on the AYN Thor.</p>
           <div class="cta">
-            <a class="download" href="https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk">
+            <a class="download" href="https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk">
               <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></svg>
               Download APK
             </a>
-            <div class="version"><strong>Beta 0.5.12</strong><span>Android 11+ · ARM64 · OpenGL ES 3</span></div>
+            <div class="version"><strong>Beta 0.5.13</strong><span>Android 11+ · ARM64 · OpenGL ES 3</span></div>
           </div>
-          <p class="links"><a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.12">Release notes</a>
-            <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256">SHA-256</a>
+          <p class="links"><a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.13">Release notes</a>
+            <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256">SHA-256</a>
             <a href="https://github.com/FateChopper/romgi/blob/main/docs/build.md#verify-a-downloaded-apk">Verify APK</a>
           </p>
-          <p class="note" style="margin-top:1rem"><strong>On 0.5.8 through 0.5.11?</strong> Install this update in place.<br>Keep 0.4.1 or Test installed if you use either. <a href="https://github.com/FateChopper/romgi/blob/main/docs/guide.md#moving-from-an-older-app">See the one-time setup guide</a>.</p>
+          <p class="note" style="margin-top:1rem"><strong>On 0.5.8 through 0.5.12?</strong> Install this update in place.<br>Keep 0.4.1 or Test installed if you use either. <a href="https://github.com/FateChopper/romgi/blob/main/docs/guide.md#moving-from-an-older-app">See the one-time setup guide</a>.</p>
         </section>
         <figure class="demo">
           <div class="stage">
@@ -87,7 +87,7 @@
             <li>Pick a ROMs folder on your device or SD card. New eligible downloads copy into system folders, with originals kept in Library.</li>
             <li>Match titles with SteamGridDB, open provider key pages and check for app updates from Settings.</li>
           </ul>
-          <a href="https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.12.md">View the 0.5.12 release review</a>
+          <a href="https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.13.md">View the 0.5.13 release review</a>
         </div>
         <figure>
           <img src="rom-folder-settings.png" alt="The Choose ROMs folder action in Settings" width="640" height="320" loading="lazy">
@@ -124,9 +124,9 @@
           <p>Unfinished <b>TorBox → My files</b> jobs from older versions will need a fresh selection. Use <b>Refresh</b>, check the original filename and IDs, then confirm a new download. The old partial stays separate and completed files stay in Library.</p>
         </details>
         <details>
-          <summary>What is planned for 0.5.13?</summary>
-          <p>0.5.13 (Android version code 19) is under review. The verified download above remains 0.5.12. The candidate rejects automatic companions assigned to the wrong display, retires automatic companions sharing the host’s display, and preserves the last known display ID on a failed periodic lookup. Physical Thor behavior remains unverified.</p>
-          <p>A stale controller press on <b>Pause</b> will be ignored, rather than request <b>Save to Downloads</b>; confirm again after redraw. Romgi3Ds will reject TorBox download URLs containing an escaped API key. A changed-size My files selection can be refreshed, reviewed and confirmed as a new job while the old partial or completed file stays intact.</p>
+          <summary>What changed in 0.5.13?</summary>
+          <p>0.5.13 (Android version code 19) rejects automatic companions assigned to the wrong display, retires automatic companions sharing the host’s display, and preserves the last known display ID on a failed periodic lookup. Android 13 emulator checks passed; physical Thor behavior remains unverified.</p>
+          <p>A stale controller press on <b>Pause</b> is ignored, rather than request <b>Save to Downloads</b>; confirm again after redraw. Romgi3Ds rejects TorBox download URLs containing an escaped API key. A changed-size My files selection can be refreshed, reviewed and confirmed as a new job while the old partial or completed file stays intact.</p>
         </details>
         <details>
           <summary>Android says the signatures don’t match. What now?</summary>

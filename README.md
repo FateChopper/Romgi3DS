@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.12 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.13 beta APK for ARM64"></a>
   <br>
-  <strong>Published beta 0.5.12</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Published beta 0.5.13</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.12">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.13">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -20,20 +20,20 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
-  <a href="#planned-0513">Planned 0.5.13</a> &nbsp;·&nbsp;
+  <a href="#new-in-0513">New in 0.5.13</a> &nbsp;·&nbsp;
   <a href="#new-in-0512">New in 0.5.12</a> &nbsp;·&nbsp;
   <a href="#new-in-0511">New in 0.5.11</a> &nbsp;·&nbsp;
   <a href="#new-in-0510">New in 0.5.10</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Already on 0.5.8 through 0.5.11?** Keep your app and its data. Install the signed 0.5.12 APK above or use [Settings → App updates → Check now](docs/guide.md#future-updates) to update in place.
+> **Already on 0.5.8 through 0.5.12?** Keep your app and its data. Install the signed 0.5.13 APK above or use [Settings → App updates → Check now](docs/guide.md#future-updates) to update in place.
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -79,9 +79,9 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
-## Planned 0.5.13
+## New in 0.5.13
 
-**0.5.13** (Android version code 19) is a source candidate under review, not a published APK. The verified download above remains 0.5.12.
+**0.5.13 beta** (Android version code 19) is signed with the permanent certificate. All 90 directed peer reviews passed. Android 13 emulator checks passed for lower-screen cover and restore, matched automatic companion launches, detachment and reattachment, both orientations, wake, touch, controller recovery and single-screen fallback. Physical AYN Thor visibility remains unverified. [Review and test evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.13.md).
 
 - **Display recovery.** Reject an automatic companion assigned to a display other than the requested one, retire a managed companion sharing the host’s display, and keep the last known display ID if a periodic lookup fails. Physical Thor behavior remains unverified.
 - **Transfer controls.** If the focused **Pause** row changes to **Save to Downloads** on completion, a controller confirmation must wait for the refreshed row to draw.

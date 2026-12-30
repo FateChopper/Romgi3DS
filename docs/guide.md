@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.12** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.12)
+**Published beta 0.5.13** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.13)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-The signed **0.5.12 beta** (Android version code 18) is available above.
+The signed **0.5.13 beta** (Android version code 19) is available above.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 through 0.5.12?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.13?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -28,7 +28,7 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.12 APK (Android version code 18) updates 0.5.8 through 0.5.11 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.13 APK (Android version code 19) updates 0.5.8 through 0.5.12 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -43,7 +43,7 @@ When a newer release is available, choose **Download update**. If Android asks f
 
 **0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
 
-**Planned 0.5.13 (under review):** If a transfer finishes while **Pause** is focused, wait for **Save to Downloads** to appear before confirming with the controller. An old Pause press must not request an export.
+**0.5.13:** If a transfer finishes while **Pause** is focused, wait for **Save to Downloads** to appear before confirming with the controller. An old Pause press must not request an export.
 
 Read the [catalog and storage guide](../upstream.md) for offline switching, updates, file limits and recovery.
 
@@ -88,7 +88,7 @@ If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox 
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](../upstream.md#torbox-transfers).
 
-**Planned 0.5.13 (under review):** A returned download URL that echoes the API key, including percent-escaped forms, is rejected. If a ready file changes size but keeps the same original filename and IDs, use **Refresh**, review the current size and explicitly confirm a separate job. The previous partial or completed file stays intact. The old job cannot resume against the changed size, and an unchanged exact duplicate is still blocked.
+**0.5.13:** A returned download URL that echoes the API key, including percent-escaped forms, is rejected. If a ready file changes size but keeps the same original filename and IDs, use **Refresh**, review the current size and explicitly confirm a separate job. The previous partial or completed file stays intact. The old job cannot resume against the changed size, and an unchanged exact duplicate is still blocked.
 
 ### Older My files downloads
 
@@ -122,7 +122,7 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery in 0.5.12** · A check while the lower panel is asleep or disconnected keeps the last working display method for that session. Wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
-**Planned 0.5.13 (under review)** · An automatic companion assigned to the wrong display is rejected. If Android moves the host onto its managed companion’s display, reconnect can retire that companion and look for another display. A failed periodic display lookup preserves the last known display ID. These changes do not establish physical Thor visibility; the verified release remains 0.5.12.
+**0.5.13** · An automatic companion assigned to the wrong display is rejected. If Android moves the host onto its managed companion’s display, reconnect can retire that companion and look for another display. A failed periodic display lookup preserves the last known display ID. Android 13 emulator display checks passed; these changes do not establish physical Thor visibility.
 
 **Lower screen startup in 0.5.9** · Leave **Auto** selected if the controls appear normally. If the Thor dashboard keeps covering them at launch, try these steps.
 
