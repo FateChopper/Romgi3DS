@@ -853,8 +853,8 @@
   "tree": "1727ae23646656a94eece2d4032a7888677408a7",
   "package": "dev.fatechopper.romgi3ds",
   "certificateSha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
-  "status": "All 90 directed reviews passed. Both CI runs passed. The signed ARM64 upgrade passed local verification. GitHub release verification is in progress.",
-  "updated": "2026-12-30 03:28:03 UTC",
+  "status": "All 90 directed reviews passed. Candidate and main CI passed. The signed 0.5.9 upgrade is published and both GitHub assets match the tested files byte for byte.",
+  "updated": "2026-12-30 03:32:25 UTC",
   "departments": [
     "Lifecycle",
     "Interface",
@@ -899,7 +899,8 @@
     }
   ],
   "suggestions": [
-    "Investigate safe handling of leftover .part files after process death during a provider copy. Keep originals and avoid deleting unrelated files."
+    "Investigate safe handling of leftover .part files after process death during a provider copy. Keep originals and avoid deleting unrelated files.",
+    "Profile render and swap on physical hardware before making frame-rate claims."
   ],
   "ci": {
     "build": {
@@ -1097,13 +1098,33 @@
   "submission": "c9a2fd8622a518c46afb6a3524c9ec9c13a96723",
   "publishCI": {
     "id": 52670970158,
-    "conclusion": null,
+    "conclusion": "success",
     "jobs": [
       {
         "id": 163001927277,
         "name": "verify",
-        "conclusion": null
+        "conclusion": "success"
+      },
+      {
+        "id": 163003534763,
+        "name": "publish",
+        "conclusion": "success"
       }
     ]
+  },
+  "release": {
+    "apk": "7ca82f339b1662b621509f5342c2d116e1f4baadbcc432db7de12d7e5bfe1e48",
+    "checksum": "5b442a2180c8767c4d1c592eb745a5708df6550e89da689e2cd20a4f5686d4e4",
+    "id": 503375706,
+    "source": "eb198e64f7d4f1f5c462713a54deb2f65775fb09",
+    "published": "2026-12-30T03:30:33Z",
+    "job": 52670970158,
+    "conclusion": "success"
+  },
+  "site": {
+    "docs": "10924123dce9b4e48097668f3def72c61b7ae552",
+    "pages": "2f9048c99c4b6254b4192e86d7a12a9ec14c5cf3",
+    "run": 52671629461,
+    "status": "Verified 12-file site tree, public assets and homepage. Checked README and homepage at six widths from 320 to 1440 pixels. Documentation changes only after signed publication."
   }
 }
