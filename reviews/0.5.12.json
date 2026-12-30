@@ -6,138 +6,873 @@
     "tree": "fc6cf190e36d25b6d84e63734ba6f259a6b1a0b7"
   },
   "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
-  "completed": 0,
-  "passed": 0,
+  "completed": 90,
+  "passed": 90,
   "matrix": [
     [
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending",
-      "pending"
+      "pass",
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending",
-      "pending"
+      "pass",
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       "",
-      "pending"
+      "pass"
     ],
     [
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
-      "pending",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
       ""
     ]
   ],
   "findings": [],
-  "audit": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read staged model.rs/view.rs/torbox_ui.rs changes plus graphics.rs Surface::layout poll-before-input and per-view PanelLayout; own exact d1-cross-exact.txt passed both picker replacements, rapid_confirmation, legacy-cloud narrow rendered review and download-progress tap; D8 independently reproduced stale tap and controller failures.",
+      "verdict": "pass",
+      "detail": "D2-01 same-index replacement now verifies RowIdentity on the prior row and prior focused A/Start at unchanged serial/index, including hero view; layout recovery invalidation and intentional D-pad+A remain intact. Exact identity only copied for visible rows and select focus, no credentials logged. D2 old cloud review uses shared queue same_download predicate and preserves prior partial. Scope is input source+host tests, not physical foreground visibility; no new reproducible finding."
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed Target::Cloud optional serde provenance and account::cloud_link, torbox::valid_cloud_name and Client::resolve staged diff; d1-cross-exact.txt exact binary passed renamed leaf/legacy no-exact-name and grid fixtures, d1-cross-exact2.txt passed account serialization, D4 independently confirmed zero requests for literal legacy collision in d4-d3-02-independent-green.log.",
+      "verdict": "pass",
+      "detail": "D3-01/D3-02 resolved on evidenced seam: raw leaf and sanitized destination remain distinct; absent marker or display mismatch rejected before myitem/requestdl, later member readiness/size/unique ID/name checks preserved. Grid key masking/cache and late replies host tests pass. No provider traffic or claim of path/byte identity when only leaf/size/IDs match."
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read owner4 and retest4 with independently intercepted D3-02 red then unchanged-fixture green and D6 two failures/two greens. Reviewed unchanged vault, Android provider-only key_page and AppUpdate.java sameApp/upgrade/install path: matching signer+package+version increase, verified actual session bytes and private callback. Exact d1-cross-exact.txt passed four vault tests, provider_links/browser_failure; d1-cross-exact2.txt hidden update recovery passed.",
+      "verdict": "pass",
+      "detail": "Reporter findings D3-02/D6-01 closed for this exact source/host integration. Both key services remain separate; no edit/key forwarded to external page and update preparation/permission restart preserves checksum and confirmation gates. Android actual Keystore, system permission and PackageInstaller behavior and final signing verification are independent gates."
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed Registry::initial/clean_unpublished marker/inode and saved-index checks with ui identity based on scoped source/slug; Android document attach busy guard and clear_input on pending import completion unchanged. Exact binary d1-cross-exact2.txt ran 17 backend tests including oversized registry and interrupted publication; d1-cross-exact.txt passed import and Switch fixtures; d1-cross-replay.txt US/GB/HB each 128 titles and zero downloadable links.",
+      "verdict": "pass",
+      "detail": "Local v4/import registry behavior and metadata-only Switch seam retained. Existing marker cleanup is conservative across malformed index and active process and no new broad storage permission; async picker replacement now rejects stale source/filter action. No claim about live feeds or SAF providers; exact local/replay tests only."
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed staged queue::validated/restore/dispatch/same_download and UI shared duplicate hook, Android folder op only host flow unchanged. D4 independently confirmed red then two green queue migration assertions. Exact d1-cross-exact.txt passed cloud queue binding, incomplete/complete retention and filing tests; d1-cross-exact2.txt passed export length recheck, completed private export and failed-cancel retry.",
+      "verdict": "pass",
+      "detail": "Legacy marker-free incomplete jobs are Failed with reselect guidance before automatic or explicit retry, preserve partial and validator; complete local file reconciled first. Fresh marked link is separate job, completed matching legacy remains duplicate. Filing refuses personal cloud and partial files, preserves existing export; no real transfer or SAF behavior asserted."
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed per-context Art::begin_pass clearing and Pending reuse, single Session::audio via audible panel lease, and bounded new RowIdentity snapshots. Exact d1-cross-exact.txt passed art, soundtrack/gain, panel audio lifecycle tests; d1-cross-exact2.txt passed large_lists_format_only_the_requested_window_without_changing_indices and panels_negotiate_independently; final-exact-egl.txt reports dual/layout/resize pass.",
+      "verdict": "pass",
+      "detail": "Graphics/performance source changes preserve separate EGL contexts and model layout roles; old texture replies discarded, failed swaps/retirement affect shared audio, new comparisons retain bounded per-visible-index work. This is host EGL/logic evidence only, not hardware GPU refresh rates, audible output or physical Thor window layering."
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read scripts/test-device.sh staged additions and actual frame_count/wait_for_frame/window parser helpers; bash -n passed. D8 independent red log covers seven assertions incl D1 retry None vs Some(Activity); inventory parser log accepts one display and rejects attached/malformed. New script requires 13s actual absent display, same host PID/top window, fresh Activity frame, geometry/current ID, one launch, no new Presentation frames/errors, 7s stability after reconnect.",
+      "verdict": "pass",
+      "detail": "D8 test implementation and independent host baseline replay approved in scope. Attached-cover regression checks Settings top then companion window, not raw logs alone; long-detach test catches D1 route history regression via nonzero fresh frame baseline and actual inventory. API33 real dumpsys formatting and emulator behavior require new CI; silent unlogged Presentation preflight cannot be excluded. No physical Thor claims."
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Compared staged Cargo.toml/Cargo.lock/AndroidManifest.xml byte-for-byte against baseline after version-only replacements; root manifest package and namespace unchanged, code 18/name 0.5.12. Independently stripped release notes heredoc and proved rest unchanged; scripts/build-android.sh, android/device workflows, AppUpdate/ReleaseFeed and PanelPresentation.java byte-identical.",
+      "verdict": "pass",
+      "detail": "Source identity and publish trust checks retained including manifest/class/ABI/16KiB/signature/checksum pin. Reviewed new notes vs D1 retry, D2 input and D3/D6 legacy retention; they distinguish emulator checks from physical visibility. Old 0.5.11 APK rejection is owner evidence; exact unsigned production artifact, CI, signed release validation still required."
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read staged README, build/guide/index and upstream changes and independently compared all GitHub release URLs to base (unchanged); new section anchors present. D10 offline Chromium/Pandoc viewport and local-link evidence reviewed. Build docs match script 13s detach and subsequent retry-interval stability, README and FAQ explicitly say pending and current download 0.5.11.",
+      "verdict": "pass",
+      "detail": "Documentation accurately distinguishes current signed 0.5.11 vs pending 0.5.12 and lower-screen logs vs physical visibility; preserves L3/R3/Activity-first guidance. Old My files refresh/reselect flow explains new job and retained partial/Library; no claim of live Pages deployment or new artifact availability. Post-release links and status belong to separately verified follow-up."
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Inspected final staged android.rs + display.rs diff: current-generation owns_launch precedes record_attempt, no eager mutation on enqueue, None leaves Retry unchanged; my d2-cross-exact.txt run passes empty_wake_probe_preserves_last_working_or_attempted_route and manual_switch_retires_old_window_and_invalidates_late_surface_callbacks.",
+      "verdict": "pass",
+      "detail": "Read owner1.md and the actual retry receiver, retry transition, and Session roles. Real successful/pending attempts and a visible peer still set Attempted/Working; disabling dual intentionally clears history. Existing model reset_panel_review, L3/R3 and swap protection tests pass, so a reconnect cannot use old confirmation hit maps. Host/workflow correctness only: frame visibility is not physical lower-panel visibility; current emulator smoke must pass."
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final account::cloud_link sets exact Some(raw) while separately deriving valid_cloud_name local destination; Client::resolve rejects None or mismatched display and validates current member before requestdl. Independent exact binary rerun passes cloud_link_keeps_remote_name_but_sanitizes_local_destination, cloud_retry_rejects_renames_hidden_by_local_filename_sanitization and legacy_cloud_name_cannot_be_an_exact_identity.",
+      "verdict": "pass",
+      "detail": "Read owner3.md incl. superseding D3-02 and reporter retest4. Confirmed integration torbox_heading displays raw marker; review hint includes IDs and Save as only when different, and narrow solo render assertion passed. File names bounded and display-safe, no new provider directory, link or key rendering. Grid API/cache and key handling unchanged. Same leaf, IDs, size do not prove full directory or raw-byte identity; no live provider checked."
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Verified final vault.rs, grid_ui.rs, grid_api.rs, update_ui.rs and Android AppUpdate/ReleaseFeed are unchanged vs base; read model::change private editor clearing, masked_key use in view::keyboard and android::key_page fixed two HTTPS literals. My d2-cross-exact.txt run passes masked_grid_key_never_reaches_history_or_search, provider_links_use_the_correct_editor_and_keep_keyboard_focus and hidden_update_requires_a_fresh_confirmation_after_recovery.",
+      "verdict": "pass",
+      "detail": "Read owner4.md plus D4 retest4 reporter proof; D3-02 historic no-marker request is independently closed and repeated in exact integrated tests. Keyboard private routes clear edit/clipboard and remove history, only provider ID crosses browser boundary. Update UI retains revision and visible-frame guard; APK trust code and backup/permissions remain unchanged. Keystore self-test, package/update framework and signing independently gated; no secret, real browser launch or installation used."
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Compared staged index against HEAD: catalog/import/registry, catalog_ui, import.rs and RomFolders.java untouched; reviewed SWITCH_CATALOGS registry and is_switch grouping, model folder_row eligibility, source/slot identity. d2-cross-exact.txt passes switch_reviews_are_offline_and_controller_cancel_restores_focus, switch_aliases_group_on_open_and_compose_with_search_and_paging, folder_settings_append_without_moving_updates_and_reject_stale_taps; my d2-cross-replay.txt replays US/GB/HB 128 titles each and 0 downloads.",
+      "verdict": "pass",
+      "detail": "Read owner5.md. Three built-in feeds remain opt-in with offline metadata-only review, no new actual game links; back/focus and custom aliases preserved. Catalog staged publication and import size/identity logic unchanged, folder status and explicit retry are separate from private export. Picker stale-row regression reviewed and passes. Source/offline fixture pass only; live feed, physical power loss and SAF grant behavior not established."
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final queue.rs validated compares exact marker/name and sanitized destination, restore marks incomplete missing-marker Failed after completed-file reconciliation, Add/Resume reject before scheduling, Job::same_download used by both queue dispatch and torbox_ui::review_torbox. My exact run passes cloud_queue_validates_persisted_name_binding, legacy_cloud_queue_keeps_partial_and_complete_jobs, legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name and filing_skips_partial_files_unknown_systems_and_personal_cloud_files.",
+      "verdict": "pass",
+      "detail": "Read owner6.md and D4 independent retest. Old partial and validator not altered; fresh selection remains distinct until explicit review and uses separate job path. Completed legacy exact IDs/destination/size and verified duplicate rejected consistently. Connected Transfer detail displays static job error as Resume hint, backend rejects Resume, docs give the new review path; disconnected Transfer guides to TorBox connection. Existing status/folder/export actions unchanged. Host migration and review pass; Android provider export/copy behavior separately gated."
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final index has no art/audio/graphics source diff. Inspected art::begin_pass per-context cache reset and Session::audio single player using Panel::any_audible and mute/volume, D2 visible row window, focused and footer identity storage. My exact host run passes large_lists_format_only_the_requested_window_without_changing_indices, download_progress_does_not_invalidate_a_visible_job_tap, both_panels_share_only_the_in_flight_decode and soundtrack_is_stereo_and_loops_on_the_exact_frame; final-exact-egl.txt reports both roles, swap, fallback, 30 routes in three layouts and live resizing.",
+      "verdict": "pass",
+      "detail": "Read owner7.md. D2 identity clones limited to visible rows/focus/footer, no new whole-library scan, static progress changes ignored. Existing non-windowed route formatting and URL copies not claimed universally constant-time; physical refresh cadence and playback unverified. Egui color/style and audio assets untouched. Source plus exact host EGL approval scoped to measured cases only."
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read final scripts/test-device.sh diff and helper implementations; bash -n independently passed. New wait_for_single_display requires anchored display 0 only, 13s detach then current Activity frame/display ID and top/window checks, unchanged PID; second 7s stability and attempt/frame/error baselines. D8 parser log accepts one display and rejects attached and malformed. D8 private replay log records all seven expected failures incl. controller-first variant, my exact candidate-host run 161 normal pass.",
+      "verdict": "pass",
+      "detail": "Read owner8.md/retest8.md. Existing controller L3/R3 and touch, picker, Keystore, update smoke sequences remain. New assertions distinguish actual simulated visible Activity window from old frame log and don't reuse prior display IDs. Baseline private diagnostics excluded from exact candidate binary per final provenance. Test source approval only, actual emulator API33 inventory/window behavior and physical Thor remain independent gates; unlogged Java preflight not claimed absent."
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Independently parsed AndroidManifest.xml and proved XML equality with HEAD after restoring only versionName/versionCode; exact 0.5.12 code18 permanent package. Compared .github/workflows/release.yml with unique notes heredoc removed and found exact equality incl. signer/package checks. Cargo package and lock changes version only; AppUpdate, ReleaseFeed, Android/build/device CI source unchanged. Read package.py exact binary manifest version assertion.",
+      "verdict": "pass",
+      "detail": "Read owner9.md. Notes accurately explain old incomplete My files manual reselect and new raw review, in-place update with no uninstall and no physical Thor claim. Build/release behavior unaffected except version and notes; review package checker expects 18. No unsigned/signed APK gate or device runtime implied by textual checks; artifact/checksum/signer and CI separately required."
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read final five staged docs diffs and compared historical release/version URL instances vs HEAD with Python. README Planned for 0.5.12 and homepage pending FAQ preserve current 0.5.11 links; guide older-my-files-downloads instructions match LEGACY_CLOUD status and exact Review heading/IDs/Save as, build docs match scripts 13s detach and 7s reattach screenshot sequence.",
+      "verdict": "pass",
+      "detail": "Read owner10.md. Documentation separates pending source vs already signed prior release, no misleading package link or emulator proof. User path Settings > TorBox > My files > Refresh > fresh selection > explicit Download matches actual UI; old partial remains and prior completed library files stay. R3/L3 recovery and hardware caveat retained, screenshots and site styling unaffected. Owner's offline viewport/link tests reviewed, not a live site deployment or release approval."
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Inspected staged android.rs result_rx generation guard and Retry::record_attempt, then visible peer promotion to Working and intentional single-screen Detect reset. Exact executable d3-final-cross-host.log passed empty_wake_probe_preserves_last_working_or_attempted_route, late Grid worker session guard, and rapid cloud confirmation.",
+      "verdict": "pass",
+      "detail": "Preserving route history across absent destinations does not grant authorization or enqueue a cloud transfer. New actual attempt still updates retry state and visible peer promotes it; stale generation and recovery guards remain. Host lifecycle and review seam evidenced; no claim about physical Thor dashboard foreground visibility."
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read staged Model::row_identity and View::row_matches, targeted dynamic links compare full Link incl remote_name, IDs and size. Inspected torbox_ui review exact raw heading and Save as subtext. Exact d3-final-cross-host.log passed cloud picker replacement, legacy exact-name review and rapid confirmation tests.",
+      "verdict": "pass",
+      "detail": "Previously drawn same-index cloud action cannot authorize replacement, review retains exact selected marker and separate sanitized destination. UI duplicate policy delegates to queue, incomplete legacy job remains while new selection reviewed, completed matching legacy remains duplicate. Long names may ellipsize; host render/input only. No provider request, click-through or physical overlay behavior asserted."
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read owner4 and retest4 independent reporter replay: literal legacy collision two mock API requests red -> zero requests green; D6 binding/restore red -> green. Byte-compared unchanged vault.rs, AppUpdate.java, ReleaseFeed.java to baseline; exact d3-final-cross-host.log passed vault service isolation, account and Grid session-end guards and key-page focus.",
+      "verdict": "pass",
+      "detail": "D4 reporter closure agrees with exact candidate tests, separate vault identities and account lifetime checks retained, trusted matching package/signer/increasing code checks and bytes re-verification source unchanged. No real key, API or updater execution; Android Keystore/installer/device/signing gates remain separate. Existing provider URL filtering is not claimed to detect arbitrary key encodings."
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read owner5, checked built-in SWITCH_CATALOGS and catalog/import/switch.rs transaction inserting only slug/source/type metadata with NULL targets and zero link_count; byte-compared converter/registry to old tree. Own d3-final-cross-replay.log exact binary US, GB, HB each 128 titles and 0 downloadable links.",
+      "verdict": "pass",
+      "detail": "Metadata-only feeds cannot become TorBox transfers through generated membership rows; explicit catalog import/source-copy/slot behavior unchanged, stale positional selections addressed separately. Synthetic replay proves fixture decoding only; live feed availability and Android file/power-loss semantics not verified."
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Inspected queue::validated marker/display/local filename agreement, restore complete-file reconciliation before marker-free Failed, Add/Resume guards, and Job::same_download predicate. Exact d3-final-cross-host.log passed both cloud_queue_validates_persisted_name_binding and legacy_cloud_queue_keeps_partial_and_complete_jobs plus raw-name resolver tests.",
+      "verdict": "pass",
+      "detail": "Queue integration closes D6-01: no automatic or manual retry for unproven legacy identity; partial and validator retained, new exact selection separate job/path, completed matching legacy retained/duplicate guarded. Verified and catalog/direct links unchanged in intent; cloud personal file exclusions from automatic ROM filing remain. Explicit user cancel can remove old partial, no content identity inference beyond marker/IDs/name/size and separate range validator. Android SAF/export runtime independent."
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read owner7 bounds; inspected visible-window direct-index RowIdentity snapshots, torbox_ui PAGE and bounded Grid cache/art eviction. Exact d3-final-cross-host.log passed large_lists_format_only_the_requested_window_without_changing_indices and visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass; final exact dual EGL log 30 routes in three layouts.",
+      "verdict": "pass",
+      "detail": "New exact raw leaf bounded to 512 bytes and visible copies bounded to rendered rows, not account-wide snapshots; metadata cache and in-flight image handling unchanged. No added audio instance or credential rendering. Existing nonvirtualized lists and cloned Link lengths are not asserted constant-time globally; offscreen renderer does not establish hardware FPS/audio/foreground."
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read D8 exact provenance and reconciliation, confirmed binary SHA256 be8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee before own 15/15 focused exact rerun and 1/1 ignored replay. Inspected staged device inventory helper, 13s detached period, same PID, fresh companion geometry/ID/frame and 7s stability assertions; bash -n clean.",
+      "verdict": "pass",
+      "detail": "Exact source tests 161 normal green + ignored fixture replay, private diagnostics excluded, owner/reporter red evidence documented. Device script counts fresh Activity relative to saved baseline and verifies visible/topmost state beyond retry, not stale log alone; silent unlogged presentation preflight remains outside assertions. Device CI/package validation required before release; no physical Thor validation inferred."
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Local parsed manifest 0.5.12 Android code 18 unchanged dev.fatechopper.romgi3ds package; Python byte-compare release.yml outside unique notes heredoc identical to baseline, AppUpdate/ReleaseFeed unchanged. Read D9 checker old-artifact rejection and static workflow verification.",
+      "verdict": "pass",
+      "detail": "Release notes accurately explain exact-name provenance failure and new separate selection without old partial reuse. Version identity and release verification controls retained; source review not a new unsigned build, package signature or release approval. Independent CI checks, package and signing remain required."
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read staged README, docs/guide.md older-job steps, upstream.md final-component scope, docs/build.md pending 13s detach verification. Own local Python compared all 17 prior GitHub release URL occurrences to base unchanged and checked exact static reselect text; D10 rendered offline viewport/link checks recorded.",
+      "verdict": "pass",
+      "detail": "Documentation separates pending 0.5.12 from published 0.5.11 links, accurately describes exact remote leaf not full directory identity, old incomplete job reselect with partial retained/new transfer from zero, completed Library and other downloads unchanged, no physical Thor guarantee. Postrelease artifact/link update requires separate verified release, no live link/deployment claim."
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final staged src/android.rs+src/display.rs diff keeps owns_launch(generation) guard before Retry::record_attempt and removes eager retry mutation; d4-final-cross-host.log display::tests 24/24 including empty_wake_probe_preserves_last_working_or_attempted_route.",
+      "verdict": "pass",
+      "detail": "Read owner1.md and baseline/red proof. A None attempt cannot consume a route; real attempts still advance and current-panel generation ownership remains required. Manifest, JNI bridge and key-page code untouched by D1. No new overlay permission, component export or key transfer. Source and host lifecycle approval only; emulator foreground and physical Thor remain separate gates."
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final src/model.rs RowIdentity::{Text,Link} and src/view.rs row_matches compare both current action and captured visible identity; focused same-index Ok/Submit is guarded. Both picker_rejects tests, legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name, masked and provider_links filters passed (d4-final-cross-host.log).",
+      "verdict": "pass",
+      "detail": "Read owner2.md and staged diff. Full Link includes target IDs and raw-leaf marker only as internal identity, not debug or secret rendering. Cloud stale row cannot open another file review; review still separate from download confirmation. D2 uses shared duplicate predicate and exact-leaf heading, local destination separately. Existing private key editor and provider routing logic unchanged. Approval scoped to tested visible focus replacement and host review semantics, not untested physical input/window behavior."
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final torbox.rs SHA256 e3ce7f0448eda1adae551bbcc592ab99617da68243494c2b314825fd7dc22f6a and account.rs bdc45321ff44846c920146c65af6a79383e9b0a72ae30cc0cab83a6d19e6974b equal private-replay snapshot. Exact D4 legacy JSON red made 2 intercepted calls and returned fixture URL; green 1/1 requires zero calls (d4-d3-02-independent-green.log). Final TorBox 11/11 and account 3/3 passed.",
+      "verdict": "pass",
+      "detail": "Read owner3.md/retest3-integrated.md and final staged backend.rs/account.rs/torbox.rs. Optional marker absent on legacy; resolve rejects absent marker before any provider request and invalid marker/display before myitem. Fresh marker is exact bounded safe leaf from listing and consistent with sanitized destination. D3-01 punctuation collision red/green and D3-02 reporter retest4 confirm fixes, not reconstruction of original historical remote name. Same IDs/leaf/size alone do not prove full directory or byte identity; no live provider checked. Grid API/cache/UI and vault unchanged relative baseline, existing opt-in and separate credentials remain."
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Compared final index against baseline: src/import.rs and src/backend/catalog{.rs,/} unchanged, including defensive SQLite, trusted_schema OFF, registry hard-link identity cleanup. d4-final-cross-host.log 5/5 import::tests and 17/17 backend::tests passed, including oversized_registry_prefix_cannot_authorize_cleanup and interrupted_publication_removes_only_proven_uncommitted_candidate.",
+      "verdict": "pass",
+      "detail": "Read owner5.md and implementation. Source bounds are 1 GiB, manifest schema 4/sized fixed sibling, header sniff and private create_new path. No new cleanup authority, broad permission or provider data disclosure. D2 scoped slug/source identity protects stale catalog filter selections; D3 marker applies only Cloud target, not catalog packs. D5's offline replay reported all three feeds 128 metadata entries and zero downloads, no live feed claim. Host/test review pass; Android document provider and real-device power-loss remain outside evidence."
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final queue.rs SHA256 ab58cebdd53ab745dcc11318b9a2339517c7a76b44d09e1fd148080e032d5791 equals D4 private fixed snapshot. d6-red.patch replay 0/2 baseline, 2/2 private green; final queue suite 20/20 (d4-final-cross-host.log), including legacy_cloud_queue_keeps_partial_and_complete_jobs and signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link.",
+      "verdict": "pass",
+      "detail": "Read owner6.md and final staged queue.rs. D6-01 confirmed reporter-approved retest4. Restore reconciles complete private bytes first; markerless incomplete stays Failed/static guidance, preserves bytes/sidecar. Resume and Add guard before scheduling, exact verified marker/name/local destination binding enforced. A new review creates separate job path, matching completed legacy is deduped and no old partial automatically removed. Cloud jobs still excluded from automatic ROM folder filing; export/Android RomFolders unchanged. Host migration validated; actual SAF/export provider behavior separately gated."
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final src/art.rs, src/audio.rs and src/graphics.rs index equal baseline; inspected D2 visible identity copy in model.rs/view.rs. d4-final-cross-host.log art::tests 7/7 and audio::tests 2/2, including checks_redirects_and_direct_urls, both_panels_share_only_the_in_flight_decode and exact-frame soundtrack loop.",
+      "verdict": "pass",
+      "detail": "Read owner7.md. Art worker does not receive provider API key and its URL/cache boundaries are unchanged. Link snapshots are limited to displayed/focus entries with internal comparisons, rather than passing secret to renderer or adding logs; masking test passed. Owner7 dual EGL evidence is prefreeze, final EGL gate still independent. No frame-rate, real device playback or physical screen guarantee."
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final scripts/test-device.sh diff inspected and bash -n passed: emulator-* serial guard, preview package dev.fatechopper.romgi3ds.preview and pre-existing smoke logs Keystore round trip passed, Update self-test passed, ROMs folder self-test passed and provider key-page checks remain. Added detach/reattach uses real inventory, matching PID/top Activity/window count checks.",
+      "verdict": "pass",
+      "detail": "Read owner8.md/retest8.md. Tests remain isolated smoke app with synthetic credentials and key-page URI assertions, no actual browser or release feed calls. Added overlay exercise observes route and visible window separately; old primary/secondary/log evidence alone cannot satisfy it. D8 documented parser fixtures and silent unlogged attempt limit. This is approval of test source/syntax, not executed device CI; current emulator smoke and actual package verification must pass independently."
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Independently parsed final AndroidManifest.xml then restored just version attrs: XML equals HEAD exactly, new permanent package dev.fatechopper.romgi3ds 0.5.12 code18. Removed only unique notes heredoc and compared release.yml against HEAD: exact equality including pinned signer; no differences in AppUpdate.java/ReleaseFeed.java/build-android.sh or Android/device CI workflows.",
+      "verdict": "pass",
+      "detail": "Read owner9.md and staged Cargo manifest/lock/version and release notes. Receiver and picker private, backup disabled, permissions unchanged. Maintains pinned cert workflow, package/ABI/monotonic version/checksum checks and installer rehash after permission retry. Notes accurately scope legacy migration and physical display evidence. Static identity verification only; unsigned ARM64 artifact and current signed APK must undergo package/signature/checksum tests before publishing. No key material or signing used."
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read all five staged docs diffs and verified Python regex release/download/tag URL instances equal HEAD for README.md, docs/build.md, docs/guide.md, docs/index.html, upstream.md. Guide older-my-files-downloads matches resolver LEGACY_CLOUD status and explicit reselection; README and FAQ explicitly say pending 0.5.12 vs current 0.5.11.",
+      "verdict": "pass",
+      "detail": "Read owner10.md. Accurate separation of private completed Library and old incomplete partial stored with validator; warns fresh job starts at zero and takes space alongside old partial. No unsupported statement of finalized release or physical panel fix, no unverified artifact links, prior update-in-place/package warning and official provider links retained. Owner's offline link/browser validation is separate, no assertion of deployment. Source/docs approval only pending release and page publication gates."
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/android.rs:929,963 and display.rs Retry::record_attempt; d5-cross-exact.txt independently passed empty_wake_probe_preserves_last_working_or_attempted_route after saved catalog migration and local picker tests.",
+      "verdict": "pass",
+      "detail": "No change to catalog worker, prefs or durable storage. An empty lower-display probe cannot consume route history; current generation still gates actual results. Single-screen recovery stays available so local import review is accessible. Last successful method is session-specific, not a persisted catalog preference. Scoped pass on source and host regression; actual emulator routing must pass, physical Thor remains unverified."
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/model.rs::row_identity and src/view.rs::row_matches compare exact platform/region, source ID, installed catalog address, scoped favorite slug or Link for rendered positional controls; d5-cross-exact.txt passed picker_rejects_replaced_catalog_rows_until_redraw.",
+      "verdict": "pass",
+      "detail": "I inspected the actual SQLite refresh fixture and independent exact host run: old gb/EU control cannot select replacement gba/US after import even when serial/action is unchanged; fresh redraw and intentional D-pad+A still succeed. Stable favorite slot is preserved; paired cloud and progress tests pass, no transfer or new list scan. Device touch/controller visibility still gated."
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/backend.rs::Target::Cloud serde-default raw leaf is separate from unchanged Target::Catalog; src/backend/torbox.rs::resolve checks exact leaf and old marker absence, while Catalog::links and v4 pack path/size seam remain unchanged; d5-cross-exact.txt passed v4_pack_files_are_public_filtered_and_keep_only_stable_targets and both cloud identity tests.",
+      "verdict": "pass",
+      "detail": "Catalog auth filtering and cached-only stable hash/path targets stay distinct from My files. Punctuation collisions such as old sanitized names cannot initiate requests or mix files on retry. Both actual synthetic regressions pass; exact provider leaf is not a full directory-path/byte identity claim. SGDB exact title and stale replies tests pass, no live provider call, Switch metadata has 0 file URLs."
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/import.rs owned staging checks bounded/header-validated regular file; src/backend/catalog/registry.rs::initial refuses destructive marked-candidate cleanup with unreadable/oversized registry; D4 reporter replay retest4.md and d5-cross-exact.txt import::tests, vault::tests and oversized_registry_prefix_cannot_authorize_cleanup passed.",
+      "verdict": "pass",
+      "detail": "Import source path/grant cannot select private destination, active/installed/favorite data remain untouched on invalid source or untrusted registry. Separate provider sessions and masked credentials do not enter catalog identity; D4 independently verified marker-free cloud JSON requests zero mock endpoints. No new import/key defect observed; Android Keystore and real scoped storage verification separate."
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/backend/queue.rs::restore reconciles completed files before identifying legacy_cloud_selection; validated requires raw marker/display/local filename binding; d5-cross-exact.txt passed legacy_cloud_queue_keeps_partial_and_complete_jobs, cloud_queue_validates_persisted_name_binding and three filing tests.",
+      "verdict": "pass",
+      "detail": "Historic incomplete My files jobs preserved with bytes/validator and explicit fresh selection (new private path, no silent append); completed files remain in Library, direct/catalog jobs preserve prior behavior. Duplicate check shared with UI respects completed legacy matches. ROM alias filing and private originals continue to be separate from personal cloud. Synthetic ledger and filing passes; no actual transfer or SAF grant asserted."
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/model.rs::large_window/row_identity and src/view.rs visible-window drawing clone only visible IDs or Link; d5-cross-exact.txt passed large_lists_format_only_the_requested_window_without_changing_indices, while final-exact-egl.txt passed 30 routes in three layouts and live resizing.",
+      "verdict": "pass",
+      "detail": "Reviewed bounded catalog results and 4096-favorite window seam: no identity-capture whole-list scan; exact stable slug remains associated with rendered index. Inspected art.rs context-local begin_pass and android.rs one Session audio; no migration or cache mutation. EGL result host-only; no 120 Hz/physical performance measurement inferred."
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "scripts/test-device.sh diff uses anchored logical-display inventory, 13 s absent interval, same host PID and new exact topmost lower Activity after reattach; independent exact retest8-final.md reconciles 162 names and executable checksum, d5-cross-exact.txt replay separately reconfirms US/GB/HB each 128 titles/0 downloadable links.",
+      "verdict": "pass",
+      "detail": "Reviewed offline QA evidence and bash syntax recheck; dashboard cover/detach check requires visible activity rather than only log frames and leaves original orientation/touch/folder tests. 161 passed normal, one explicit replay. Scope approval of source and host tests, not actual pending emulator execution or physical Thor."
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "AndroidManifest.xml contains code18/name0.5.12 permanent package; independent XML equality check after undoing those two attributes and Cargo.toml/lock exact version-only comparisons; release.yml pin remains 6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd.",
+      "verdict": "pass",
+      "detail": "Reviewed owner9.md build gate and unchanged package/signature/namespace/backup-disabled behavior. Catalogs/favorites should remain in same private app storage on in-place update with correct signer; migration exception expressly limited to incomplete My files. D9 package checker rejects old otherwise valid 0.5.11. Source pass only; exact signed ARM64 and main/release CI must independently pass."
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "README.md, docs/guide.md older My files instructions, docs/build.md device steps, upstream.md direct/catalog exception and docs/index.html pending FAQ inspected; independently compared all 17 prior releases URL occurrences unchanged across five files.",
+      "verdict": "pass",
+      "detail": "Docs keep existing working signed download and screenshots, distinguish 0.5.12 as planned until verified release; preserve one-time setup for old package, warn against uninstall, explain incomplete cloud partial remains separate, and never describe Switch metadata as ROM file feed. Links preserved locally and owner10 offline viewport audit passes. Live Pages/release assets remain separate gate; no physical recovery assertion."
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/android.rs accepted-generation receiver calls Retry::record_attempt and no longer updates retry state upon scheduling; existing SESSION retains model/backend across the companion route switch. My d6-cross-exact.txt rerun passed empty_wake_probe_preserves_last_working_or_attempted_route, reconnect_after_lost_frame_switches_once_while_auto_retries_last_success and restore_keeps_paused_data_and_reconciles_library.",
+      "verdict": "pass",
+      "detail": "From queue/data perspective the lower transport recovery changes only display retry history and not model creation, queue actions or filing selection. Stale generations are still ignored. Pass on inspected source and exact host regressions; no physical or Android runtime claim."
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/view.rs::row_matches and src/model.rs::row_identity recheck Link and position identity; src/torbox_ui.rs::review_torbox now uses Job::same_download. My exact executable rerun passed cloud_picker_rejects_a_replaced_same_name_and_size_row, download_progress_does_not_invalidate_a_visible_job_tap, legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name and rapid_confirmation_waits_for_the_controls_frame_on_either_display.",
+      "verdict": "pass",
+      "detail": "Pass: queue duplicate check and review check agree; stale index cannot authorize a different file while an existing ID-based transfer stays selectable as progress changes. Fresh exact reselect explicitly opens review and existing fresh/complete dedup remains. Tests synthetic; no provider request."
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/backend/account.rs::cloud_link stores bounded exact raw leaf separate from sanitized local path; Client::resolve (torbox.rs) requires marker equality and current matching ready ID+size+leaf before requestdl; my d6-cross-exact.txt passed cloud_link_keeps_remote_name_but_sanitizes_local_destination, cloud_retry_rejects_renames_hidden_by_local_filename_sanitization and legacy_cloud_name_cannot_be_an_exact_identity.",
+      "verdict": "pass",
+      "detail": "Pass: owner D3 red/green, independent D4 literal collision fixture zero requests, D6 queue marker binding align. Legacy job cannot reach transfer or truncate its prior partial; a fresh selection receives a distinct local job. Exact leaf metadata does not prove complete directory path or bytes; no claim beyond checked identity."
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/vault.rs service-root isolation and account teardown remain unchanged; queue::download checks cancellation and session key before transfer, cloud_validator prevents reflected URL persistence. retest4.md and d4-d6-01-independent-{red,green}.log confirm D4 independently reproduced both queue defects and green; my exact rerun included vault tests, missing_key_pauses_restored_jobs_and_rejects_new_ones and signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link.",
+      "verdict": "pass",
+      "detail": "Pass on source and synthetic host tests. D4 independently closed D3-02/D6-01; legacy metadata absent marker causes no provider request and partial+validator retained. No actual credential used; Android Keystore and production signer/package runtime remain separate gates."
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed catalog registry initial/import recovery and scoped local-slot/favorite source IDs with unchanged storage as described by owner5.md. My exact full suite rerun passed interrupted_publication_removes_only_proven_uncommitted_candidate, upgrade_offline_switch_and_remove_leave_original_files_intact, switch_aliases_group_on_open_and_compose_with_search_and_paging, and all 3 filing tests. Independently replayed Switch fixtures US/GB/HB, each 128 titles and 0 downloadable links.",
+      "verdict": "pass",
+      "detail": "Pass: catalog recovery does not erase existing installed/library records, current metadata-only feeds remain no download targets; custom v4 system mapping and private ROM filing continue as before. Unknown/personal cloud/partial files remain excluded. Android SAF runtime and live provider not verified."
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "src/view.rs captures RowIdentity for displayed window/focus/footer via direct indexed access and not queue-wide clones; src/art.rs shares in-flight cover decode between panel contexts while discarding hidden responses; owner7.md d7-dual512.log and final-exact-egl.txt pass 30 routes, dual roles, screen swap and fallback. My exact binary rerun passed both_panels_share_only_the_in_flight_decode, visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass, gain_is_stereo_aligned_and_reversible and audio_tracks_failed_swaps_retirement_and_recovery_across_panels.",
+      "verdict": "pass",
+      "detail": "Pass for relevant workload bounds and queue responsiveness: no full queue scan added to row identity collection, no duplicate download dispatch path or audio ownership. Host logical/offscreen tests do not establish device frame intervals or hardware throughput."
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "scripts/test-device.sh diff adds real logical-display inventory check, retains primary host PID across 13-second absence, verifies exact current companion foreground/window and exactly one launch after reattach with no Presentation frame/error growth. retest8-final.md records clean dependency-only final target, exact tree and binary SHA; my same exact binary independent rerun confirms 161 passed + separate offline replay and unchanged staged tree.",
+      "verdict": "pass",
+      "detail": "Pass for QA design, provenance and host evidence; covered Android Settings, wake, fallback and folder self-test remain in script. No release without actual device CI; only physical Thor is outside local verification."
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "AndroidManifest.xml 0.5.12 code18 app ID unchanged from v0.5.11; Cargo.toml/lock exact bump and release.yml diff only notes heredoc. D9 package.py rejects old 0.5.11 package at exact version gate and retains ABI/alignment/checksum/component requirements. Reviewed release notes and build scripts for preservation of private queue and Library.",
+      "verdict": "pass",
+      "detail": "Pass source/package gate definition. In-place eligible update preserves application sandbox and per-user ledger; no claim actual APK already signed or installed. Distinct regular vs preview as before, package certificate/CI and actual release checksum remain root gates."
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "docs/guide.md Older My files downloads section gives the exact queue static error, prevents automatic/Resume old transfer, preserves prior partial/validator, explains refresh/reselect separately and required extra space; upstream.md identity section and pending release links/README match owner10.md. All old links retained until verified signed build.",
+      "verdict": "pass",
+      "detail": "Pass: docs accurately describe legacy migration and explicit old job cancellation, private completed files preserved, ordinary direct/cached catalog path unchanged, and no forced uninstall. Distinguishes existing signed 0.5.11 from pending source 0.5.12, physical Thor caveat; actual deployment/link verification later."
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed android.rs generation guard, display.rs Retry::record_attempt and Session::audio. Exact host rerun d7-exact.log passed empty_wake_probe_preserves_last_working_or_attempted_route, fresh-frame-after-pause and failed-swap audio recovery tests.",
+      "verdict": "pass",
+      "detail": "Empty display probes preserve route history without treating a probe as a swap. Audio remains one Session stream gated on any audible panel. A successful swap alone cannot establish physical visibility."
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Rechecked model.rs row_identity, view.rs draw, footer and row_matches. The exact executable passed replaced catalog/cloud picker, progress-only update, legacy narrow panel review and 4096-favorite window tests.",
+      "verdict": "pass",
+      "detail": "Identity capture uses indexed retrieval for the visible slice, focused item and select footer only. No new list-wide scan or presentation of the internal Link clone. Progress changes preserve valid job taps. Existing detail lookups are outside that bound."
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Inspected torbox.rs valid_cloud_name and account.rs cloud_link. Reran display-safe leaf, sanitized rename, legacy missing marker and grid cache/current-game tests on the exact build.",
+      "verdict": "pass",
+      "detail": "Remote leaf is capped at 512 bytes and rejects bidi controls. The sanitized destination stays separate. Exact leaf identity prevents stale selection after a rename. Late metadata cannot displace an unrelated game cover."
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed grid_ui.rs private_input, Android key_page, import.rs regular-file checks and D4 reporter retest. Exact d7-exact.log covers masked history, browser error states and private import safety fixtures.",
+      "verdict": "pass",
+      "detail": "Masked entry and browser error labels retain their privacy boundary. Key-page dispatch uses the provider only. Rejected imports do not use a supplied path as the visual asset destination. Android Keystore smoke remains independently gated."
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed catalog/import/switch.rs 128/16 MiB limits and metadata-only inserts, catalog.rs platform limits, model.rs large_window. Host Switch replay passed 128 titles and zero downloads per US, GB and HB feed.",
+      "verdict": "pass",
+      "detail": "First replay invocation omitted the required fixture variable. Repeated with ROMGI_FEED_FIXTURES set to the offline review fixtures and all three passed. Large picker windows stay bounded. No live feed throughput claim."
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Traced queue.rs restore, same_download and filing guards into torbox_ui.rs review_torbox. Exact host legacy partial/complete, folder grant, cloud exclusion, progress and reselection fixtures passed.",
+      "verdict": "pass",
+      "detail": "Reselection duplicate checks run on an explicit action. Interrupted unbound cloud jobs retain private bytes and report a static error. Complete library rows remain available and no extra cloud artwork or filing is scheduled."
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Checked staged scripts/test-device.sh and ran bash -n. Reviewed final-exact-egl.txt alongside capture.rs. Exact dual EGL passed 30 routes in three layouts, resizing, swap and fallback.",
+      "verdict": "pass",
+      "detail": "The new script checks the primary-only interval for 13 seconds, then a fresh secondary Activity frame, visible surface, correct top window, unchanged host PID and stability another seven seconds later. Device completion is a separate gate."
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Checked AndroidManifest.xml and Cargo 0.5.12 code 18 changes, release.yml ARM64 selection, dual_test step, and physical visibility caveat against the reviewed renderer contracts and D9 package test evidence.",
+      "verdict": "pass",
+      "detail": "Version-only manifest delta preserves the existing native entry and lower task. Release notes distinguish frames from foreground visibility. Source review does not certify signing, installation, package output or physical timing."
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Compared README planned 0.5.12 and docs/build.md panel/rate/cover text to staged Retry behavior, preferred_rate, art.rs begin_pass and the simultaneous decode test from d7-exact.log.",
+      "verdict": "pass",
+      "detail": "The guide describes negotiated refresh requests rather than measured rates, independent textures with shared in-flight pixels, and physical Thor uncertainty. The previous release links remain labeled separately from pending work."
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D1 Retry::record_attempt and Android receiver generation guard; my isolated baseline empty-wake regression failed None vs Some(Activity), exact final test passed. Exact host also passed paused_companion_cannot_keep_a_covered_surface_linked and delayed_companion_cannot_claim_a_new_launch.",
+      "verdict": "pass",
+      "detail": "Preserves working/attempted route on None, actual attempt still alternates, dual-disable resets Detect. New device script validates absent lower inventory >2 GRACE and visible reattached Activity after grace; physical/CI execution distinct."
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D2 model.rs RowIdentity + view.rs row_matches and focus guard; independently replayed picker touch, cloud same-index and controller fixture baseline failures. Exact integrated picker/cloud/review/progress tests passed; targeted log 9/9 includes rapid confirmation and legacy re-review.",
+      "verdict": "pass",
+      "detail": "No new acceptance path: existing visible-review serial and ticks checks remain, new row identity compares bounded actual data, D-pad+A after moving cursor allowed. Test draws exact short raw leaf and IDs without clipping on 686x540. Long-name elision/device visibility not claimed."
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D3 Member filename, Target::Cloud optional raw marker, account conversion, resolve verification. My baseline rename-collision fixture returned synthetic CDN URL incorrectly; exact frozen cloud_retry_rejects_renames_hidden_by_local_filename_sanitization and legacy_cloud_name_cannot_be_an_exact_identity both pass.",
+      "verdict": "pass",
+      "detail": "Raw leaf (bounded and unsafe bidi rejected), local sanitized filename and durable provenance separate; legacy missing marker rejected before API; fresh match still works, unique ID/ready/size/cached-only fields tested. Grid exact-title, cache and stale cover tests passed. No live-service or full-path identity claim."
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D4 vault.rs/Account with_vault and AppUpdate.java/ReleaseFeed.java inspected. Exact host passes grid_and_torbox_disconnect_independently_without_disk_storage, ended_session_cannot_replace_or_clear_a_newer_key, provider_links_use_the_correct_editor_and_keep_keyboard_focus and import path safety tests; D4 independent reporter logs confirm legacy findings.",
+      "verdict": "pass",
+      "detail": "AppUpdate checks package, signer and increasing code; rehashes installer bytes and requires user action, ReleaseFeed restricts asset redirect authority. Current Android key-store/runtime and actual install remain device/production verification gates, not host claims."
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D5 registry initial/clean_unpublished and staged import markers reviewed; exact full host passed interrupted_publication_removes_only_proven_uncommitted_candidate, oversized_registry_prefix_cannot_authorize_cleanup, switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases. Exact ignored Switch replay passed all three fixture feeds, 128 titles each, zero downloadable links.",
+      "verdict": "pass",
+      "detail": "No source changes to catalog backend; retained conservative marker cleanup, real scoped SQLite copies and source slots. D2 changed picker identity integrates with refresh. Physical storage-provider grants and power loss not proven by host tests."
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D6 queue.rs validated/restore/Add/Resume and shared same_download predicate. Both independent private queue regressions failed baseline (malformed bound fields accepted; legacy restored Queued). Exact new host tests now pass along with cancel persistence, cloud range resume and filing/restart tests.",
+      "verdict": "pass",
+      "detail": "Legacy incomplete jobs fail closed with partial+validator retained (fresh opt-in separate job), complete local remains present, identical fresh target blocked, no new credentials in queue; direct/catalog flows retain usual validation. Real provider/SAF not exercised."
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D7 art.rs begin_pass/shared flight and graphics.rs layout model.poll before input, bounded visible rows; Session owns Audio and uses Panel::any_audible. Exact host passed large_lists_format_only_the_requested_window_without_changing_indices, panel_timing_reports_only_one_stable_linked_sample and audio/art regressions; dual EGL independent pass.",
+      "verdict": "pass",
+      "detail": "Retained CPU work bounded to visible identity capture, no new independent audio stream. EGL checked both roles, swap/fallback and 30 routes in three layouts/live resize. Emulator frame timing and physical Thor performance must remain separately measured, no FPS claims."
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D9 exact static audit parsed AndroidManifest and Cargo.toml/lock as dev.fatechopper.romgi3ds 0.5.12 code18 with unchanged backup flag and pinned signer; build-android, Android and device workflows unchanged. Exact tree before/after 162 tests enumerated, fmt/clippy and dual EGL passed.",
+      "verdict": "pass",
+      "detail": "Release workflow diff limited to accurate notes; prior reviewed APK status not treated as this release. Current CI ARM64 artifact, 16 KiB, signer, checksum/version/package and GitHub asset checks are required independently before publication."
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "D10 inspected README, guide, build docs, upstream and index diff; my local audit preserved exactly 17 GitHub prior release URL instances and checked planned heading, older My files guide section and thor-detached/reattached filenames correspond to actual test script. Owner Chromium small/mobile/Desktop checks logged.",
+      "verdict": "pass",
+      "detail": "Pending 0.5.12 is distinct from signed 0.5.11, legacy incomplete recovery disclosed accurately, physical caveat retained, prior genuine screenshots and links preserved. Live Pages and signed APK links must be independently verified by release integrator."
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final android.rs receiver invokes Retry::record_attempt only after current generation ownership; no eager route-history overwrite when queuing a probe. display.rs keeps Working/Attempted on None and preserves alternate real attempt. Independently reran empty_wake_probe_preserves_last_working_or_attempted_route from exact executable (digest be8cd230..., pass); D8 independent baseline failure is documented. Candidate ARM64 CI 52693596692 passed and my independent package.py run confirms actual native library/Presentation JNI exports and Companion declaration in the v18 apk input, establishing Android compile/package beyond host-only route policy.",
+      "verdict": "pass",
+      "detail": "D1-001 fixed by scoped source and host-seam evidence; candidate runtime detach/wake and physical AYN Thor panel foreground visibility remain unverified pending device CI/no hardware."
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final model.rs::row_identity captures scoped platform/region or game/catalog identifiers and full link/target; view.rs verifies same action and identity for stale taps and previously rendered focus, preserves intentional D-pad+A and unchanged Job ID progress. TorBox raw leaf review draws Save as separately and uses shared same_download duplicate gate. My exact artifact rerun passed picker_rejects_replaced_catalog_rows_until_redraw, cloud_picker_rejects_a_replaced_same_name_and_size_row, legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name, rapid_confirmation_waits_for_the_controls_frame_on_either_display and hidden_update_requires_a_fresh_confirmation_after_recovery. These keep UI consent valid for upgraded transfers and installers.",
+      "verdict": "pass",
+      "detail": "Independent host UI regression and authored test fixture review only; existing long text ellipsis and Android controller visibility are limitations, no live transfers or installs."
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final backend.rs Target::Cloud optional serde remote_name is omitted if absent, so older queue JSON remains readable without inventing capture provenance. account.rs binds raw leaf and validated local name; torbox.rs rejects absent/mismatched marker before API lookup and verifies new exact leaf/size/ready unique ID before signed-link request. My exact binary rerun passed cloud_retry_rejects_renames_hidden_by_local_filename_sanitization and legacy_cloud_name_cannot_be_an_exact_identity; retest4 independent fixture proved two request endpoints became zero for historic literal collision. No Cargo dependencies or package permissions changed; release notes describe migration not an automatic resume.",
+      "verdict": "pass",
+      "detail": "D3-01/D3-02 reporter-confirmed synthetic no-network fix. Leaf + ID + size is not full content/path identity, live provider behavior not established."
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Compared final workflow to HEAD outside notes and AndroidManifest apart from version; pin/upgrade trust retained. AppUpdate.java + ReleaseFeed.java unchanged and enforce package, same signer, higher code, strict repository URL, digest/length. Independently ran package.py against 99b0bab4... unsigned candidate (exact package/code18, unsigned-only, private installer receiver, bridge DEX, alignment), checked public prior 0.5.11 signer proof matches existing pin, and reran all four vault tests with exact binary. retest4 independently rejects historic marker-less resolve before any API and mismatched marker/destination. Existing device script still gates Keystore, Update and ROMs folder selftests.",
+      "verdict": "pass",
+      "detail": "No new trust-boundary issue found in scoped source/artifact. Actual v18 signer verification and installed upgrade/Android Keystore and SAF runtime remain gated; this owner accessed no signing material."
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final staged diff leaves catalog/import/registry and Android grant classes byte-identical to prior release; previous hard-link publication cleanup requires valid index and inode proof, retains unmarked copies and active slot. D2 now binds refreshed catalog choices to stable scoped IDs; my exact-drawn picker test passes, final-exact-host lists interrupted_publication_removes_only_proven_uncommitted_candidate and oversized_registry_prefix_cannot_authorize_cleanup passing, final-exact-replay gives 128 titles/zero file links per synthetic US/GB/HB feed. D9 package verification confirms stable app namespace/task affinity and private folder picker preserving package-level data access across upgrade.",
+      "verdict": "pass",
+      "detail": "In-place migration eligible on same signer; no claim of Android provider behavior, live catalog contents, abrupt-power-loss durability or actual physical-device data migration."
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final queue::validated binds exact remote name to display and original safe local filename; restore reconciles completed files before setting incomplete legacy selections Failed with Refresh My files guidance. Add/Resume reject missing marker early; same_download distinguishes incomplete legacy vs opted-in new target while blocking matching completed/verified duplicates. My exact artifact reran cloud_queue_validates_persisted_name_binding and legacy_cloud_queue_keeps_partial_and_complete_jobs, both pass; D4 private red/green verified actual legacy JSON, old part/validator retained and new distinct job path without transfers. Final exact tests include cloud_resume_metadata_omits_signed_urls and prior cancel-failure visible retry. Notes explicitly preserve old data and no auto reuse during upgrade.",
+      "verdict": "pass",
+      "detail": "D6-01 migration verified in synthetic actual restore/action fixtures; fresh explicit selection begins a different job. Android folder provider/MediaStore and physical upgrade not tested by me."
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "No staged changes to graphics.rs, art.rs/audio.rs or presentation bridge; D2 snapshots only rendered row slice, focus and footer, no full new list traversal. D1 changes only 5s route probe result; one Session audio/texture ownership unchanged. D7 reviewed 20 focused passes and prior integrated EGL; frozen final-exact-egl passed all 30 routes in three layouts and live resize, swap/solo; frozen host large-list/windowed and stale art reply tests pass. My package.py independently verified actual release library lacks smoke-only Panel timing instrumentation, ARM64 ELF four PT_LOAD alignments 16384, file offset 16384 and dynamic exports.",
+      "verdict": "pass",
+      "detail": "Build packaging and host geometry evidence only, not sustained FPS, real audio focus/latency/endpoint playback or physical vendor panel timing."
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final exact-provenance dedicated dependency-only target and executable be8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee matches my independent sha256; my --list returned 162 and targeted 14/14 passes, matching final 161 normal+1 explicit synthetic replay; private D4/D2 tests absent per reconciliation, clippy/fmt/EGL exit0. Reviewed new smoke script's anchored single-display inventory, 13s detach > GRACE, same PID, current secondary ID, one fresh companion launch and 7s stability + no new Presentation evidence. Independently bash -n smoke/build pass, exact ARM64 artifact independently packaged successfully; no changes to workflow test stages.",
+      "verdict": "pass",
+      "detail": "D8 script and exact host/artifact evidence are sound; candidate emulator currently pending. Script observes logged/foreground windows not silent unlogged JNI preflights or physical visibility; no claim of completed current smoke until actual result."
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Final README/guide/build/upstream/index docs preserve 0.5.11 signed APK/checksum/tag links and mark 0.5.12 pending/version code18, keep distinction of same package upgrade vs separate old Test. Source guide states no auto/manual resume of old My files jobs, exact legacy error, refresh/reselect/explicit new confirmation, retained partial and validator separate; aligns with release.yml notes, D3/D6 validated fixtures, D2 redrawing guard and D8 wake smoke checks. D10 link/viewport QA and staged docs diff reviewed; actual ARM64 package code18 and checkpoint digest verified separately, but docs correctly do not yet link unsigned or unpublished assets.",
+      "verdict": "pass",
+      "detail": "No publication claims before current emulator/main/checksum/signature gates; use D10 separate postrelease checklist when reviewed signed v0.5.12 actually published. Physical Thor caveat retained."
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Staged src/android.rs only records a current owner callback. Read Retry::record_attempt in src/display.rs and reran empty_wake_probe_preserves_last_working_or_attempted_route successfully on the frozen executable.",
+      "verdict": "pass",
+      "detail": "The wake guidance accurately limits remembered working/attempted routes to this session. With no awake destination neither route is consumed. A real unsuccessful launch can still switch methods. The instructions retain R3, L3 and physical visibility caveats."
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Matched src/view.rs row_matches and focus guard to both picker_rejects tests. Reran both, rapid_confirmation and the legacy_cloud_job review fixture with the 686 by 540 solo layout in src/torbox_ui.rs. All passed.",
+      "verdict": "pass",
+      "detail": "The guide's Refresh and Download labels and conditional Save as hint agree with the rendered file heading and IDs. A replaced same-index selection must redraw. The narrow test covers representative short names, without promising every long name fits."
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Inspected src/backend/account.rs cloud_link and src/backend/torbox.rs resolve before requestdl. Reran cloud_link_keeps_remote_name, cloud_retry_rejects_renames, legacy_cloud_name and cloud_resume_metadata tests successfully.",
+      "verdict": "pass",
+      "detail": "The punctuation example in upstream.md matches the mock rename failure. The exact leaf is checked separately from the local destination. The source keeps cached-only catalog adds and omits temporary URLs from resume metadata. No live API checks inferred."
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Checked src/vault.rs service isolation, src/import.rs and android/AppUpdate.java prepare and installer verification. Independently passed masked_grid_key, provider_links, disconnect_independently and rejects_oversize_cancelled tests.",
+      "verdict": "pass",
+      "detail": "The guide separates getting a key from entering it and correctly describes provider-specific removal. Build instructions require package, version, digest and certificate matching followed by Android confirmation. Actual Keystore and installer flows remain device gates."
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Reviewed src/backend/catalog.rs slot handling and src/backend/tests.rs interrupted publication protections. Passed switch_refresh_keeps_the_favorite_slot, interrupted_publication and filing_uses_the_same_folder. Read final-exact-replay.txt for US, GB and HB fixtures.",
+      "verdict": "pass",
+      "detail": "Each synthetic feed yielded 128 titles and zero downloads, matching the metadata-only description. Refresh preserves favorite identity, and only proven uncommitted copies are removed. Catalog filing and the separate private My files path remain correctly distinguished."
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Checked src/backend/queue.rs restore, Resume, Add, same_download and rom_candidate. Reran legacy_cloud_queue_keeps_partial_and_complete_jobs and compared the exact LEGACY_CLOUD status in src/backend/torbox.rs to docs/guide.md.",
+      "verdict": "pass",
+      "detail": "The static recovery text matches. Incomplete legacy jobs preserve partial bytes and validator but cannot resume. A new exact selection starts a separate job, while a matching completed file is retained and deduplicated. My files stays outside automatic ROM filing."
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Read src/view.rs one-row Hero and five-row controls request, src/art.rs begin_pass and src/android.rs Session audio ownership. Passed large_lists, both_panels_share_only_the_in_flight_decode and audio_tracks_failed_swaps tests.",
+      "verdict": "pass",
+      "detail": "Current documentation does not imply a hardware frame-rate measurement or extra audio stream. Virtualized lists bound row formatting and cover reuse shares decode work across panels. Offscreen checks cannot prove Thor dashboard visibility or speaker playback."
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Ran bash -n scripts/test-device.sh, compared capture_display thor-detached and thor-reattached to docs/build.md, and checked the 13-second absence and 7-second restoration assertions against owner8 and retest8-final.",
+      "verdict": "pass",
+      "detail": "The script checks sole display 0, same process, new lower ID and frame, visible top companion, launch and reported Presentation counts. Build text describes intended checks, separately labeling older emulator results. No physical or live CI result inferred."
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+      "evidence": "Parsed the staged manifest, Cargo.toml and Cargo.lock for 0.5.12 code 18 and dev.fatechopper.romgi3ds. Compared .github/workflows/release.yml upgrade and reselect notes to all five docs, and asserted unchanged release URLs against the source baseline.",
+      "verdict": "pass",
+      "detail": "Package and version assertions agree with the planned release and the 0.5.8 transition. Current links remain 0.5.11. The signing, SHA-256 and 16 KiB steps support verification instructions. Publication, device CI, live Pages and signed output verification remain independent gates."
+    }
+  ],
   "tree": "62194fe77f2fa81450789fe2190c5b1bca97bb1f",
-  "status": "candidate frozen; peer reviews and CI in progress",
-  "updatedUTC": "2026-12-30T06:19:33.071Z",
-  "candidateCI": {},
+  "status": "90 peer approvals; exact host and ARM64 CI passed; awaiting device",
+  "updatedUTC": "2026-12-30T06:27:08.443Z",
+  "candidateCI": {
+    "build": {
+      "id": 52693596692,
+      "job": 163075974377,
+      "conclusion": "success"
+    },
+    "device": {
+      "id": 52693596603,
+      "job": 163075973967,
+      "conclusion": null
+    }
+  },
   "outputs": {
-    "final-exact-provenance.txt": "Baseline HEAD 1d06e4e0b76e8f672092ec06721258f0a6a1d401\nPre-build index tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f\nExpected local frozen tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f\nNo unstaged/untracked source changes\nBuild target: /workspace/scratch/ea72bada65b4/run512/final-exact-target\nPrior romgi target entries (must be empty):\nDependency-only initial target\nrustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nManifest/spec version:\nCargo.toml:version = \"0.5.12\"\nCargo.toml:khronos-egl = { version = \"6.0\", features = [\"dynamic\"] }\nCargo.toml:image = { version = \"0.25\", default-features = false, features = [\"png\",\"jpeg\",\"webp\"] }\nAndroidManifest.xml:    android:versionCode=\"18\"\nAndroidManifest.xml:    android:versionName=\"0.5.12\">\nd88c61918547cf5363239908adcfbdc246734439b2e4834bc65aab6ef04d16aa  Cargo.toml\n1fcf9b36889a45ee12991a44fc0386e3f1e3e1f21478e2c3e29b21aea3603c15  Cargo.lock\n04c0d027a0c21eb35e95c4dbc7b2b6416befc248959c76066d5dc80647fa847f  AndroidManifest.xml\na692f389b396b707f3ad26b0eab100ac21312b5528bfa743fdc7b2b6bb90a683  scripts/test-device.sh\n",
+    "build.txt": "Verified dev.fatechopper.romgi3ds 0.5.12 code 18, 13 required DEX classes, private components, arm64-v8a ELF exports, offset 16384, PT_LOAD alignments [16384, 16384, 16384, 16384]\nVerified dev.fatechopper.romgi3ds/dev.fatechopper.romgi.Companion with task affinity dev.fatechopper.romgi3ds.lower\n99b0bab41e86319252f251c67bcf9fff123991c92fa26ea618ddf8272e00c068  Romgi3Ds-arm64.unsigned\npackage: name='dev.fatechopper.romgi3ds' versionCode='18' versionName='0.5.12' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'\ntargetSdkVersion:'36'\napplication-label:'Romgi3Ds'\nnative-code: 'arm64-v8a'\nZipalign 16KiB pass\n",
+    "d1-cross-provenance.txt": "D1 directed peer review. Candidate SHA 751be2b6851c20fea9f4f8113a876e2638c9b9af (review/sha), expected tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f. Baseline local HEAD 1d06e4e0b76e8f672092ec06721258f0a6a1d401. Independently git write-tree returned 62194fe77f2fa81450789fe2190c5b1bca97bb1f, git diff --exit-code 0, git diff --cached --check 0 and bash -n scripts/test-device.sh 0. No unstaged/untracked candidate source changes. Reviewed staged base diff, D2 through D10 owner reports, D4 integrated reporter replay and D8 independent red/green. Exact test executable from final-exact-status.txt run with isolated TMPDIR (wrapper) on selected filters: d1-cross-exact.txt 75 passed, 1 ignored; d1-cross-exact2.txt 26 passed; d1-cross-replay.txt explicit switch replay 1 passed. Not a substitute for full root test/CI/device/package/signing gates. No local physical Thor access, live provider, real transfer, network or signing operation. No source edits.\n",
+    "final-exact-egl.txt": "   Compiling romgi v0.5.12 (/workspace/scratch/ea72bada65b4/run512/app)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.90s\n     Running `/workspace/scratch/ea72bada65b4/run512/final-exact-target/debug/examples/dual_test`\nPassed all 30 routes in three layouts and live resizing.\nPassed both display roles, screen swap and single-screen fallback.\n\nexit=0\n",
+    "final-exact-provenance.txt": "Baseline HEAD 1d06e4e0b76e8f672092ec06721258f0a6a1d401\nPre-build index tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f\nExpected local frozen tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f\nNo unstaged/untracked source changes\nBuild target: /workspace/scratch/ea72bada65b4/run512/final-exact-target\nPrior romgi target entries (must be empty):\nDependency-only initial target\nrustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nManifest/spec version:\nCargo.toml:version = \"0.5.12\"\nCargo.toml:khronos-egl = { version = \"6.0\", features = [\"dynamic\"] }\nCargo.toml:image = { version = \"0.25\", default-features = false, features = [\"png\",\"jpeg\",\"webp\"] }\nAndroidManifest.xml:    android:versionCode=\"18\"\nAndroidManifest.xml:    android:versionName=\"0.5.12\">\nd88c61918547cf5363239908adcfbdc246734439b2e4834bc65aab6ef04d16aa  Cargo.toml\n1fcf9b36889a45ee12991a44fc0386e3f1e3e1f21478e2c3e29b21aea3603c15  Cargo.lock\n04c0d027a0c21eb35e95c4dbc7b2b6416befc248959c76066d5dc80647fa847f  AndroidManifest.xml\na692f389b396b707f3ad26b0eab100ac21312b5528bfa743fdc7b2b6bb90a683  scripts/test-device.sh\nExact executable /workspace/scratch/ea72bada65b4/run512/final-exact-target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08\nbe8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee  /workspace/scratch/ea72bada65b4/run512/final-exact-target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08\nPost-build tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f\nNo unstaged/untracked source changes after test/lint/EGL\nPost-tests same executable:\nbe8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee  /workspace/scratch/ea72bada65b4/run512/final-exact-target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08\nTest list summary:\n\n162 tests, 0 benchmarks\n\nexit=0\nHost test summary:\ntest result: ok. 161 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.35s\nRemote frozen SHA 751be2b6851c20fea9f4f8113a876e2638c9b9af maps to exact staged tree 62194fe77f2fa81450789fe2190c5b1bca97bb1f (root verified GitHub tree; local HEAD remains base).\nactual test binary list 162, normal passes 161, ignored 1\nmissing tests: []\nunexpected tests: []\nexact private diagnostic test names absent from executable: ['d4_legacy_literal_match_must_not_request_an_api_url', 'picker_controller_rejects_replaced_catalog_rows_until_redraw']\nsingle ignored fixture replay independently passed\n",
     "owner1.md": "# D1 — Android panel lifecycle and wake/reconnect (~0.5.12)\n\n## Finding D1-001 — Empty wake probes consume route history (fixed, host regression)\n\nBaseline 0.5.11 snapshot `8143b09f59d5181a368811eb30702055f65ed515`. `src/android.rs::open_other` intentionally skips asleep/dozing displays, passes ranked eligible displays to `launch_candidates`, and returns `attempted=None` if there is no eligible destination (or enumeration failed before any attempt). `Retry::next` correctly distinguishes `Detect`, `Working`, and `Attempted`, including manual reconnect and startup Activity-first preference. But the host loop eagerly changed retry history while *queuing* a probe and reset it to `Detect` upon a `None` result. Example: start Auto, establish Activity on the Thor-sized second display (including by manual reconnect), disconnect/leave it asleep longer than one probe, then wake it. The next eligible probe can revert to automatic Presentation rather than the last working Activity. A no-destination probe similarly loses a previously failed transport and a current generation's callback may be dropped before launch (e.g. owner paused) after already consuming the route. None is not evidence that a different transport was tried.\n\n### Exact red / green\n\n- Introduced `Retry::record_attempt` by extracting *unchanged* `attempted.map_or(Retry::Detect, Retry::Attempted)` logic from Android's result receiver. Added `display::tests::empty_wake_probe_preserves_last_working_or_attempted_route` exercising the actual `launch_candidates -> Retry` seam. It checks all combinations of working and attempted Activity/Presentation, both startup preferences, no eligible displays followed by an awake Thor-sized candidate. Failure must not count as a real launch; a real request still counts pending its first frame. No private diagnostic added to the shared build.\n- Red-capable patch `d1-red.patch`: applies to the clean HEAD snapshot (`git archive HEAD` of both affected files + `git apply --check` and `git apply` verified), keeping original retry behavior with the extracted helper/wired Android receiver and new test. For independent replay, apply to a private clean base and use its own isolated target. Red output `owner1-red.txt`: exit 101, 0 passed / 1 failed, `src/display.rs:774:21` at the post-empty-probe assertion; actual `None`, expected `Some(Activity)`.\n- Fixed `src/display.rs::Retry::record_attempt` to leave existing state unchanged on None; removed the eager pre-callback state update in `src/android.rs`. Only a current-generation result with an actual transport attempt consumes the route, and a visible peer still promotes it to `Working`. Dual-mode disable still intentionally clears history to `Detect`. No changes to layout, startup preference, attempt cap, launch candidate ordering, route fallback, package, signer, or Java bridge.\n- Green output `owner1-green.txt`: exit 0, **24/24** display unit tests passed (including the new regression, stale generation callbacks, independent Activity cancellation, peer retirement, paused companion, fallbacks/errors, awake vs failed swaps, single-screen and audio). `rustfmt --check --edition 2021 src/display.rs src/android.rs` and `git diff --check -- src/display.rs src/android.rs` both clean.\n\nFrom workspace root:\n\n```sh\nexport PATH=\"$PWD/run510/rust/bin:$PATH\" CARGO_HOME=\"$PWD/run510/cargo\" CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=\"$PWD/run512/target\"\n(cd run512/app; ../review/run-host-tests.sh cargo test --offline --locked --lib empty_wake_probe_preserves_last_working_or_attempted_route -- --nocapture)\n(cd run512/app; ../review/run-host-tests.sh cargo test --offline --locked --lib display::tests -- --nocapture)\n```\n\nShared concurrent source compile; final exact frozen build/device CI still required. 151 unrelated tests filtered at red and 130 at green (other owners' source changes can affect count).\n\n## Source audit / regression risk\n\n- `Panel::attach_activity`, `can_launch`, `owns_launch`, `accepts`, `disable_dual` and `replace_presentation` already reject superseded generations, retire peers synchronously under the shared lock, and clear Activity/Presentation ownership. Java's single Presentation owner dismisses on owner Stop/Destroy, and the surface is detached/joined on the UI callback; the worker checks token ownership against Rust before attachment and every draw. Late result receiver retains the same current-generation guard. No new Java/JNI API needed.\n- Paused companion Activity can retain a surface but is no longer renewing frame visibility; a new Resume requires a fresh EGL swap. Presentation has no own Resume; current Activity host callbacks and SurfaceHolder handle known lifecycles. A successful swap does not prove a physical lower-panel window is unobscured. Existing status text/One screen and controller reconnect choices remain important and unchanged by D1. No physical Thor or OEM dashboard access; this is a confirmed route-recovery defect, **not a demonstrated vendor-specific visibility fix**. No speculative OEM flags, permissions, overlays, or focus/window-type changes.\n- `Retry::next` remains a read-only route selection. If user initiates Reconnect during a sleeping panel and no transport is attempted, automatic retry continues from last confirmed attempt/working peer, rather than consuming the request and redetecting with startup preference. Manual Reconnect may still be requested on wake; a real attempt with no first frame alternates exactly as before. If the callback is repeatedly superseded before launch, no attempt is consumed.\n- `scripts/test-device.sh` already covers Android Settings frontmost on simulated lower display, Activity recovery, independent NativeActivity, Presentation/Activity route toggle, detaching/reattaching, portrait Thor geometry, emulator sleep/wake, L3/R3, solo restart. Suggested extra device check (not executed/owned here): with Auto and a confirmed Activity route on a Thor-sized overlay, remove secondary for longer than GRACE plus a no-candidate probe, restore overlay without restarting app, require a new Activity frame plus actual visible on-display window, not simply a frame log. Repeat with a confirmed Presentation under Activity-first. This would test the specific D1-001 wake seam beyond host evidence.\n\nOwned source changes: `src/display.rs`, `src/android.rs` only. No signing/network/remote writes or real transfers/keys/games.\n",
     "owner10.md": "# D10 — GitHub presentation and documentation for 0.5.12\n\nSource base 8143b09f59d5181a368811eb30702055f65ed515, local exact-tree snapshot 1d06e4e. Source stable for candidate review. Only README.md, docs/guide.md, docs/build.md, docs/index.html and upstream.md edited by D10. Existing real screenshots, render provenance, site styling and 0.5.11 download, checksum, release and review links retained. No signing, remote reads, provider calls, live device, remote writes or staging by D10. No new implementation defect or open D10 finding from this audit. No approvals inferred from this report.\n\n## Documentation evidence\n\n- Compared D1–D7 owner reports, D9 notes in release.yml, D8 scripts/test-device.sh diff and the cloud UI, filenames and legacy status in src/torbox_ui.rs and src/backend. README distinguishes current signed 0.5.11 from pending source 0.5.12. Covers reconnect after sleep within a session, replacement rows and the exact remote name and IDs when reviewing My files. docs/build.md separates route-history and stale-selection regression expectations from previous results. It describes the 13-second simulated display absence, same host, fresh Activity and the second stability check. Physical Thor foreground behavior remains unverified.\n- docs/guide.md and upstream.md document the older My files exception, the exact static status, blocked automatic and manual resume, old partial and validator retained, explicit Refresh, reselect, review and Download with separate fresh bytes. Completed private files remain, catalog packs and direct transfers have their usual paths. Punctuation example matches D3 synthetic fixture. docs/index.html adds an explicitly pending FAQ and includes 0.5.10 among the prior eligible installs. The 0.5.8 transition, earlier package boundary and user data warnings remain intact.\n\n## Local validation\n\n- git diff --check clean before freeze. Compared all 17 GitHub release URL occurrences in the five files to the source baseline, each unchanged and no v0.5.12 artifact links.\n- Applied page-qa/check.py audit() in a temporary copy to all five files, resolving project links, fragments, referenced assets and main paths locally. Pandoc GFM conversion with highlighting injected 23 unlabeled anchors (#cb...) into generated code blocks in docs/build.md. Reran the same audit with pandoc --no-highlight to inspect the actual source links. 154 link instances and 18 image instances, no source URL, local reference, duplicate ID, anchor or missing alt issues. No external URL fetched or external availability claimed.\n- Copied page-qa/check.py into a temporary directory, then ran CHROMIUM=\"$PWD/page-qa/chrome\" python \"$T/check.py\" --repo \"$PWD/run512/app\" --require-browser --widths 1440 390 320. Offline Chromium 131.0.6778.0 and Pandoc README preview passed with 0 errors and 0 warnings, desktop and mobile layouts, site controls, Home and Settings preview, in-page navigation, FAQ and no-JavaScript fallback. This does not establish live GitHub Pages deployment or native Android behavior.\n\n## Separate postrelease checklist for the integrator\n\nOnly after a reviewed signed v0.5.12 release, matching APK/checksum and exact reviewed SHA have been verified, prepare a separate documentation follow-up. Do not silently change the release commit.\n\n1. Update live APK, checksum, tag, display version, code 18 and in-place upgrade range 0.5.8 through 0.5.11 in README, guide, build, upstream and homepage where applicable. Keep actual 0.5.11 historical sections and evidence. Keep the 0.5.8 migration and Test distinction.\n2. Rename README's planned heading to New in 0.5.12 and update its nav fragment to #new-in-0512. Replace pending language in all five documents. Retain the old My files recovery instructions. Link the final review record only once confirmed available, and state actual device and package results only. Keep the physical-device caveat.\n3. Re-run local link and viewport checks, verify the live APK/checksum pair again and confirm site links after the approved publishing process. Do not replace historical screenshots with unverified artwork.\n",
     "owner2.md": "# D2 — Model/view, controller and recovery (0.5.12)\n\nBase: `8143b09f59d5181a368811eb30702055f65ed515` (`fc6cf190e36d25b6d84e63734ba6f259a6b1a0b7`). Ownership: `src/model.rs`, `src/view.rs`; root subsequently assigned related `src/torbox_ui.rs` marker/schema integration. No network, actual games, provider requests, signing, remote writes, staging or commits.\n\n## D2-01 — same-index async stale input (fixed, red/green)\n\n`Surface::layout` polls the async model before dispatching its collected keys/taps. The old view compared the old `TapTarget::Row(index, action)` to the current row action only. Actions including `Platform(1)` and `Cloud(Select(0))` are positions rather than identities. A background catalog refresh can replace a picker list while `Route::Platform` or `Route::Region` remains open (and retains its serial), or an account snapshot can replace a same-index file. This previously allowed a tap on the last rendered `gb` row to apply `gba`, or a same-named cloud row to open the review for different torrent/file IDs. The stale focused controller A/Start path independently had the same problem.\n\n* `picker_rejects_replaced_catalog_rows_until_redraw`: real local SQLite fixture and ordinary catalog review/import, background browse, draw/input. Changes `gb`→`gba` and `EU`→`US`, with the same action and serial. Old row/selected controller and hero actions must not select replacements; a fresh solo frame permits a new tap, and D-pad+A in one batch still works.\n* `cloud_picker_rejects_a_replaced_same_name_and_size_row`: synthetic UI account snapshots only (worker has no key). Distinct torrent/file IDs, equal displayed name and size. Old direct row tap, focus/accept footer, A and Start cannot enter a new review. Fresh frame can open exactly the new link's review; no queue operation is made.\n* `download_progress_does_not_invalidate_a_visible_job_tap`: synthetic visible job remains tappable after its progress count changes, confirming stable job ID is used and variable hint text is not compared.\n\nMinimal change: `RowIdentity` captures exact stable text ID (platform/region, game slug, saved catalog address or source ID) or full Link value (including actual direct URL or cloud target IDs and selection metadata), only on index-bearing dynamic actions for rendered rows, plus focused row snapshot per panel. A touch rechecks action and identity. The controller A/Start rechecks when the previous visible focus is at the same model serial/index; intentional focus movement retains existing D-pad+A navigation. Static controls and progress-only row updates do not need an identity snapshot. No visual or row ordering changes in this fix. The only copied identities are bounded to the visible window, its select footer and focus; no whole-list scan or progress invalidation. Existing `PanelLayout` recovery and TorBox/update visible-frame guards remain intact. Link identity stays internal, never newly rendered or logged by this mechanism.\n\n### Evidence\n\nFrom the workspace (isolated TMPDIR, offline toolchain):\n\n```sh\nexport PATH=\"$PWD/run510/rust/bin:$PATH\" CARGO_HOME=\"$PWD/run510/cargo\" CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=\"$PWD/run512/target\"\n(cd run512/app; ../review/run-host-tests.sh cargo test --offline --locked --lib picker_rejects -- --nocapture)\n# initial test-only red package: d2-red.patch, owner2-red.txt\n# touch-only fix + controller assertions: owner2-controller-red.txt\n(cd run512/app; ../review/run-host-tests.sh cargo test --offline --locked --lib model:: -- --nocapture)\n# owner2-green.txt (53 passed; 0 failed; 105 filtered)\n```\n\nInitial red: exit 101, 2/2 tests failed. Local catalog assertion: `stale gb tap selected gba`, got `Browse` instead of `Platform`. Cloud assertion got `TorBoxReview` rather than `TorBoxFiles`. With the touch fix alone, reran: cloud tap green but local fixture failed `stale gb controller selected gba` (`Browse` instead of `Platform`). `d2-red.patch` contains the exact initial test-only changes for independent rerun on base. `d2-controller-red.patch` is a test-only companion with focused controller first, generated from the same fixture for independent baseline rerun (not separately compiled by owner).\n\nThe 53-test green model-suite log ran all controller/back/menu navigation, 3 offline Switch reviews, catalog filter/retry, provider keys and masked editor, TorBox rapid confirmation and fresh review after back/recovery, update visible-frame/revision/permission retries, solo/hero stick/swap stale-layout protection, folder and progress tests. Shared source build was provisional; final freeze/rebuild is required.\n\n## D3-02/D6 integration — exact selected cloud leaf and duplicate policy\n\nAfter D3 introduced `Target::Cloud.remote_name: Option<String>` for exact raw provider name (legacy persisted jobs deserialize `None`), D2 updated owned fixture constructors and safe destructuring. Review heading now reads exact selected marker; description preserves torrent/file IDs and says `Save as <local filename>` when only the sanitized destination differs. No change to review timer, queue handoff, or row ordering. The UI duplicate check delegates to D6's same `Job::same_download` predicate as the queue: a failed/incomplete legacy job can coexist with a fresh exact selection; a completed legacy job with same IDs, local filename and size is not duplicated; duplicate fresh selection remains excluded.\n\n`legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name` uses only synthetic snapshots to test raw `sample!.zip` vs sanitized `sample.zip`, full short review name/size/IDs/local destination actually laid out without clipping on 686x540 solo panel, Back leaves old incomplete job/progress unchanged, matching legacy complete and fresh jobs remain duplicates. No queue enqueue or provider request in this test.\n\nMarker integration green: repeated the same `model::` command after the D3 schema and D6 predicate (`owner2-marker-green.txt`): 54 passed, 0 failed, 108 filtered, including the new narrow rendered review and both duplicate cases. Provisional shared-source build; final frozen rebuild remains required. `git diff --check -- src/model.rs src/view.rs src/torbox_ui.rs` clean.\n\n## Boundaries / remaining checks\n\nNo physical AYN Thor panel access; drawn host controls are not proof Android presents them above a dashboard. Exact long names remain subject to the preexisting single-line ellipsis/width limits (short real fixture text was checked). Dynamic focused-row replacement guard is intentionally scoped to the previously rendered identity at unchanged route serial/focus. Static status-to-action changes preserve old controller behavior and are a separate future test suggestion, not a confirmed regression in this patch. No full-device claim made here; final QA to verify exact frozen source and package. Review of other departments will be separately recorded after freeze.\n",
@@ -150,45 +885,61 @@
     "owner9.md": "# D9 — Android build/release identity and 0.5.12 notes\n\nBaseline upstream `8143b09f59d5181a368811eb30702055f65ed515` (0.5.11 code 17), current concurrent candidate source, no stage/commit/remote operation/signing/key access. No Android build/test execution inferred from local static validation; current frozen exact package/emulator/CI gate remains necessary.\n\n## Owned changes\n\n- `app/Cargo.toml` and the single `romgi` package record in `app/Cargo.lock` now specify **0.5.12**. `app/AndroidManifest.xml` specifies **0.5.12 / Android version code 18**. Package `dev.fatechopper.romgi3ds`, Java/JNI namespace `dev.fatechopper.romgi`, private Companion/picker/installer receiver, lower task affinity, SDK min30/target36, only Internet and update-request permissions, backup disabled and native library load contract remain unchanged.\n- `review/package.py` updates only the binary-manifest exact `(package, versionName, versionCode)` assertion from 0.5.11/17 to 0.5.12/18. All other checker gates retained: 64 MiB ceiling, exact artifact entries and SHA-256, unsigned-only (no signature block or META-INF), one DEX and 13 bridge classes, ARM64-only ELF, dynamic NativeActivity and Presentation exports, 16 KiB file offset and load-segment alignment, private manifest components, SDK/permissions/launcher checks, no smoke-only classes or instrumentation in release.\n- `.github/workflows/release.yml`: only the version-specific release-notes heredoc changes. Notes explain update-in-place with same package/certificate, do not uninstall; D1 empty wake probe preserves working/attempted route; D2 stale positional selection and exact cloud leaf review; D3/D6 missing exact-name provenance on **old incomplete My files** jobs requires refresh/reselection/explicit confirmation to start a new job, no automatic transfer or reuse of the old partial, keeps old job/partial/validator until user explicitly cancels, completed local files remain in Library. Direct downloads and catalog-based cached TorBox selections do not require this migration. Source claims match `Retry::record_attempt` and android receiver, `RowIdentity`/view guards, `torbox_ui::torbox_heading`, `Client::resolve`, `restore`/`validated`/`Job::same_download`. Read owners 1–6, D3 integration log and D6 red/green; D6's 20 queue tests pass on provisional source, D3 integrated 11 TorBox + 3 account + 13 grid. These are not new independent D9 test executions. Physical Thor foreground routing not verified, frames are not proof, recovery controls retained. Notes explicitly mention release checks, not a claim that current CI has already passed. D10 owns other documentation.\n\n## Source validation (executed locally)\n\n- Cached `run510/rust/bin` / `CARGO_HOME=run510/cargo` with offline lock: `cargo metadata --offline --locked --no-deps --format-version 1` from app parsed exact `[(romgi, 0.5.12)]`. Python compared Cargo.toml/lock against HEAD and verified exactly one version string changed in each with dependency graph untouched. Parsed baseline/current manifest XML and proved equality after undoing just the versionName and versionCode attributes.\n- Verified `.github/workflows/release.yml` byte-for-byte unchanged after removing the unique notes heredoc in both versions, and unchanged signing pin equals the public certificate digest recorded for the published 0.5.11 APK in `run511/review/signing-verification.txt` (previous package dev.fatechopper.romgi3ds, v0.5.11/code17, v3 signing, ARM64-only, aligned APK; verified eligibility—not installation on physical hardware). Read this public-cert/package evidence only; did not access the prior signed private working directory, keystore, recovery archive, key material, password or signer.\n- Byte-compared `scripts/build-android.sh`, `.github/workflows/android.yml`, `.github/workflows/device.yml`, `android/AppUpdate.java`, `android/ReleaseFeed.java` to HEAD: all identical. PyYAML parsed each workflow; syntax-checked all `run:` shell blocks (release 5, android 5, device 2) with `bash -n`, plus the isolated notes heredoc, `bash -n scripts/build-android.sh`, `bash -n scripts/test-device.sh` and owned `git diff --check`. All pass; no build/publish commands executed.\n- `python3 run511/review/package.py run511/mainbuild.zip`: **pass** on old unsigned 0.5.11/17 input, 13 required DEX classes, only ARM64 ELF, exact exports, four 16384-byte-aligned segments and file offset 16384, private components. `python3 run512/review/package.py run511/mainbuild.zip`: correctly **rejects** that otherwise valid old APK at exact version gate line 96; assertion binary manifest package still matches and actual version is 0.5.11/code17. Verified checker byte-identical apart from version assertion. Current 0.5.12 positive package check waits for CI-produced unsigned artifact; no new signed APK accessed or created.\n\n## Release/build gate audit\n\n- Existing release.yml verifies repository and owner ID, publish/v numeric-ref, authorized collaborator role, one directly-on-current-main release commit, monotonic latest non-draft numeric tag (including prereleases) and increasing Android code. Only APK or consecutively numbered parts plus checksum allowed; nonempty regular files, bounded payload and checksum, reassembly hash verified before checking out base. Signature digest pinned; builds checks version agreement with tag, manifest package/name/code, launcher/ABI, zipalign 16 KiB, private manifest components and DEX class coverage. Host tests and dual EGL test plus locked ARM64 compile run again. Separate publish job has minimal contents:write, rechecks main/ref and checksum and tags the tested base or refuses a conflicting tag. Verifier read-only, no publication until root authorizes.\n- Build script still uses Android SDK/Build Tools 36.0.0, NDK r28c 28.2.13676358 API30 compiler, locked Rust release, exact native exports and ELF 16KiB segment alignment, Java 11 compilation and D8 min-api30, AAPT resources and manifest, uncompressed .so, zipalign -P 16, badging. Preview build retains isolated app ID/task affinity and stable Java namespace. ARM64 on CI emits **unsigned** input; local release-mode branch still checks the exact pinned cert and performs signing only when explicitly selected with legitimate local inputs. Device smoke uses isolated x86_64 preview and device-smoke feature; release checker rejects smoke class/instrumentation. No scripts modified or invoked to sign/build devices. Updater package/version/checksum/matching cert enforcement unchanged.\n\n**Limitations / next gates:** current 0.5.12 full exact-tree test/replay/EGL, unsigned CI artifact and checker, both candidate/main device smoke and signed release validation are required. No local physical AYN Thor validation, no live TorBox/SteamGridDB, no actual install. No new build/release defect identified; source ready for root freeze once other owners and independent reviews complete.\n",
     "retest3-integrated.md": "# D3 own patch integration (integrator provisional execution)\n\nAfter D3/D2/D6 schema adaptations compiled, root ran three actual offline host commands using the work-brief environment, isolated TMPDIR and shared provisional target. See `d3-integrated-green.log`. `backend::torbox::tests` 11/11 (includes both D3-01 and D3-02); `backend::account` 3/3; `grid_` 13/13. All three commands exit 0. No live service or credential used. This confirms integration, not the independent D4 reporter retest or final frozen suite; those remain mandatory.\n",
     "retest4.md": "# D4 reporter verification — D3-02 and D6-01 integrated fixes\n\nThe owner4.md D3-02 open item is now **reporter-confirmed fixed** in the integrated 0.5.12 prospective worktree, as is queue integration D6-01. Approval is limited to the tested and source-audited behavior below; the exact frozen SHA and Android runtime validation remain independent. No live API/network, real transfers/games/credentials, signing, or remote changes. No release-source modifications by D4. Private tests and the baseline replay compiled only in private source `run512/private-d4/app` and private target `run512/private-d4/target`.\n\n## D3-02 repro and exact independent green\n\n- Prior D4 report reproduced the hole with **actual historic marker-free serialized Link/Target JSON**, `name=filename=sample.zip`, same torrent 13, file 0, size 6. The original raw filename could be `sample!.zip` and be renamed to exactly `sample.zip`. D3-01 alone allowed the stale job to resolve, despite its old sanitized name having no authentic capture provenance. My test uses intercepted middleware only; error or URL result and API request count are asserted. `d4-d3-02-fixture.txt` is the exact test text. Red log `d4-d3-02-independent-red.log` (on post-D3-01/pre-D3-02 private clone): exit 101, literal `legacy resolved Ok(\"https://cdn.example.org/file?expires=123\"); API requests=2` (no network; synthetic fixture URL). D3 owner's separate TARGET JSON regression also confirms this defect.\n- Now copied the current integrated `src/` and Cargo.toml/lock into the private clone; `d4-private-fixed-snapshot.txt` records equal source hashes of `torbox.rs`, `queue.rs`, `account.rs` in both locations before adding the independent diagnostic. Injected the identical original fixture text into private `torbox.rs`; **no adaptation to the fixture and no new schema field supplied**. Ran `cargo test --offline --locked --lib d4_legacy_literal_match_must_not_request_an_api_url -- --nocapture`: **1 passed / 0 failed / exit 0** (`d4-d3-02-independent-green.log`); exact `result.is_err() && request_count == 0` assertion passed. Marker-free historic literal collision now reaches no API endpoint at all, even if current name exactly matches the historic local name.\n- Source review: `Target::Cloud.remote_name` is optional, serde default omitted for legacy; never inferred from old display/destination. `account::cloud_link` keeps exact provider leaf in `Some`, separates sanitized local filename, validates both. `Client::resolve` rejects missing marker with `LEGACY_CLOUD` before calling myitem or requestdl; mismatch with `Link.name` and invalid raw leaf reject before first API request. It then requires current matching ready item ID, unique file ID, size, leaf, cancellation and credential-safe request flow. `valid_cloud_name` enforces a 512-byte cap, bidi controls restrictions and normal control/separator/traversal/local filename validation. No raw directory path or new signed URL storage. New normal selection, stale marker, changed remote punctuation and request count covered by owner tests; `legacy_cloud_name_cannot_be_an_exact_identity` passed independently on the combined source (missing marker: 0 requests; fresh explicit marker: 2 mock requests; mismatched display: no new request). Old metadata cannot establish underlying exact byte identity, nor can same leaf, IDs and size establish a full directory-path identity; no expanded claims.\n\n## D6-01 red and green independent replay\n\nBaseline replay: reset private clone with `git -C run512/app archive HEAD | tar -xf - -C run512/private-d4/app`; `git apply --check` then `git apply` owner `review/d6-red.patch` to private source only. Test filter `cloud_queue` includes both exact tests. Actual `d4-d6-01-independent-red.log` exit 101, 0 passed / 2 failed, original queue failures:\n\n- `cloud_queue_validates_persisted_name_binding`: `assertion failed: validated(link).is_none()`.\n- `legacy_cloud_queue_keeps_partial_and_complete_jobs`: `left: Queued`, `right: Failed`.\n\nGreen: copied the current fixed source as documented above. On the private copy (with D4 diagnostic separate), reran `cloud_queue`: **2 passed / 0 failed / exit 0** (`d4-d6-01-independent-green.log`). These tests exercise persisted marker/display/local filename agreement, traversal and bidi rejection, legacy retention, simulated Resume/Add on legacy after restore, distinct path/duplicate policy for fresh verified selections, existing complete file and stale partial/validator content retained; no provider request possible (both worker slots occupied in fixture). Independent source review confirms:\n\n- `queue::validated` rejects invalid marker/display/dest combinations, uses shared safe leaf validator, rejects mismatch instead of silently resanitizing. Marker-free legacy accept only original safe sanitized display/filename or historic empty-name fallback, not invented provenance.\n- `restore` first reconciles completed files (private existing path, positive exact expected count), then preserves incomplete bytes/validator with `State::Failed` and old-selection refresh/reselect error. Default queue `publish` schedules only `Queued`; disconnect only alters Queued/Downloading. Explicit Add/Resume exits early with the same guidance on absent marker, independent of connection status; complete legacy data remain usable, old partial not automatically discarded or assigned to fresh selection. Resolver additionally guards legacy before provider access if malformed control flow bypassed restore.\n- `Job::same_download` and D2 shared review helper preserve existing direct/catalog and verified duplicate policy, allow distinct newly confirmed exact cloud job alongside incomplete legacy record, block matching completed legacy duplicate; user-controlled explicit cancel still removes that old partial by design. Safer migration necessitates new confirmation rather than silently resuming previously selected cloud file. Existing non-cloud queue semantics unchanged.\n- D2 `legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name` passed both dedicated and `torbox_ui::tests` runs; UI displays exact remote leaf, separately explains sanitized local destination and torrent/file IDs, allows fresh review even with an incomplete legacy record, completed legacy/fresh duplicates blocked. Tests use synthetic snapshots and no enqueue/provider access. Long title ellipsis and Android physical display remain established limitations.\n\n## Current combined security/regression checks\n\nCommands from workspace root; isolation and offline setup:\n\n```sh\nexport PATH=\"$PWD/run510/rust/bin:$PATH\" CARGO_HOME=\"$PWD/run510/cargo\" CARGO_NET_OFFLINE=true\nexport CARGO_TARGET_DIR=\"$PWD/run512/private-d4/target\"\n# With the private baseline+patch (red), then integrated source+exact D4 reporter fixture (green), respectively:\n(cd run512/private-d4/app; ../../review/run-host-tests.sh cargo test --offline --locked --lib cloud_queue -- --nocapture)\n(cd run512/private-d4/app; ../../review/run-host-tests.sh cargo test --offline --locked --lib d4_legacy_literal_match_must_not_request_an_api_url -- --nocapture)\n# Shared current-source focused tests, no private fixture:\nexport CARGO_TARGET_DIR=\"$PWD/run512/target\"\n(cd run512/app; ../review/run-host-tests.sh cargo test --offline --locked --lib FILTER -- --nocapture)\n```\n\nAll actual invocations used absolute wrapper paths and isolated TMPDIR. Integrated `d4-integrated-host.log` (current source provisional build) results:\n\n| Filter | Pass |\n| --- | ---: |\n| `legacy_cloud_name_cannot_be_an_exact_identity` | 1/1 |\n| `cloud_queue` (includes both D6-01 tests) | 2/2 |\n| `legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name` | 1/1 |\n| `vault::tests` | 4/4 |\n| `backend::account` | 3/3 |\n| `grid_api::tests` | 3/3 |\n| `grid_cache::tests` | 2/2 |\n| `grid_ui::tests` | 7/7 |\n| `torbox_ui::tests` | 11/11 |\n| `model::tests::provider_links` | 1/1 |\n| `model::tests::browser_failure` | 1/1 |\n| `import::tests` | 5/5 |\n| **Total executions (1 UI test repeated in dedicated filter)** | **41/41** |\n\n**Reporter disposition:** D3-02 and D6-01 accepted/closed on this integrated source, subject to mandatory exact frozen-SHA review/retest. D3-01 independently accepted previously (red -> 10/10 TorBox green; see owner4.md) and its integration regression remains included in D3/root runs. This report does not imply full approval of untested Android behavior; D4 owner4.md's Keystore/device/browser/update signing-version-checksum runtime verification requirements remain, as do physical Thor constraints. No new issue found in this scoped replay.\n",
+    "retest8-final.md": "# D8 — exact frozen 0.5.12 QA\n\n**Reviewed SHA:** `751be2b6851c20fea9f4f8113a876e2638c9b9af`  \n**Exact staged tree:** `62194fe77f2fa81450789fe2190c5b1bca97bb1f` (root verified same remote tree; local HEAD remains the clean archived base).\n\nI independently checked unchanged staged tree, no unstaged modifications or untracked source before/after, version 0.5.12/code 18, and **no prior romgi artifacts** in the dependency-only preseeded `run512/final-exact-target` before compilation. Actual `cargo test` built a new host executable, SHA-256 `be8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee` both before later test invocations and after Clippy/EGL. All exact executable listed names reconcile with the actual normal run: 162 tests = 161 passed + 1 ignored, none unexpected/missing. The ignored Switch replay was explicitly run from the same binary and passed. Known separate private D2 and D4 diagnostic function names absent. Full provenance, toolchain/version and input hashes in `final-exact-provenance.txt`; reconciliation in `final-exact-test-reconciliation.txt`.\n\n### Commands (actual outcomes)\n\nFrom workspace root `/workspace/scratch/ea72bada65b4`:\n```sh\nROOT=$PWD\nR=\"$ROOT/run512/review\"\nexport PATH=\"$ROOT/run510/rust/bin:$PATH\" CARGO_HOME=\"$ROOT/run510/cargo\" CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=\"$ROOT/run512/final-exact-target\" ROMGI_FEED_FIXTURES=\"$R/fixtures\"\ncd run512/app\ncargo fmt --check\nbash -n scripts/test-device.sh\ngit diff --cached --check\n\"$R/run-host-tests.sh\" cargo test --offline --locked --lib\n# BIN exact path parsed from Cargo's Running unittests line; require inside final-exact-target.\n\"$BIN\" --list\n\"$R/run-host-tests.sh\" \"$BIN\" switch_snapshot_replay --ignored --nocapture\n\"$R/run-host-tests.sh\" \"$BIN\" empty_wake_probe_preserves_last_working_or_attempted_route picker_rejects_replaced_catalog_rows_until_redraw cloud_picker_rejects_a_replaced_same_name_and_size_row cloud_retry_rejects_renames_hidden_by_local_filename_sanitization cloud_queue_validates_persisted_name_binding legacy_cloud_queue_keeps_partial_and_complete_jobs legacy_cloud_name_cannot_be_an_exact_identity rapid_confirmation_waits_for_the_controls_frame_on_either_display legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name --nocapture\ncargo clippy --offline --locked --all-targets -- -D warnings\ncargo run --offline --locked --example dual_test\n```\nAll exit **0**, actual commands/logs `final-exact-status.txt`, `final-exact-{fmt,bash,diff,host,list,replay,targeted,clippy,egl}.txt`. 161/161 normal tests, US/GB/HB fixture replay 128 titles each and 0 downloadable links; 9 affected tests repeated separately. Dual EGL says “Passed all 30 routes in three layouts and live resizing. Passed both display roles, screen swap and single-screen fallback.” These are host/offscreen not Thor screen/hardware.\n\nThe earlier private baseline seven expected red assertions (`retest8.md`, `d8-independent-red.log`) were independently reproduced, and exact frozen green explicitly reran the corresponding owner regressions including D2 integrated controller/hero selection. D3-02 reporter D4 independent red/green is separate: exact final host also passes own `legacy_cloud_name_cannot_be_an_exact_identity` and D6 queue/legacy tests. All tests use synthetic/offline data; no real TorBox transfers, no actual provider calls or credentials.\n\nI reviewed all peer owner reports/affected paths, and reran static D9/D10 version/manifest/signing pin/source-equality/links/screenshot checks against frozen tree (`d8-final-dept9-10-audit.txt`); results pass, 17 public prior release link occurrences unchanged and pending source-only docs match regression script. Source-level peer approvals are in `8.json`. Actual Android CI build, emulator runtime (including attached cover and detach interval regression, both orientations/wake, controller/touch, safe fallback, update/Keystore/folder checks), package verification and signature on production APK remain separate must-pass gates. No local physical device/Android runtime claim or signing was made.\n",
     "retest8.md": "# D8 — Independent baseline failures and provisional integrated retest\n\nBaseline private checkout from `git -C run512/app archive HEAD` into `run512/private-d8/app`, outside the candidate. `run512/private-d8/target/debug/build` seeded from dependency-only directories in shared host target (find excludes `*romgi*`), no copied romgi artifacts. Applied exact test-only owner patches `d1-red.patch`, `d2-red.patch`, `d2-controller-red.patch`, `d3-red.patch`, `d6-red.patch` to that private base. D1 patch extracts original behavior to make its seam testable; D6 constructs JSON compatible with old deserializer. All apply cleanly. Separate target and isolated TMPDIR ensure private red tests cannot enter release suite. The two D2 test variants have unique function names and both applied cleanly.\n\nFrom workspace root:\n```sh\nROOT=$PWD\nexport PATH=\"$ROOT/run510/rust/bin:$PATH\" CARGO_HOME=\"$ROOT/run510/cargo\" CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=\"$ROOT/run512/private-d8/target\"\ncd run512/private-d8/app\nfor t in empty_wake_probe_preserves_last_working_or_attempted_route picker_rejects_replaced_catalog_rows_until_redraw cloud_picker_rejects_a_replaced_same_name_and_size_row picker_controller_rejects_replaced_catalog_rows_until_redraw cloud_retry_rejects_renames_hidden_by_local_filename_sanitization cloud_queue_validates_persisted_name_binding legacy_cloud_queue_keeps_partial_and_complete_jobs; do\n  \"$ROOT/run512/review/run-host-tests.sh\" cargo test --offline --locked --lib \"$t\" -- --nocapture\ndone\n```\nActual independent log `d8-independent-red.log` records 7 actual executions, each exit 101 with failed assertion (not compile error). Synthetic/loopback fixtures only.\n\n| Owner finding | Test | Independent baseline actual | Expected |\n|---|---|---|---|\n| D1-001 | empty_wake_probe_preserves_last_working_or_attempted_route | retry None | Some(Activity) after empty probe |\n| D2-01 | picker_rejects_replaced_catalog_rows_until_redraw | Browse, stale gb tap selected gba | remain Platform |\n| D2-01 | cloud_picker_rejects_a_replaced_same_name_and_size_row | TorBoxReview for replacement file | remain TorBoxFiles until redraw |\n| D2-01 | picker_controller_rejects_replaced_catalog_rows_until_redraw | Browse, stale gb controller selected gba | remain Platform |\n| D3-01 | cloud_retry_rejects_renames_hidden_by_local_filename_sanitization | Ok(synthetic CDN URL) | no unique file error |\n| D6-01 | cloud_queue_validates_persisted_name_binding | accepted mismatched persisted binding | reject malformed link |\n| D6-01 | legacy_cloud_queue_keeps_partial_and_complete_jobs | Queued | Failed with refresh/reselect, preserve bytes |\n\nProvisional integrated green (`d8-independent-green-provisional.log`): same offline toolchain and wrapper, actual current shared source path `run512/app` and `run512/target`; six integrated owner regression functions each 1 passed, 0 failed, exit 0. D2 final picker fixture includes controller + hero rejection and D-pad+A acceptance after moving focus, so no standalone private test required. Provisional run occurred while independent owners prepared release version/docs; not evidence for final frozen commit. For D3-02 reporter reproduction see D4 evidence. Final exact host full suite, ignored fixture replay, lint, EGL checks, and CI/emulator required.\n"
   },
-  "publicSummary": "All ten owner departments contributed. D1-001, D2-01, D3-01, D3-02 and D6-01 have owner fixes and independent provisional red/green evidence (D8 replays and D4 reporter acceptance). Candidate exact host/CI and 90 directed reviews now required. No release or main change. Physical Thor not available.",
+  "publicSummary": "90/90 actual directed peer reviews on the exact candidate SHA passed. Five reported findings independently reproduced and verified fixed; no open findings. Exact 161 Rust tests + one separate offline Switch replay, nine targeted retests, formatting, Clippy, dual EGL passed. Candidate ARM64 CI passed; verified unsigned package, 16 KiB alignment and manifest. Candidate Android smoke test still running; main and signed download unchanged. Physical Thor not available.",
   "activeFindings": [],
-  "resolvedPendingFinal": [
+  "resolvedFindings": [
     {
       "id": "D1-001",
       "owner": 1,
       "reporter": 8,
       "ownerEvidence": "owner1.md",
-      "independent": "retest8.md"
+      "independent": "retest8.md; retest8-final.md"
     },
     {
       "id": "D2-01",
       "owner": 2,
       "reporter": 8,
       "ownerEvidence": "owner2.md",
-      "independent": "retest8.md"
+      "independent": "retest8.md; retest8-final.md"
     },
     {
       "id": "D3-01",
       "owner": 3,
       "reporter": 4,
       "ownerEvidence": "owner3.md; retest3-integrated.md",
-      "independent": "owner4.md; retest8.md"
+      "independent": "owner4.md; retest8-final.md; 4.json"
     },
     {
       "id": "D3-02",
       "owner": 3,
       "reporter": 4,
       "ownerEvidence": "owner3.md; retest3-integrated.md",
-      "independent": "retest4.md"
+      "independent": "retest4.md; 4.json"
     },
     {
       "id": "D6-01",
       "owner": 6,
       "reporter": 4,
       "ownerEvidence": "owner6.md",
-      "independent": "retest4.md; retest8.md"
+      "independent": "retest4.md; retest8-final.md; 4.json"
     }
-  ]
+  ],
+  "logEvidence": {
+    "d8-independent-red.log": "\n--- independent baseline reproduction: empty_wake_probe_preserves_last_working_or_attempted_route ---\n   Compiling romgi v0.5.11 (/workspace/scratch/ea72bada65b4/run512/private-d8/app)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.06s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'display::tests::empty_wake_probe_preserves_last_working_or_attempted_route' (297) panicked at src/display.rs:774:21:\nassertion `left == right` failed\n  left: None\n right: Some(Activity)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest display::tests::empty_wake_probe_preserves_last_working_or_attempted_route ... FAILED\n\nfailures:\n\nfailures:\n    display::tests::empty_wake_probe_preserves_last_working_or_attempted_route\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n\n--- independent baseline reproduction: picker_rejects_replaced_catalog_rows_until_redraw ---\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'model::tests::picker_rejects_replaced_catalog_rows_until_redraw' (306) panicked at src/model.rs:1478:13:\nassertion `left == right` failed: stale gb tap selected gba\n  left: Browse\n right: Platform\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest model::tests::picker_rejects_replaced_catalog_rows_until_redraw ... FAILED\n\nfailures:\n\nfailures:\n    model::tests::picker_rejects_replaced_catalog_rows_until_redraw\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n\n--- independent baseline reproduction: cloud_picker_rejects_a_replaced_same_name_and_size_row ---\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'model::tests::cloud_picker_rejects_a_replaced_same_name_and_size_row' (321) panicked at src/model.rs:1522:9:\nassertion `left == right` failed\n  left: TorBoxReview\n right: TorBoxFiles\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest model::tests::cloud_picker_rejects_a_replaced_same_name_and_size_row ... FAILED\n\nfailures:\n\nfailures:\n    model::tests::cloud_picker_rejects_a_replaced_same_name_and_size_row\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.04s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n\n--- independent baseline reproduction: picker_controller_rejects_replaced_catalog_rows_until_redraw ---\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'model::tests::picker_controller_rejects_replaced_catalog_rows_until_redraw' (336) panicked at src/model.rs:1601:13:\nassertion `left == right` failed: stale gb controller selected gba\n  left: Browse\n right: Platform\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest model::tests::picker_controller_rejects_replaced_catalog_rows_until_redraw ... FAILED\n\nfailures:\n\nfailures:\n    model::tests::picker_controller_rejects_replaced_catalog_rows_until_redraw\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.09s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n\n--- independent baseline reproduction: cloud_retry_rejects_renames_hidden_by_local_filename_sanitization ---\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'backend::torbox::tests::cloud_retry_rejects_renames_hidden_by_local_filename_sanitization' (351) panicked at src/backend/torbox.rs:631:9:\nassertion `left == right` failed\n  left: Ok(\"https://cdn.example.org/file?expires=123\")\n right: Err(\"No unique TorBox file matches this catalog entry.\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest backend::torbox::tests::cloud_retry_rejects_renames_hidden_by_local_filename_sanitization ... FAILED\n\nfailures:\n\nfailures:\n    backend::torbox::tests::cloud_retry_rejects_renames_hidden_by_local_filename_sanitization\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n\n--- independent baseline reproduction: cloud_queue_validates_persisted_name_binding ---\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'backend::queue::tests::cloud_queue_validates_persisted_name_binding' (360) panicked at src/backend/queue.rs:1394:13:\nassertion failed: validated(link).is_none()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest backend::queue::tests::cloud_queue_validates_persisted_name_binding ... FAILED\n\nfailures:\n\nfailures:\n    backend::queue::tests::cloud_queue_validates_persisted_name_binding\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n\n--- independent baseline reproduction: legacy_cloud_queue_keeps_partial_and_complete_jobs ---\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d8/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs' (369) panicked at src/backend/queue.rs:1436:13:\nassertion `left == right` failed\n  left: Queued\n right: Failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs ... FAILED\n\nfailures:\n\nfailures:\n    backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n",
+    "d4-d3-02-independent-red.log": "   Compiling romgi v0.5.11 (/workspace/scratch/ea72bada65b4/run512/private-d4/app)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.54s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d4/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 1 test\n\nthread 'backend::torbox::tests::d4_legacy_literal_match_must_not_request_an_api_url' (288) panicked at src/backend/torbox.rs:680:9:\nlegacy resolved Ok(\"https://cdn.example.org/file?expires=123\"); API requests=2\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest backend::torbox::tests::d4_legacy_literal_match_must_not_request_an_api_url ... FAILED\n\nfailures:\n\nfailures:\n    backend::torbox::tests::d4_legacy_literal_match_must_not_request_an_api_url\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 154 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n",
+    "d4-d3-02-independent-green.log": "   Compiling romgi v0.5.12 (/workspace/scratch/ea72bada65b4/run512/private-d4/app)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.25s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d4/target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08)\n\nrunning 1 test\ntest backend::torbox::tests::d4_legacy_literal_match_must_not_request_an_api_url ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 162 filtered out; finished in 0.00s\n\nexit=0 (zero API calls assertion passed)\n",
+    "d4-d6-01-independent-red.log": "   Compiling romgi v0.5.11 (/workspace/scratch/ea72bada65b4/run512/private-d4/app)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.51s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d4/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996)\n\nrunning 2 tests\n\nthread 'backend::queue::tests::cloud_queue_validates_persisted_name_binding' (291) panicked at src/backend/queue.rs:1394:13:\nassertion failed: validated(link).is_none()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest backend::queue::tests::cloud_queue_validates_persisted_name_binding ... FAILED\n\nthread 'backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs' (292) panicked at src/backend/queue.rs:1436:13:\nassertion `left == right` failed\n  left: Queued\n right: Failed\ntest backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs ... FAILED\n\nfailures:\n\nfailures:\n    backend::queue::tests::cloud_queue_validates_persisted_name_binding\n    backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\nexit=101\n",
+    "d4-d6-01-independent-green.log": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s\n     Running unittests src/lib.rs (/workspace/scratch/ea72bada65b4/run512/private-d4/target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08)\n\nrunning 2 tests\ntest backend::queue::tests::cloud_queue_validates_persisted_name_binding ... ok\ntest backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 161 filtered out; finished in 0.00s\n\nexit=0\n",
+    "final-exact-test-reconciliation.txt": "actual test binary list 162, normal passes 161, ignored 1\nmissing tests: []\nunexpected tests: []\nexact private diagnostic test names absent from executable: ['d4_legacy_literal_match_must_not_request_an_api_url', 'picker_controller_rejects_replaced_catalog_rows_until_redraw']\nsingle ignored fixture replay independently passed\n",
+    "final-exact-targeted.txt": "\nrunning 9 tests\ntest backend::queue::tests::cloud_queue_validates_persisted_name_binding ... ok\ntest display::tests::empty_wake_probe_preserves_last_working_or_attempted_route ... ok\ntest backend::queue::tests::legacy_cloud_queue_keeps_partial_and_complete_jobs ... ok\ntest backend::torbox::tests::legacy_cloud_name_cannot_be_an_exact_identity ... ok\ntest backend::torbox::tests::cloud_retry_rejects_renames_hidden_by_local_filename_sanitization ... ok\ntest model::torbox_ui::tests::legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name ... ok\ntest model::tests::cloud_picker_rejects_a_replaced_same_name_and_size_row ... ok\ntest model::torbox_ui::tests::rapid_confirmation_waits_for_the_controls_frame_on_either_display ... ok\ntest model::tests::picker_rejects_replaced_catalog_rows_until_redraw ... ok\n\ntest result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 153 filtered out; finished in 0.16s\n\n\nexit=0\n",
+    "final-exact-status.txt": "BEGIN final-exact-fmt 2026-12-30T06:19:13Z\nEND final-exact-fmt exit=0\nBEGIN final-exact-bash 2026-12-30T06:19:13Z\nEND final-exact-bash exit=0\nBEGIN final-exact-diff 2026-12-30T06:19:13Z\nEND final-exact-diff exit=0\nBEGIN final-exact-host 2026-12-30T06:19:13Z\nEND final-exact-host exit=0\nExact executable /workspace/scratch/ea72bada65b4/run512/final-exact-target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08\nbe8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee  /workspace/scratch/ea72bada65b4/run512/final-exact-target/debug/build/romgi/dfa3d8f740a16b08/out/romgi-dfa3d8f740a16b08\nBEGIN final-exact-list 2026-12-30T06:19:37Z\nEND final-exact-list exit=0\nBEGIN final-exact-replay 2026-12-30T06:19:37Z\nEND final-exact-replay exit=0\nBEGIN final-exact-targeted 2026-12-30T06:19:37Z\nEND final-exact-targeted exit=0\nBEGIN final-exact-clippy 2026-12-30T06:19:37Z\nEND final-exact-clippy exit=0\nBEGIN final-exact-egl 2026-12-30T06:19:44Z\nEND final-exact-egl exit=0\nExact all checks complete\n"
+  },
+  "artifact": {
+    "id": 18216794979,
+    "archiveSHA": "sha256:8c8ee65c94f6dc142ad0063183253cf445c7ede3ae9e07153b974a9a600809cf",
+    "apkSHA": "99b0bab41e86319252f251c67bcf9fff123991c92fa26ea618ddf8272e00c068"
+  }
 }
