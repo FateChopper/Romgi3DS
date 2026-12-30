@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#0521-candidate">0.5.21 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0520">New in 0.5.20</a> &nbsp;·&nbsp;
   <a href="#new-in-0519">New in 0.5.19</a> &nbsp;·&nbsp;
   <a href="#new-in-0518">New in 0.5.18</a> &nbsp;·&nbsp;
@@ -93,6 +94,12 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## 0.5.21 candidate
+
+**0.5.21 beta** (Android version code 27) is pending release. The signed download above is 0.5.20.
+
+**Reconnecting from one screen.** If Android covers the lower controls, press **L3** to bring them back to the main screen. Romgi3Ds now remembers how the lower panel connected. [Press R3](docs/guide.md#using-two-screens) in the same session to try the other display method first. Physical AYN Thor visibility remains unverified.
 
 ## New in 0.5.20
 

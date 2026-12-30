@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.20 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.20)** advances the Android version code from **25** to **26**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.20.md)
+**0.5.21 candidate** advances the Android version code from **26** to **27**. Release is pending. The signed APK and checksum below are for 0.5.20.
+
+**[0.5.20 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.20)** advanced the Android version code from **25** to **26**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.20.md)
 
 **[0.5.19 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19)** advanced the Android version code from **24** to **25**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.19.md)
 
@@ -32,6 +34,15 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.21** reconnection from one screen, run the [display tests](../src/display.rs) that simulate **L3** followed by **R3**.
+
+```sh
+cargo test --locked --lib solo
+```
+
+- **Previously connected.** Start with a Presentation drawing on a 1240 × 1080 panel under **Auto**. After several frames on one screen, reconnect in the same session. The first request must be for an Activity. A previous Activity should instead lead to a Presentation request. Repeating **R3** before a launch or checking while the panel is absent must preserve that choice.
+- **No confirmed connection.** Switching to one screen cancels pending requests. An outgoing window seen only after the switch cannot establish a connection. With no previously confirmed method, reconnect follows the startup setting.
 
 To check **0.5.20** automatic recovery with simulated times, run the [display tests](../src/display.rs).
 
@@ -217,6 +228,8 @@ The 0.5.9 test selects **Activity first** and checks that the current Presentati
 In **0.5.17**, the **Activity first** test puts the emulator to sleep for seven seconds with the lower panel still attached. It records frame counts while asleep and requires fresh frames on both displays after wake, with the same process and both Activities on top. A host check before the companion resumes can trigger one replacement. Six seconds later, the test checks again for the same windows, no further launch and no Presentation frames. Compare `thor-activity-wake.png` with `log.txt` before the **R3** check. This check cannot establish visibility on physical AYN Thor hardware.
 
 The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
+
+In **0.5.21**, the [device script](../scripts/test-device.sh) checks **L3** then **R3** from a working Presentation under both **Auto** and **Activity first**. Check the first request in the smoke build log. It must target an Activity on the same lower display. Six seconds after a fresh frame, the script checks the process and windows again. A visible Presentation can serve as fallback if the Activity never draws.
 
 The 0.5.11 device script also checks that a non-Thor-sized simulated display stays on the Activity route after automatic recovery and reattachment, that a linked Activity can switch to Presentation with **R3**, and that recovery from **L3** to **R3** stays on a visible lower window beyond a retry interval. It checks display IDs, top activities or Presentation windows, and launch/frame counts separately. The Android 13 emulator checks passed on the reviewed release commit. [See the review and device evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.11.md).
 

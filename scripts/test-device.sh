@@ -586,6 +586,63 @@ wait_for_presentation_window "$secondary"
 test "$(companion_attempts)" -eq "$attempts"
 capture_display thor-startup-setting
 
+function check_activity_route() {
+  wait_for_display_top 0 "$package" android.app.NativeActivity
+  wait_for_presentation_window 0 activity
+  wait_for_display_top "$secondary" "$package" "$companion"
+  wait_for_presentation_window "$secondary" activity
+  test "$(companion_attempts)" -eq "$1"
+  test "$(frame_count "$secondary" "Presentation on display")" -eq "$presentations"
+}
+# The smoke build logs each route before calling Android, including rejected
+# attempts that never produce a frame. Keep only this host's requests.
+function route_requests() {
+  device_adb logcat -d --pid="$1" -s Romgi:I | sed -nE 's/.*Trying (Activity|Presentation) on display ([0-9]+)$/\1 \2/p'
+}
+function check_solo_reconnect() {
+  local pid requests attempts previous activities presentations first
+  pid=$(device_adb shell pidof "$package")
+  requests=$(route_requests "$pid" | wc -l)
+  attempts=$(companion_attempts)
+  previous=$(frame_count "$secondary" "Presentation on display")
+  # L3 must dismiss the live Presentation. Activity history alone is already
+  # empty on this panel, so check the windows across a retry interval.
+  device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBL
+  wait_for_presentation_window "$secondary" absent
+  check_single_screen
+  wait_for_presentation_window "$secondary" absent
+  if [[ "$1" == Activity-first ]]; then capture_display thor-l3-single; fi
+  test "$(route_requests "$pid" | wc -l)" -eq "$requests"
+
+  # R3 must try Activity first, even when Auto would choose Presentation.
+  activities=$(frame_count "$secondary")
+  presentations=$(frame_count "$secondary" "Presentation on display")
+  device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBR
+  wait_for_frame "$secondary" "$((activities + presentations + 1))" '(Display|Presentation on display)'
+  first=$(route_requests "$pid" | sed -n "$((requests + 1))p")
+  echo "$1 R3 from solo: first request $first (expected Activity $secondary)"
+  test "$first" == "Activity $secondary"
+  # Check the window again after a retry interval to catch stale replacements.
+  sleep 6
+  test "$(device_adb shell pidof "$package")" == "$pid"
+  if [[ $(frame_count "$secondary") -gt "$activities" ]]; then
+    check_activity_route "$((attempts + 1))"
+    check_companion_destination "$secondary"
+  else
+    # A rejected or no-frame Activity may fall back to a visible Presentation.
+    wait_for_presentation_window "$secondary"
+    wait_for_display_top 0 "$package" android.app.NativeActivity
+    wait_for_presentation_window 0 activity
+    test "$(companion_attempts)" -ge "$attempts"
+    test "$(companion_attempts)" -le "$((attempts + 1))"
+    test "$(frame_count "$secondary")" -eq "$activities"
+  fi
+  if [[ "$1" == Activity-first ]]; then capture_display thor-r3-reconnect; fi
+}
+# The startup setting above takes effect on the next launch. This host is
+# still using Auto, which would reopen the same Presentation if L3 lost it.
+check_solo_reconnect Auto
+
 # Count only new frames and launches after force-stop. A briefly working
 # Presentation followed by an Activity fallback must also fail this test.
 device_adb shell am force-stop "$package"
@@ -596,14 +653,6 @@ attempts=$(companion_attempts)
 device_adb shell am start --display 0 -n "$package/android.app.NativeActivity"
 wait_for_frame 0 "$((primary + 1))"
 wait_for_frame "$secondary" "$((previous + 1))"
-function check_activity_route() {
-  wait_for_display_top 0 "$package" android.app.NativeActivity
-  wait_for_presentation_window 0 activity
-  wait_for_display_top "$secondary" "$package" "$companion"
-  wait_for_presentation_window "$secondary" activity
-  test "$(companion_attempts)" -eq "$1"
-  test "$(frame_count "$secondary" "Presentation on display")" -eq "$presentations"
-}
 check_activity_route "$((attempts + 1))"
 sleep 6
 check_activity_route "$((attempts + 1))"
@@ -656,38 +705,7 @@ test "$(companion_attempts)" -eq "$wake_attempts"
 test "$(frame_count "$secondary")" -eq "$activities"
 capture_display thor-activity-reconnect
 
-# L3 must dismiss the live Presentation. Activity history alone is already
-# empty on this panel, so check the windows before and after a retry interval.
-attempts=$(companion_attempts)
-previous=$(frame_count "$secondary" "Presentation on display")
-device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBL
-wait_for_presentation_window "$secondary" absent
-check_single_screen
-wait_for_presentation_window "$secondary" absent
-capture_display thor-l3-single
-
-# R3 works from solo. Require a new first frame on this same display and
-# match the visible window to its route, whichever startup policy is active.
-activities=$(frame_count "$secondary")
-presentations=$(frame_count "$secondary" "Presentation on display")
-device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBR
-wait_for_frame "$secondary" "$((activities + presentations + 1))" '(Display|Presentation on display)'
-# Observe one more retry interval: a first frame is evidence of rendering,
-# not proof the window remains visible or that a stale launch won't replace it.
-sleep 6
-if [[ $(frame_count "$secondary") -gt "$activities" ]]; then
-  check_activity_route "$((attempts + 1))"
-else
-  wait_for_presentation_window "$secondary"
-  wait_for_display_top 0 "$package" android.app.NativeActivity
-  wait_for_presentation_window 0 activity
-  # A single failed/no-frame Activity attempt may precede the Presentation
-  # fallback; don't confuse an attempted startActivity with a visible task.
-  test "$(companion_attempts)" -ge "$attempts"
-  test "$(companion_attempts)" -le "$((attempts + 1))"
-  test "$(frame_count "$secondary")" -eq "$activities"
-fi
-capture_display thor-r3-reconnect
+check_solo_reconnect Activity-first
 
 # The emulator has no personal files. Verify Android can open the system
 # tree picker from Settings, then cancel without granting storage access.

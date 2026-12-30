@@ -155,6 +155,7 @@ pub(crate) enum Retry {
     #[default]
     Detect,
     Working(Route),
+    Dormant(Route),
     Attempted(Route),
     Requested(Route),
 }
@@ -162,7 +163,12 @@ pub(crate) enum Retry {
 impl Retry {
     pub fn observe(&mut self, dual: bool, peer: Option<Route>) {
         if !dual {
-            *self = Self::Detect;
+            // Solo cancels pending launches. Remember only a route already
+            // confirmed by drawing in dual mode, never the outgoing peer.
+            *self = match *self {
+                Self::Working(route) | Self::Dormant(route) => Self::Dormant(route),
+                _ => Self::Detect,
+            };
         } else if let Some(route) = peer {
             *self = Self::Working(route);
         }
@@ -171,16 +177,17 @@ impl Retry {
     pub fn begin_probe(&mut self, manual: bool, activity_first: bool) -> Option<Route> {
         // The Java callback can be dropped on pause or find a sleeping
         // display. Latch the user's choice before queuing it. Repeated
-        // presses without a new attempt must not undo the switch.
+        // presses without a new attempt must not undo the switch. R3 and
+        // turning Dual screen back on in Settings both request this switch.
         if manual {
-            if let Self::Working(route) | Self::Attempted(route) = *self {
+            if let Self::Working(route) | Self::Dormant(route) | Self::Attempted(route) = *self {
                 *self = Self::Requested(route.alternate());
             }
         }
         match *self {
-            // None lets Android choose by panel size. The startup preference
-            // must never override a known working route or a failed attempt.
-            Self::Detect => activity_first.then_some(Route::Activity),
+            // None lets Android choose by panel size. Only a manual probe
+            // uses the route remembered from before solo mode.
+            Self::Detect | Self::Dormant(_) => activity_first.then_some(Route::Activity),
             Self::Working(route) | Self::Requested(route) => Some(route),
             Self::Attempted(route) => Some(route.alternate()),
         }
@@ -1192,6 +1199,67 @@ mod tests {
                 assert_eq!(calls, [(panel.id, wanted)]);
                 // Once attempted, a failed first frame permits ordinary fallback.
                 assert_eq!(retry.begin_probe(false, activity_first), Some(last));
+            }
+        }
+    }
+
+    #[test]
+    fn reconnect_from_solo_switches_the_last_drawing_route_once() {
+        let thor = Display {
+            id: 9,
+            width: 1240,
+            height: 1080,
+        };
+        for last in [Route::Presentation, Route::Activity] {
+            for activity_first in [false, true] {
+                let mut retry = Retry::default();
+                retry.observe(true, Some(last));
+                // L3 can see the old window on its first frame, then no peer.
+                retry.observe(false, Some(last));
+                retry.observe(false, None);
+                retry.observe(false, None);
+                retry.observe(true, None);
+
+                let mut automatic = retry;
+                assert_eq!(
+                    automatic.begin_probe(false, activity_first),
+                    activity_first.then_some(Route::Activity)
+                );
+
+                // R3, then empty probes while the lower panel wakes.
+                let mut next = retry.begin_probe(true, activity_first);
+                for manual in [false, true, false] {
+                    assert_eq!(next, Some(last.alternate()));
+                    retry.record_attempt(None);
+                    retry.observe(true, None);
+                    next = retry.begin_probe(manual, activity_first);
+                }
+                let attempted = launch_candidates(
+                    [thor],
+                    next != Some(Route::Activity),
+                    next.is_none(),
+                    |_, _| Ok::<_, ()>(true),
+                );
+                assert_eq!(attempted, Some(last.alternate()));
+                retry.record_attempt(attempted);
+                assert_eq!(retry.begin_probe(false, activity_first), Some(last));
+            }
+        }
+    }
+
+    #[test]
+    fn solo_cancels_unconfirmed_routes_and_ignores_outgoing_peers() {
+        for route in [Route::Activity, Route::Presentation] {
+            for mut retry in [
+                Retry::Detect,
+                Retry::Requested(route),
+                Retry::Attempted(route),
+            ] {
+                retry.observe(false, Some(route));
+                retry.observe(false, None);
+                retry.observe(true, None);
+                assert_eq!(retry.begin_probe(true, false), None);
+                assert_eq!(retry.begin_probe(true, true), Some(Route::Activity));
             }
         }
     }

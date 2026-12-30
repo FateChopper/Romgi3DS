@@ -520,6 +520,8 @@ fn open_other(
                     );
                     checking = Some(dest);
                 }
+                #[cfg(feature = "device-smoke")]
+                log::info!("Trying {route:?} on display {dest}");
                 // A public Presentation can work even if Android blocks
                 // new tasks. Both routes run in independent JNI frames so an
                 // exception in show() cannot poison the Activity fallback.
