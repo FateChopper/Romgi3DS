@@ -854,8 +854,8 @@
     }
   ],
   "tree": "62194fe77f2fa81450789fe2190c5b1bca97bb1f",
-  "status": "release verification succeeded; publishing in flight",
-  "updatedUTC": "2026-12-30T06:56:04.147Z",
+  "status": "published signed 0.5.12",
+  "updatedUTC": "2026-12-30T07:02:15.065Z",
   "candidateCI": {
     "build": {
       "id": 52693596692,
@@ -900,7 +900,7 @@
     "retest8-final.md": "# D8 — exact frozen 0.5.12 QA\n\n**Reviewed SHA:** `751be2b6851c20fea9f4f8113a876e2638c9b9af`  \n**Exact staged tree:** `62194fe77f2fa81450789fe2190c5b1bca97bb1f` (root verified same remote tree; local HEAD remains the clean archived base).\n\nI independently checked unchanged staged tree, no unstaged modifications or untracked source before/after, version 0.5.12/code 18, and **no prior romgi artifacts** in the dependency-only preseeded `run512/final-exact-target` before compilation. Actual `cargo test` built a new host executable, SHA-256 `be8cd230aea2cd30c7c511d3cedaabd3ba63b9846db55681da62c410181196ee` both before later test invocations and after Clippy/EGL. All exact executable listed names reconcile with the actual normal run: 162 tests = 161 passed + 1 ignored, none unexpected/missing. The ignored Switch replay was explicitly run from the same binary and passed. Known separate private D2 and D4 diagnostic function names absent. Full provenance, toolchain/version and input hashes in `final-exact-provenance.txt`; reconciliation in `final-exact-test-reconciliation.txt`.\n\n### Commands (actual outcomes)\n\nFrom workspace root `/workspace/scratch/ea72bada65b4`:\n```sh\nROOT=$PWD\nR=\"$ROOT/run512/review\"\nexport PATH=\"$ROOT/run510/rust/bin:$PATH\" CARGO_HOME=\"$ROOT/run510/cargo\" CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=\"$ROOT/run512/final-exact-target\" ROMGI_FEED_FIXTURES=\"$R/fixtures\"\ncd run512/app\ncargo fmt --check\nbash -n scripts/test-device.sh\ngit diff --cached --check\n\"$R/run-host-tests.sh\" cargo test --offline --locked --lib\n# BIN exact path parsed from Cargo's Running unittests line; require inside final-exact-target.\n\"$BIN\" --list\n\"$R/run-host-tests.sh\" \"$BIN\" switch_snapshot_replay --ignored --nocapture\n\"$R/run-host-tests.sh\" \"$BIN\" empty_wake_probe_preserves_last_working_or_attempted_route picker_rejects_replaced_catalog_rows_until_redraw cloud_picker_rejects_a_replaced_same_name_and_size_row cloud_retry_rejects_renames_hidden_by_local_filename_sanitization cloud_queue_validates_persisted_name_binding legacy_cloud_queue_keeps_partial_and_complete_jobs legacy_cloud_name_cannot_be_an_exact_identity rapid_confirmation_waits_for_the_controls_frame_on_either_display legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name --nocapture\ncargo clippy --offline --locked --all-targets -- -D warnings\ncargo run --offline --locked --example dual_test\n```\nAll exit **0**, actual commands/logs `final-exact-status.txt`, `final-exact-{fmt,bash,diff,host,list,replay,targeted,clippy,egl}.txt`. 161/161 normal tests, US/GB/HB fixture replay 128 titles each and 0 downloadable links; 9 affected tests repeated separately. Dual EGL says “Passed all 30 routes in three layouts and live resizing. Passed both display roles, screen swap and single-screen fallback.” These are host/offscreen not Thor screen/hardware.\n\nThe earlier private baseline seven expected red assertions (`retest8.md`, `d8-independent-red.log`) were independently reproduced, and exact frozen green explicitly reran the corresponding owner regressions including D2 integrated controller/hero selection. D3-02 reporter D4 independent red/green is separate: exact final host also passes own `legacy_cloud_name_cannot_be_an_exact_identity` and D6 queue/legacy tests. All tests use synthetic/offline data; no real TorBox transfers, no actual provider calls or credentials.\n\nI reviewed all peer owner reports/affected paths, and reran static D9/D10 version/manifest/signing pin/source-equality/links/screenshot checks against frozen tree (`d8-final-dept9-10-audit.txt`); results pass, 17 public prior release link occurrences unchanged and pending source-only docs match regression script. Source-level peer approvals are in `8.json`. Actual Android CI build, emulator runtime (including attached cover and detach interval regression, both orientations/wake, controller/touch, safe fallback, update/Keystore/folder checks), package verification and signature on production APK remain separate must-pass gates. No local physical device/Android runtime claim or signing was made.\n",
     "retest8.md": "# D8 — Independent baseline failures and provisional integrated retest\n\nBaseline private checkout from `git -C run512/app archive HEAD` into `run512/private-d8/app`, outside the candidate. `run512/private-d8/target/debug/build` seeded from dependency-only directories in shared host target (find excludes `*romgi*`), no copied romgi artifacts. Applied exact test-only owner patches `d1-red.patch`, `d2-red.patch`, `d2-controller-red.patch`, `d3-red.patch`, `d6-red.patch` to that private base. D1 patch extracts original behavior to make its seam testable; D6 constructs JSON compatible with old deserializer. All apply cleanly. Separate target and isolated TMPDIR ensure private red tests cannot enter release suite. The two D2 test variants have unique function names and both applied cleanly.\n\nFrom workspace root:\n```sh\nROOT=$PWD\nexport PATH=\"$ROOT/run510/rust/bin:$PATH\" CARGO_HOME=\"$ROOT/run510/cargo\" CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=\"$ROOT/run512/private-d8/target\"\ncd run512/private-d8/app\nfor t in empty_wake_probe_preserves_last_working_or_attempted_route picker_rejects_replaced_catalog_rows_until_redraw cloud_picker_rejects_a_replaced_same_name_and_size_row picker_controller_rejects_replaced_catalog_rows_until_redraw cloud_retry_rejects_renames_hidden_by_local_filename_sanitization cloud_queue_validates_persisted_name_binding legacy_cloud_queue_keeps_partial_and_complete_jobs; do\n  \"$ROOT/run512/review/run-host-tests.sh\" cargo test --offline --locked --lib \"$t\" -- --nocapture\ndone\n```\nActual independent log `d8-independent-red.log` records 7 actual executions, each exit 101 with failed assertion (not compile error). Synthetic/loopback fixtures only.\n\n| Owner finding | Test | Independent baseline actual | Expected |\n|---|---|---|---|\n| D1-001 | empty_wake_probe_preserves_last_working_or_attempted_route | retry None | Some(Activity) after empty probe |\n| D2-01 | picker_rejects_replaced_catalog_rows_until_redraw | Browse, stale gb tap selected gba | remain Platform |\n| D2-01 | cloud_picker_rejects_a_replaced_same_name_and_size_row | TorBoxReview for replacement file | remain TorBoxFiles until redraw |\n| D2-01 | picker_controller_rejects_replaced_catalog_rows_until_redraw | Browse, stale gb controller selected gba | remain Platform |\n| D3-01 | cloud_retry_rejects_renames_hidden_by_local_filename_sanitization | Ok(synthetic CDN URL) | no unique file error |\n| D6-01 | cloud_queue_validates_persisted_name_binding | accepted mismatched persisted binding | reject malformed link |\n| D6-01 | legacy_cloud_queue_keeps_partial_and_complete_jobs | Queued | Failed with refresh/reselect, preserve bytes |\n\nProvisional integrated green (`d8-independent-green-provisional.log`): same offline toolchain and wrapper, actual current shared source path `run512/app` and `run512/target`; six integrated owner regression functions each 1 passed, 0 failed, exit 0. D2 final picker fixture includes controller + hero rejection and D-pad+A acceptance after moving focus, so no standalone private test required. Provisional run occurred while independent owners prepared release version/docs; not evidence for final frozen commit. For D3-02 reporter reproduction see D4 evidence. Final exact host full suite, ignored fixture replay, lint, EGL checks, and CI/emulator required.\n"
   },
-  "publicSummary": "All 90 directed peer reviews, candidate and main CI, exact artifact comparison and permanent signature verification passed. Main repeat artifact verified 40 screenshots and new detach/reconnect captures. Release verify job passed; publisher is waiting for its runner. Do not advance main or duplicate release while the publication is pending. Existing 0.5.11 download remains active; after the publication succeeds independently verify the signed release asset and checksum, then update README and Pages.",
+  "publicSummary": "0.5.12 is published from the exact reviewed SHA with 90/90 passes and no open findings. Candidate and main ARM64 plus emulator CI succeeded, the release workflow succeeded, and the downloaded public APK/checksum byte-match the local signed build. Permanent package, signer, ARM64 and 16 KiB alignment verified. README/guide/build/upstream and site index were updated after release verification; Pages deployment pending.",
   "activeFindings": [],
   "resolvedFindings": [
     "D1-001 empty display probe",
@@ -931,14 +931,22 @@
     "mainArtifactDigest": "sha256:ee216e07294e3c445e71d85ec6903ea054861556460e0ba268cea4eee8940d1e"
   },
   "site": {
-    "status": "local postrelease docs prepared and tested 6 widths 320–1440; 0 errors 0 warnings; not published",
+    "status": "Published docs-only main and gh-pages index; Pages deployment pending. Tested mobile/desktop local layout 6 widths, 0 errors 0 warnings.",
     "preparedFolder": "run512/postrelease",
-    "note": "Postrelease docs only; compare latest main/Pages before publishing. Site index only differs; preserve other 11 files including .nojekyll and license."
+    "note": "Postrelease docs only; compare latest main/Pages before publishing. Site index only differs; preserve other 11 files including .nojekyll and license.",
+    "docs": {
+      "sha": "dfd8e7527c44137fce7d22111e165fb9f53dba00",
+      "tree": "dfd5fa126b2e51b15d3dc74c9d455def134bdf5f"
+    },
+    "pages": {
+      "sha": "88cefbf7c532e8680b847a4d3ec4a5e5104cb51a",
+      "tree": "18b948878afe10edb99c8d0ef1bdea721982893a"
+    }
   },
   "publish": {
     "sha": "324b694a27fc53f188c1496476542a2152a67b84",
     "run": 52697335027,
-    "status": "queued",
+    "status": "completed success",
     "jobs": [
       {
         "name": "verify",
@@ -958,5 +966,28 @@
     "id": 18218302017,
     "digest": "sha256:993149e014118d8be35073601e0bcc810198ae58b34d1b172871243152fb8d61",
     "checked": "Main emulator repeat: 40 screenshots decode, detach and reattach captured, ZIP CRC passes."
+  },
+  "release": {
+    "version": "0.5.12",
+    "tagSHA": "751be2b6851c20fea9f4f8113a876e2638c9b9af",
+    "apkSHA256": "fcdd6e772f6917880cbda7cc5a94a4ce2655e64c97a8d7a376b88540902ffca0",
+    "checksumSHA256": "sha256:e8da445846fc3538ac95a3fbfc25dcefc54bb07fcd38951d4213d5be76077728",
+    "assets": [
+      {
+        "name": "Romgi3Ds-arm64.apk",
+        "digest": "sha256:fcdd6e772f6917880cbda7cc5a94a4ce2655e64c97a8d7a376b88540902ffca0",
+        "url": "https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk",
+        "size": 12022349
+      },
+      {
+        "name": "Romgi3Ds-arm64.apk.sha256",
+        "digest": "sha256:e8da445846fc3538ac95a3fbfc25dcefc54bb07fcd38951d4213d5be76077728",
+        "url": "https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256",
+        "size": 85
+      }
+    ],
+    "run": 52697335027,
+    "status": "success",
+    "byteMatch": true
   }
 }
