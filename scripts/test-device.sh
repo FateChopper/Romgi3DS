@@ -179,32 +179,7 @@ capture_display updates
 # Check now rejects x86_64 before any network request or installation.
 device_adb shell input keyevent KEYCODE_BUTTON_A
 wait_for_smoke_log 'Manual update check passed'
-# The emulator has no personal files. Verify Android can open the system
-# tree picker from Settings, then cancel without granting storage access.
-device_adb shell mkdir -p /sdcard/Download/Roms
-device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_DOWN
-sleep 1
-capture_display rom-folder-settings
-device_adb shell input keyevent KEYCODE_BUTTON_A
-for attempt in {1..30}; do
-  active_window=$(device_adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
-  [[ "$active_window" == *documentsui* ]] && break
-  sleep 0.4
-done
-[[ "$active_window" == *documentsui* ]] || { echo "Missing folder picker"; exit 1; }
-sleep 1
-capture_display rom-folder-picker
-# Depending on DocumentsUI, Back may first move up the directory tree.
-# Never inject another Back once the picker relinquishes focus.
-for attempt in {1..4}; do
-  active_window=$(device_adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
-  [[ "$active_window" == *documentsui* ]] || break
-  device_adb shell input keyevent KEYCODE_BACK
-  sleep 1
-done
-wait_for_display_top 0 "$package" android.app.NativeActivity
-sleep 1
-device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_X
 sleep 2
@@ -470,6 +445,56 @@ wait_for_presentation_window "$secondary"
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$attempts"
 capture_display thor-dual-return
+# The emulator has no personal files. Verify Android can open the system
+# tree picker from Settings, then cancel without granting storage access.
+device_adb shell mkdir -p /sdcard/Download/Roms
+device_adb shell am force-stop "$package"
+device_adb shell settings delete global overlay_display_devices
+sleep 2
+primary=$(frame_count 0)
+device_adb shell am start --display 0 -n "$package/android.app.NativeActivity"
+wait_for_frame 0 "$((primary + 1))"
+device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+sleep 1
+for step in {1..10}; do device_adb shell input keyevent KEYCODE_DPAD_DOWN; done
+sleep 1
+capture_display rom-folder-settings
+device_adb shell input keyevent KEYCODE_BUTTON_A
+for attempt in {1..30}; do
+  active_window=$(device_adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
+  [[ "$active_window" == *documentsui* ]] && break
+  sleep 0.4
+done
+[[ "$active_window" == *documentsui* ]] || { echo "Missing folder picker"; exit 1; }
+# Android's sparse system window is smaller than the game's own screens.
+# Require the tree intent and focused provider, then validate the PNG itself.
+device_adb logcat -d -s ActivityTaskManager:I | grep -F 'android.intent.action.OPEN_DOCUMENT_TREE'
+sleep 3
+device_adb exec-out screencap -p > captures/device/rom-folder-picker.png
+python3 - <<'PYTHON'
+import pathlib, struct, zlib
+b = pathlib.Path("captures/device/rom-folder-picker.png").read_bytes()
+assert b[:8] == bytes.fromhex("89504e470d0a1a0a") and b[12:16] == b"IHDR"
+assert min(struct.unpack_from(">II", b, 16)) >= 240
+pos = 8
+while pos < len(b):
+    n = struct.unpack_from(">I", b, pos)[0]
+    end = pos + 8 + n
+    assert zlib.crc32(b[pos+4:end]) == struct.unpack_from(">I", b, end)[0]
+    pos = end + 4
+assert pos == len(b) and b[-8:-4] == b"IEND"
+PYTHON
+# Depending on DocumentsUI, Back may first move up the directory tree.
+# Never inject another Back once the picker relinquishes focus.
+for attempt in {1..4}; do
+  active_window=$(device_adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
+  [[ "$active_window" == *documentsui* ]] || break
+  device_adb shell input keyevent KEYCODE_BACK
+  sleep 1
+done
+wait_for_display_top 0 "$package" android.app.NativeActivity
+sleep 2
+capture_display rom-folder-return
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1
 fi

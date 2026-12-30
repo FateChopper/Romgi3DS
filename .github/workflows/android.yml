@@ -11,6 +11,7 @@ on:
       - 'Cargo.*'
       - 'AndroidManifest.xml'
       - 'scripts/build-android.sh'
+      - 'scripts/test-device.sh'
       - '.github/workflows/android.yml'
   pull_request:
   workflow_dispatch:
