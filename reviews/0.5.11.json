@@ -1,8 +1,8 @@
 {
-  "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
-  "tree": "3554346f836bc20c383c043eaf4043049c508cb3",
+  "sha": "86657b422c9a59027971a636813fd2d8336842f4",
+  "tree": "da3dc0f07c62cdea4534c41851a0ca2de3b3f45b",
   "base": "ab73bdd16d30552c4ecb3a349b61c6c1b962146b",
-  "status": "active; pending peer reviews, CI and package verification",
+  "status": "active: third frozen candidate; final QA, reviews and CI in progress",
   "started": "2026-12-30T05:03:00Z",
   "completed": 0,
   "passed": 0,
@@ -142,7 +142,7 @@
     "10": "# Owner 10 — Documentation and release notes (0.5.11)\n\n## Scope and changes\n\nEdited only `app/README.md`, `app/docs/guide.md`, `app/docs/build.md`, `app/upstream.md`, and the Markdown release-notes here-document in `app/.github/workflows/release.yml`.\n\n- Distinguish the **unreleased 0.5.11 beta / Android code 17 source** from the **published 0.5.10 beta / code 16** APK. Preserve existing 0.5.10 download, checksum and release notes URLs; no future release links or website edits before publication.\n- Describe immediate same-display Activity fallback when a permitted Presentation request is rejected or encounters a Java/JNI error; failed Activity launches continue through remaining eligible ranked candidates. Failed individual display probes no longer terminate discovery. Clarify that an accepted Android request still needs a first frame, and frame evidence does not establish visibility.\n- Reflect exact new Settings labels (`Frames arriving • Android may cover app` and `R3 reconnect • L3 one screen`) and retain 0.5.10 recovery instructions, including focus requirement, L3 persistence, R3 from single screen, and separate confirmation of downloads/updates. Retain the Activity first startup option and hardware troubleshooting.\n- Describe new source host tests and stronger device-script assertions (non-Thor-size Activity recovery/reattachment, R3 while linked, visibility and launch/frame counts). These are checks, not reported hardware/emulator results.\n- Release notes now describe 0.5.11 / code 17, include the 0.5.10 in-place upgrade path under the same package and signing certificate, and retain legacy migration instructions. No workflow gates, signing pins, publishing commands or other release logic changed.\n\n## Local validation\n\n- Verified all 94 local Markdown and HTML links/paths and Markdown fragment anchors across the four edited Markdown files, including the new `#new-in-0511-unreleased` anchor. Asserted every previous external release link remains present and no v0.5.11 release URL was introduced. External destinations were not probed, per no-network scope.\n- Asserted source version is 0.5.11 in `Cargo.toml`, `Cargo.lock`, and Android manifest, and code is 17 in manifest and the workflow release notes.\n- Removed the notes here-document from the baseline and edited workflow in memory and asserted byte-for-byte equality of the remaining workflow. Extracted the edited notes here-document and its full enclosing `run:` shell step, stripped YAML indentation, and verified both with `bash -n` (passed).\n- `git diff --check -- README.md docs/guide.md docs/build.md upstream.md .github/workflows/release.yml` passed. `git diff -- docs/index.html docs/ui` empty.\n- No network, signing, release publication, emulator run or real-device validation attempted by this documentation owner.\n\n## Limitations\n\nEmulator validation is pending in the documentation, and physical AYN Thor support remains experimental and unverified. If the integrated emulator run subsequently passes, maintainers can replace the pending wording with a specific verified result; download/checksum/notes links and website remain on 0.5.10 until actual release.\n\n## Follow-up — D6-01 and D5-01\n\nParent requested the reliability fixes be reflected in the same unreleased documentation and release notes. Added concise entries to README, guide, build docs, and the workflow notes only. Cross-checked D6's cancellation-before-destruction implementation and test in `src/backend/queue.rs` and owner6's report. Also inspected the in-progress D5 implementation in `src/backend/catalog.rs` and `src/backend/catalog/registry.rs`, including hard-link staging marker, regular-file identity, verified registry or confirmed absence, active PID exclusion, and preserving registered and unmarked numbered files. Read D5 regression fixtures in `src/backend/tests.rs`.\n\nThe text explains the storage error/retry path, preservation of partial bytes and validator on failed queue persistence, and conservative startup cleanup for future interrupted private numbered catalog publication only. It does not claim that arbitrary old unmarked leftovers are cleaned up or that the patch's pending integrated tests have passed.\n\nRepeated all 94 local link/anchor checks, existing release URL preservation, manifest/Cargo/notes version checks, byte-for-byte workflow comparison outside notes, `bash -n` on both extracted notes block and complete publish shell step, and `git diff --check` for the five owned files. All passed, website still unchanged. No source changes and no external network, signing or testing claims; D5 integrated validation remains with its owner.\n"
   },
   "activeFindings": [
-    "D4-D5-01 oversized registry prefix accepted via truncated read; owner fix tests pass, independent retest underway"
+    "D2-D6-01 visible cancel failure: owner fix integrated, D1 independent green; D2 retest and final reviews pending"
   ],
   "ownerFixes": [
     "D5-01",
@@ -150,7 +150,492 @@
     "D4-D5-01"
   ],
   "independentRetest": "# D8 – Independent defect reproductions and regression retests\n\nAll tests used a private source clone and target under `run511/review/qa511.kKtaLssZ`. Source construction: `git clone --local --no-hardlinks --quiet run511/app \"$q/source\"` at baseline `dec6aa2602cd31156deff4eb561bb9c6b92f319b` (snapshot ab73bdd; 0.5.10), a copy of cached compiled dependency directories from `run511/target/debug/build` excluding `romgi*`, and a fresh `romgi` build in `$q/target`. The source app checkout and shared target were not edited by this retest. Environment in each invocation: `PATH=$PWD/run510/rust/bin:$PATH`, `CARGO_HOME=$PWD/run510/cargo`, `CARGO_NET_OFFLINE=true`, `CARGO_TARGET_DIR=$q/target`, with absolute paths resolved before `cd \"$q/source\"`. Used `review/run-host-tests.sh` to create/dispose a fresh private TMPDIR. No network, real downloads/real data, signing or commits.\n\n## D6-01 – cancel with failed ledger save deletes resumable sidecars\n\n- Transplanted the exact final owner test `cancel_keeps_partial_when_removal_cannot_be_persisted` into baseline `src/backend/queue.rs` with no production changes. Added a second local-only test, `independently_proves_cancel_data_loss_when_ledger_save_fails`, identical fixture and assertions, with data checks before failure-notice check and a diagnostic printing the durable ledger count and FS reads. Both tests are retained in the private clone's `src/backend/qa511-regressions.txt`; `git diff --stat` initially showed only 82 lines added to `src/backend/queue.rs`.\n- `run-host-tests.sh cargo test --offline --locked --lib independently_proves_cancel_data_loss_when_ledger_save_fails -- --nocapture --test-threads=1` – red, exit 101, `retest8-d6-red.txt`; **durable jobs: 1, partial bytes: Err(NotFound), validator bytes: Err(NotFound)**, then panic reading partial. This independently reproduces loss of the user's resumable bytes/validator with the old job still in the ledger, not merely absence of a polished status line.\n- `run-host-tests.sh cargo test --offline --locked --lib cancel_keeps_partial_when_removal_cannot_be_persisted -- --nocapture --test-threads=1` – exact final owner test red, exit 101, `retest8-d6-red-exact.txt`; expected failure notice absent.\n- Replaced only baseline `queue.rs` with the fixed candidate file (identical SHA-256 `57914f840c1b12c894165b9646839c827b3672321e943f8b9b35ec0c828630e3`, recorded `retest8-d6-fixed-source.txt`), verified the owner test body byte-identical to the red test, and reinserted the same local diagnostic. `run-host-tests.sh cargo test --offline --locked --lib backend::queue::tests -- --nocapture --test-threads=1` – green, exit 0, **19 passed (18 owner/current tests + 1 diagnostic)**. Diagnostic reads one durable job, exact `abc` bytes and exact `\"fixture\"` validator; owner and diagnostic test both verify an explicit retry after clearing the storage fault removes all sidecars and job. `retest8-d6-green.txt`. Independent agreement with defect and fix.\n\n## D5-01 – interrupted catalog publication leaves an orphan\n\n- Restored baseline `queue.rs` in isolated clone (`git restore src/backend/queue.rs`), copied exact candidate `src/backend/tests.rs` only (SHA-256 `75edacf0fe60e90c00506d28f1e5ba31bfee12779c9dfdaf03462dbe135d344c`; `retest8-d5-test-source.txt`), leaving baseline production unmodified (`git diff --stat`: 126 added, 1 removed solely in test file).\n- `run-host-tests.sh cargo test --offline --locked --lib interrupted_publication_removes_only_proven_uncommitted_candidate -- --nocapture --test-threads=1` – red exit 101 (`retest8-d5-red.txt`), fails after confirming active catalog and original data preserved: `publication recovery left .../app/catalogs/1.db`.\n- `run-host-tests.sh cargo test --offline --locked --lib unpublished_first_import_and_registry_failure_keep_original_data -- --nocapture --test-threads=1` – red exit 101 (`retest8-d5-red-first.txt`), corrupt registry preserved candidate correctly but after deleting it (genuinely absent index) existing candidate/marker remained instead of cleanup.\n- Note marker tests synthesize the identifiable interrupted-publication state of the new protocol. Baseline had a rename→registry-save interruption window but no marker capability, so tests demonstrate the baseline cannot recover this state; preexisting unmarked orphan files must not be deleted on filename alone. These are deterministic restart fixtures, not a physical abrupt-power-loss experiment.\n- Copied all tracked source files from integrated candidate (0.5.11) using `git ls-files -z` and Python `shutil.copy2`, verifying per-file SHA-256 equality (`retest8-candidate-source.txt`). Independent isolated rebuild and full relevant suites below.\n- Integrated candidate `cargo test --offline --locked --lib backend::tests -- --nocapture --test-threads=1` – green exit 0, **15 passed**, both catalog regressions verified with all preexisting registry/import tests. `retest8-d5-green.txt`.\n- Integrated candidate `cargo test --offline --locked --lib backend::queue::tests -- --nocapture --test-threads=1` – green exit 0, **18 passed**, exact final D6 regression plus all queue regressions. `retest8-integrated-d6-green.txt`. This candidate snapshot test omitted the independent diagnostic's extra test (already run red and green above).\n\n**Conclusion:** agree independently with both reproduced defects and fixes. 33 relevant integrated candidate tests passed in the freshly compiled isolated 0.5.11 snapshot. Baseline tests red for data loss and catalog restart cleanup; same exact owner regressions green on fixed code. Actual Android filesystem/power-loss and device/emulator runs remain separate required validation. No source changes to candidate in this retest.\n",
-  "candidateCI": "pending",
+  "candidateCI": {
+    "build": {
+      "id": 52686782787,
+      "job": 163053703506,
+      "conclusion": null
+    },
+    "device": {
+      "id": 52686782733,
+      "job": 163053741551,
+      "conclusion": null
+    }
+  },
   "priorSigned": "v0.5.10",
-  "limitations": "No device or ARM64 candidate certification, no live transfers, no signing."
+  "limitations": "No device or ARM64 candidate certification, no live transfers, no signing.",
+  "superseded": {
+    "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+    "completed": 45,
+    "passed": 33,
+    "audit": [
+      {
+        "reviewer": 1,
+        "owner": 2,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/model.rs Settings rows 0 and 4 retain Dual/Reconnect actions and route/display IDs while clarifying that current EGL frame linkage is not Android visibility; src/view.rs draws the newline status + shortcut separately and tests both 686/1080 logical widths (Surface::scale guarantees at least those minimum dimensions for supported panels). The glyph, hit-map, and L3/R3 fallback assertions in settings_explains_frames_are_not_visibility_and_shows_recovery_shortcuts cover the intended layout.",
+        "verdict": "pass",
+        "detail": "Source/glyph evidence; no physical Thor visibility proof or new emulator result. No action order or startup setting change."
+      },
+      {
+        "reviewer": 1,
+        "owner": 3,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/android.rs Session::role still calls reset_panel_review when link state changes; src/model.rs::act invalidates recovery_id/review serial for L3/R3. src/view.rs::input checks preceding drawn layout and prioritizes recovery before queued tap/submit; torbox_ui.rs::mark_torbox_review_shown requires a fresh serial and delay. D3 report describes 31 distinct focused mock/provider tests including hidden review recovery and stale cache results.",
+        "verdict": "pass",
+        "detail": "Provider implementation unchanged by lifecycle patch. Synthetic-only evidence; no actual API, account or transfer exercised."
+      },
+      {
+        "reviewer": 1,
+        "owner": 4,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Manifest keeps private Companion/picker/update receiver classes and allowBackup=false; vault aliases remain separate and standalone rustc src/vault.rs tests independently passed 4/4. D4 independently exposed 8 MiB valid-prefix truncation with the extra trailing byte, red shows candidate/marker wrongfully removed and green in retest4-oversize-green.txt shows both preserved; final registry.rs::load checks extra byte before cleanup and refuses oversize.",
+        "verdict": "pass",
+        "detail": "D4-D5-01 fixed on this tree. Android Keystore, grant and JNI behavior still require CI/emulator/runtime verification; source and host-only tests are not runtime evidence."
+      },
+      {
+        "reviewer": 1,
+        "owner": 5,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/backend/catalog/registry.rs::Registry::import stages hard-link marker and sync before numbered rename; initial only cleans when the registry is loaded and symlink_metadata proves file or actual absence. same_regular_file checks dev/inode and regular files; referenced numbers and active/current PIDs protected. D8 independent red/green interrupted_publication and unpublished_first_import tests and owner5-oversize.txt 16-test result cover restart and registry save failure.",
+        "verdict": "pass",
+        "detail": "Process interruption recovery, not power-loss proof. Old unmarked and ambiguous files deliberately preserved; Android internal storage hard-link/sync and live process lifecycle pending."
+      },
+      {
+        "reviewer": 1,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "The D6 queue.rs::dispatch fix saves removal before stopping/deleting, reinserts original job on failure, and exact independent D8 fixture red/green proves abc and validator retained. But model.rs::act(Confirm) immediately backs twice to Downloads; backend.rs Notice::Status merely sets backend.status, and view.rs list footer chooses generic Downloads text while hero reads backend.status only when catalog loading. Therefore the newly emitted error is not surfaced to the user on their return route.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 (also reported by D2, independently confirmed here by source), medium. With a paused partial, obstruct queue.json.new, confirm cancel from Transfer. Expected clear storage error with paused job/bytes and retry; actual job/bytes retained but no cancellation failure visible in Downloads/hero after return. Recheck actual UI galleys after integration patch; frozen candidate cannot claim a user-facing error yet."
+      },
+      {
+        "reviewer": 1,
+        "owner": 7,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/android/presentation.rs worker holds its token/native window and stops on surface destruction; move/retire checks and one Session::audio remain, EGL layout/model mutex released before render/swap. Independent rustc src/display.rs rerun passed 23/23 including audio_tracks_failed_swaps_retirement_and_recovery_across_panels; D7 owner7-egl.txt records dual EGL contexts/all 30 routes in three layouts without Android performance claims.",
+        "verdict": "pass",
+        "detail": "Host EGL regression only, no vendor surface or refresh-rate latency measurement. Physical audio endpoints and timing pending."
+      },
+      {
+        "reviewer": 1,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "scripts/test-device.sh now checks actual top class and matching visible window after generic attach/cover/reattach, stable attempt/frame counters and six-second R3 recovery; bash -n passed. However review/final-tests.txt lists 150 tests /149 passes including backend::tests::d4_oversize_registry_preserves_uncommitted_marker, absent from frozen app/src/backend/tests.rs. D4 private source clone reused shared target and its executable; final exact-source tests expected 149 total/148 normal.",
+        "verdict": "finding",
+        "detail": "D1-D8-01, medium verification provenance blocker (not an app code defect). Expected full suite built from the frozen tree, actual final log appears to run private diagnostic binary. Parent/QA rerun on independent target and TMPDIR; no Android runtime or smoke result yet. D8 red/green queue and catalog test evidence considered separate."
+      },
+      {
+        "reviewer": 1,
+        "owner": 9,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "AndroidManifest.xml package dev.fatechopper.romgi3ds remains fixed while version name/code become 0.5.11/17, independently parsed XML and Cargo.toml and matched Cargo.lock. review/package.py binary manifest assertions retain full absolute Companion/picker/receiver names and lower task affinity; owner9 test rejects prior valid old-version unsigned package and pre-signed input. release workflow diff confined to notes.",
+        "verdict": "pass",
+        "detail": "Positive current arm64 APK gate and CI Android compilation pending; no signing or release publication exercised."
+      },
+      {
+        "reviewer": 1,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README.md, docs/guide.md and docs/build.md keep published 0.5.10 asset URLs and explicitly label 0.5.11 unreleased; documentation reproduces exact frame-vs-visibility label and R3/L3 focus/recovery, same-display fallback and six-candidate rule. Release workflow notes-only diff is accurate for D1, but guide and published notes promise cancellation reports storage error; at the frozen tree the backend notice is not actually user-visible on Downloads after Confirm.",
+        "verdict": "finding",
+        "detail": "Dependent D2-D6-01 integration mismatch; docs claim valid intended behavior of the repair, but cannot truthfully approve this claim on frozen source until UI fix and visible-failure regression pass. All other source docs/version details consistent; Android emulator pending."
+      },
+      {
+        "reviewer": 2,
+        "owner": 1,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/android.rs display_request checks/clears Java exceptions after nested local frames; launch_candidates in src/display.rs returns last attempted route, skips failed Activity and only accepts Ok(true). Owner1 route tests include rejected_or_exceptional_presentation_falls_back_to_the_same_display and failed_activity_continues_to_next_ranked_display. Session::role still derives linked from fresh frames and reset_panel_review, so R3/L3 do not imply foreground visibility.",
+        "verdict": "pass",
+        "detail": "Frozen index/tree verified. Route policy evidence is host-only; no Android JNI build/runtime or physical Thor foreground claim."
+      },
+      {
+        "reviewer": 2,
+        "owner": 3,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/torbox_ui.rs mark_torbox_review_shown and torbox_action(Download) compare fresh serial and delay. src/view.rs input prioritizes any recovery action then checks PanelLayout/hit serial, rejects hero/stale touches; owner3 logs document 19 TorBox and 13 grid tests including stick_recovery_preempts_an_armed_cloud_download_in_either_order and hidden_cloud_review_cannot_authorize_the_replacement_panel. src/grid_ui.rs worker still keeps private title validation and session-scoped cache.",
+        "verdict": "pass",
+        "detail": "No live provider access. Synthetic UI guard tests match source; vendor overlay may conceal an otherwise live frame, not proof of actual controller focus."
+      },
+      {
+        "reviewer": 2,
+        "owner": 4,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Reviewed registry.rs bounded reader rejects >8MiB before serde_json and clean_unpublished runs only on valid registry/confirmed absence. D4 retest4-oversize-red.txt shows available=true and candidate/marker absent; green shows available=false catalog_error=true and candidate/marker preserved. This prevents a false catalog-ready menu on malformed list. Token-matched lower recovery and private updater still require fresh UI confirmation and package/certificate.",
+        "verdict": "pass",
+        "detail": "Independent raw regression logs inspected, not independently rerun. D4 isolated-source test appeared in shared target final run, separately flagged as evidence issue D2-D8-01; fix source itself verified. Android permission/vault/package installer UI pending CI."
+      },
+      {
+        "reviewer": 2,
+        "owner": 5,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "catalog.rs install now stages and validates, registry.rs publishes with matching inode marker and keeps registered/uncertain files. Registry::tag retains old slot when refreshing; Backend::poll clears incompatible filters only for slot changes, preserving favorite and UI identity. Owner5-oversize.txt 16 passes plus D8 red/green publication tests and D4 malformed registry red/green show conservative restart cleanup.",
+        "verdict": "pass",
+        "detail": "Fixture replay is synthetic; old unmarked files intentionally retained. Hard-link behavior on Android storage, interrupted process and exact final full-suite evidence not established by Linux source review."
+      },
+      {
+        "reviewer": 2,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/backend/queue.rs dispatch(Action::Cancel) now persists first and sends Notice::Status on error, verified by owner6 red/green and retest8-d6 logs. But src/backend.rs poll maps that Status only to backend.status, src/model.rs act(Confirm) backs twice to Downloads, src/model.rs poll does not map it to hint, src/view.rs list/hero renders no loaded Downloads/Transfer backend.status.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 user-facing failure integration: reproduce with paused job/abc part/fixture validator and queue.json.new directory from cancel_keeps_partial_when_removal_cannot_be_persisted; enter Downloads->Transfer->Cancel download->Confirm, poll/draw. Expected visible storage error and retry instructions while job remains; actual job and bytes preserved, but controls return silently to Downloads and message lands in unrelated Catalog status. Risk silent failed operation/repeated cancel; docs promise reported error. Source trace concrete, owner end-to-end UI test requested. A typed/scoped queue error surfaced through model hint and actual non-elided galley should close it; no changes made."
+      },
+      {
+        "reviewer": 2,
+        "owner": 7,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/view.rs Window rows bounded to 5/1 for controls/hero and recovery-specific extra label only in selected/visible row. Independent owner7-tests log shows large_lists_format_only_the_requested_window_without_changing_indices, settings_explains_frames and both per-screen cover fallbacks; owner7-egl log has 30 routes x 3 layouts including live resize. src/graphics.rs and audio.rs unchanged; model lock covers input/layout, not renderer paint/swap.",
+        "verdict": "pass",
+        "detail": "37 host focused tests and prior candidate EGL evidence inspected. No sustained FPS or physical display/audio throughput claim; final integrated exact-tree EGL and package/emulator gates separate."
+      },
+      {
+        "reviewer": 2,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "scripts/test-device.sh wait_for_display_top verifies full NativeActivity/Companion tokens per display, visible window records and six-second settled counts; linked R3 uses explicit KEYCODE_BUTTON_THUMBR. retest8.md/isolated red-green source hashes and logs support D5/D6 backend fixes. However shared review/final-tests.txt says running 150 tests / 149 passed and includes D4-only d4_oversize_registry_preserves_uncommitted_marker absent from frozen app source.",
+        "verdict": "finding",
+        "detail": "D2-D8-01 P2 evidence-integrity finding (not smoke-script logic): expected exact frozen app run 148 passed + 1 ignored, actual final log contains 149 passed + 1 ignored, with worker-specific test, and no rebuild. Repro inspect final-tests.txt and rg for d4_oversize_registry_preserves_uncommitted_marker in frozen src (absent); shared target reused independent D4 artifact. Risk unverifiable gate attribution; fresh isolated exact-tree target or forced app test build and verify expected count/test names. CI emulator still pending; D8 independent per-defect runs unaffected."
+      },
+      {
+        "reviewer": 2,
+        "owner": 9,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "AndroidManifest.xml v17/0.5.11 preserves dev.fatechopper.romgi3ds package, fully qualified private dev.fatechopper.romgi.Companion plus taskAffinity lower, launcher and private picker. Cargo version and lock match; review/package.py binary manifest assertion requires those exact identifiers and version. Workflow diff confined to notes, release guards retain checksum/signature and ARM64 build.",
+        "verdict": "pass",
+        "detail": "Owner9 negative old/signed package checker tests reviewed, not run by me. Current unsigned artifact positive check, signing identity and Android CI/emulator remain pending."
+      },
+      {
+        "reviewer": 2,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README.md, docs/guide.md, docs/build.md and notes heredoc match exact Settings warning/R3/L3 and controller focus; 0.5.10 signed download links unchanged. However guide and release notes state failed cancellation reports storage error; queue error is only Backend.status with no Downloads/Transfer rendering as detailed D2-D6-01.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 downstream documentation mismatch P2: once the UI error is surfaced and tested, storage wording will be accurate; otherwise revise claim. All release links remain 0.5.10 and physical Thor/emulator explicitly pending. No new separate provisional finding ID for same defect."
+      },
+      {
+        "reviewer": 3,
+        "owner": 1,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/android.rs display_request isolates Java exceptions per probe/launch and src/display.rs launch_candidates only accepts Ok(true), preserves presentation preference and six-candidate cap. Native Session::role still calls reset_panel_review when linked changes; exact-tests.txt has both failed_activity_continues_to_next_ranked_display and hidden_cloud_review_cannot_authorize_the_replacement_panel passing, preventing failed relaunch from silently reusing an armed TorBox review.",
+        "verdict": "pass",
+        "detail": "The route helper and integrated host guards are validated, not vendor exception behavior, physical visibility or Android JNI compilation."
+      },
+      {
+        "reviewer": 3,
+        "owner": 2,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/model.rs changes only Settings display text and src/view.rs special newline handling is restricted to Action::Reconnect. Existing settings provider rows keep their indices; exact-tests shows grid_settings_offer_the_provider_link_without_moving_existing_actions, torbox_settings_offer_the_provider_link_without_moving_existing_actions, stick_recovery_preempts_an_armed_cloud_download_in_either_order and settings_explains_frames_are_not_visibility_and_shows_recovery_shortcuts passing.",
+        "verdict": "pass",
+        "detail": "No effect on key entry, provider shortcuts or separate confirmation found. Layout test measures host glyph geometry, not Android visibility."
+      },
+      {
+        "reviewer": 3,
+        "owner": 4,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Independently checked registry.rs load now reads limit+1 and rejects excess before deserialization; clean_unpublished is gated on successful load and verified file/absence, resolving D4-D5-01 per independent red/green retest4 evidence and exact oversize test. grid_api/torbox still enforce HTTPS, reject redirects and only use local error strings; vault provider namespaces separate and exact test grid_and_torbox_disconnect_independently_without_disk_storage passes. AppUpdate.java upgrade validates both identity and version.",
+        "verdict": "pass",
+        "detail": "No new provider secret exposure from JNI/log or registry changes. Independent device Keystore, SAF and installer tests pending; no live service verification."
+      },
+      {
+        "reviewer": 3,
+        "owner": 5,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "catalog::install only stages/validates SQLite; Registry::import publishes marker by hard link before rename and verifies device/inode with same_regular_file before cleanup. Registered files survive, and invalid/oversize ledgers prevent cleanup; exact-tests includes all three restart/oversize regressions; exact-replay reports 128 titles and zero downloadable links for each US/GB/HB synthetic feed. Thus refresh cannot intentionally add provider transfer targets or delete active title/slot state under these fixtures.",
+        "verdict": "pass",
+        "detail": "Conservative older unmarked leftovers deliberately remain. Linux restart fixture does not establish Android power-loss/FS behavior or live catalog contents."
+      },
+      {
+        "reviewer": 3,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "queue.rs now saves removal before stopping work or unlinking partial+validator, and integrated cancel_keeps_partial_when_removal_cannot_be_persisted plus cloud_resume_metadata_omits_signed_urls pass. However Cancel failure only emits Notice::Status, backend.rs::poll maps it to generic backend.status, and model.rs Action::Confirm backs twice to Downloads; view.rs shows loaded download rows, not that status. An unreported failed cloud cancellation can be mistaken for successful stop while its active worker continues.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 integration: use paused job, abc partial, fixture validator, queue.json.new directory; confirm Cancel and poll/draw. Expected visible failure and retry message with retained job; current storage fix preserves bytes and sends a notice but routes it to unrelated status, so no queue UI error. This matters particularly when a TorBox job could remain active. Owner end-to-end red/green UI fix pending; no second finding ID."
+      },
+      {
+        "reviewer": 3,
+        "owner": 7,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/art.rs remains renderer-local cache bounded to 48 textures / cache byte cap; request cancellation and stale-response tests protect title-to-cover association while Grid metadata cache remains one shared model. Owner7 focus tests include both fallback-cover screens, seven art tests, and exact-egl reports all 30 routes in three layouts plus live resizing and swapped roles, consistent with no added renderer-held provider request or UI lock in D1/D2.",
+        "verdict": "pass",
+        "detail": "Host functional metrics and prior emulator samples only; no real media fetching, sustained FPS or physical Thor audio/graphics claims."
+      },
+      {
+        "reviewer": 3,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "scripts/test-device.sh retains synthetic TorBox and SteamGridDB masked key/provider-page checks plus Keystore/update self-tests; new visible top-activity/window assertions and six-second settled counts ensure frame liveness is not confused with control visibility. retest8-final.md supersedes contaminated final-tests.txt: exact-provenance records a new target excluding romgi artifacts, exact list 149 unique, 148 normal pass/one ignored, and explicit replay pass; private D4 test absent.",
+        "verdict": "pass",
+        "detail": "Corrected exact-tree evidence resolves prior integrity findings. Independent backend red/green and source inspection support data-preservation fix only; D2-D6-01 UI remains separate. Current emulator smoke pending."
+      },
+      {
+        "reviewer": 3,
+        "owner": 9,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Manifest version code17/name0.5.11 and Cargo version align; private dev.fatechopper.romgi.Companion, Picker and AppUpdate.Result declarations and package dev.fatechopper.romgi3ds remain identical. review/package.py checks exact binary manifest plus private components and DEX class list. Source release workflow diff confined to notes; version/code/certificate monotonic updater path retained. D9 negative checker results distinguish prior signed and wrong-version artifacts.",
+        "verdict": "pass",
+        "detail": "Positive package/ARM64 and signing identity checks require actual candidate build; no network or signer accessed."
+      },
+      {
+        "reviewer": 3,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README, guide, build docs and notes preserve 0.5.10 release URLs, label source 0.5.11 unreleased and require separate TorBox confirmation after R3/L3; guide still says only permitted downloads, and new notes properly limit catalog cleanup to proven unreferenced markers. But storage notes promise a reported error on cancellation failure despite generic backend.status never reaching loaded Downloads/Transfer; actual source trace matches D2-D6-01.",
+        "verdict": "finding",
+        "detail": "Downstream D2-D6-01 P2 user-facing mismatch: retain claim only after queue UI notice is actually rendered via integrated fix and tested; other API consent and physical visibility text accurate. No separate defect ID."
+      },
+      {
+        "reviewer": 4,
+        "owner": 1,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/android.rs::display_request wraps each display probe and route in an independent JNI local frame, clears pending Java exceptions, passes only Rust result data; launch_activity retains explicit non-exported Companion plus isActivityStartAllowedOnDisplay and generation guards. src/display.rs::launch_candidates stops only at Ok(true), bounded to six ranked displays. Exact regression names verified in retest8-final.md and retest1.md (same binary).",
+        "verdict": "pass",
+        "detail": "No provider secrets or external URI enter the new diagnostic logs. Host route tests pass; Android JNI/runtime and physical foreground behavior still separate gates."
+      },
+      {
+        "reviewer": 4,
+        "owner": 2,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/model.rs Settings linked state warns frames are not visibility; src/view.rs special line split is restricted to Action::Reconnect and does not render private editor values. settings_explains_frames_are_not_visibility_and_shows_recovery_shortcuts checks actual unclipped galleys in Controls/Solo/Hero, plus stale taps after L3. retest2.md independently confirms the exact-host artifact including stick recovery and hidden cloud/update confirmation tests.",
+        "verdict": "pass",
+        "detail": "No change to key masking/history or recovery input priority from D2. D2-D6-01 scoped cancellation notice defect applies to D6 and downstream docs (separate entries), not this Settings row. Physical Android visibility is not established by glyph tests."
+      },
+      {
+        "reviewer": 4,
+        "owner": 3,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Provider source modules unchanged: torbox_ui masked_key and view keyboard keep plaintext from font cache, grid_ui session gate and grid_api title/privacy checks reject stale/ambiguous requests; backend/torbox uses stable hashes/IDs and rejects reflected secrets/redirects. owner3.md synthetic 31 unique tests and exact host tests for masked Grid key, TorBox secret editor, cloud review and independent vault disconnect pass; D4 owner review checked AES-GCM namespaces and removal.",
+        "verdict": "pass",
+        "detail": "Credentials remain separate; no live provider calls, actual Android Keystore execution, or physical panel confirmation claimed. Exact host artifact contains these tests; emulator self-test remains required."
+      },
+      {
+        "reviewer": 4,
+        "owner": 5,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/backend/catalog/registry.rs now requires canonical stale-PID regular hard-link marker + same dev/inode and nonreferenced number under valid full bounded registry or proven absence, preserving active/malformed/symlink/unmarked/current-PID files. D4 independently reproduced oversize registry prefix bug then replayed exact same synthetic fixture after owner5 read-limit+1 fix (retest4-oversize-red/green.txt); owner5 test oversized_registry_prefix_cannot_authorize_cleanup plus both publication recovery tests pass in exact host build.",
+        "verdict": "pass",
+        "detail": "D5-01 and D4-D5-01 resolved for this frozen source. No deletion authorized by corrupted oversized JSON. Device internal-filesystem hard-link/process restart and abrupt power-loss risks remain to be tested; conservative marker-only/PID-reuse leaks are not broad deletion."
+      },
+      {
+        "reviewer": 4,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/backend/queue.rs Action::Cancel commits ledger removal before stopping active worker/unlinking partial+validator; reinsert job on save error. retest4 exact tests and retest8 red/green prove retained byte/validator and late completion guard. However Notice::Status maps only to backend.status (backend.rs:369); model.rs Confirm backs twice to Downloads; loaded Downloads does not show it. D6 isolated UI test log d6-ui-red.txt panics cancel error not readable in Controls.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 (owner6 fixing): paused synthetic job with partial abc/validator, obstruct queue.json.new, confirm cancellation via Downloads→Transfer. Expected visible storage error/retry while original ledger+bytes survive; actual backend preserves files but returned Downloads gives no visible failure; user can repeatedly think cancellation succeeded. Require typed scoped error and non-elided UI retry confirmation on superseding SHA. Independent power-loss caveat: save fsyncs temporary file but does not sync parent before unlink; no actual power-loss claim."
+      },
+      {
+        "reviewer": 4,
+        "owner": 7,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "owner7.md checks worker token and shared model lock release before EGL work, bounded 6 display candidates, one audio session, private art texture/cache lifetimes, visible list windowing. exact-egl.txt confirms 30 routes × 3 layouts and two live contexts; retest8-final.md confirms fresh target; exact-tests contains hidden cloud/update review, art cache stale cancellation, panel lifecycle and key-mask geometry tests.",
+        "verdict": "pass",
+        "detail": "Host EGL and state checks do not prove vendor driver timing, audio focus, or permissions. No actual provider or external asset transfer used. D6 loaded Downloads notice not covered by general layout passes (see separate finding)."
+      },
+      {
+        "reviewer": 4,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "scripts/test-device.sh verifies top component/visible window on exact secondary and preserved host, counts companion attempts/frames after retry interval, and R3 Activity→Presentation no duplicate launch; still requires Keystore round trip, updater and ROMs folder self-test logs. Initial shared-target provenance defect resolved in retest8-final.md using dedicated exact-target excluding root crates, binary SHA 3f9033c5... verified by retest1/2 and D4. 148 pass+one separately passed synthetic replay, no private injection.",
+        "verdict": "pass",
+        "detail": "D1-D8-01 and D2-D8-01 resolved for this SHA only. No fresh emulator/device result claimed by this review; bash syntax passed. Any superseding SHA needs separate artifact provenance and gates; D2-D6-01 regression needs addition."
+      },
+      {
+        "reviewer": 4,
+        "owner": 9,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "AndroidManifest.xml changes only versionName 0.5.11/versionCode 17; permanent package, minSDK/target, disabled backup, private Companion/Picker/update callback and two permissions unchanged. review/package.py enforces exact identity/checksum, no existing signing block, ARM64/16KiB ABI and required DEX/native exports. release workflow diff only notes; prior signed fixture rejected as already signed and prior unsigned version rejected, reported in owner9.md.",
+        "verdict": "pass",
+        "detail": "Existing AppUpdate package+certificate+versionCode/name checks and staged-byte rehash remain. Source/package checker evidence is not a signing or publication verification; positive candidate artifact, actual Android install and emulator validation distinct gates. No key/backup access."
+      },
+      {
+        "reviewer": 4,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README/guide/build/upstream retain published 0.5.10 download/checksum/notes URLs and describe 0.5.11 source as unreleased; guide preserves focus/recovery, separate cloud/update confirmation and same-certificate upgrade. Workflow release notes-only change says cancellation reports storage error; source and d6-ui-red.txt show D2-D6-01 notice invisible in loaded Downloads.",
+        "verdict": "finding",
+        "detail": "Dependent D2-D6-01 P2: reproduce failed ledger-save cancellation via paused synthetic job and blocked queue.json.new; backend retains data but user-facing error promised by docs absent. Once owner6 visible error+retry regression passes, retain wording and recheck all source/docs claims against new SHA. All other release-link/identity and physical-device caveats consistent."
+      },
+      {
+        "reviewer": 5,
+        "owner": 1,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Inspected android.rs open_other/display_request and display.rs launch_candidates: independent JNI frames clear a failed probe or route before the next ranked request, but Session remains one shared Model (role() only resets panel review), with one folders::CopyTask and host pending-folder poll. Catalog imports, favorites and folder selection are not reinstantiated by a lower-window launch. Direct exact-tree binary tests passed failed_activity_continues_to_next_ranked_display, rejected_or_exceptional_presentation_falls_back_to_the_same_display and persistence_and_saved_games.",
+        "verdict": "pass",
+        "detail": "No storage/migration change from rerouting; Android JNI build/runtime, actual secondary-window and SAF behavior still require device verification."
+      },
+      {
+        "reviewer": 5,
+        "owner": 2,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Model Settings changes are limited to linked-status text and a Reconnect row newline pair; View::list and hero special case only Action::Reconnect, so no change in Source/Catalogs import review or folder row actions. Direct exact-tree settings_explains_frames_are_not_visibility_and_shows_recovery_shortcuts, folder_settings_append_without_moving_updates_and_reject_stale_taps, busy_folder_shows_progress_and_rejects_stale_choices, and switch_reviews_are_offline_and_controller_cancel_restores_focus all passed.",
+        "verdict": "pass",
+        "detail": "Confirms host status geometry, navigation and stale tap guards, not visibility on the physical Thor."
+      },
+      {
+        "reviewer": 5,
+        "owner": 3,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Inspected catalog.rs::LINKS/PACK_FILES alongside backend/torbox.rs::cached and grid_ui.rs: only validated public file links can reach enqueue, pack requests retain exact hash/path/size and cache-only request, while Grid lookups are opt-in title-only and separate cached art cannot change catalog slug/slot. Exact v4_pack_files_are_public_filtered_and_keep_only_stable_targets and provider mock tests passed; I reran ignored fixture replay, US/GB/HB each contain 128 metadata-only titles, zero download links.",
+        "verdict": "pass",
+        "detail": "No actual service/network availability validated, credentials used or real transfers performed. Synthetic metadata fixtures only."
+      },
+      {
+        "reviewer": 5,
+        "owner": 4,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Read retest4 independent D4-D5-01 red/green (before correction available=true and candidate/marker absent; after available=false,catalog_error=true,both files present) and inspected registry.rs bounded max+1 full read before JSON parsing, successful-load gate, symlink_metadata and dev/inode checks. Direct exact b98 binary passed oversized_registry_prefix_cannot_authorize_cleanup, interrupted_publication_removes_only_proven_uncommitted_candidate and first-import/failed registry persistence tests; no private D4 injected test in exact log.",
+        "verdict": "pass",
+        "detail": "Oversize-prefix finding independently resolved. Same-package file/grant preservation source guards intact; no Android runtime/power-loss guarantee; old unmarked and ambiguous marker-only files intentionally remain."
+      },
+      {
+        "reviewer": 5,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "queue.rs cancellation now persists removal before destroying partial/validator and reinserts original job on save error; exact cancel_keeps_partial_when_removal_cannot_be_persisted, restore_keeps_paused_data_and_reconciles_library and filing_is_durable_serial_and_bound_to_the_selected_folder passed. However backend.rs Notice::Status assigns only generic catalog status, Model::Confirm backs twice to Downloads, View has no visible loaded-queue error for that path. d6-ui-red.txt end-to-end synthetic test reproduced missing message on Controls.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 integration: with paused synthetic job, partial bytes+validator and directory blocking queue.json.new, confirm cancellation. Expected visible failure/retry message and retained job; current b98 retains data but hides the error from queue UI. Active work could continue when the user thinks it stopped. Owner separate-clone correction underway; not approved until new exact SHA and UI test."
+      },
+      {
+        "reviewer": 5,
+        "owner": 7,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "View::draw still requests visible row windows through Model::large_window so a large favorite catalog uses only current rows; dependency art/graphics/audio sources unchanged, art caches stay renderer-local and workers bounded, no new catalog traversal or provider lookups on redraw. Exact large_lists_format_only_the_requested_window_without_changing_indices (4,096 favorites), cover fallback tests and audio/display lifecycle tests passed; exact-egl log confirms 30 routes in three layouts, live resizing and dual/solo swap.",
+        "verdict": "pass",
+        "detail": "Host geometry/functional render verification; D7 timing samples are historical 0.5.10, not current sustained FPS on a handheld. No actual provider media fetched."
+      },
+      {
+        "reviewer": 5,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Reviewed test-device.sh new top-activity/visible-window assertions and settled 6-second counts, with existing ROMs folder and Switch US review/cancel smoke checks unchanged. bash -n passed. Verified frozen git write-tree 3554346f836bc20c383c043eaf4043049c508cb3 with no unstaged changes, dedicated exact-target test artifact SHA256 3f9033c56963d14510371c9d319d2a8159d86b8080c6bf0c9eaa3ee714faa139, independently reran complete 148 pass/1 ignored and 1 synthetic replay pass. retest5-cross-exact/replay.txt; no D4 private diagnostic. retest1/2 and retest8-final evidence resolve QA provenance, supersede prior shared-target log.",
+        "verdict": "pass",
+        "detail": "Exact host artifact and QA evidence pass for b98, not a future SHA. Smoke script syntax/coverage only; CI Android device checks pending; D2-D6-01 a separate open functional finding."
+      },
+      {
+        "reviewer": 5,
+        "owner": 9,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "Manifest diff has only versionName 0.5.11/code17, permanent dev.fatechopper.romgi3ds package unchanged, Cargo version and lock agree. Verified review/package.py binary manifest exact identity assertion, private Companion/Picker/update callback and task affinity, allowBackup=false, only INTERNET/installer permissions. Android AppUpdate signer/installed-package checks unchanged. In-place update must preserve app-private catalogs.json, preferences.json, jobs and ROMs folder SharedPreferences under same package/certificate. D9 negative checker rejects prior wrong code and signed input as intended.",
+        "verdict": "pass",
+        "detail": "Package identity/binary positive gate pending real candidate CI unsigned build, then signer verification. Source comparison does not establish final certificate or Android upgrade execution; no signing accessed."
+      },
+      {
+        "reviewer": 5,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README/docs/build/guide/upstream keep original published v0.5.10 APK and checksum references, correctly limit future catalog cleanup to proven unreferenced private marker matches and preserve unmarked copies; explicit same-app-ID/certificate upgrade caveat and legacy migration stay in text. Workflow diff affects only release-notes here-doc, but notes promise cancellation reports an error, whereas frozen queue path cannot display the generic storage Notice::Status. d6-ui-red reproduces this discrepancy.",
+        "verdict": "finding",
+        "detail": "Downstream D2-D6-01 P2 documentation promise not true on b98: remove error-report claim or integrate/display and independently test queue-specific error before release. Catalog recovery/migration wording otherwise consistent. No separate defect ID; 0.5.11 not yet published."
+      }
+    ],
+    "findings": [
+      {
+        "reviewer": 1,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "The D6 queue.rs::dispatch fix saves removal before stopping/deleting, reinserts original job on failure, and exact independent D8 fixture red/green proves abc and validator retained. But model.rs::act(Confirm) immediately backs twice to Downloads; backend.rs Notice::Status merely sets backend.status, and view.rs list footer chooses generic Downloads text while hero reads backend.status only when catalog loading. Therefore the newly emitted error is not surfaced to the user on their return route.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 (also reported by D2, independently confirmed here by source), medium. With a paused partial, obstruct queue.json.new, confirm cancel from Transfer. Expected clear storage error with paused job/bytes and retry; actual job/bytes retained but no cancellation failure visible in Downloads/hero after return. Recheck actual UI galleys after integration patch; frozen candidate cannot claim a user-facing error yet."
+      },
+      {
+        "reviewer": 1,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "scripts/test-device.sh now checks actual top class and matching visible window after generic attach/cover/reattach, stable attempt/frame counters and six-second R3 recovery; bash -n passed. However review/final-tests.txt lists 150 tests /149 passes including backend::tests::d4_oversize_registry_preserves_uncommitted_marker, absent from frozen app/src/backend/tests.rs. D4 private source clone reused shared target and its executable; final exact-source tests expected 149 total/148 normal.",
+        "verdict": "finding",
+        "detail": "D1-D8-01, medium verification provenance blocker (not an app code defect). Expected full suite built from the frozen tree, actual final log appears to run private diagnostic binary. Parent/QA rerun on independent target and TMPDIR; no Android runtime or smoke result yet. D8 red/green queue and catalog test evidence considered separate."
+      },
+      {
+        "reviewer": 1,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README.md, docs/guide.md and docs/build.md keep published 0.5.10 asset URLs and explicitly label 0.5.11 unreleased; documentation reproduces exact frame-vs-visibility label and R3/L3 focus/recovery, same-display fallback and six-candidate rule. Release workflow notes-only diff is accurate for D1, but guide and published notes promise cancellation reports storage error; at the frozen tree the backend notice is not actually user-visible on Downloads after Confirm.",
+        "verdict": "finding",
+        "detail": "Dependent D2-D6-01 integration mismatch; docs claim valid intended behavior of the repair, but cannot truthfully approve this claim on frozen source until UI fix and visible-failure regression pass. All other source docs/version details consistent; Android emulator pending."
+      },
+      {
+        "reviewer": 2,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/backend/queue.rs dispatch(Action::Cancel) now persists first and sends Notice::Status on error, verified by owner6 red/green and retest8-d6 logs. But src/backend.rs poll maps that Status only to backend.status, src/model.rs act(Confirm) backs twice to Downloads, src/model.rs poll does not map it to hint, src/view.rs list/hero renders no loaded Downloads/Transfer backend.status.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 user-facing failure integration: reproduce with paused job/abc part/fixture validator and queue.json.new directory from cancel_keeps_partial_when_removal_cannot_be_persisted; enter Downloads->Transfer->Cancel download->Confirm, poll/draw. Expected visible storage error and retry instructions while job remains; actual job and bytes preserved, but controls return silently to Downloads and message lands in unrelated Catalog status. Risk silent failed operation/repeated cancel; docs promise reported error. Source trace concrete, owner end-to-end UI test requested. A typed/scoped queue error surfaced through model hint and actual non-elided galley should close it; no changes made."
+      },
+      {
+        "reviewer": 2,
+        "owner": 8,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "scripts/test-device.sh wait_for_display_top verifies full NativeActivity/Companion tokens per display, visible window records and six-second settled counts; linked R3 uses explicit KEYCODE_BUTTON_THUMBR. retest8.md/isolated red-green source hashes and logs support D5/D6 backend fixes. However shared review/final-tests.txt says running 150 tests / 149 passed and includes D4-only d4_oversize_registry_preserves_uncommitted_marker absent from frozen app source.",
+        "verdict": "finding",
+        "detail": "D2-D8-01 P2 evidence-integrity finding (not smoke-script logic): expected exact frozen app run 148 passed + 1 ignored, actual final log contains 149 passed + 1 ignored, with worker-specific test, and no rebuild. Repro inspect final-tests.txt and rg for d4_oversize_registry_preserves_uncommitted_marker in frozen src (absent); shared target reused independent D4 artifact. Risk unverifiable gate attribution; fresh isolated exact-tree target or forced app test build and verify expected count/test names. CI emulator still pending; D8 independent per-defect runs unaffected."
+      },
+      {
+        "reviewer": 2,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README.md, docs/guide.md, docs/build.md and notes heredoc match exact Settings warning/R3/L3 and controller focus; 0.5.10 signed download links unchanged. However guide and release notes state failed cancellation reports storage error; queue error is only Backend.status with no Downloads/Transfer rendering as detailed D2-D6-01.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 downstream documentation mismatch P2: once the UI error is surfaced and tested, storage wording will be accurate; otherwise revise claim. All release links remain 0.5.10 and physical Thor/emulator explicitly pending. No new separate provisional finding ID for same defect."
+      },
+      {
+        "reviewer": 3,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "queue.rs now saves removal before stopping work or unlinking partial+validator, and integrated cancel_keeps_partial_when_removal_cannot_be_persisted plus cloud_resume_metadata_omits_signed_urls pass. However Cancel failure only emits Notice::Status, backend.rs::poll maps it to generic backend.status, and model.rs Action::Confirm backs twice to Downloads; view.rs shows loaded download rows, not that status. An unreported failed cloud cancellation can be mistaken for successful stop while its active worker continues.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 integration: use paused job, abc partial, fixture validator, queue.json.new directory; confirm Cancel and poll/draw. Expected visible failure and retry message with retained job; current storage fix preserves bytes and sends a notice but routes it to unrelated status, so no queue UI error. This matters particularly when a TorBox job could remain active. Owner end-to-end red/green UI fix pending; no second finding ID."
+      },
+      {
+        "reviewer": 3,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README, guide, build docs and notes preserve 0.5.10 release URLs, label source 0.5.11 unreleased and require separate TorBox confirmation after R3/L3; guide still says only permitted downloads, and new notes properly limit catalog cleanup to proven unreferenced markers. But storage notes promise a reported error on cancellation failure despite generic backend.status never reaching loaded Downloads/Transfer; actual source trace matches D2-D6-01.",
+        "verdict": "finding",
+        "detail": "Downstream D2-D6-01 P2 user-facing mismatch: retain claim only after queue UI notice is actually rendered via integrated fix and tested; other API consent and physical visibility text accurate. No separate defect ID."
+      },
+      {
+        "reviewer": 4,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "src/backend/queue.rs Action::Cancel commits ledger removal before stopping active worker/unlinking partial+validator; reinsert job on save error. retest4 exact tests and retest8 red/green prove retained byte/validator and late completion guard. However Notice::Status maps only to backend.status (backend.rs:369); model.rs Confirm backs twice to Downloads; loaded Downloads does not show it. D6 isolated UI test log d6-ui-red.txt panics cancel error not readable in Controls.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 (owner6 fixing): paused synthetic job with partial abc/validator, obstruct queue.json.new, confirm cancellation via Downloads→Transfer. Expected visible storage error/retry while original ledger+bytes survive; actual backend preserves files but returned Downloads gives no visible failure; user can repeatedly think cancellation succeeded. Require typed scoped error and non-elided UI retry confirmation on superseding SHA. Independent power-loss caveat: save fsyncs temporary file but does not sync parent before unlink; no actual power-loss claim."
+      },
+      {
+        "reviewer": 4,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README/guide/build/upstream retain published 0.5.10 download/checksum/notes URLs and describe 0.5.11 source as unreleased; guide preserves focus/recovery, separate cloud/update confirmation and same-certificate upgrade. Workflow release notes-only change says cancellation reports storage error; source and d6-ui-red.txt show D2-D6-01 notice invisible in loaded Downloads.",
+        "verdict": "finding",
+        "detail": "Dependent D2-D6-01 P2: reproduce failed ledger-save cancellation via paused synthetic job and blocked queue.json.new; backend retains data but user-facing error promised by docs absent. Once owner6 visible error+retry regression passes, retain wording and recheck all source/docs claims against new SHA. All other release-link/identity and physical-device caveats consistent."
+      },
+      {
+        "reviewer": 5,
+        "owner": 6,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "queue.rs cancellation now persists removal before destroying partial/validator and reinserts original job on save error; exact cancel_keeps_partial_when_removal_cannot_be_persisted, restore_keeps_paused_data_and_reconciles_library and filing_is_durable_serial_and_bound_to_the_selected_folder passed. However backend.rs Notice::Status assigns only generic catalog status, Model::Confirm backs twice to Downloads, View has no visible loaded-queue error for that path. d6-ui-red.txt end-to-end synthetic test reproduced missing message on Controls.",
+        "verdict": "finding",
+        "detail": "D2-D6-01 P2 integration: with paused synthetic job, partial bytes+validator and directory blocking queue.json.new, confirm cancellation. Expected visible failure/retry message and retained job; current b98 retains data but hides the error from queue UI. Active work could continue when the user thinks it stopped. Owner separate-clone correction underway; not approved until new exact SHA and UI test."
+      },
+      {
+        "reviewer": 5,
+        "owner": 10,
+        "sha": "b98ef0b37ab601d30da1da6d345afe0e91ca9d7d",
+        "evidence": "README/docs/build/guide/upstream keep original published v0.5.10 APK and checksum references, correctly limit future catalog cleanup to proven unreferenced private marker matches and preserve unmarked copies; explicit same-app-ID/certificate upgrade caveat and legacy migration stay in text. Workflow diff affects only release-notes here-doc, but notes promise cancellation reports an error, whereas frozen queue path cannot display the generic storage Notice::Status. d6-ui-red reproduces this discrepancy.",
+        "verdict": "finding",
+        "detail": "Downstream D2-D6-01 P2 documentation promise not true on b98: remove error-report claim or integrate/display and independently test queue-specific error before release. Catalog recovery/migration wording otherwise consistent. No separate defect ID; 0.5.11 not yet published."
+      }
+    ],
+    "status": "superseded by D6 cancellation UI correction; prior reviews do not count for final SHA"
+  },
+  "fixes": {
+    "catalog": "# D5 — catalogs, local import/recovery and migration (0.5.11)\n\n## Finding D5-01 — fixed for future publications; conservative cleanup limits\n\n**Medium reliability/storage; baseline defect, not corruption or loss of the active database.** Baseline `catalog.rs::install` renamed an indexed candidate `incoming-PID-ID` to `ID.db` before `registry.rs::Registry::import` saved `catalogs.json`. A process kill in that window leaves a complete numbered private DB unknown to the committed registry. Startup cleaned only stale `incoming-*` and journals; it never found that orphan. Repeated interruptions can waste a catalog's worth of storage (up to 1 GiB before indexes), and number allocation skips the orphan. The active database and favorite slot remain preserved.\n\n**Reproduction:** `review/publication-repro.py` seeds a valid synthetic active cache `0.db`, next=1, and an uncommitted `1.db` representing the rename-before-registry-save window, then invokes the compiled application catalog-UI refresh test through startup. Baseline `run510/final-target` registry source was byte-identical to `run511/base`; output saved as `review/publication-repro.txt`. Baseline registered file 2, next=3, and the original orphan inode survived. Candidate with the new marker registered file 1, next=2; original orphan inode did not survive. Both runs preserved the active favorite association and passed the existing UI test. All inputs are synthetic; no provider/network access.\n\n**Patch:** `src/backend/catalog.rs::install` now only stages/indexes/reopens the private database. `src/backend/catalog/registry.rs::Registry::import` creates a hard-link `pending-PID-ID` to the validated staged file, syncing the file and private directory before publishing by rename. The marker is an exact inode, not an arbitrary supplied path or untrusted textual instruction. The commit is still through the existing atomic registry write; directory syncs gate deleting the stale/marker files. Startup cleanup runs only when a valid registry is loaded (or truly absent for first import) and the stale regular marker and numbered file have identical Unix device/inode. A registered number is never deleted; only its own marker is removed. If rename was not reached, a proven marker on the old incoming file is removed, with existing incoming cleanup handling the scratch file. Different inode, malformed name, symlink, unmarked, current/live PID, and corrupt/unreadable registry cases remain conservative. The two new tests exercise pre/post-rename, post-commit, index write failure, first import, stale/live PID, favorites and current active byte-for-byte, nonmatching/malformed/symlink/marker-only files.\n\n**Limits:** Hard-link and directory-sync behavior passed on Linux private storage; runtime Android internal filesystem and process-kill behavior still need device/CI verification (not claimed here). This is a process-interruption fix, not a power-loss guarantee. Pre-upgrade unmarked orphans, old replacement copies orphaned after the registry commit before normal stale cleanup, and a marker-only file with no matching sibling after a second interruption are deliberately preserved because ownership is unproven. No broad cache purge or deletion of original user files. If directory sync fails after a committed registry update, the old copy/marker are preserved, not risked. PID reuse/visibility can also conservatively delay cleanup. Candidate tested only on Linux host; release validation is independent.\n\n## Other source audit\n\n- Local/plain or gzip v4 reads validate concrete table schema, use read-only defensive SQLite/trusted schema disabled, bounded query/size, quick-check and private indexes. Local incoming file and manifest source never overwritten; failed refresh preserves active DB, filters and stable slot. Stable favorite keys (legacy slot 0, escaped scoped keys for others) keep details bound to their actual catalog; removals do not delete favorite records. Missing active cache falls back offline. Existing open-with requires an actual content URI read grant and bounded regular-file copy; source URI stays out of stored identity/logs (hashed staging identity), and cancel/restart cleanup stays confined to scratch files.\n- Switch filter aliases (`nx`, `nsw`, `switch`, Nintendo Switch variations) are normalized only for picker/filter; original game/platform IDs are retained for existing favorites and download folders. Alias composition with region/provider/FTS, paging, refresh and exact Switch 2 exclusion pass.\n- Exact built-in TitleDB US/UK and 4TU URLs alone receive the metadata converter. Preview is local; import explicit. Converted rows contain title/ID and source membership only, no art URL, file URL, torrent recipe or credentials. Existing tests reject updates/DLC/demos/non-original hardware, duplicates and invalid/truncated/oversize input; metadata guidance distinguishes exact built-in addresses. Optional fixture replay is synthetic, not a claim about latest provider snapshots.\n- `Prefs` default deserialization preserves older valid favorite/settings JSON; lower-screen startup defaults auto, saved toggle persists; queue restores offsets and private Library records; completed files retain separate export and optional folder copy. Manifest 0.5.11 package ID remains `dev.fatechopper.romgi3ds` and code increments 16→17 (same signing identity not tested). `android/RomFolders.java` unchanged; persists URI+selection ID+label in a separate private `rom-folders` SharedPreferences file, validates persisted grant on restore and binds work to durable same-folder selection. Busy/stale touch guards and folder row position pass. No broad external write or actual Android grant restoration verified here.\n\n## Verification\n\nOffline `cargo test --offline --locked --lib FILTER -- --nocapture` using cached `run510/rust/bin`, `run510/cargo`, run511 target locks, fresh private TMPDIR. Actual final targeted output saved in `review/owner5-tests.txt`. A prior run (before D5-01 patch) passed 41 normal tests + replay; after patch **43 normal tests pass**, no failures, plus explicit ignored replay:\n\n| Filter | Passed | Failed | Ignored |\n|---|---:|---:|---:|\n| `backend::catalog` | 6 | 0 | 1 |\n| `backend::tests` | 15 | 0 | 0 |\n| `catalog_ui::tests` | 6 | 0 | 0 |\n| `import::tests` | 5 | 0 | 0 |\n| `model::tests::persistence_and_saved_games` | 1 | 0 | 0 |\n| `model::tests::folder_settings_append` | 1 | 0 | 0 |\n| `model::tests::busy_folder` | 1 | 0 | 0 |\n| `backend::queue::tests::filing` | 3 | 0 | 0 |\n| `backend::queue::tests::restore` | 2 | 0 | 0 |\n| `model::tests::lower_screen_startup_defaults_to_auto_and_persists_without_reconnecting` | 1 | 0 | 0 |\n| `model::tests::restored_volume` | 1 | 0 | 0 |\n| `model::tests::completed_games_keep_export` | 1 | 0 | 0 |\n| `switch_snapshot_replay -- --ignored --nocapture` | 1 | 0 | 0 |\n\nExplicit replay via `ROMGI_FEED_FIXTURES=.../run511/review/fixtures`: US **16,395 bytes, 128 titles, 0 downloadable links**; GB **16,395 bytes, 128 titles, 0 downloadable links**; HB **12,671 bytes, 128 titles, 0 downloadable links**. `git diff --check` passed. No signing, provider access, or copyrighted ROM file fetch performed.\n\n## Cross-review follow-up D4-D5-01 — fixed\n\nD4 identified a concrete interaction with old bounded registry decoding: `serde_json::from_reader(file.take(8 MiB))` accepted valid JSON padded with whitespace to the exact bound and silently ignored extra bytes. The new marked-file cleanup must not trust that prefix. `Registry::load` now reads at most 8 MiB + 1 byte and refuses oversize before deserializing the entire bounded buffer, also retaining normal malformed-JSON rejection. No registry cleanup occurs when this check fails.\n\nNew `oversized_registry_prefix_cannot_authorize_cleanup` seeds an active valid synthetic registry, a hard-linked orphan marker and candidate, pads the otherwise valid registry to exactly 8 MiB then appends `x`; startup rejects it (`catalog_error`, unavailable) and preserves active DB, marker and candidate. Final targeted backend output in `review/owner5-oversize.txt`: **16 passed, 0 failed** (all 15 previous backend tests plus the new test). Thus 44 distinct D5 normal tests are covered by the final targeted runs plus 1 explicit synthetic feed replay; only registry loading changed after the earlier 43-test run. `git diff --check` passes. Independent D4 reproduction/recheck and full final-candidate build/test still needed.\n",
+    "queue": "# D2-D6-01 – failed cancellation UI integration fix\n\nIsolated tracked-file copy of frozen candidate (the original app checkout remains unchanged; patch tested with `git apply --check` against it). See `d6-ui-workdir.txt` for checkout. Separate target with copied dependency artifacts only (no romgi cache, locks, or shared build output), locked offline toolchain, fresh private TMPDIR per call. No network, signing or real transfers.\n\n**Red:** `cargo test --offline --locked --lib failed_cancel_is_visible_and_retry_clears_the_error -- --test-threads=1` used a paused synthetic three-byte partial and forced the next queue ledger write to fail by creating `queue.json.new` as a directory *after* successful startup. Real model actions Downloads → Transfer → Cancel → Confirm returned to Downloads; old Backend.status received “Can't cancel…”, paused job and partial remained, but the actual 686×540 Controls galley did not contain the failure. `d6-ui-red.txt` is the exact failing command output.\n\n**Fix:** `d6-ui.patch` introduces cancellation-specific job+request ID failure notice, not generic catalog status or model hint. A new cancel intent immediately supersedes the last failure, including delayed notices sent before it. Completion or disappearance of the failed job clears its obsolete error. The notice is visible only in Downloads and in Transfer/Confirm for its matching job; no route, cursor, serial, confirmation or editor text changes. A short “Can't cancel. Check storage and retry.” appears in the list footer and Hero subtitle; no list rows or hit targets were moved. Serde/ledger/data transaction unchanged. Queue tests use the dedicated notice and retain the earlier partial/validator and successful cleanup assertions.\n\n**Green:** `cargo test --offline --locked --lib cancel -- --test-threads=1` passed 10/10 (`d6-ui-green.txt`). The strengthened real model test checks full non-elided galley inside clip/bounds at 686×540 for Controls, Solo and Hero on Downloads, matching Transfer and Confirm; no stale notice on a different job/Confirm or in an unrelated credential editor during delayed result, no mutation of catalog status, editor text/hint/cursor/serial, and immediate clearing on retry followed by successful removal while a second paused job survives. Controlled backend notice test verifies wrong request IDs cannot resurrect a failure after another request/retry. Existing cancel race, failed-save/sidecar, catalog review, and display cancel tests all passed. `d6-ui-first-green.txt` records the first version's dedicated UI test. No Android device or live provider claim.\n\nPatch applies cleanly to the frozen candidate. Integrator should apply only the patch and run independent full regression/QA; D2 and D1 requested independent retest. No pending source edits outside the isolated copy.\n",
+    "security": "# D4 follow-up — independent catalog publication and queue cancellation security review\n\n**Scope:** integrated candidate and separate synthetic source copy; no candidate edits, no network/signing/signing-backup access. Ran each test with new private TMPDIR using cached Rust/Cargo and `--offline --locked --lib` against shared host target. Test fixtures never touch real customer data.\n\n## Exact existing regressions\n\nThe following exact tests independently passed on the candidate before the D4-D5-01 correction (1/1 each, `retest4-tests.txt`):\n\n- `backend::tests::interrupted_publication_removes_only_proven_uncommitted_candidate`\n- `backend::tests::unpublished_first_import_and_registry_failure_keep_original_data`\n- `backend::queue::tests::cancel_keeps_partial_when_removal_cannot_be_persisted`\n- `backend::queue::tests::cancel_during_completion_never_publishes_partial_file`\n- `backend::queue::tests::cloud_resume_metadata_omits_signed_urls`\n\n## D4-D5-01 — oversize registry hides corruption beyond read boundary (reproduced; assigned to D5)\n\nPriority: **P1 data-preservation correctness**, no remotely reachable content vector demonstrated; private registry corruption/recovery only. Owner: catalog511 (D5).\n\n**Repro:** Independent test `d4_oversize_registry_preserves_uncommitted_marker` in an isolated source copy (not candidate). Import valid synthetic fixture to create a valid active record; copy active DB to `catalogs/1.db`; hard link to `pending-4294967295-1`. Append ASCII whitespace to valid `catalogs.json` to exactly 8 MiB and then a non-whitespace byte `x`. Reopen `Backend`; wait for catalog worker initialization. `Registry::load` previously parsed via `file.take(8 * 1024 * 1024)` and treated the valid prefix as complete. Recovery then trusted that partial ledger and deleted both candidate and marker.\n\n**Expected:** Oversized/invalid registry reports read failure and preserves candidate and marker rather than deciding that the DB was uncommitted. **Actual:** `available=true catalog_error=false candidate_exists=false marker_exists=false`, assertion failure exit 101 (`retest4-oversize-red.txt`). Existing active record was safe in fixture; loss of unpublished candidate makes conservative investigation/recovery impossible when registry is not provably valid. Root and D5 notified immediately.\n\n**Owner correction inspected:** read at most 8 MiB + one byte, reject over limit before parsing the whole bounded slice. This avoids both hidden bytes and relying solely on size metadata prior to reading. Independently replaying exactly the same synthetic test with only `registry.rs` swapped to corrected source; file hashes in `retest4-fixed-source.txt`.\n\n## Catalog recovery source invariants\n\n- Marker names canonical decimal PID/id; regular files only; checks both device+inode and refuses symlink metadata. A stale marker is not a deletion authority for arbitrary numbered files, malformed names, marker-only files, symlinks, different inode, current PID, visible live PID, or unreadable registry. A proven numbered candidate whose ID is referenced by any valid registry record survives; only marker is removed. If unlink fails, marker is kept for retry. The old staging-file scrub owns only canonical regular `incoming` / journal names for stale PIDs. App-private same-process catalog worker serializes import commands; no remote input controls marker path or number.\n- `Registry::initial` checks registry is known regular file or positively absent via `symlink_metadata`; corrupt/read failure skips candidate deletion. Symlink registry is not trusted for cleanup. D4-D5-01 correction necessary to include oversize/trailing corruption in this rule.\n- `Registry::import`: private staged copy opened, checked/indexed and reopened read-only, file hardlinked as identity marker before rename; marker copy and catalog directory synced before rename; directory synced again after. Registry file created/synced and atomically renamed, then root directory sync gates deleting prior copy and marker. Failure before commit preserves previous registered catalog/source, removes new copy where possible, retains marker if deletion fails. First import handles genuinely absent registry; original external input unaffected. Failed post-commit root sync leaves marker and prior copy for conservative later recovery. Marker-only remnants or PID reuse may conservatively leak disk space, not delete unproven files. Abrupt physical power-loss/fault-injected FS ordering not verified; ordinary process-interruption synthetic replay covered.\n\n## Queue cancellation source invariants\n\n- Cancel removes non-complete job from memory, saves updated ledger before stopping worker or removing partial+validator, restores original position/job on save failure and reports generic storage error. This preserves bytes and validator for retry. Queue dispatch serializes `Finished` so completion cannot interleave with cancel commit; after cancellation, late endpoint finds no job and deletes only its partial/validator, never publishes final file. `active` slot excludes ID reuse; `Progress` ignores missing/non-downloading job. No change to serialization schema; only stable validated target references, no TorBox bearer/signed CDN URL or Android grant URI. `Job.path` serde skipped; validator filtering unchanged. Five exact tests above support behavior, including byte/validator and late completion.\n- **Power-loss coverage limitation:** common `backend::save` fsyncs temporary ledger then atomically renames, but does not sync parent directory before cancel unlinks bytes. Ordinary process death and write failure covered; sudden power-loss durability not guaranteed because ledger rename may not be persisted. Future hardening: sync parent directory before deleting any resumable bytes; treat post-rename sync failure as uncertain commit and preserve bytes. Not reproduced under actual power interruption, recorded as limitation/suggestion, not a second concrete defect. An interrupted successful cancellation may also leave abandoned partials, conservatively preserved rather than guessing ownership.\n\n**Independent fixed replay:** `available=false catalog_error=true candidate_exists=true marker_exists=true`; test **1 passed, 0 failed, exit 0** (`retest4-oversize-green.txt`). D4-D5-01 correction validated against the same pre-fix independent fixture; owner-added regression remains in candidate. D4 hands corrected candidate back to root for re-freeze and fresh CI.\n",
+    "qa": "# D8 exact frozen-tree final evidence (D1-D8-01 / D2-D8-01)\n\n**Issue confirmed:** earlier `review/final-tests.txt` reported 149 passes plus one ignored and contained the private D4 injected test `d4_oversize_registry_preserves_uncommitted_marker`, which is not present in the frozen source. Sharing the prior target across distinct source checkouts left ambiguous root-crate artifact provenance. The prior final log is **superseded**, not counted as frozen-tree evidence. D4's separate fault injection and red/green logs are valid for their stated private fixture but cannot substitute for the exact build. No source or test edits were required to address this QA evidence defect.\n\n## Clean target and source verification\n\n- Frozen candidate: `b98ef0b37ab601d30da1da6d345afe0e91ca9d7d`; expected staged tree `3554346f836bc20c383c043eaf4043049c508cb3`.\n- Executed from `run511/app` (git index equals candidate tree, HEAD remains snapshot base). Before building, `git write-tree` printed the expected tree, `git diff --quiet` exited 0; `rg` confirmed `oversized_registry_prefix_cannot_authorize_cleanup` at `src/backend/tests.rs:231` and no private D4 test.\n- Created `run511/exact-target` only after proving the whole target path did **not** exist. Copied only the 119 cached third-party package build directories from `run511/target/debug/build/`, with `cp -a --reflink=auto` and an explicit `*romgi*` exclusion. Did not copy any root crate directories/fingerprints, incremental files, examples, or root manifests. `find \"$exact\" -iname '*romgi*' -print -quit` returned empty, and `debug/incremental` and `debug/examples` did not exist before compile. This target is dedicated to this unchanged app checkout.\n- Resolved absolute environment paths before entering app: `PATH=$workspace/run510/rust/bin:$PATH`, `CARGO_HOME=$workspace/run510/cargo`, `CARGO_TARGET_DIR=$workspace/run511/exact-target`, `CARGO_NET_OFFLINE=true`. Cached cargo 1.101.0 (6b5fa4792), rustc 1.101.0 (4fe83d837). Every test/build/check command except fmt and source inspection wrapped in `review/run-host-tests.sh`, which allocates a fresh private `TMPDIR` and removes it on exit.\n- Full machine provenance and pre/post tree checks in `review/exact-provenance.txt`. No edits to app/index; no network, signing or real provider transfers.\n\n## Corrected command logs\n\n| Command (all cargo commands offline, except fmt which has no dependencies/network) | Log | Result |\n|---|---|---|\n| `cargo fmt --check` | `exact-fmt.txt` | Exit 0 |\n| `cargo test --offline --locked --lib` | `exact-tests.txt` | Fresh root crate 0.5.11 compilation (18.89s); **148 passed, 0 failed, 1 ignored**, 149 total |\n| `cargo test --offline --locked --lib -- --list` | `exact-list.txt` | **149 tests, 0 benchmarks**; expected final regression listed, no private D4 test |\n| `cargo clippy --offline --locked --all-targets -- -D warnings` | `exact-clippy.txt` | Exit 0 |\n| `cargo run --offline --locked --example dual_test` | `exact-egl.txt` | Exit 0; all 30 routes in three layouts and live resizing, both display roles, screen swap and single-screen fallback |\n| `ROMGI_FEED_FIXTURES=$workspace/run511/review/fixtures cargo test --offline --locked --lib switch_snapshot_replay -- --ignored --nocapture` | `exact-replay.txt` | Exit 0; **1 passed**, 148 filtered; US/GB/HB fixture snapshots each contain 128 titles and 0 downloadable links |\n\n## Exact regression names verified\n\nIn `exact-tests.txt`, each of these named tests ends `... ok`:\n\n- `backend::tests::interrupted_publication_removes_only_proven_uncommitted_candidate` (D5-01 marker-window restart recovery)\n- `backend::tests::unpublished_first_import_and_registry_failure_keep_original_data` (D5-01 failed/absent index preserves unrelated and active catalog data)\n- `backend::tests::oversized_registry_prefix_cannot_authorize_cleanup` (D4-D5-01 final version: oversized registry with valid JSON prefix and non-whitespace byte after bound cannot authorize deleting proven staged files; all three files survive)\n- `backend::queue::tests::cancel_keeps_partial_when_removal_cannot_be_persisted` (D6-01 retains ledger job and exact partial/validator bytes; clean retry)\n\nExact test-name listing confirms `backend::tests::oversized_registry_prefix_cannot_authorize_cleanup: test` and no `d4_` private fixture. Both list and result logs were checked programmatically for absence of the private D4 test. Count is exactly **148 normal passing tests + 1 separately passed ignored replay**. The private injected test is not counted. Fresh test artifact SHA-256 `3f9033c56963d14510371c9d319d2a8159d86b8080c6bf0c9eaa3ee714faa139` at `run511/exact-target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996`; source and artifact provenance in `exact-provenance.txt`.\n\nAfter all checks, `git write-tree` still produced `3554346f836bc20c383c043eaf4043049c508cb3`, `git diff --quiet` and `git diff --cached --check` exited 0. D1-D8-01 and D2-D8-01 are addressed by corrected independent evidence; reviewers can verify these exact logs and artifact. This validates host tests/geometry only: Android ARM64 compilation/package signatures, fresh emulator smoke and physical Thor remain separate gates.\n",
+    "D1": "# D1 independent recheck — D1-D8-01 resolved for frozen b98\n\nRechecked QA's `exact-provenance.txt`, `exact-tests.txt`, `exact-list.txt`, and `retest8-final.md`. The frozen candidate SHA is `b98ef0b37ab601d30da1da6d345afe0e91ca9d7d`; my independent pre/post `git write-tree` both returned `3554346f836bc20c383c043eaf4043049c508cb3`, and `git diff --quiet` exited 0 both times. Private D4 diagnostic is absent from candidate `src/backend/tests.rs`. QA's provenance records dedicated `run511/exact-target`, copied only 119 external cached dependency directories, no root-crate/incremental/example artifacts before build, then `Compiling romgi v0.5.11 (.../run511/app)` and execution under the dedicated target. The original shared-target `final-tests.txt` is superseded.\n\nIndependently checked SHA-256 of exact executable before and after direct invocation: `3f9033c56963d14510371c9d319d2a8159d86b8080c6bf0c9eaa3ee714faa139`, exactly the QA-recorded binary, unchanged during the run. From `run511/app`, ran the exact executable directly using `../review/run-host-tests.sh` for distinct fresh private TMPDIRs, both `--list` and full suite. Outputs in `retest1-binary-list.txt` and `retest1-binary-tests.txt`. A Python comparison verified a set equality of all 149 names against QA's `exact-list.txt`; no private `d4_oversize_registry_preserves_uncommitted_marker` in either output. Direct run: **148 passed, 0 failed, 1 ignored**, 1.77s. Asserted pass for all nine new relevant regressions: `accepted_presentation_stops_launches_and_explicit_routes_are_respected`, `empty_probe_does_not_consume_a_retry_and_attempts_stay_bounded`, `failed_activity_continues_to_next_ranked_display`, `rejected_or_exceptional_presentation_falls_back_to_the_same_display`, `settings_explains_frames_are_not_visibility_and_shows_recovery_shortcuts`, `cancel_keeps_partial_when_removal_cannot_be_persisted`, `interrupted_publication_removes_only_proven_uncommitted_candidate`, `unpublished_first_import_and_registry_failure_keep_original_data`, `oversized_registry_prefix_cannot_authorize_cleanup`.\n\n**Resolution:** D1-D8-01 closed for this exact frozen source and artifact. This replaces the earlier provenance finding, not the historical record in 1.json. A superseding candidate after D2-D6-01 changes requires its own independently isolated exact build. No EGL result claimed here, Android target/device gates still distinct. No app, network, signing or commit actions.\n# D1 additional reporter — independent D2-D6-01 closure check\n\nReviewed the D6 UI patch and `d6-ui.md`, `d6-ui-red.txt`, `d6-ui-green.txt`, source/fixture, and isolated binary. The original issue was established in frozen b98 (`3554346f836bc20c383c043eaf4043049c508cb3`): Cancel-confirm returns to Downloads; a generic Notice::Status updates catalog status; Downloads list/hero do not render it. D6's prepatch red log is consistent: `failed_cancel_is_visible_and_retry_clears_the_error` failed with `cancel error not readable in Controls` after the actual model navigation and forced `queue.json.new` write failure. This independently inspected the owner red evidence and source failure path; I did not rebuild the red version (D2 separately performs an isolated red/green reproduction).\n\nThe parent had already applied `d6-ui.patch` to the candidate when I ran the recheck. `git apply --reverse --check ../review/d6-ui.patch` succeeded; `git diff --quiet` exited 0 and `git write-tree` produced **da3dc0f07c62cdea4534c41851a0ca2de3b3f45b**. Independently SHA-256 compared every **79 tracked path** in `run511/app` against the stable D6 isolated source (`d6ui.ZQsZkH20/app`); **zero mismatches**. No candidate or D6 source/target edits.\n\n## Independent fixed artifact rerun\n\nIsolated owner executable `d6ui.ZQsZkH20/target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996`, SHA-256 **a71bed5f1f269fba102b3a584944b85f7bd9d3c751cdd80003ee9365ebe9d521**, unchanged before/after. Its list included 151 tests total and all four relevant queue/review tests. Ran the binary directly via `../review/run-host-tests.sh \"$bin\" cancel --test-threads=1` from app, with fresh private TMPDIR. Output saved `retest1-ui-targeted.txt`: **10 passed, 0 failed, 141 filtered**. In particular:\n\n- `model::tests::failed_cancel_is_visible_and_retry_clears_the_error`: actual paused job fixture forces failed persistence and navigates to Downloads, then credential editor while reply is pending. Checks catalog status/route/serial/cursor/editor/hint unchanged, exact `abc` bytes retained. Checks the exact short error galley is present, unelided, screen/clip-contained at 686x540 in Controls, Solo, and Hero in Downloads and matching Transfer/Confirm. Checks absence in unrelated credential editor and other job's Transfer/Confirm. Explicit retry clears failure immediately and finally removes first job/partial; other paused job survives.\n- `backend::tests::cancel_ignores_old_request_failure_notices`: old request cannot resurrect notice after another request, matching latest request can set it, retry invalidates old notice.\n- `backend::queue::tests::cancel_keeps_partial_when_removal_cannot_be_persisted` and `cancel_during_completion_never_publishes_partial_file`: retained bytes/validator and cancellation race guard.\n- Existing display cancel-generation tests and provider cancellation tests passed in same invocation.\n\n## Lifecycle/source integration\n\nThe shared Session has one Backend and queue; both renderers read the same model via the existing session lock; new queue status fields are transient only, without preferences or ledger format change. `Backend::cancel` increments request ID and invalidates previous notice synchronously; latest matching failure only accepted, obsolete completed/missing job cleared on Jobs snapshot. Queue's durable commit ordering unchanged. `Model::cancel_notice` restricts error to Downloads or matching Transfer/Confirm, and the renderer displays only static text; no mutation or reuse of credential/model hints and no change to row hit maps, panel generation, role/reconnect switch, title/action, or recovery review serial. Returning to Downloads or switching role still presents the same job status because the notice is session-owned, not per View. No UI-visible error promised outside relevant queue screens. The persisted job/partial retry guidance in docs now matches actual rendered behavior.\n\n**Resolution:** close D2-D6-01 for the integrated tracked tree above based on independently rerun real galley/queue regression and source review. No Android emulator/physical display proof claimed; full exact-source candidate rerun and new frozen SHA remain separate. No network/signing.\n",
+    "D2": "# D2 independent retest: D2-D8-01 QA provenance resolved\n\nFrozen candidate `b98ef0b37ab601d30da1da6d345afe0e91ca9d7d`; expected index tree `3554346f836bc20c383c043eaf4043049c508cb3`. Before and after verification `git write-tree` matched this exact tree and `git diff --quiet` exited 0. No edits to candidate/index; no network/signing.\n\nRead `exact-provenance.txt`, `exact-tests.txt`, `exact-list.txt`, `retest8-final.md`. D8 created `run511/exact-target` with only third-party cached build directories, without romgi root crate artifacts/fingerprints, incremental files or examples at creation. `exact-tests.txt` records a fresh `romgi v0.5.11` compile from `run511/app`, 18.89s, and new dedicated-target binary. Earlier `final-tests.txt` had 149 passing + 1 ignored and included D4's private injection; it is superseded, not frozen-tree evidence.\n\nIndependently ran `sha256sum ../exact-target/debug/build/romgi/5e130727d4bf2996/out/romgi-5e130727d4bf2996` from app, confirmed actual artifact digest `3f9033c56963d14510371c9d319d2a8159d86b8080c6bf0c9eaa3ee714faa139` matching D8's recorded digest. Executed its `--list` with fresh private TMPDIR. Actual result: 149 tests, 0 benchmarks; contains `backend::tests::oversized_registry_prefix_cannot_authorize_cleanup`, excludes `d4_oversize_registry_preserves_uncommitted_marker`. Independently parsed all names from artifact list, D8 exact-list and exact-tests: sets identical, 149 unique, 148 ok and one ignored (no failed/missing/extra tests).\n\nReran same actual binary in fresh independent TMPDIR per command (`--test-threads=1`):\n\n- `settings_explains_frames`: 1 passed (real galleys, 686/1080, Controls/Solo/Hero and recovery).\n- `stick_recovery`: 3 passed (key focus/history, stale R1, cloud review preemption).\n- `hidden_cloud_review_cannot_authorize_the_replacement_panel`: 1 passed.\n- `hidden_update_requires_a_fresh_confirmation_after_recovery`: 1 passed.\n\n**Resolution:** D2-D8-01 is closed for b98 exact-tree host testing. Recorded artifact, live executable, exact regression test names, expected test counts and source tree agree; six targeted tests independently passed. Future candidate SHA needs a new exact-tree artifact and gate. Android build/package/emulator and physical Thor remain separate, not verified here. D2-D6-01 cancellation UI integration still under repair in separate clone; provisional `2.json` untouched.\n"
+  }
 }
