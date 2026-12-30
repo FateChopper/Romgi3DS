@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. **0.5.9** advances the Android version code from **14** to **15**. The signed build updates [Beta 0.5.8](https://github.com/FateChopper/romgi/releases/tag/v0.5.8) in place using the same application ID (`dev.fatechopper.romgi3ds`) and signing certificate. See the [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. **0.5.10** advances the Android version code from **15** to **16**. A release signed with the same certificate and application ID (`dev.fatechopper.romgi3ds`) updates [Beta 0.5.9](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/romgi/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
@@ -20,6 +20,8 @@ cargo test --locked --lib
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
 
 Mock TorBox responses exercise cache-only adds, account errors and cloud retries. Tests check that a retry still identifies one ready file with the expected name and size, that disconnect pauses cloud jobs and that cancellation blocks further API calls. Input tests cover rapid presses while the download review is opening.
+
+The 0.5.10 input tests check that **L3** and **R3** preserve keyboard focus, typed text and navigation history. The first recovery shortcut in a batch takes priority over taps, **A** and **Start**. Both panels discard stale touch targets. A TorBox download or app update requires a fresh controls frame and a separate confirmation after recovery.
 
 ### Switch and ROMs folder checks
 
@@ -52,7 +54,7 @@ The script checks the NativeActivity entry point, ELF segment alignment and APK 
 | ARM64 continuous integration | `Romgi3Ds-arm64.unsigned` and checksum | `dev.fatechopper.romgi3ds` |
 | Signed ARM64 release | `Romgi3Ds-arm64.apk` | `dev.fatechopper.romgi3ds` |
 
-Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed release](https://github.com/FateChopper/romgi/releases/tag/v0.5.9).
+Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.9 release](https://github.com/FateChopper/romgi/releases/tag/v0.5.9) or a newer [signed release](https://github.com/FateChopper/romgi/releases).
 
 ### Release signing
 
@@ -127,6 +129,8 @@ With the simulated lower panel still attached, the test taps **One screen** on t
 
 The 0.5.9 test selects **Activity first** and checks that the current Presentation stays open. After a force-stop and restart it requires exactly one companion launch, fresh frames on both screens and no new Presentation frames. Tapping **Reconnect** must restore a Presentation on the same panel. Compare `thor-startup-setting.png`, `thor-activity-first.png` and `thor-activity-reconnect.png`.
 
+The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
+
 ### Manual folder checks on Android
 
 The offline checks cannot establish whether a particular storage provider supports a persistent grant, readback or rename. Repeat the following on internal storage and a removable SD card using small, authorized test files.
@@ -150,6 +154,8 @@ The test imports into temporary storage, verifies title counts and each source f
 ## Lower screen troubleshooting
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
+
+In **0.5.10**, if you cannot reach Settings, return controller focus to Romgi3Ds and click the left stick (**L3**) for **One screen**. Click the right stick (**R3**) for **Reconnect** when both panels are awake. It works even from one screen. If the controller lacks stick buttons, tap **One screen** or **Reconnect** on the preview.
 
 If Android keeps covering the controls at launch, **0.5.9** adds **Settings → Lower screen startup → Activity first**. Leave **Dual screen** on, fully close the app and reopen it with both panels awake. Choose **Auto** and repeat to restore the default. The 0.4.1 screenshot below shows an earlier version of **Reconnect screen**.
 
@@ -175,7 +181,7 @@ The main activity and its companion share one model and one audio stream. Each h
 
 With either setting, if the first method never draws, the next attempt switches methods where supported. Manual **Reconnect screen** tries the alternate method even if the last working window stopped drawing. Automatic retries can reuse the last working method. The app waits for a successful frame before treating a display as connected.
 
-**One screen** saves the same preference as turning off **Dual screen**. The host retires managed lower windows and invalidates pending launches before those windows can rejoin. **Settings → Reconnect screen** turns dual mode back on.
+**One screen** saves the same preference as turning off **Dual screen**. The host retires managed lower windows and invalidates pending launches before those windows can rejoin. **Settings → Reconnect screen** turns dual mode back on. **L3** and **R3** use these same actions. Android key repeats are ignored for both shortcuts.
 
 When Android pauses a companion activity, Romgi3Ds drops queued input and restores single-screen controls. The companion must resume and draw a fresh frame to rejoin. Losing focus alone leaves it connected. After a screen swap, a panel still showing the previous layout ignores taps and confirmation presses while keeping Back and navigation available.
 
@@ -183,8 +189,8 @@ The renderer requests a native-resolution mode up to 120 Hz, or up to 60 Hz with
 
 **AYN Thor support remains experimental.** The lower panel has been reported to stay blank or show Android. Emulator results cannot establish physical panel routing or sustained frame rate. For a useful hardware report, include the app version, firmware, panel settings and these observations.
 
-1. Launch with both screens on and **Dual screen** enabled. In 0.5.9, compare full starts with **Auto** and **Activity first**. Record what each panel shows and the status under **Settings → Reconnect screen**, including display IDs. If the lower panel stays blank or shows Android, select **Reconnect screen** and record the result after ten seconds. Try **Swap screens** when both panels show the app.
-2. Disable and re-enable the lower panel. Check one-screen controls, selection continuity and recovery after sleep and wake.
+1. Launch with both screens on and **Dual screen** enabled. Compare full starts with **Auto** and **Activity first**. Record what each panel shows and the status under **Settings → Reconnect screen**, including display IDs. If the lower panel stays blank or shows Android, select **Reconnect screen** and record the result after ten seconds. Try **Swap screens** when both panels show the app.
+2. With Romgi3Ds focused, enter sample search text, click **L3**, then click **R3** once the main controls appear. Check that the search text and keyboard selection survive both changes. Disable and re-enable the lower panel. Check one-screen controls, selection continuity and recovery after sleep and wake.
 3. Check audio focus and confirm there is only one music stream. Compare scrolling and artwork loading on each panel. Record observed refresh modes and dropped frames separately.
 4. Test Android Files on a cold and warm launch. Try accepting and declining an import, opening a duplicate and interrupting an update. Confirm the previous catalog remains usable after a failed refresh.
 

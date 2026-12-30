@@ -20,11 +20,11 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
-  <a href="#new-in-059">New in 0.5.9</a> &nbsp;·&nbsp;
+  <a href="#new-in-0510">New in 0.5.10</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Already on 0.5.8?** The signed 0.5.9 update installs in place. Keep your app and its data.
+> **Already on 0.5.8 or 0.5.9?** Keep your app and its data. The signed 0.5.9 download above updates 0.5.8 in place. For 0.5.10, use [Settings → App updates → Check now](docs/guide.md#future-updates) once the release is available.
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
@@ -51,7 +51,7 @@ Wake both screens before launching. From **Browse** on the main menu, press **Le
 
 **New in 0.5.9** · If Android keeps covering the controls at launch, try **Settings → Lower screen startup → Activity first**. Fully close and reopen Romgi3Ds with both panels awake. [Auto is the default](docs/guide.md#using-two-screens). Both modes can fall back to the other display method.
 
-Use **One screen** on the preview to bring controls back to the main display. **Reconnect** tries another display method and **Swap screens** exchanges the two views. Recovery passed on the Android emulator. A physical Thor still needs testing.
+On the preview, tap **One screen** to bring controls back to the main display, **Reconnect** to try another display method or **Swap screens** to exchange the two views. In 0.5.10, you can also [recover the controls with the sticks](#new-in-0510). A physical Thor still needs testing.
 
 ## Controls
 
@@ -61,6 +61,7 @@ Use **One screen** on the preview to bring controls back to the main display. **
 | Select / go back | **A** or tap / **B** or Android Back |
 | Search / save a favorite | **X** / **Y** in title details |
 | Page through results | **L** / **R** |
+| One screen / Reconnect (0.5.10) | Click the left stick (**L3**) / right stick (**R3**) |
 | Return home / submit text | **Select** / **Start**, Enter or Done |
 
 Tap the music icon to mute the menu. **Settings → Reduce motion** turns off wallpaper motion, carousel easing and page transitions.
@@ -74,6 +75,12 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.10
+
+If the lower panel is blank or covered, give Romgi3Ds controller focus and click **L3** for **One screen**. The app remembers this choice after restart. Click **R3** for **Reconnect** to try both screens again, even from one screen. Your selection and text stay in place. [See how the shortcuts work during a download or update review](docs/guide.md#using-two-screens).
+
+For problems at launch, try the [startup options added in 0.5.9](#new-in-059).
 
 ## New in 0.5.9
 

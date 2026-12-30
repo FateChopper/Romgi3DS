@@ -12,7 +12,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 or 0.5.9?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -26,7 +26,7 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.9 APK updates 0.5.8 in place. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.9 APK above updates 0.5.8 in place. Once available, the signed 0.5.10 APK (Android version code 16) can update either version in place. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -88,13 +88,15 @@ Dual screen is experimental on the AYN Thor. Turn on both panels before launchin
 
 Turn on **Dual screen**. If the lower panel still shows Android, dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. [Check the display status](build.md#lower-screen-troubleshooting). Android can cover the lower window even when both displays report frames.
 
-Use the buttons along the bottom of the preview if you cannot reach the controls.
+Use the buttons along the bottom of the preview if you cannot reach the controls. **In 0.5.10**, you can also click a stick while Romgi3Ds has controller focus. If Android or the Thor dashboard has focus, return to Romgi3Ds first.
 
-| Button | What it does |
-| --- | --- |
-| **One screen** | Brings the controls back to the main display and saves that choice across restarts. Choose **Settings → Reconnect screen** to use both panels again. |
-| **Reconnect** | Tries the other display method when available. |
-| **Swap screens** | Exchanges the preview and controls while keeping both screens active. |
+| Preview button | Controller in 0.5.10 | What it does |
+| --- | --- | --- |
+| **One screen** | Click the left stick (**L3**) | Brings the controls back to the main display and saves that choice across restarts. |
+| **Reconnect** | Click the right stick (**R3**) | Tries the other display method when available. From one screen, **R3** or **Settings → Reconnect screen** turns **Dual screen** back on and looks for the lower panel. |
+| **Swap screens** | **Settings → Swap screens** | Exchanges the preview and controls while keeping both screens active. |
+
+Both shortcuts keep your selection, keyboard focus and typed text. Holding a stick down does not repeat the action. If you were reviewing a TorBox download or an app update, wait for the controls to reappear, check the details again and confirm separately. Neither shortcut confirms the action.
 
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
@@ -127,6 +129,7 @@ The screenshots come from the app’s offscreen renderer and predate the **One s
 | B or Android Back | Return to the previous screen |
 | X / Y | Open search / toggle a favorite in title details |
 | L / R | Change pages in Browse |
+| L3 / R3 (0.5.10) | One screen / Reconnect, including from one screen |
 | Select | Return to the main menu |
 | Start, Enter or Done | Submit text |
 | Left / right on volume | Adjust the music level |

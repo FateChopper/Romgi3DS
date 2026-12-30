@@ -233,6 +233,7 @@ struct PanelLayout {
     dual: bool,
     linked: bool,
     swap: bool,
+    recovery_id: u64,
 }
 impl PanelLayout {
     fn current(m: &Model) -> Self {
@@ -240,6 +241,7 @@ impl PanelLayout {
             dual: m.prefs.dual,
             linked: m.linked,
             swap: m.prefs.swap,
+            recovery_id: m.recovery_id,
         }
     }
 }
@@ -281,6 +283,12 @@ impl View {
         let stale_layout = self.hit_layout.is_some_and(|last| last != layout);
         if self.hit_layout != Some(layout) {
             self.hits.clear();
+        }
+        // A stick click can arrive alongside a tap or A/Start on an
+        // already armed review. Handle only the first shortcut in the batch.
+        if let Some(action) = keys.iter().copied().find_map(Key::recovery_action) {
+            m.act(action);
+            return;
         }
         // Only a previous controls/solo frame with a visible row can unlock
         // confirmation. The hero, a faded-out frame and stale taps cannot.

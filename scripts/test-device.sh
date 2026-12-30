@@ -81,6 +81,7 @@ function wait_for_presentation_window() {
     dump=$(device_adb shell dumpsys window windows)
     window=$(awk -v display="mDisplayId=$1" -v owner="package=$package" '
       function record() {
+        if (title && primary && app && surface && visible && !presentation) host = title
         if (title && panel && app && surface && visible) {
           if (presentation) overlay = title
           else other = title
@@ -89,10 +90,11 @@ function wait_for_presentation_window() {
       $1 == "Window" && $2 ~ /^#[0-9]+$/ {
         record()
         title = $0
-        panel = app = presentation = surface = visible = 0
+        primary = panel = app = presentation = surface = visible = 0
       }
       /mDisplayId=|package=/ {
         for (i = 1; i <= NF; i++) {
+          if ($i == "mDisplayId=0") primary = 1
           if ($i == display) panel = 1
           if ($i == owner) app = 1
         }
@@ -104,6 +106,7 @@ function wait_for_presentation_window() {
         record()
         if (overlay) print "visible Presentation: " overlay
         else if (other) print "activity without Presentation: " other
+        else if (host) print "absent from panel, visible host: " host
       }
     ' <<< "$dump")
     # A missing or malformed dump cannot prove that the overlay disappeared.
@@ -487,6 +490,32 @@ wait_for_presentation_window "$secondary"
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
 capture_display thor-activity-reconnect
+
+# L3 must dismiss the live Presentation. Activity history alone is already
+# empty on this panel, so check the windows before and after a retry interval.
+attempts=$(companion_attempts)
+previous=$(frame_count "$secondary" "Presentation on display")
+device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBL
+wait_for_presentation_window "$secondary" absent
+check_single_screen
+wait_for_presentation_window "$secondary" absent
+capture_display thor-l3-single
+
+# R3 works from solo. Require a new first frame on this same display and
+# match the visible window to its route, whichever startup policy is active.
+activities=$(frame_count "$secondary")
+presentations=$(frame_count "$secondary" "Presentation on display")
+device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBR
+wait_for_frame "$secondary" "$((activities + presentations + 1))" '(Display|Presentation on display)'
+if [[ $(frame_count "$secondary") -gt "$activities" ]]; then
+  check_activity_first
+else
+  wait_for_presentation_window "$secondary"
+  wait_for_display_top 0 "$package" android.app.NativeActivity
+  wait_for_presentation_window 0 activity
+  test "$(companion_attempts)" -eq "$attempts"
+fi
+capture_display thor-r3-reconnect
 
 # The emulator has no personal files. Verify Android can open the system
 # tree picker from Settings, then cancel without granting storage access.

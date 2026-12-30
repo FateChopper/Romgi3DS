@@ -380,6 +380,30 @@ mod tests {
     }
 
     #[test]
+    fn stick_recovery_preempts_an_armed_cloud_download_in_either_order() {
+        let tap = Key::Tap(450., 235.);
+        for batch in [
+            [Key::OneScreen, Key::Submit, tap],
+            [tap, Key::Reconnect, Key::Ok],
+        ] {
+            let mut m = file_list();
+            m.linked = true;
+            m.input(Key::Ok);
+            let ctx = egui::Context::default();
+            let mut controls = View::new(&ctx);
+            draw(&mut controls, &ctx, &mut m, Role::Controls);
+            controls.input(&mut m, &[], 1., 0.);
+            let serial = m.serial;
+            assert_eq!(m.cloud.shown_serial, Some(serial));
+            controls.input(&mut m, &batch, 1., 1.);
+            assert_ne!(m.serial, serial);
+            controls.input(&mut m, &[Key::Submit], 1., 2.);
+            assert_eq!(m.route, Route::TorBoxReview);
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+        }
+    }
+
+    #[test]
     fn hidden_cloud_review_cannot_authorize_the_replacement_panel() {
         for action in [Action::OneScreen, Action::Swap, Action::Reconnect] {
             let mut m = file_list();

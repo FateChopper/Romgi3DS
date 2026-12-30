@@ -546,6 +546,8 @@ impl Input {
                             K::Back | K::Escape | K::ButtonB => Some(Key::Back),
                             K::ButtonL1 => Some(Key::Prev),
                             K::ButtonR1 => Some(Key::Next),
+                            K::ButtonThumbl => Some(Key::OneScreen),
+                            K::ButtonThumbr => Some(Key::Reconnect),
                             K::Enter | K::ButtonStart => Some(Key::Submit),
                             K::ButtonX => Some(Key::Search),
                             K::ButtonY => Some(Key::Star),
@@ -559,11 +561,14 @@ impl Input {
                                 _ => None,
                             },
                         };
-                        if key.is_none() {
+                        let Some(pressed) = key else {
                             return InputStatus::Unhandled;
-                        }
+                        };
                         if k.repeat_count() > 0
-                            && matches!(key, Some(Key::Back | Key::Ok | Key::Submit))
+                            && matches!(
+                                pressed,
+                                Key::Back | Key::Ok | Key::Submit | Key::OneScreen | Key::Reconnect
+                            )
                         {
                             return InputStatus::Handled;
                         }

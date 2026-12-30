@@ -86,9 +86,20 @@ pub enum Key {
     Search,
     Star,
     Home,
+    OneScreen,
+    Reconnect,
     Delete,
     Char(char),
     Tap(f32, f32),
+}
+impl Key {
+    pub(crate) fn recovery_action(self) -> Option<Action> {
+        match self {
+            Self::OneScreen => Some(Action::OneScreen),
+            Self::Reconnect => Some(Action::Reconnect),
+            _ => None,
+        }
+    }
 }
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
@@ -226,6 +237,7 @@ pub struct Model {
     pub exit: bool,
     pub linked: bool,
     pub reconnect: bool,
+    pub(crate) recovery_id: u64,
     pub display_status: String,
     pub shift: bool,
     pub symbols: bool,
@@ -276,6 +288,7 @@ impl Model {
             exit: false,
             linked: false,
             reconnect: false,
+            recovery_id: 0,
             display_status: "Looking for a second display".into(),
             shift: false,
             symbols: false,
@@ -974,6 +987,10 @@ impl Model {
     }
     pub fn input(&mut self, k: Key) {
         use Key::*;
+        if let Some(action) = k.recovery_action() {
+            self.act(action);
+            return;
+        }
         if k == Back {
             self.back();
             return;
@@ -1076,6 +1093,11 @@ impl Model {
     }
     pub fn act(&mut self, a: Action) {
         use Action::*;
+        // Reconnecting can replace a panel without changing dual or swap.
+        // Invalidate both hit maps without restarting the current editor.
+        if matches!(a, OneScreen | Reconnect) {
+            self.recovery_id += 1;
+        }
         if matches!(a, OneScreen | Swap | Dual | Reconnect) {
             self.reset_panel_review();
         }
@@ -1811,6 +1833,70 @@ mod tests {
             assert!(m.edit.is_empty() && m.key_page.is_none() && !m.key_button_focused);
             m.input(Key::Home);
         }
+    }
+
+    #[test]
+    fn stick_recovery_preserves_keypad_focus_text_and_history() {
+        let mut m = fixture();
+        m.prefs.swap = true;
+        m.prefs.activity_first = true;
+        m.cursor = 3;
+        for route in [
+            Route::Search,
+            Route::EditSource,
+            Route::TorBoxKey,
+            Route::GridKey,
+        ] {
+            m.go(route);
+            m.act(Action::Key(40)); // Shift
+            m.act(Action::Key(41)); // Symbols
+            m.input(Key::Char('z'));
+            m.input(Key::Prev);
+            let provider = m.key_provider().is_some();
+            let serial = m.serial;
+            m.reconnect = true;
+            for (key, dual) in [(Key::OneScreen, false), (Key::Reconnect, true)] {
+                m.input(key);
+                assert_eq!((m.prefs.dual, m.reconnect), (dual, dual));
+                assert_eq!((m.route, m.cursor, m.serial), (route, 41, serial));
+                assert_eq!(m.edit, "z");
+                assert!(m.shift && m.symbols && m.key_page.is_none());
+                assert_eq!(m.key_button_focused, provider);
+                let saved = fs::read(m.root.join("preferences.json")).unwrap();
+                let prefs: Prefs = serde_json::from_slice(&saved).unwrap();
+                assert_eq!(prefs.dual, dual);
+                assert!(prefs.swap && prefs.activity_first);
+            }
+            m.input(Key::Back);
+            assert_eq!((m.route, m.cursor), (Route::Home, 3));
+        }
+    }
+
+    #[test]
+    fn stick_reconnect_retires_both_hit_maps_even_when_still_linked() {
+        use crate::view::View;
+        let mut m = fixture();
+        m.linked = true;
+        m.go(Route::Settings);
+        m.cursor = 2;
+        let ctx = egui::Context::default();
+        let (mut top, mut bottom) = (View::new(&ctx), View::new(&ctx));
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            top.draw(ctx, &mut m, Role::Hero, rect, 1.);
+            bottom.draw(ctx, &mut m, Role::Controls, rect, 1.);
+        });
+        let swap = Key::Tap(80., 574.);
+        let batch = [Key::Ok, Key::Reconnect, Key::OneScreen, Key::Submit, swap];
+        top.input(&mut m, &batch, 1., 1.);
+        assert!(m.reconnect && m.prefs.dual);
+        top.input(&mut m, &[swap], 1., 1.01);
+        bottom.input(&mut m, &[Key::Ok], 1., 1.02);
+        assert!(m.prefs.high && !m.prefs.swap);
+        assert_eq!((m.route, m.cursor), (Route::Settings, 2));
+        // A fresh shortcut can still recover controls before either redraw.
+        bottom.input(&mut m, &[Key::OneScreen, Key::Reconnect], 1., 1.03);
+        assert!(!m.reconnect && !m.prefs.dual);
     }
 
     #[test]

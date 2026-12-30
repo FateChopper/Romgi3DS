@@ -351,9 +351,16 @@ mod tests {
     }
 
     #[test]
-    fn hidden_update_requires_a_fresh_single_screen_confirmation() {
-        let retry = ("permission|Retry", RETRY_INSTALL);
-        for (status, op) in [("ready|99.0.0", DOWNLOAD), retry] {
+    fn hidden_update_requires_a_fresh_confirmation_after_recovery() {
+        let ready = "ready|99.0.0";
+        let retry = "permission|Retry";
+        let tap = Key::Tap(660., 574.);
+        for (status, op, recovery) in [
+            (ready, DOWNLOAD, tap),
+            (retry, RETRY_INSTALL, tap),
+            (ready, DOWNLOAD, Key::OneScreen),
+            (retry, RETRY_INSTALL, Key::Reconnect),
+        ] {
             let mut m = session();
             m.linked = true;
             m.set_update_status(status);
@@ -366,8 +373,11 @@ mod tests {
             assert!(m.updates.shown.is_some());
             let mut hero = View::new(&ctx);
             draw(&mut hero, &ctx, &mut m, Role::Hero);
-            hero.input(&mut m, &[Key::Tap(660., 574.)], 1., 1.);
-            assert!(!m.prefs.dual);
+            let batch = [recovery, Key::Ok, Key::Submit];
+            hero.input(&mut m, &batch, 1., 1.);
+            assert_eq!(m.prefs.dual, recovery == Key::Reconnect);
+            assert_eq!(m.take_update_op(), None);
+            assert_eq!((m.route, m.cursor), (Route::Updates, 1));
             m.linked = false;
             let mut solo = View::new(&ctx);
             draw(&mut solo, &ctx, &mut m, Role::Solo);
