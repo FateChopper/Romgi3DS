@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0525">New in 0.5.25 (candidate)</a> &nbsp;·&nbsp;
   <a href="#new-in-0524">New in 0.5.24</a> &nbsp;·&nbsp;
   <a href="#new-in-0522">New in 0.5.22</a> &nbsp;·&nbsp;
   <a href="#new-in-0521">New in 0.5.21</a> &nbsp;·&nbsp;
@@ -96,6 +97,14 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.25
+
+**0.5.25 candidate** (Android version code 31) is pending release. The signed download remains 0.5.24.
+
+- **Lower screen.** If Android pauses the lower Activity while the main screen stays active, Romgi3Ds can [retry sooner](docs/guide.md#using-two-screens). Press **R3** to reconnect manually. Physical AYN Thor visibility remains unverified.
+- **Controller and touch.** After you move away from **Fetch and download** with the controller, tapping the old on-screen **Select** button can no longer start a TorBox fetch. Wait for the highlight to move, then tap again. Switching to one screen also discards delayed presses that could submit your search.
+- **SteamGridDB.** Before requesting artwork, Romgi3Ds [checks the search text](docs/guide.md#steamgriddb-in-beta-058) again for file paths that become apparent after it removes region tags or trademark symbols.
 
 ## New in 0.5.24
 

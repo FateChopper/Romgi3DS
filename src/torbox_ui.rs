@@ -431,6 +431,45 @@ mod tests {
     }
 
     #[test]
+    fn stale_select_cannot_fetch_after_the_other_panel_moves_focus() {
+        const ORIGIN: i64 = 10_000_000_000;
+        for (movement, cursor, route) in
+            [(Key::Down, 2, Route::Home), (Key::Up, 0, Route::Downloads)]
+        {
+            let mut m = catalog_review();
+            m.linked = true;
+            m.set_input_origin(Some(ORIGIN));
+            m.input(Key::Down);
+            assert_eq!(
+                m.rows()[m.cursor].action,
+                Action::Cloud(TorBoxAction::Fetch)
+            );
+            let (upper, lower) = (egui::Context::default(), egui::Context::default());
+            let (mut hero, mut controls) = (View::new(&upper), View::new(&lower));
+            draw(&mut controls, &lower, &mut m, Role::Controls);
+            draw(&mut hero, &upper, &mut m, Role::Hero);
+            controls.input(&mut m, &[], 1., 0.1);
+            hero.input(&mut m, &[movement], 1., 1.);
+            draw(&mut hero, &upper, &mut m, Role::Hero);
+            assert_eq!(m.cursor, cursor);
+
+            // The press starts after navigation, but the lower panel still
+            // has the Select target for Fetch from its previous frame.
+            let select = Key::Tap(815., 569.);
+            let stale = select.pressed_at(ORIGIN + 1_010_000_000);
+            controls.input(&mut m, &[stale], 1., 1.05);
+            assert_eq!((m.route, m.cursor), (Route::TorBoxReview, cursor));
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+
+            draw(&mut controls, &lower, &mut m, Role::Controls);
+            let fresh = select.pressed_at(ORIGIN + 1_100_000_000);
+            controls.input(&mut m, &[fresh], 1., 1.2);
+            assert_eq!(m.route, route);
+            assert!(m.cloud.pending.is_none());
+        }
+    }
+
+    #[test]
     fn catalog_choice_rejects_same_batch_submit_but_allows_direct_taps_and_cancel() {
         for (tap, route) in [
             (Key::Tap(450., 210.), Route::Downloads),

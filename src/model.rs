@@ -106,6 +106,7 @@ pub enum Key {
     TimedTap(f32, f32, i64),
     TimedOk(i64),
     TimedSubmit(i64),
+    TimedNext(i64),
 }
 impl Key {
     #[cfg(any(target_os = "android", test))]
@@ -113,6 +114,7 @@ impl Key {
         match self {
             Self::Ok => Self::TimedOk(nanos),
             Self::Submit => Self::TimedSubmit(nanos),
+            Self::Next => Self::TimedNext(nanos),
             Self::Tap(x, y) => Self::TimedTap(x, y, nanos),
             _ => self,
         }
@@ -1269,7 +1271,10 @@ impl Model {
     pub(crate) fn check_input_clock(&self, keys: &[Key], now: f64, source: &str) {
         for key in keys {
             let down = match *key {
-                Key::TimedTap(_, _, ns) | Key::TimedOk(ns) | Key::TimedSubmit(ns) => ns,
+                Key::TimedTap(_, _, ns)
+                | Key::TimedOk(ns)
+                | Key::TimedSubmit(ns)
+                | Key::TimedNext(ns) => ns,
                 _ => continue,
             };
             if self
@@ -2850,6 +2855,43 @@ mod tests {
     }
 
     #[test]
+    fn delayed_editor_activation_cannot_cross_the_recovery_redraw() {
+        use crate::view::View;
+        const ORIGIN: i64 = 10_000_000_000;
+        for key in [Key::Submit, Key::Ok, Key::Next] {
+            let mut m = fixture();
+            m.linked = true;
+            m.set_input_origin(Some(ORIGIN));
+            m.go(Route::Search);
+            m.input(Key::Char('z'));
+            m.input(Key::Left);
+            assert_eq!(m.keys[m.cursor], "Done");
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let mut frame = |m: &mut Model, role, t, keys: &[Key]| {
+                view.input(m, keys, 1., t);
+                let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                    view.draw(ctx, m, role, rect, t);
+                });
+            };
+            frame(&mut m, Role::Hero, 1., &[]);
+            let queued = key.pressed_at(ORIGIN + 1_100_000_000);
+            frame(&mut m, Role::Hero, 1.2, &[Key::OneScreen]);
+            m.linked = false;
+            frame(&mut m, Role::Solo, 1.25, &[]);
+            frame(&mut m, Role::Solo, 1.3, &[queued]);
+            assert_eq!(m.route, Route::Search, "{key:?}");
+            assert_eq!(m.edit, "z");
+            assert!(m.query.is_empty());
+            let fresh = key.pressed_at(ORIGIN + 1_350_000_000);
+            frame(&mut m, Role::Solo, 1.4, &[fresh]);
+            assert_eq!(m.route, Route::Browse);
+            assert_eq!(m.query, "z");
+        }
+    }
+
+    #[test]
     fn stick_recovery_preserves_keypad_focus_text_and_history() {
         let mut m = fixture();
         m.prefs.swap = true;
@@ -2916,7 +2958,7 @@ mod tests {
             assert_eq!(m.masked_key(), "•");
             assert_eq!(m.keys[m.cursor], "Done");
             assert!(!m.key_button_focused);
-            bottom.input(&mut m, &[Key::Back, Key::Next], 1., 1.03);
+            bottom.input(&mut m, &[Key::Back, Key::Next.pressed_at(1)], 1., 1.03);
             assert_eq!((m.route, m.cursor), (Route::Settings, 4));
         }
     }

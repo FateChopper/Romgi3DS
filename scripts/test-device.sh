@@ -238,12 +238,13 @@ capture_display independent
 # panel before closing Settings or sending any input to the app.
 attempts=$(companion_attempts)
 presentations=$(frame_count "$secondary" "Presentation on display")
+previous=$(frame_count "$secondary")
 device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
 wait_for_display_top "$secondary" com.android.settings
-previous=$(frame_count "$secondary")
-sleep 1
 capture_display covered
+wait_for_smoke_log "Retiring stale window on display $secondary"
 wait_for_frame "$secondary" "$((previous + 1))"
+check_companion_destination "$secondary"
 wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
@@ -362,11 +363,13 @@ capture_display thor-independent
 # this Thor-sized display attached. Recovery must use the last working route
 # on that display without needing input or the user to close Settings.
 attempts=$(companion_attempts)
+previous=$(frame_count "$secondary")
 device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
 wait_for_display_top "$secondary" com.android.settings
-previous=$(frame_count "$secondary")
 capture_display thor-covered
+wait_for_smoke_log "Retiring stale window on display $secondary"
 wait_for_frame "$secondary" "$((previous + 1))"
+check_companion_destination "$secondary"
 wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 # Wait past the next probe to catch duplicate launches and stale overlays.

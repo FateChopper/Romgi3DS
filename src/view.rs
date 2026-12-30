@@ -216,6 +216,7 @@ fn badge(p: &Painter, c: Pos2, s: &str) {
 enum TapTarget {
     Button(Action),
     Row(usize, Action, Option<RowIdentity>),
+    Select(usize, Action, Option<RowIdentity>),
     Scrollbar(usize),
 }
 
@@ -308,26 +309,34 @@ impl View {
             )
         {
             m.mark_visible_actions(self.hits.iter().filter_map(|(_, target)| match target {
-                TapTarget::Row(_, action, identity) => Some((*action, identity.as_ref())),
+                TapTarget::Row(_, action, identity) | TapTarget::Select(_, action, identity) => {
+                    Some((*action, identity.as_ref()))
+                }
                 _ => None,
             }));
         }
         for &k in keys {
             let (k, down_ns) = match k {
-                Key::TimedTap(x, y, ns) => {
-                    // Android delivers taps on release, possibly several
-                    // redraws after a press on the previous panel layout.
-                    if let (Some(down), Some(since)) = (m.press_time(ns), self.layout_changed_at) {
-                        if down < since {
-                            continue;
-                        }
-                    }
-                    (Key::Tap(x, y), Some(ns))
-                }
+                Key::TimedTap(x, y, ns) => (Key::Tap(x, y), Some(ns)),
                 Key::TimedOk(ns) => (Key::Ok, Some(ns)),
                 Key::TimedSubmit(ns) => (Key::Submit, Some(ns)),
+                Key::TimedNext(ns) => (Key::Next, Some(ns)),
                 _ => (k, None),
             };
+            // Taps, queued editor presses and R1 repeats can arrive several
+            // redraws after their original down event on the old layout.
+            if matches!(k, Key::Tap(..))
+                || (m.editing() && matches!(k, Key::Ok | Key::Submit | Key::Next))
+            {
+                if let (Some(down), Some(since)) = (
+                    down_ns.and_then(|ns| m.press_time(ns)),
+                    self.layout_changed_at,
+                ) {
+                    if down < since {
+                        continue;
+                    }
+                }
+            }
             // The other panel can receive the second press in a separate
             // batch while it still shows the old layout. R1 submits an
             // editor, but should remain available for list navigation.
@@ -357,7 +366,11 @@ impl View {
                     {
                         match target {
                             TapTarget::Button(a) => m.act(*a),
-                            TapTarget::Row(i, a, identity) => {
+                            // Select follows focus. A different panel may have
+                            // moved it after this footer was drawn. Direct row
+                            // taps still target the row under the finger.
+                            TapTarget::Select(i, ..) if *i != m.cursor => continue,
+                            TapTarget::Row(i, a, identity) | TapTarget::Select(i, a, identity) => {
                                 // A new snapshot can replace an item at the same
                                 // index, without changing its positional action.
                                 if !row_matches(m, *i, *a, identity.as_ref())
@@ -1280,7 +1293,7 @@ impl View {
                 1.,
                 "A",
                 "Select",
-                TapTarget::Row(
+                TapTarget::Select(
                     m.cursor,
                     rows.get(m.cursor)
                         .map(|r| r.action)
@@ -1289,7 +1302,7 @@ impl View {
                 ),
             ),
         ] {
-            if hide_inactive && matches!(target, TapTarget::Row(_, Action::Nothing, _)) {
+            if hide_inactive && matches!(target, TapTarget::Select(_, Action::Nothing, _)) {
                 continue;
             }
             let q = box_at(x + sign * (width / 2. - 45.), h - 31., 106., 45.);
@@ -1548,7 +1561,7 @@ mod focus_tests {
                 |shape| matches!(&shape.shape, Shape::Text(text) if text.galley.text() == "Select"),
             );
             let target = view.hits.iter().any(|(rect, target)| {
-                rect.contains(pos2(815., 569.)) && matches!(target, TapTarget::Row(..))
+                rect.contains(pos2(815., 569.)) && matches!(target, TapTarget::Select(..))
             });
             assert_eq!((prompt, target), (actionable, actionable), "row {index}");
             view.input(&mut m, &[Key::Down], 1., 1.);
@@ -1573,7 +1586,7 @@ mod focus_tests {
                 view.draw(ctx, &mut m, Role::Solo, rect, 1.);
             });
             let select = view.hits.iter().any(|(rect, target)| {
-                rect.contains(pos2(815., 569.)) && matches!(target, TapTarget::Row(..))
+                rect.contains(pos2(815., 569.)) && matches!(target, TapTarget::Select(..))
             });
             assert_eq!(select, actionable, "row {index}");
         }

@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.24 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24)** uses Android version code 30. The previous published beta is 0.5.22 (code 28). [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.24.md)
+**0.5.25 candidate** (Android version code 31) is pending release. The signed download remains 0.5.24.
+
+**[0.5.24 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24)** advanced the Android version code from **28** to **30**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.24.md)
 
 On 0.5.14 through 0.5.22, open **Settings → App updates → Check now**. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
@@ -40,6 +42,19 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check the **0.5.25** changes with synthetic input and simulated times, run these tests after fetching the locked dependencies.
+
+```sh
+cargo test --offline --locked --lib display::tests
+cargo test --offline --locked --lib stale_select_cannot_fetch
+cargo test --offline --locked --lib delayed_editor_activation
+cargo test --offline --locked --lib lookup_checks_the_original_title
+```
+
+- **Lower Activity.** Keep the host resumed and pause a drawing companion. Expect one retry at the earlier of three seconds after Pause and five seconds after the last frame. A replacement gets five seconds to launch. Wake the host 4.9 seconds after the last frame and check that the companion still gets one second from wake to resume.
+- **Input.** Move off **Fetch and download** with the controller and tap the old **Select** button before the controls redraw. Expect no job. In Search, delay a press until after switching to one screen. Only a fresh press should submit the text.
+- **SteamGridDB.** The [lookup test](../src/grid_api.rs) rejects `Games/Private.zip (USA)` before a request can send the path. A title like `Fate/stay night (USA)` remains eligible. These checks use no live provider account.
 
 To check the **0.5.24** [TorBox catalog choices](guide.md#torbox-catalog-downloads), run these offline tests with synthetic responses and a temporary queue.
 
@@ -248,6 +263,8 @@ A separate cold launch with a 1240 × 1080 secondary display must produce a visi
 Next, the test opens Romgi3Ds directly on the lower panel over the existing Presentation. It checks for a fresh activity frame and verifies that the Presentation disappeared. After six seconds, the lower activity and the original host must still be on top of their displays with no additional automatic launch. See `thor-independent.png` and `log.txt`.
 
 The test then covers that activity with Android Settings while the 1240 × 1080 display stays attached. It requires a fresh frame and exactly one companion launch on the same display. After six seconds, both activities must still be on top with no leftover Presentation. The test captures `thor-covered.png` and `thor-restored.png` before closing Settings. The script discovers the display ID at runtime.
+
+In **0.5.25**, both Settings cover checks count frames before launching Settings. Check the log for retirement of the stale window and a fresh frame on the same display. The requested and assigned companion display IDs must agree. Compare the restored captures with the window checks. A successful frame alone cannot establish that the controls are visible on physical AYN Thor hardware.
 
 In a `device-smoke` build, look for `Panel timing` in the log. Each EGL surface reports once after 20 successful linked frames with the same role and size. The values `layout_us`, `render_us` and `swap_us` are mean wall times in microseconds on the rendering thread. They include time spent waiting during each call. They cannot establish GPU execution time, sustained frame rate or performance on a physical Thor.
 

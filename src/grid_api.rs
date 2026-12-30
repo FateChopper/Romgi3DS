@@ -103,11 +103,8 @@ pub(crate) fn verify(key: &str) -> Reply<()> {
 }
 
 pub(crate) fn lookup(key: &str, title: &str) -> Reply<Metadata> {
-    if !lookup_allowed(title) {
-        return Err(NO_MATCH);
-    }
+    let term = lookup_term(title).ok_or(NO_MATCH)?;
     let http = client(key)?;
-    let term = normalized(title).ok_or(NO_MATCH)?;
     let encoded = url::form_urlencoded::byte_serialize(term.as_bytes())
         .collect::<String>()
         .replace('+', "%20");
@@ -143,6 +140,19 @@ fn parse_grids(records: Vec<serde_json::Value>) -> Reply<Vec<Grid>> {
 // Imported catalogs sometimes use a path or a signed link as the title.
 // Check before enqueueing and at the network boundary, including refreshes.
 pub(crate) fn lookup_allowed(title: &str) -> bool {
+    lookup_term(title).is_some()
+}
+
+fn lookup_term(title: &str) -> Option<String> {
+    // Removing region tags or trademarks can expose a path, while collapsing
+    // whitespace can hide a control character. Check both forms.
+    if !safe_title(title) {
+        return None;
+    }
+    normalized(title).filter(|term| safe_title(term))
+}
+
+fn safe_title(title: &str) -> bool {
     if title.len() > 512 || title.chars().any(char::is_control) {
         return false;
     }
@@ -312,6 +322,30 @@ mod tests {
 
     const COVER: &str =
         "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/1234567890abcdef1234567890abcdef.png";
+
+    #[test]
+    fn lookup_checks_the_original_title_and_the_normalized_search_term() {
+        for title in [
+            "Games/Private.zip (USA)",
+            "Games/Private.3ds [Europe]",
+            "Games/Private.zip™",
+            "™/private",
+            "Game\nTitle",
+        ] {
+            assert!(!lookup_allowed(title), "{title:?}");
+            // An invalid key makes this check offline even if the guard regresses.
+            assert_eq!(lookup("", title), Err(NO_MATCH), "{title:?}");
+        }
+        for title in [
+            "Fate/stay night (USA)",
+            ".hack//G.U.",
+            "Pokémon™ Red/Blue [Europe]",
+            "Who? Me!",
+        ] {
+            assert!(lookup_allowed(title), "{title:?}");
+            assert_eq!(lookup("", title), Err(BAD_KEY), "{title:?}");
+        }
+    }
 
     #[test]
     fn exact_match_does_not_guess_at_editions_or_ambiguous_names() {

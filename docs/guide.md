@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.25 candidate** (Android version code 31) is pending release. The signed download remains 0.5.24. This candidate changes how [the lower screen recovers](#using-two-screens), how [Select works across screens](#controls) and how [SteamGridDB searches](#steamgriddb-in-beta-058) handle filenames.
+
 Beta **0.5.24** (Android version code 30) lets you [retry a TorBox catalog download](#torbox-catalog-downloads) when the pack is missing from the cache. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.24.md)
 
 Beta **0.5.22** (Android version code 28) rechecks [file copies](#checking-a-file-copy) and improves [control recovery](#using-two-screens) when the lower display disconnects or Android recreates the main window. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.22.md)
@@ -123,6 +125,8 @@ Use **Settings → SteamGridDB → Enter API key** to paste your [own SteamGridD
 
 When connected, opening a game without a cached match can send its title to SteamGridDB. The app skips titles that look like paths or links, including common relative paths and encoded URLs. Keep private information out of catalog titles. A single exact match can supply a name, release year, verification status, game ID, and a portrait cover with artist credit. Browse, favorites and the queue reuse matching covers. If the new image fails to load, the original catalog artwork is used when available. The app keeps up to 256 matches on this device. The catalog and download identifiers stay unchanged. Choose the SteamGridDB row in game details to refresh a match.
 
+**0.5.25** · Romgi3Ds checks both the original title and the text it would send. For example, removing the region from `Games/Private.zip (USA)` reveals a file path, so the app skips the search. A slash alone can still be part of a game title.
+
 ## Connect TorBox
 
 Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Settings → TorBox → Enter API key → Paste → Done**. The app masks the key during entry and verifies it before saving. Use **Test connection** to check it later.
@@ -193,13 +197,17 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
+**0.5.25** · If Android pauses a working lower Activity while the main screen stays active, Romgi3Ds can retry three seconds after the pause or five seconds after the last frame, whichever comes first. This can bring Romgi3Ds back over another app on the lower display. Use **L3** to keep Romgi3Ds on one screen. An overlay can still hide a window that keeps drawing.
+
+When both screens wake, the lower Activity gets up to one second to resume if the main screen wakes just before the last frame expires. Press **R3** to skip the wait. Android can take longer to show the controls.
+
 **Since 0.5.22** · If the lower display disconnects, Android may move its window over the main one. Romgi3Ds now closes the companion window it opened on the disconnected display. Leave **Dual screen** on to reconnect when the panel returns.
 
 If Android recreates the main window while a lower Presentation is active, Romgi3Ds ignores the old window’s last frame. You can use the controls on the main screen until the lower window draws again.
 
 **Since 0.5.21** · If Android covers the lower controls, press **L3** to use one screen. Once the controls appear on the main screen, press **R3** or turn **Dual screen** back on in Settings. If the lower panel was drawing before you switched, Romgi3Ds tries the other display method first. For example, after a Presentation window, it tries a separate Android activity. A full restart clears this memory and uses your **Lower screen startup** setting.
 
-**Since 0.5.20** · If the lower screen stops drawing while the main screen stays active, Romgi3Ds schedules a check for five seconds after the last frame. An early check no longer restarts that wait. If the lower screen draws again in time, Romgi3Ds keeps the connection. Android may take longer to show the controls. Press **R3** to reconnect manually.
+**Since 0.5.20** · If the lower screen stays active but stops drawing while the main screen stays active, Romgi3Ds schedules a check for five seconds after the last frame. An early check no longer restarts that wait. If the lower screen draws again in time, Romgi3Ds keeps the connection. Android may take longer to show the controls. Press **R3** to reconnect manually.
 
 **Since 0.5.19** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. The controls stay on one screen until the lower panel draws again. Press **R3** to skip the wait.
 
@@ -232,6 +240,10 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.25** · If you move the highlight with the controller, wait for the lower screen to catch up before tapping **Select**. A tap on the old button is ignored. For example, moving from **Fetch and download** to **Cached only** or **Cancel** prevents the old button from starting a fetch. You can still tap a row directly.
+
+If you switch to **One screen** while editing, a delayed press from the previous layout can’t submit the text. Wait for the keyboard to reappear, check your text and press **Start** or tap **Done**.
 
 **Since 0.5.19** · Lift your finger and tap again after a lower-screen disconnect, **One screen**, **Swap screens** or **Reconnect**. For example, if **Done** moves under your finger, lifting it won’t submit your search. Your text stays in the editor.
 

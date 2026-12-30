@@ -874,7 +874,7 @@ fn android_main(app: AndroidApp) {
                     }
                 }
                 MainEvent::SaveState { saver, .. } if consumed => saver.store(OPENED),
-                MainEvent::Pause => panel.resumed = false,
+                MainEvent::Pause => panel.pause(Instant::now()),
                 _ => {}
             }
             active = panel.update_visibility(started);

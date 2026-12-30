@@ -4,6 +4,8 @@
 
 **Updating from 0.5.8 through 0.5.22?** Install the [signed 0.5.24 beta](docs/guide.md#future-updates) (Android version code 30) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.22. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
+**0.5.25 candidate** (Android version code 31) is pending release. The signed download remains 0.5.24.
+
 ## Moving from 0.4.1 or Test
 
 **Keep the old app installed.** The new Romgi3Ds icon has a navy border. The new app has its own storage, so [follow the one-time setup guide](docs/guide.md#moving-from-an-older-app) to import catalogs again, recreate favorites and reconnect accounts. The old queue, private downloads and API keys stay with the old app.
@@ -25,6 +27,8 @@ On a fresh install, open **Catalog**. If you already have a database, open **Cat
 Confirm **Import catalog** after checking the details. Since 0.5.16, **Import catalog** requires a fresh press after the version check. Since 0.5.15, **Cancel** stays highlighted if the version check finishes while you have it selected. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
 
 The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
+
+**0.5.25** · Keep private information out of game titles. When [SteamGridDB](docs/guide.md#steamgriddb-in-beta-058) is connected, Romgi3Ds checks for paths both in the catalog title and after removing region tags and trademark symbols.
 
 ## Nintendo Switch catalogs
 
@@ -73,6 +77,8 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. A pack can appear in your account even if file matching later fails.
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
+
+**0.5.25** · If you move the controller highlight away from **Fetch and download**, the previous on-screen **Select** button can’t approve a fetch. Wait for the new highlight before tapping **Select**.
 
 **Since 0.5.24** [TorBox catalog download options](docs/guide.md#torbox-catalog-downloads)
 
