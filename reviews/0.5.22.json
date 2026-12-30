@@ -779,8 +779,8 @@
     "retest-diagnosis.md": "# D1-522-02 · P1 · Companion obscured the host on display removal\n\n**D8 independent diagnosis of run 52811366871.** On candidate 314615a0b33cf7161bfb878609ca2ed033ecdff8 the emulator failed a genuine host visibility check. The new Java path passed the independent host simulation. Keep the emulator run as a separate gate.\n\n## What failed\n\nThe artifact contains thor-detached.png and thor-reattached.png. The last successful display 5 attachment produced a frame at 18:25:03.583. Controls and Hero timing followed. The next removal in scripts/test-device.sh at lines 427–429 checks for display 0 alone, then requires android.app.NativeActivity at the top. That second check exhausted its 30 attempts. The script had yet to send R3 or test a detached retry. The failure says nothing about whether R3 would have worked.\n\nIn activities.txt only display 0 is listed. Its top activity, focused app and current focus all identify the private Companion in task 21. It was resumed, visible, drawn, fullscreen and not finishing. The dump reports its last visibility change about 8.16 seconds earlier. The original host in task 16 was stopped and invisible. Both belonged to PID 6582. I replayed the actual wait_for_display_top shell function with the dump returned by a local stub on every poll and sleep disabled. The host assertion failed with the same task 21 line. Asking for Companion succeeded. Removing only the first task from a disposable fixture made the host check pass.\n\n## What remains uncertain\n\nAt 18:24:47.505 log.txt shows the earlier 4-to-0 move followed by native teardown and a fresh host frame. The later configuration change at 18:25:18.801 was followed by two rate requests on the companion thread still labeled display 5, with no corresponding move or teardown in the captured interval. The rate log uses the cached Rust display variable. It does not record the JNI result. No app crash or new companion start explains the retained task in this interval.\n\nIn src/android.rs the native loop normally polls activity_display every second and on configuration or resize. It calls finish for a moved companion when it observes a different valid ID. The original android/Companion.java had no independent removal callback. A stale ID, missing lookup or delay in the native loop could leave the companion covering a stopped host. These observations cannot distinguish the cause. The evidence concerns a managed Activity after display removal, separate from the orphaned Presentation on host replacement in D1-522-01.\n\n## Listener regression\n\nFrom r522fix run the following with a JDK. The first run should fail and the second should pass.\n\n```sh\nbash review/qa-companion.sh ../r522/app/android/Companion.java\nbash review/qa-companion.sh app/android/Companion.java\n```\n\nThe independent harness compiles the production Java class with Java 11 source and target flags against synthetic Android lifecycle and DisplayManager classes. It provides no help from the render loop. With a stale Activity display value of 5 and a removal notification for 5, the original class recorded zero finishes and exited 1. Candidate Companion.java blob 6f51e49922eea7d71850a5e8d034e9b1a2d765cb finished once and exited 0.\n\nAll 12 combinations of destination 0 or 5, created or resumed or stopped, and stale or moved display passed. Unrelated display events kept the Activity alive, duplicate notifications caused no second finish and listener cleanup succeeded. Additional cases passed for a destination missing before registration, movement detected on configuration or resume, transient null Activity display with a valid destination, and overlapping old and new companions. The listener is confined to the private Companion. A launcher-opened NativeActivity does not use this listener. No new issue was found in the reviewed change.\n\n**Remaining gate.** The harness cannot verify Android callback dispatch, window teardown or host resumption. Require the device script to pass both detach checks, the same-process reattachment and the detached R3 transition to the next Presentation, with the original component and display checks intact. Physical handheld visibility remains unverified.\n\nI also reran scripts/test-companion.sh. Its separate fixture passed, including a queued callback after destruction and a display change on the replacement task.\n",
     "retest8.md": "# D8 CI artifact retest · 0.5.22 revision B\n\n**PASS for the emulator regression and unsigned package checks** at `779bf6d795edeca0593b1dc5a98c2fe5d2604808`. I used the supplied run identities and CI results and independently verified the local artifacts offline.\n\n| Supplied run | Archive | Verified SHA-256 | Members |\n| --- | --- | --- | ---: |\n| 52815332547 | device.zip | `558d3df3d4bcd98f495742e9993969530f53f15b107af8911a8238fde79996ec` | 43 |\n| 52815332526 attempt 2 | candidate.zip | `1adab040f89e6977eae85609f3d126cc961e30877e355deef335dfb095896f1e` | 2 |\n\nBoth ZIPs passed CRC checks with unique names. Every extracted member matched the archived bytes. All 42 expected captures decoded with distinct pixel hashes. The 41 landscape images were 640×320 and the system folder picker was 320×640. The device workflow uses the API 33 x86_64 preview with SwiftShader and virtual overlays. Its screenshots show a composite of the panels.\n\n## D1-522-02 retest\n\nThe previous CI failure on run 52811366871 left Companion on top after removal of display 5. The unchanged checks in `scripts/test-device.sh` lines 388–454 passed here. The script requires only display 0, NativeActivity on top and the old lower window absent after both removals. The first removal repeats these checks after 13 seconds. Reattachment repeats the two top-activity checks after 7 seconds. These assertions rely on the passing CI run and subsequent captures. The archive has no successful dumpsys snapshots to independently replay those checks.\n\nThe device log and captures agree throughout this sequence under PID 6266. Times below are log times.\n\n| Test | Independent evidence |\n| --- | --- |\n| 1240×1080 display 4 | Cold Presentation drew at 18:46:46.560. Activity and Presentation switches drew. After Settings covered the independent lower Activity, stale retirement at 18:47:35.022 preceded a new Activity frame at 18:47:36.126. |\n| Remove 4 | Window moved to 0 at 18:47:52.240 and host drew at 18:47:52.980, 740 ms later. No new launch while detached. The detached capture shows single-screen controls and no second display. |\n| Reattach as 5 | One Activity attempt at 18:48:10.166 drew at 18:48:11.188. The capture reports Activity on 0 and 5. No Presentation intervened. |\n| Remove 5 | Window moved to 0 at 18:48:27.370 and host drew at 18:48:28.078, 708 ms later. The previously failing top-activity gate passed before detached R3. |\n| Detached R3 and smaller display 6 | Two no-launch probes retained Presentation at 18:48:28.161 and 18:48:33.169, 5.008 s apart. The 744×648 panel drew Presentation at 18:48:39.081 with no Activity attempt. The capture reports Presentation on 0 and 6. |\n\n## Wake and related coverage\n\n- The earlier 744×648 run also exercised independent launch, Settings coverage, stale retirement, Activity recovery, both route switches and removal of 2 followed by an Activity on 3.\n- Portrait display 7 at 1080×1240 drew Presentation after cold start. After the 3 s sleep check, PID 8237 logged new host and Presentation frames at 18:49:10.226 and 18:49:11.068. The host reconnect button led to an Activity frame at 18:49:20.925. Single-screen mode survived process restart. Controller reactivation restored Presentation.\n- Activity-first startup on PID 9120 drew on both displays. After the 7 s sleep check, the same host and companion threads drew at 18:51:00.650 and 18:51:00.654 without a replacement launch. The script checks stability for another 6 s. R3 switched to Presentation at 18:51:20.741. L3 followed by R3 restored Activity at 18:51:42.855.\n- The log contains 12 host, 14 nonzero Activity and 8 Presentation first-frame markers, 11 Activity attempts and openings, and 8 Presentation attempts. Input-clock verification appeared 29 times for Activity and once for Presentation. Other coverage includes 19 Keystore round trips, six update and six ROM folder self-tests, manual update checking, masked synthetic provider inputs, search, Switch US catalog review, and system tree picker cancellation and return. This provides no evidence of a live provider transaction or a persistent folder grant.\n\n## Timings and warnings\n\nMedian of each role's logged 20-frame window means, in milliseconds. These emulator samples do not establish device frame rate.\n\n| Role | Windows | Layout | Render | Swap |\n| --- | ---: | ---: | ---: | ---: |\n| Hero 640×320 | 10 | 0.439 | 38.7825 | 33.1225 |\n| Controls across all three sizes | 22 | 0.368 | 22.3405 | 74.6175 |\n\nAll 60 captured warnings came from ActivityTaskManager. Three duplicate Companion finish requests for t14, t20 and t21 followed the moves from 2, 4 and 5 to 0. These are consistent with overlapping native and Java cleanup. The log cannot establish which caller finished first. There was no repeat launch or failed recovery. Track the redundancy as a nonblocking observation. Other warnings include a Settings top-resumed state loss timeout at 18:47:31.375, launch wake-lock timeouts at 18:49:37.106 and 18:51:30.128, and configuration, task cleanup and launch bookkeeping. No app warning, error, panic, ANR, fatal exception, route rejection, Presentation failure, swap failure or pixel-scale error appeared in the captured log.\n\n## Unsigned ARM64 candidate\n\n`Romgi3Ds-arm64.unsigned` is 12,103,230 bytes. Its SHA-256 `4087ef44aeb3d04b9053dc0307bdd633fb3a532a79bcf04720f408176c51a706` matches the packaged sidecar. No JAR signature entries or APK signing block were present.\n\n- AAPT2 identified `dev.fatechopper.romgi3ds` 0.5.22 code 28, minimum SDK 30, target 36, GLES 3 and only arm64-v8a. NativeActivity is the exported launcher. Companion has private lower task affinity, and Picker and Result are unexported. Backup and native extraction are disabled. The permissions are INTERNET and REQUEST_INSTALL_PACKAGES.\n- DEX disassembly confirms Companion display-listener registration, removal handling, finish and unregister paths. The ROM folder copy descriptor includes both long arguments and matches the native bridge. ReleaseFeedTest has no packaged class definition.\n- ZIP alignment passed the 16 KiB check. The ELF64 AArch64 shared library has four congruent 16 KiB LOAD segments and exports ANativeActivity_onCreate and the attach, detach and gesture JNI methods for PanelPresentation.\n\nThis review covers the supplied unsigned candidate and a separate preview emulator run. ARM64 execution, signing identity, installation and physical dual-screen behavior remain outside its scope.\n"
   },
-  "status": "Candidate approved for main",
-  "updatedUTC": "2026-12-30T18:56:29.520Z",
+  "status": "Main CI passed, awaiting signature",
+  "updatedUTC": "2026-12-30T19:09:29.834Z",
   "physicalThor": false,
   "issues": [
     {
@@ -858,8 +858,8 @@
     "0eb87f911d9737fada74468c5b16863b2793c1422c906b32dbdbca468065a542  docs/index.html",
     "29ad14415132a9199303e9159be2e54a835d2eafcbfe870b08f15528d47127bf  upstream.md"
   ],
-  "summary": "90/90 reviews passed with no open findings. QA confirmed display recovery and ARM64 package checks. No physical Thor result.",
-  "pending": "Verify main head, main build and emulator runs before signing.",
+  "summary": "90/90 approvals, zero open findings, both main workflows passed. Signing and release pending.",
+  "pending": "Sign main and verify publication",
   "suggestions": [
     {
       "id": "D6-520-S1",
@@ -1048,30 +1048,6 @@
     "wake": "Activity wake companion launches: 0"
   },
   "timing": {
-    "../r521/device": [
-      {
-        "screen": 2,
-        "retire_ms": 5396,
-        "frame_ms": 6551
-      },
-      {
-        "screen": 4,
-        "retire_ms": 5458,
-        "frame_ms": 6853
-      }
-    ],
-    "../r521/maindevice": [
-      {
-        "screen": 2,
-        "retire_ms": 5463,
-        "frame_ms": 6436
-      },
-      {
-        "screen": 4,
-        "retire_ms": 5143,
-        "frame_ms": 6355
-      }
-    ],
     "device": [
       {
         "screen": 2,
@@ -1083,6 +1059,139 @@
         "retire_ms": 5231,
         "frame_ms": 6335
       }
+    ],
+    "maindevice": [
+      {
+        "screen": 2,
+        "retire_ms": 5147,
+        "frame_ms": 6045
+      },
+      {
+        "screen": 4,
+        "retire_ms": 5249,
+        "frame_ms": 6658
+      }
     ]
-  }
+  },
+  "mainCI": [
+    {
+      "id": 52818164866,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163496831388,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    },
+    {
+      "id": 52818164577,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        [
+          163496830082,
+          "completed",
+          "success",
+          null
+        ]
+      ]
+    }
+  ],
+  "mainDevice": {
+    "id": 18268074046,
+    "run_id": 52818164866,
+    "name": "Android-display-check",
+    "sha256": "9b87af2d5d117936cddf4598f18813576db1286fa904ba3c4c9982c0d16fb3c7",
+    "bytes": 3878477,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 9,
+        "medianOfMeansMs": {
+          "layout": 0.671,
+          "render": 37.427,
+          "swap": 31.963
+        }
+      },
+      "Controls": {
+        "windowsOf20": 22,
+        "medianOfMeansMs": {
+          "layout": 0.512,
+          "render": 20.4115,
+          "swap": 69.7855
+        }
+      }
+    },
+    "passChecks": true,
+    "wake": "Activity wake companion launches: 0",
+    "solo": [
+      "Auto R3 from solo: first request Activity 7 (expected Activity 7)",
+      "Activity-first R3 from solo: first request Activity 7 (expected Activity 7)"
+    ],
+    "observation": "Main recovered and reattached twice with the foreground assertions intact. PID 5275 handled detached R3, empty retry and next Presentation on 6. Two duplicate Companion finish warnings, two Settings and three wake lock timeout warnings. No crash, ANR or failed foreground check."
+  },
+  "mainBuild": {
+    "id": 18269815198,
+    "run_id": 52818164577,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "8a547907a813442252297cd2f1e5f7a1d5b6e36c048facda91505fab0e64363e",
+    "bytes": 6873290
+  },
+  "mainUnsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12103230,
+    "sha256": "5dab9805b9ad7141d385bf3d539c9c7491d1c3f4ec2d24734bb927f5486eb4af",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.22",
+    "versionCode": 28,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "442fc7c78b74a90baba948f92c6205b665cfa9f59e8f871f6f53c2da66767864",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "8ab385a04e0756402bc7c14ce8efd71f16baeb45491e9bf9bdb6f570e0da6ef2",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  },
+  "comparison": "All five payload entries, including compression, match. Only DOS and extended ZIP timestamps differ in the entire unsigned archives."
 }
