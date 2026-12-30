@@ -14,7 +14,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 or 0.5.9?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.11?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -86,6 +86,18 @@ If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox 
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](../upstream.md#torbox-transfers).
 
+### Older My files downloads
+
+**Planned for 0.5.12.** This applies only to unfinished **TorBox → My files** jobs created before 0.5.12. Completed files stay available in **Library**. Direct HTTPS and catalog downloads, including cached TorBox packs, keep their usual recovery steps.
+
+Older jobs recorded a local filename that could match several different remote names. You may see **Old TorBox selection. Refresh My files and select again.** The app keeps the partial file and its resume information, but neither automatic retry nor **Resume** can continue that job.
+
+1. Open **Settings → TorBox → My files → Refresh**.
+2. Select the ready file again. If the list changes while you select it, wait for the new row and select again.
+3. Check the original filename, size, torrent ID and file ID. **Save as** shows the local name when it differs. Choose **Download** only after reviewing the details.
+
+The new job starts from the beginning and needs space alongside the old partial. You can keep the old job in **Downloads** until you decide to cancel it. [How the app checks file identity](../upstream.md#torbox-transfers).
+
 ## Using two screens
 
 Dual screen is experimental on the AYN Thor. Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
@@ -103,6 +115,8 @@ Use the buttons along the bottom of the preview if you cannot reach the controls
 Both shortcuts keep your selection, keyboard focus and typed text. Holding a stick down does not repeat the action. If you were reviewing a TorBox download or an app update, wait for the controls to reappear, check the details again and confirm separately. Neither shortcut confirms the action.
 
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
+
+**Wake recovery planned for 0.5.12** · A check while the lower panel is asleep or disconnected keeps the last working display method for that session. Wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
 **Lower screen startup in 0.5.9** · Leave **Auto** selected if the controls appear normally. If the Thor dashboard keeps covering them at launch, try these steps.
 

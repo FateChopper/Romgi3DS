@@ -131,6 +131,14 @@ impl Retry {
             Self::Working(route) | Self::Attempted(route) => Some(route.alternate()),
         }
     }
+
+    pub fn record_attempt(&mut self, attempted: Option<Route>) {
+        // A probe that finds no awake destination did not try a transport.
+        // Keep the last working or attempted route across that wake interval.
+        if let Some(route) = attempted {
+            *self = Self::Attempted(route);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -740,6 +748,50 @@ mod tests {
             assert_eq!(attempted, route.alternate());
             assert_eq!(Retry::Attempted(attempted).next(true, false), Some(route));
             assert_eq!(Retry::Attempted(attempted).next(false, false), Some(route));
+        }
+    }
+
+    #[test]
+    fn empty_wake_probe_preserves_last_working_or_attempted_route() {
+        let panel = Display {
+            id: 9,
+            width: 1240,
+            height: 1080,
+        };
+        for route in [Route::Activity, Route::Presentation] {
+            for activity_first in [false, true] {
+                for (mut retry, next) in [
+                    (Retry::Working(route), route),
+                    (Retry::Attempted(route), route.alternate()),
+                ] {
+                    assert_eq!(retry.next(false, activity_first), Some(next));
+                    // The display may still be asleep or have disappeared from
+                    // Android's eligible candidates. No transport is invoked.
+                    retry.record_attempt(launch_candidates(
+                        [],
+                        next == Route::Presentation,
+                        false,
+                        |_, _| -> Result<bool, ()> {
+                            panic!("a sleeping display is not a launch candidate");
+                        },
+                    ));
+                    assert_eq!(retry.next(false, activity_first), Some(next));
+                    // Once the display wakes, a real attempt can consume the
+                    // route while a first frame is still unconfirmed.
+                    let mut calls = Vec::new();
+                    retry.record_attempt(launch_candidates(
+                        [panel],
+                        next == Route::Presentation,
+                        false,
+                        |_, actual| {
+                            calls.push(actual);
+                            Ok::<_, ()>(true)
+                        },
+                    ));
+                    assert_eq!(calls, [next]);
+                    assert_eq!(retry.next(false, activity_first), Some(next.alternate()));
+                }
+            }
         }
     }
 

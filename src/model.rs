@@ -180,6 +180,15 @@ pub struct Row {
     pub art: String,
     pub action: Action,
 }
+
+/// A positional action describes where an item is, not which item was
+/// rendered. Keep an exact identity only for the visible index-based rows.
+#[derive(PartialEq, Eq)]
+pub(crate) enum RowIdentity {
+    Text(String),
+    Link(crate::backend::Link),
+}
+
 impl Row {
     fn new(label: impl Into<String>, hint: impl Into<String>, icon: usize, action: Action) -> Self {
         Self {
@@ -415,6 +424,33 @@ impl Model {
                 items,
             }
         })
+    }
+
+    pub(crate) fn row_identity(&self, action: Action) -> Option<RowIdentity> {
+        use Action::*;
+        let b = &self.backend;
+        let text = match action {
+            Platform(i) => i.checked_sub(1).and_then(|i| b.platforms.get(i)),
+            Region(i) => i.checked_sub(1).and_then(|i| b.regions.get(i)),
+            Open(i) => (if self.route == Route::Favorite {
+                &self.prefs.stars
+            } else {
+                &b.games
+            })
+            .get(i)
+            .map(|game| &game.slug),
+            Catalog(CatalogAction::Select(i)) => b.catalogs.get(i),
+            Catalog(CatalogAction::Filter(i)) => i
+                .checked_sub(1)
+                .and_then(|i| b.sources.get(i))
+                .map(|source| &source.id),
+            Link(i) => return b.links.get(i).cloned().map(RowIdentity::Link),
+            Cloud(TorBoxAction::Select(i)) => {
+                return b.account.files.get(i).cloned().map(RowIdentity::Link)
+            }
+            _ => None,
+        };
+        text.cloned().map(RowIdentity::Text)
     }
 
     fn large_window(&self, first: usize, cursor: usize, count: usize) -> Option<RowWindow> {
@@ -1407,6 +1443,203 @@ mod tests {
     }
 
     #[test]
+    fn picker_rejects_replaced_catalog_rows_until_redraw() {
+        use crate::view::View;
+        use std::time::{Duration, Instant};
+        let mut m = fixture();
+        let path = m.root.join("fixture.db");
+        let db = rusqlite::Connection::open(&path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE entries(slug TEXT PRIMARY KEY, title TEXT, platform TEXT, boxart_url TEXT);
+             CREATE TABLE regions(id INTEGER PRIMARY KEY, name TEXT);
+             CREATE TABLE regions_entries(entry TEXT, region INTEGER);
+             CREATE TABLE sources(id TEXT PRIMARY KEY, auth_required INTEGER);
+             CREATE TABLE links(entry TEXT, name TEXT, url TEXT, filename TEXT, size INTEGER,
+                 source_id TEXT, requires_auth INTEGER, torrent_infohash TEXT, type TEXT, format TEXT);
+             INSERT INTO entries VALUES('a','Sample','gb',NULL);
+             INSERT INTO regions VALUES(1,'EU');
+             INSERT INTO regions_entries VALUES('a',1);",
+        )
+        .unwrap();
+        let wait = |m: &mut Model| {
+            let end = Instant::now() + Duration::from_secs(8);
+            while m.backend.loading || m.backend.busy {
+                assert!(Instant::now() < end, "timeout: {}", m.backend.status);
+                m.poll();
+                std::thread::sleep(Duration::from_millis(3));
+            }
+            assert!(!m.backend.catalog_error, "{}", m.backend.status);
+        };
+        let address = path.to_string_lossy().into_owned();
+        m.backend.refresh(address.clone());
+        wait(&mut m);
+        let ctx = egui::Context::default();
+        let (mut view, mut hero) = (View::new(&ctx), View::new(&ctx));
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let draw = |view: &mut View, m: &mut Model, role| {
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, role, rect, 1.);
+            });
+        };
+        for (route, old, new, action, statement) in [
+            (
+                Route::Platform,
+                "gb",
+                "gba",
+                Action::Platform(1),
+                "UPDATE entries SET platform='gba'",
+            ),
+            (
+                Route::Region,
+                "EU",
+                "US",
+                Action::Region(1),
+                "UPDATE regions SET name='US'",
+            ),
+        ] {
+            db.execute_batch(statement).unwrap();
+            // Start the refreshed copy via the same review action as the UI,
+            // then browse its previous system/region choices during import.
+            m.review_catalog(address.clone(), None);
+            m.act(Action::Catalog(CatalogAction::Install));
+            assert!(m.backend.loading);
+            m.input(Key::Home);
+            m.act(Action::Go(Route::Browse));
+            m.input(Key::Down);
+            if route == Route::Region {
+                m.input(Key::Down);
+            }
+            m.input(Key::Ok);
+            assert_eq!(m.route, route);
+            assert_eq!(m.rows()[1].label, old);
+            assert_eq!(m.rows()[1].action, action);
+            m.input(Key::Down);
+            draw(&mut view, &mut m, Role::Solo);
+            draw(&mut hero, &mut m, Role::Hero);
+            let serial = m.serial;
+            // The import can complete before the next panel frame dispatches
+            // a touch on the old row. Its index-bearing action is unchanged.
+            wait(&mut m);
+            assert_eq!(m.serial, serial);
+            assert_eq!(m.rows()[1].label, new);
+            assert_eq!(m.rows()[1].action, action);
+            let tap = Key::Tap(450., 280.);
+            view.input(&mut m, &[tap], 1., 1.);
+            assert_eq!(m.route, route, "stale {old} tap selected {new}");
+            view.input(&mut m, &[Key::Ok], 1., 1.01);
+            assert_eq!(m.route, route, "stale {old} controller selected {new}");
+            hero.input(&mut m, &[Key::Submit], 1., 1.02);
+            assert_eq!(m.route, route, "stale {old} hero controller selected {new}");
+            draw(&mut view, &mut m, Role::Solo);
+            if route == Route::Platform {
+                view.input(&mut m, &[tap], 1., 1.1);
+            } else {
+                // A new D-pad selection and acceptance can share a batch.
+                view.input(&mut m, &[Key::Up], 1., 1.1);
+                draw(&mut view, &mut m, Role::Solo);
+                view.input(&mut m, &[Key::Down, Key::Ok], 1., 1.2);
+            }
+            assert_eq!(m.route, Route::Browse);
+            assert_eq!(
+                if route == Route::Platform {
+                    &m.platform
+                } else {
+                    &m.region
+                },
+                new
+            );
+            wait(&mut m);
+        }
+    }
+
+    #[test]
+    fn cloud_picker_rejects_a_replaced_same_name_and_size_row() {
+        use crate::{
+            backend::{Link, Target},
+            view::View,
+        };
+        let mut m = fixture();
+        // Simulate the account's published result only: the worker has no
+        // saved key, and neither provider nor download is ever requested.
+        m.backend.account.connected = true;
+        m.backend.account.busy = false;
+        let old = Link {
+            target: Some(Target::Cloud {
+                torrent: 1,
+                file: 2,
+                remote_name: Some("sample.zip".into()),
+            }),
+            name: "sample.zip".into(),
+            filename: "sample.zip".into(),
+            size: 6,
+            ..Link::default()
+        };
+        let new = Link {
+            target: Some(Target::Cloud {
+                torrent: 3,
+                file: 4,
+                remote_name: Some("sample.zip".into()),
+            }),
+            ..old.clone()
+        };
+        m.backend.account.files = vec![old];
+        m.go(Route::TorBoxFiles);
+        m.input(Key::Down);
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let draw = |view: &mut View, m: &mut Model| {
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, Role::Solo, rect, 1.);
+            });
+        };
+        draw(&mut view, &mut m);
+        let action = m.rows()[1].action;
+        m.backend.account.files = vec![new.clone()];
+        assert_eq!(m.rows()[1].action, action);
+        let tap = Key::Tap(450., 315.);
+        let footer = Key::Tap(815., 569.);
+        view.input(&mut m, &[tap, footer, Key::Ok, Key::Submit], 1., 1.);
+        assert_eq!(m.route, Route::TorBoxFiles);
+        assert!(m.cloud.pending.is_none());
+        draw(&mut view, &mut m);
+        view.input(&mut m, &[tap], 1., 1.1);
+        assert_eq!(m.route, Route::TorBoxReview);
+        assert_eq!(m.cloud.pending.as_ref().map(|(_, link)| link), Some(&new));
+        assert!(m.backend.jobs.is_empty());
+    }
+
+    #[test]
+    fn download_progress_does_not_invalidate_a_visible_job_tap() {
+        use crate::{backend::Job, view::View};
+        let mut m = fixture();
+        m.backend.jobs = vec![Job {
+            id: 8,
+            game: Game {
+                title: "Synthetic job".into(),
+                ..Game::default()
+            },
+            link: Default::default(),
+            done: 3,
+            total: 6,
+            state: State::Downloading,
+            error: String::new(),
+            filing: None,
+            path: m.root.join("sample.zip"),
+        }];
+        m.go(Route::Downloads);
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            view.draw(ctx, &mut m, Role::Solo, rect, 1.);
+        });
+        m.backend.jobs[0].done = 4;
+        view.input(&mut m, &[Key::Tap(450., 200.)], 1., 1.);
+        assert_eq!((m.route, m.job), (Route::Transfer, 8));
+    }
+
+    #[test]
     fn failed_cancel_is_visible_and_retry_clears_the_error() {
         use crate::{
             backend::{Job, Link},
@@ -1811,9 +2044,11 @@ mod tests {
         assert_eq!(m.backend.jobs[0].filing, Some(44));
         assert_eq!(m.rows()[1].action, Action::Nothing);
         m.backend.jobs[0].filing = None;
+        m.backend.jobs[0].link.name = "game.gba".into();
         m.backend.jobs[0].link.target = Some(crate::backend::Target::Cloud {
             torrent: 1,
             file: 2,
+            remote_name: Some("game.gba".into()),
         });
         assert_eq!(m.rows().len(), 1);
         assert_eq!(m.rows()[0].action, Action::Export);

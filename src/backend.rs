@@ -43,8 +43,18 @@ type Keys = Arc<std::sync::RwLock<Option<String>>>;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub(crate) enum Target {
-    Catalog { hash: String, path: String },
-    Cloud { torrent: u64, file: u64 },
+    Catalog {
+        hash: String,
+        path: String,
+    },
+    Cloud {
+        torrent: u64,
+        file: u64,
+        // Old queue records stored only a sanitized filename. Never infer
+        // that it was the exact remote leaf, even if it matches today.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        remote_name: Option<String>,
+    },
 }
 mod queue;
 pub use catalog::{belongs_to, preview, Manifest, SourceInfo};

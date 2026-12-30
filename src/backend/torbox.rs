@@ -12,6 +12,7 @@ const INVALID: &str = "Unexpected reply from TorBox.";
 const NOT_READY: &str = "File unavailable on TorBox. Try again later.";
 const NO_MATCH: &str = "No unique TorBox file matches this catalog entry.";
 const NOT_CACHED: &str = "Not in the TorBox cache. Nothing was added.";
+pub(super) const LEGACY_CLOUD: &str = "Old TorBox selection. Refresh My files and select again.";
 type Reply<T> = Result<T, &'static str>;
 
 #[derive(Clone, Debug)]
@@ -72,8 +73,12 @@ struct Member {
 }
 
 impl Member {
-    fn filename(&self) -> Option<String> {
-        queue::valid_filename(self.name.rsplit(['/', '\\']).next()?)
+    fn filename(&self) -> Option<&str> {
+        // Keep the exact remote leaf for cloud retries. Local filename
+        // sanitization is lossy (e.g. "a!.zip" and "a?.zip" -> "a.zip").
+        // Account links separately derive the safe local destination.
+        let name = self.name.rsplit(['/', '\\']).next()?;
+        valid_cloud_name(name).map(|_| name)
     }
 
     fn usable(&self) -> bool {
@@ -81,6 +86,20 @@ impl Member {
             && self.zipped != Some(true)
             && (1..=queue::MAX_GAME).contains(&self.size)
     }
+}
+
+// Validate the exact remote leaf and return its safe local filename. Both
+// provider replies and persisted verified selections use the same policy.
+pub(super) fn valid_cloud_name(name: &str) -> Option<String> {
+    if name.len() > 512
+        || name.chars().any(|c| {
+            matches!(c, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{206f}')
+        })
+    {
+        // The original leaf is also displayed; don't admit bidi controls.
+        return None;
+    }
+    queue::valid_filename(name)
 }
 
 impl Torrent {
@@ -256,7 +275,7 @@ impl<'a> Client<'a> {
                 }
                 if let Some(name) = member.filename() {
                     files.push(CloudFile {
-                        name,
+                        name: name.to_owned(),
                         size: member.size,
                         torrent: torrent.id,
                         file: member.id,
@@ -343,10 +362,18 @@ impl<'a> Client<'a> {
         cancelled: &dyn Fn() -> bool,
     ) -> Reply<String> {
         let (torrent, file) = match target {
-            Target::Cloud { torrent, file } => {
+            Target::Cloud {
+                torrent,
+                file,
+                remote_name,
+            } => {
+                let expected = remote_name.as_deref().ok_or(LEGACY_CLOUD)?;
+                if expected != name || valid_cloud_name(expected).is_none() {
+                    return Err(NO_MATCH);
+                }
                 // A paused job can outlive the account listing that created it.
                 let item = self.item(*torrent, cancelled)?;
-                if item.check_member(*file, size)?.filename().as_deref() != Some(name) {
+                if item.check_member(*file, size)?.filename() != Some(expected) {
                     return Err(NO_MATCH);
                 }
                 (*torrent, *file)
@@ -457,6 +484,53 @@ mod tests {
     }
 
     #[test]
+    fn legacy_cloud_name_cannot_be_an_exact_identity() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        };
+        // Old jobs persisted only the ID pair and a sanitized local leaf.
+        // For example, sample!.zip could become sample.zip; after a rename
+        // to the literal sanitized leaf even an exact comparison is unsafe.
+        let legacy: Target = serde_json::from_value(json!({
+            "Cloud":{"torrent": 13, "file": 0}
+        }))
+        .unwrap();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let counter = requests.clone();
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    mock(req, next)
+                })
+                .build()
+                .into(),
+        };
+        assert_eq!(
+            client.resolve(&legacy, 6, "sample.zip", &|| false),
+            Err("Old TorBox selection. Refresh My files and select again.")
+        );
+        assert_eq!(requests.load(Ordering::SeqCst), 0);
+
+        let fresh: Target = serde_json::from_value(json!({
+            "Cloud":{"torrent":13,"file":0,"remote_name":"sample.zip"}
+        }))
+        .unwrap();
+        assert_eq!(
+            client.resolve(&fresh, 6, "sample.zip", &|| false),
+            Ok(LINK.into())
+        );
+        assert_eq!(requests.load(Ordering::SeqCst), 2);
+        assert_eq!(
+            client.resolve(&fresh, 6, "renamed.zip", &|| false),
+            Err(NO_MATCH)
+        );
+        assert_eq!(requests.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
     fn cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe() {
         let http = Agent::config_builder()
             .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
@@ -493,6 +567,7 @@ mod tests {
         let target = Target::Cloud {
             torrent: item.torrent,
             file: item.file,
+            remote_name: Some(item.name.clone()),
         };
         assert_eq!(
             client.resolve(&target, item.size, &item.name, &|| false),
@@ -523,6 +598,7 @@ mod tests {
             Target::Cloud {
                 torrent: 13,
                 file: 0,
+                remote_name: Some("sample.zip".into()),
             },
         ] {
             let requests = Arc::new(AtomicUsize::new(0));
@@ -569,6 +645,7 @@ mod tests {
         let renamed = Target::Cloud {
             torrent: 13,
             file: 0,
+            remote_name: Some("previous.zip".into()),
         };
         assert_eq!(
             client.resolve(&renamed, 6, "previous.zip", &|| false),
@@ -580,12 +657,106 @@ mod tests {
             (9, 24, NO_MATCH),  // archive assembled by TorBox
             (11, 6, NOT_READY), // removed
         ] {
-            let target = Target::Cloud { torrent: 13, file };
+            let target = Target::Cloud {
+                torrent: 13,
+                file,
+                remote_name: Some("sample.zip".into()),
+            };
             assert_eq!(
                 client.resolve(&target, size, "sample.zip", &|| false),
                 Err(error)
             );
         }
+    }
+
+    #[test]
+    fn cloud_retry_rejects_renames_hidden_by_local_filename_sanitization() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        };
+        let links = Arc::new(AtomicUsize::new(0));
+        let counter = links.clone();
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(move |req: Request<SendBody>, _: MiddlewareNext| {
+                    let mut item = pack();
+                    let data = match req.uri().path() {
+                        "/v1/api/torrents/mylist" => {
+                            item["files"][1]["name"] = json!("Pack/fr/sample!.zip");
+                            json!([item])
+                        }
+                        "/v1/api/torrents/myitem" => {
+                            assert_eq!(req.uri().query(), Some("id=13&bypass_cache=true"));
+                            item["files"][1]["name"] = json!("Pack/fr/sample?.zip");
+                            item
+                        }
+                        "/v1/api/torrents/requestdl" => {
+                            counter.fetch_add(1, Ordering::SeqCst);
+                            json!(LINK)
+                        }
+                        _ => panic!("Unexpected TorBox endpoint"),
+                    };
+                    response(200, json!({"success": true, "data": data}))
+                })
+                .build()
+                .into(),
+        };
+        let files = client.files().unwrap();
+        let item = files.iter().find(|f| f.file == 0).unwrap();
+        let target = Target::Cloud {
+            torrent: item.torrent,
+            file: item.file,
+            remote_name: Some(item.name.clone()),
+        };
+        assert_eq!(
+            client.resolve(&target, item.size, &item.name, &|| false),
+            Err(NO_MATCH)
+        );
+        assert_eq!(links.load(Ordering::SeqCst), 0);
+        assert_eq!(item.name, "sample!.zip");
+        // A legacy job stored only the sanitized name; it must fail closed.
+        let legacy = Target::Cloud {
+            torrent: item.torrent,
+            file: item.file,
+            remote_name: None,
+        };
+        assert_eq!(
+            client.resolve(&legacy, item.size, "sample.zip", &|| false),
+            Err(LEGACY_CLOUD)
+        );
+        assert_eq!(links.load(Ordering::SeqCst), 0);
+        // A freshly selected, unchanged exact name still resolves normally.
+        let fresh = Target::Cloud {
+            torrent: item.torrent,
+            file: item.file,
+            remote_name: Some("sample?.zip".into()),
+        };
+        assert_eq!(
+            client.resolve(&fresh, item.size, "sample?.zip", &|| false),
+            Ok(LINK.into())
+        );
+        assert_eq!(links.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn cloud_remote_leaf_is_bounded_and_display_safe() {
+        let mut item: Torrent = serde_json::from_value(pack()).unwrap();
+        let file = &mut item.files.as_mut().unwrap()[0];
+        for unsafe_name in [
+            "sample\n.zip".to_owned(),
+            "sample\u{202e}.zip".to_owned(),
+            "sample\u{2067}.zip".to_owned(),
+            format!("sample{}.zip", "!".repeat(512)),
+        ] {
+            file.name = format!("Pack/{unsafe_name}");
+            assert_eq!(file.filename(), None);
+        }
+        file.name = "Pack/fr/sample!.zip".into();
+        assert_eq!(file.filename(), Some("sample!.zip"));
+        file.name = "Pack\\fr\\sample?.zip".into();
+        assert_eq!(file.filename(), Some("sample?.zip"));
     }
 
     #[test]

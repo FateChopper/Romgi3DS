@@ -29,6 +29,14 @@ The 0.5.11 queue test blocks ledger publication during cancellation and checks t
 
 The catalog recovery source uses a hard-link staging marker for future interrupted publication of private numbered databases. On startup it checks the saved registry (or its confirmed absence) and file identity before removing an unpublished candidate. Registered files, unmarked numbered copies and candidates without verified identity are preserved by this cleanup. Regression fixtures cover interrupted first imports and refreshes, the failed registry save path, and files that must not be deleted.
 
+### Pending 0.5.12 checks
+
+The source targets Android version code **18**. The download and release evidence on this page refer to **0.5.11** unless another version is named.
+
+- Display tests check that a probe with no eligible panel preserves the last working method or the last actual attempt. A failed launch can still switch methods on retry.
+- Input tests replace a visible catalog filter or cloud file at the same list position. A previous tap or focused confirmation must not activate its replacement before redraw. Progress updates alone must leave a download selectable.
+- Synthetic TorBox replies change the punctuation in a remote filename while keeping the local name unchanged. The client must stop before requesting a link. Queue fixtures cover [older My files jobs](guide.md#older-my-files-downloads), including preservation of partial bytes, validators and completed copies.
+
 ### Switch and ROMs folder checks
 
 The offline tests cover the three [Switch imports](../upstream.md#nintendo-switch-catalogs), cancellation before download, catalog refresh, system aliases and the absence of downloadable files. Queue tests cover one copy at a time, restart recovery for the same folder and explicit retries. They also check that connecting a new folder leaves older games alone.
@@ -138,6 +146,8 @@ The 0.5.9 test selects **Activity first** and checks that the current Presentati
 The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the lower panel still attached. The Presentation must close and stay closed through a retry interval, with the main activity still on top. From one screen, **R3** (`KEYCODE_BUTTON_THUMBR`) must produce a fresh frame and a visible app window on the same lower display. Compare `thor-l3-single.png` and `thor-r3-reconnect.png` with `log.txt` under `captures/device/`.
 
 The 0.5.11 device script also checks that a non-Thor-sized simulated display stays on the Activity route after automatic recovery and reattachment, that a linked Activity can switch to Presentation with **R3**, and that recovery from **L3** to **R3** stays on a visible lower window beyond a retry interval. It checks display IDs, top activities or Presentation windows, and launch/frame counts separately. The Android 13 emulator checks passed on the reviewed release commit. [See the review and device evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.11.md).
+
+The pending **0.5.12** script removes the simulated 1240 × 1080 display after Activity recovery. It checks that only display 0 remains, waits 13 seconds, then reattaches the panel without restarting Romgi3Ds. The new display ID may differ. The script requires one fresh companion launch, a new frame and a topmost Activity that stays visible through another retry interval, with no new Presentation frames or errors. Compare `thor-detached.png` and `thor-reattached.png` with the device log. This exercises emulator reconnection. Physical Thor wake and dashboard visibility still need testing.
 
 ### Manual folder checks on Android
 

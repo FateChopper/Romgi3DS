@@ -58,6 +58,25 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 }
 
 impl Job {
+    pub(crate) fn same_download(&self, link: &Link) -> bool {
+        if self.link.url == link.url && self.link.target == link.target {
+            return true;
+        }
+        // A fresh exact selection may replace an ambiguous *incomplete*
+        // legacy job without discarding its partial. But do not re-download
+        // an existing complete legacy file with the same IDs, destination and size.
+        self.state == State::Complete
+            && self.link.filename == link.filename
+            && self.link.size == link.size
+            && matches!(
+                (&self.link.target, &link.target),
+                (
+                    Some(Target::Cloud { torrent: old_torrent, file: old_file, remote_name: None }),
+                    Some(Target::Cloud { torrent, file, remote_name: Some(_) })
+                ) if old_torrent == torrent && old_file == file
+            )
+    }
+
     // My files can contain arbitrary account documents. Only catalog games
     // with an identifiable system and a supported ROM, image or archive can
     // leave private storage here. Android resolves the exact system aliases.
@@ -108,6 +127,16 @@ impl Job {
     }
 }
 
+fn legacy_cloud_selection(link: &Link) -> bool {
+    matches!(
+        link.target,
+        Some(Target::Cloud {
+            remote_name: None,
+            ..
+        })
+    )
+}
+
 /// A durable job has either a public HTTPS URL or a stable TorBox reference.
 /// Never accept both, even when reloading an existing queue.
 pub(crate) fn validated(mut link: Link) -> Option<Link> {
@@ -131,6 +160,24 @@ pub(crate) fn validated(mut link: Link) -> Option<Link> {
             }
             hash.make_ascii_lowercase();
             link.filename = path.rsplit('/').next()?.to_owned();
+        } else if let Target::Cloud { remote_name, .. } = target {
+            // Old records contain only the sanitized leaf; preserve them but
+            // never infer that it was the exact remote name. For new records,
+            // bind the displayed name and local destination to that exact leaf.
+            let local = if let Some(name) = remote_name {
+                if *name != link.name {
+                    return None;
+                }
+                torbox::valid_cloud_name(name)?
+            } else {
+                if !link.name.is_empty() && link.name != link.filename {
+                    return None;
+                }
+                valid_filename(&link.filename)?
+            };
+            if local != link.filename {
+                return None;
+            }
         }
     } else {
         let url = https(&link.url)?;
@@ -244,6 +291,14 @@ fn restore(root: &Path) -> io::Result<Vec<Job>> {
             .metadata()
             .map(|m| m.len())
             .unwrap_or_default();
+        // Old cloud jobs have no exact-name provenance. A complete private
+        // file was reconciled above; leave all incomplete bytes and their
+        // validator untouched, but require a new explicit selection.
+        if legacy_cloud_selection(&job.link) {
+            job.state = State::Failed;
+            job.error = torbox::LEGACY_CLOUD.into();
+            continue;
+        }
         match job.state {
             State::Downloading => job.state = State::Queued,
             State::Complete => {
@@ -378,15 +433,15 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     ));
                     continue;
                 };
+                if legacy_cloud_selection(&link) {
+                    let _ = queue.tx.send(Notice::Status(torbox::LEGACY_CLOUD.into()));
+                    continue;
+                }
                 if link.target.is_some() && !queue.connected() {
                     let _ = queue.tx.send(Notice::Status(CONNECT.into()));
                     continue;
                 }
-                if queue
-                    .jobs
-                    .iter()
-                    .any(|j| j.link.url == link.url && j.link.target == link.target)
-                {
+                if queue.jobs.iter().any(|j| j.same_download(&link)) {
                     let _ = queue
                         .tx
                         .send(Notice::Status("Already in Downloads or Library.".into()));
@@ -444,6 +499,10 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     .iter_mut()
                     .find(|j| j.id == id && matches!(j.state, State::Paused | State::Failed))
                 {
+                    if legacy_cloud_selection(&job.link) {
+                        let _ = queue.tx.send(Notice::Status(torbox::LEGACY_CLOUD.into()));
+                        continue;
+                    }
                     if job.link.target.is_some() && !connected {
                         let _ = queue.tx.send(Notice::Status(CONNECT.into()));
                         continue;
@@ -1342,11 +1401,202 @@ mod tests {
 
     fn cloud(file: u64) -> Link {
         Link {
-            target: Some(Target::Cloud { torrent: 10, file }),
+            target: Some(Target::Cloud {
+                torrent: 10,
+                file,
+                remote_name: Some("data.zip".into()),
+            }),
+            name: "data.zip".into(),
             filename: "data.zip".into(),
             size: 6,
             ..Link::default()
         }
+    }
+
+    fn legacy_cloud(file: u64) -> Link {
+        serde_json::from_value(serde_json::json!({
+            "target": {"Cloud": {"torrent": 10, "file": file}},
+            "name": "data.zip",
+            "filename": "data.zip",
+            "url": "",
+            "size": 6,
+        }))
+        .unwrap()
+    }
+
+    fn verified_cloud(file: u64, raw: &str) -> Link {
+        let mut link = serde_json::to_value(legacy_cloud(file)).unwrap();
+        link["target"]["Cloud"]["remote_name"] = serde_json::json!(raw);
+        link["name"] = serde_json::json!(raw);
+        serde_json::from_value(link).unwrap()
+    }
+
+    #[test]
+    fn cloud_queue_validates_persisted_name_binding() {
+        let fresh = verified_cloud(0, "data!.zip");
+        assert_eq!(validated(fresh.clone()), Some(fresh.clone()));
+        for link in [
+            Link {
+                name: "data?.zip".into(),
+                ..fresh.clone()
+            },
+            Link {
+                filename: "other.zip".into(),
+                ..fresh.clone()
+            },
+            Link {
+                filename: "data?.zip".into(),
+                ..fresh.clone()
+            },
+            verified_cloud(0, "data\u{202e}.zip"),
+            verified_cloud(0, "../data.zip"),
+            Link {
+                name: "bad\nname.zip".into(),
+                ..legacy_cloud(0)
+            },
+        ] {
+            assert!(validated(link).is_none());
+        }
+        assert!(validated(legacy_cloud(0)).is_some());
+    }
+
+    #[test]
+    fn legacy_cloud_queue_keeps_partial_and_complete_jobs() {
+        let folder = Folder::new();
+        let mut jobs = Vec::new();
+        for (file, id, state) in [
+            (0, 8, State::Downloading),
+            (1, 9, State::Paused),
+            (2, 10, State::Complete),
+        ] {
+            let mut job = fixture(&folder.0);
+            job.id = id;
+            job.link = legacy_cloud(file);
+            job.state = state;
+            job.path = destination(&folder.0, &job);
+            fs::create_dir_all(job.path.parent().unwrap()).unwrap();
+            if state == State::Complete {
+                fs::write(&job.path, b"abcdef").unwrap();
+            } else {
+                fs::write(partial(&job.path), b"abc").unwrap();
+                fs::write(validator(&job.path), b"\"01234567\"").unwrap();
+            }
+            jobs.push(job);
+        }
+        let mut paused = fixture(&folder.0);
+        paused.id = 11;
+        paused.link = verified_cloud(3, "data!.zip");
+        paused.state = State::Paused;
+        paused.path = destination(&folder.0, &paused);
+        fs::create_dir_all(paused.path.parent().unwrap()).unwrap();
+        fs::write(partial(&paused.path), b"123").unwrap();
+        jobs.push(paused);
+        save_queue(&folder.0, &jobs, MAX_QUEUE_BYTES).unwrap();
+        let path = folder.0.join("queue.json");
+        let old_ledger = fs::read(&path).unwrap();
+        let restored = restore(&folder.0).unwrap();
+        assert_eq!(restored.len(), 4);
+        for job in &restored[..2] {
+            assert_eq!(job.state, State::Failed);
+            assert_eq!(
+                job.error,
+                "Old TorBox selection. Refresh My files and select again."
+            );
+            assert_eq!((job.done, job.total), (3, 6));
+            assert_eq!(fs::read(partial(&job.path)).unwrap(), b"abc");
+            assert_eq!(fs::read(validator(&job.path)).unwrap(), b"\"01234567\"");
+            assert!(!serde_json::to_string(&job.link)
+                .unwrap()
+                .contains("remote_name"));
+        }
+        assert_eq!(restored[2].state, State::Complete);
+        assert_eq!((restored[2].done, restored[2].total), (6, 6));
+        assert_eq!(fs::read(&restored[2].path).unwrap(), b"abcdef");
+        assert_eq!(restored[3].state, State::Paused);
+        assert_eq!(fs::read(partial(&restored[3].path)).unwrap(), b"123");
+        assert_eq!(fs::read(&path).unwrap(), old_ledger);
+
+        // Reserve both worker slots. No provider request, cached transfer,
+        // or real download can start; only actions and durable state execute.
+        let active = [100_u64, 101].map(|id| {
+            (
+                id,
+                Slot {
+                    stopped: Arc::new(AtomicBool::new(false)),
+                    path: folder.0.join(format!("reserved-{id}")),
+                },
+            )
+        });
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        let mut queue = Queue {
+            root: folder.0.clone(),
+            jobs: restored,
+            active: HashMap::from(active),
+            tx,
+            replies: cmd.clone(),
+            http: http(),
+            keys: Arc::new(std::sync::RwLock::new(Some("synthetic-test-key".into()))),
+            filing_selection: None,
+            copying: None,
+        };
+        cmd.send(Action::Resume(8)).unwrap();
+        cmd.send(Action::Add(Game::default(), Box::new(legacy_cloud(4))))
+            .unwrap();
+        cmd.send(Action::Add(
+            Game::default(),
+            Box::new(verified_cloud(0, "data!.zip")),
+        ))
+        .unwrap();
+        // Fresh identical selection is blocked. An already completed legacy
+        // job with the same IDs, destination and size is also not redownloaded.
+        cmd.send(Action::Add(
+            Game::default(),
+            Box::new(verified_cloud(0, "data!.zip")),
+        ))
+        .unwrap();
+        cmd.send(Action::Add(
+            Game::default(),
+            Box::new(verified_cloud(2, "data.zip")),
+        ))
+        .unwrap();
+        cmd.send(Action::Disconnect).unwrap();
+        cmd.send(Action::Stop).unwrap();
+        dispatch(&mut queue, actions);
+        let status: Vec<_> = rx
+            .try_iter()
+            .filter_map(|n| match n {
+                Notice::Status(text) => Some(text),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(status.iter().filter(|s| s.as_str() == "Old TorBox selection. Refresh My files and select again.").count(), 2);
+        assert_eq!(
+            status
+                .iter()
+                .filter(|s| s.as_str() == "Already in Downloads or Library.")
+                .count(),
+            2
+        );
+        let restored = restore(&folder.0).unwrap();
+        assert_eq!(restored.len(), 5);
+        assert_eq!(restored[0].state, State::Failed);
+        assert_eq!(restored[1].state, State::Failed);
+        assert_eq!(restored[2].state, State::Complete);
+        assert_eq!(restored[3].state, State::Paused);
+        assert_eq!(restored[4].state, State::Paused);
+        assert_eq!(restored[4].link, verified_cloud(0, "data!.zip"));
+        assert_ne!(restored[4].path, restored[0].path);
+        assert_eq!(fs::read(partial(&restored[0].path)).unwrap(), b"abc");
+        assert_eq!(
+            fs::read(validator(&restored[0].path)).unwrap(),
+            b"\"01234567\""
+        );
+        assert_eq!(fs::read(&restored[2].path).unwrap(), b"abcdef");
+        assert!(restored[4].link.url.is_empty());
+        assert!(!fs::read_to_string(path)
+            .unwrap()
+            .contains("synthetic-test-key"));
     }
 
     #[test]

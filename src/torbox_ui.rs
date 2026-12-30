@@ -151,7 +151,7 @@ impl Model {
                     ));
                 }
                 for (i, link) in a.files.iter().enumerate().skip(start).take(PAGE) {
-                    if let Some(Target::Cloud { torrent, file }) = &link.target {
+                    if let Some(Target::Cloud { torrent, file, .. }) = &link.target {
                         rows.push(Row::new(
                             &link.name,
                             format!(
@@ -172,9 +172,26 @@ impl Model {
                 let Some((_, link)) = &self.cloud.pending else {
                     return vec![Row::new("Back", "Select a file first", 21, Back)];
                 };
-                let description = match link.target {
-                    Some(Target::Catalog { .. }) => "Adds the cached torrent to your account",
-                    _ => "Save this file from your TorBox account",
+                let description = match &link.target {
+                    Some(Target::Catalog { .. }) => {
+                        "Adds the cached torrent to your account".into()
+                    }
+                    Some(Target::Cloud {
+                        torrent,
+                        file,
+                        remote_name,
+                    }) => {
+                        let identity = format!("Torrent #{torrent}   •   File #{file}");
+                        if remote_name
+                            .as_deref()
+                            .is_some_and(|name| name != link.filename)
+                        {
+                            format!("{identity}   •   Save as {}", link.filename)
+                        } else {
+                            identity
+                        }
+                    }
+                    _ => "Save this file from your TorBox account".into(),
                 };
                 vec![
                     Row::new(
@@ -192,11 +209,18 @@ impl Model {
 
     pub fn torbox_heading(&self) -> &str {
         match self.route {
-            Route::TorBoxReview => self
-                .cloud
-                .pending
-                .as_ref()
-                .map_or("File unavailable", |(_, l)| &l.filename),
+            Route::TorBoxReview => {
+                self.cloud
+                    .pending
+                    .as_ref()
+                    .map_or("File unavailable", |(_, l)| match &l.target {
+                        Some(Target::Cloud {
+                            remote_name: Some(name),
+                            ..
+                        }) => name.as_str(),
+                        _ => &l.filename,
+                    })
+            }
             Route::TorBoxDisconnect => "Your downloaded files will stay on this device",
             _ => self.backend.account.status,
         }
@@ -211,12 +235,7 @@ impl Model {
             self.hint = self.backend.account.status.into();
             return;
         }
-        if self
-            .backend
-            .jobs
-            .iter()
-            .any(|j| j.link.target == link.target)
-        {
+        if self.backend.jobs.iter().any(|j| j.same_download(&link)) {
             self.go(Route::Downloads);
             self.hint = "Already in Downloads or Library.".into();
             return;
@@ -261,7 +280,7 @@ impl Model {
             }
             Select(i) if self.route == Route::TorBoxFiles => {
                 if let Some(link) = self.backend.account.files.get(i).cloned() {
-                    if let Some(Target::Cloud { torrent, file }) = link.target {
+                    if let Some(Target::Cloud { torrent, file, .. }) = link.target {
                         let game = Game {
                             slug: format!("torbox/{torrent}/{file}"),
                             title: link.name.clone(),
@@ -336,8 +355,9 @@ mod tests {
             target: Some(Target::Cloud {
                 torrent: 1,
                 file: 2,
+                remote_name: Some("sample.zip".into()),
             }),
-            name: "Sample".into(),
+            name: "sample.zip".into(),
             filename: "sample.zip".into(),
             size: 6,
             ..Link::default()
@@ -603,8 +623,9 @@ mod tests {
                 target: Some(Target::Cloud {
                     torrent: 27,
                     file: i as u64,
+                    remote_name: Some(format!("file{i}.zip")),
                 }),
-                name: format!("Item {i}"),
+                name: format!("file{i}.zip"),
                 filename: format!("file{i}.zip"),
                 size: 6,
                 ..Link::default()
@@ -623,5 +644,120 @@ mod tests {
         assert_eq!((m.route, m.cursor), (Route::TorBoxFiles, 2));
         assert!(m.cloud.pending.is_none() && m.backend.jobs.is_empty());
         vault::clear(&root).unwrap();
+    }
+
+    #[test]
+    fn legacy_cloud_job_allows_fresh_review_of_the_exact_remote_name() {
+        use crate::backend::{Job, State};
+        let (mut m, root) = session(false);
+        // Only populate the UI snapshots. No usable worker key, provider
+        // requests or queue operations are involved in this review test.
+        m.backend.account.connected = true;
+        let raw = "sample!.zip";
+        let local = "sample.zip";
+        let fresh = Link {
+            target: Some(Target::Cloud {
+                torrent: 7,
+                file: 9,
+                remote_name: Some(raw.into()),
+            }),
+            name: raw.into(),
+            filename: local.into(),
+            size: 6144,
+            ..Link::default()
+        };
+        let legacy = Link {
+            target: Some(Target::Cloud {
+                torrent: 7,
+                file: 9,
+                remote_name: None,
+            }),
+            name: local.into(),
+            ..fresh.clone()
+        };
+        let job = Job {
+            id: 8,
+            game: Game {
+                slug: "torbox/7/9".into(),
+                ..Game::default()
+            },
+            link: legacy.clone(),
+            done: 3,
+            total: 6144,
+            state: State::Failed,
+            error: String::new(),
+            filing: None,
+            path: root.join("sample.zip"),
+        };
+        m.backend.jobs = vec![job.clone()];
+        m.backend.account.files = vec![fresh.clone()];
+        m.go(Route::TorBoxFiles);
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!(m.route, Route::TorBoxReview);
+        assert_eq!(m.torbox_heading(), raw);
+        assert_eq!(m.cloud.pending.as_ref().map(|(_, link)| link), Some(&fresh));
+        let review = m.rows();
+        assert_eq!(review[0].label, "Download   •   6.0 KiB");
+        assert_eq!(
+            review[0].hint,
+            "Torrent #7   •   File #9   •   Save as sample.zip"
+        );
+        // Require the actual narrow solo panel to show those short strings,
+        // including both remote and local names, without clipping.
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(686., 540.));
+        let frame = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(rect),
+                ..Default::default()
+            },
+            |ctx| view.draw(ctx, &mut m, Role::Solo, rect, 1.),
+        );
+        for expected in [raw, review[0].label.as_str(), review[0].hint.as_str()] {
+            assert!(
+                frame.shapes.iter().any(|shape| {
+                    if let egui::Shape::Text(text) = &shape.shape {
+                        text.galley.text() == expected
+                            && !text.galley.elided
+                            && rect.contains_rect(text.visual_bounding_rect())
+                            && shape.clip_rect.contains_rect(text.visual_bounding_rect())
+                    } else {
+                        false
+                    }
+                }),
+                "review text not visible: {expected}"
+            );
+        }
+        m.input(Key::Back);
+        assert_eq!((m.route, m.cursor), (Route::TorBoxFiles, 1));
+        assert_eq!(m.backend.jobs.len(), 1);
+        assert_eq!(
+            (m.backend.jobs[0].done, &m.backend.jobs[0].link),
+            (3, &legacy)
+        );
+        // A legacy job that already completed still owns the same local
+        // file. The UI and worker share the completed-job duplicate policy.
+        m.backend.jobs[0].state = State::Complete;
+        m.backend.jobs[0].done = 6144;
+        m.input(Key::Ok);
+        assert_eq!(m.route, Route::Downloads);
+        assert!(m.cloud.pending.is_none());
+        assert_eq!(m.hint, "Already in Downloads or Library.");
+        m.back();
+        assert_eq!((m.route, m.cursor), (Route::TorBoxFiles, 1));
+        m.backend.jobs[0] = job.clone();
+        // The fresh target is allowed to coexist with the legacy one; a
+        // second selection of that same fresh target is still deduplicated.
+        m.backend.jobs.push(Job {
+            id: 9,
+            link: fresh,
+            ..job
+        });
+        m.input(Key::Ok);
+        assert_eq!(m.route, Route::Downloads);
+        assert!(m.cloud.pending.is_none());
+        assert_eq!(m.hint, "Already in Downloads or Library.");
     }
 }

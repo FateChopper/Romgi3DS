@@ -67,6 +67,12 @@ A favorite belongs to the catalog where you saved it. Refreshing the same addres
 
 The app encrypts the saved API key in private storage using Android Keystore. It uses TorBox’s authenticated API for account checks, listing and cached adds. TorBox requires the key as an HTTPS query parameter for its download-link request. The app disables redirects for that request and fetches the returned file separately. Saved jobs contain a torrent hash and file path or a pair of TorBox IDs. The key and temporary link stay out of the queue. See TorBox’s [authentication](https://api-docs.torbox.app/docs/authentication) and [torrent](https://api-docs.torbox.app/docs/torrents) references.
 
+### My files identity checks planned for 0.5.12
+
+Each new **My files** selection records the exact final component of the remote filename, including punctuation, alongside the torrent and file IDs. For example, `sample!.zip` and `sample?.zip` can both save as `sample.zip`. Romgi3Ds checks the original name before requesting a link on the first attempt and each retry. A change to that name blocks the transfer even if the local name, IDs and size still match.
+
+**Exception to normal queue recovery below.** Incomplete **My files** jobs saved before 0.5.12 lack this original name. They keep their partial bytes and resume validator, but cannot requeue or resume. [Refresh and select again](docs/guide.md#older-my-files-downloads) to start a separate download from zero. Completed Library files, catalog packs and direct downloads are unaffected.
+
 ## Download queue
 
 Up to **two files** can transfer at once. The limit is **128 GiB per file**. Catalog addresses and direct HTTPS URLs are stored on the device, so keep credentials and tokens out of these addresses.

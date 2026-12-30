@@ -20,6 +20,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#planned-for-0512">Planned for 0.5.12</a> &nbsp;·&nbsp;
   <a href="#new-in-0511">New in 0.5.11</a> &nbsp;·&nbsp;
   <a href="#new-in-0510">New in 0.5.10</a> &nbsp;·&nbsp;
   <a href="docs/build.md">Build</a>
@@ -76,6 +77,16 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## Planned for 0.5.12
+
+The download above is still **0.5.11**. These changes are under review.
+
+- **Lower screen after sleep.** If the second display disappears, Romgi3Ds remembers how it last connected during that session. It can try that method again when the panel wakes. Visibility on a physical AYN Thor remains unverified.
+- **Refreshed lists.** If a catalog or TorBox entry changes under your finger or controller focus, wait for the new row to appear and select it again.
+- **TorBox → My files.** Review the original filename, torrent and file IDs, and **Save as** if the local name differs. A rename that only changes punctuation can now block a retry.
+
+**Have an unfinished My files download?** Older jobs lack the exact remote filename. After updating, [refresh and select the file again](docs/guide.md#older-my-files-downloads) to start fresh. The old partial stays separate. Completed files stay in Library.
 
 ## New in 0.5.11
 

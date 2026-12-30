@@ -929,7 +929,7 @@ fn android_main(app: AndroidApp) {
                 if !data.panels[&id].owns_launch(generation) {
                     continue;
                 }
-                retry = attempted.map_or(Retry::Detect, Retry::Attempted);
+                retry.record_attempt(attempted);
                 if !data.model.linked {
                     data.model.display_status = message;
                 }
@@ -963,7 +963,9 @@ fn android_main(app: AndroidApp) {
                     probe = now + GRACE;
                     if launch {
                         next = retry.next(manual, data.activity_first);
-                        retry = next.map_or(Retry::Detect, Retry::Attempted);
+                        // The callback may be discarded after a pause or find
+                        // no awake display. Only its current-generation result
+                        // can consume a transport attempt.
                         let owner = data.panels.get_mut(&id).unwrap();
                         let generation = next_id();
                         owner.activity_launch = Some(generation);

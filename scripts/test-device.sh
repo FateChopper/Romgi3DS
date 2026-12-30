@@ -75,6 +75,31 @@ function frame_count() {
 function companion_attempts() {
   device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
 }
+# Require an actual one-display inventory, not merely a deleted setting.
+# Android 13 reports logical displays as anchored "Display N:" headings.
+function wait_for_single_display() {
+  local dump
+  for i in {1..30}; do
+    dump=$(device_adb shell dumpsys display)
+    if awk '
+      /^[[:space:]]*Display [0-9]+:[[:space:]]*$/ {
+        count++
+        if ($2 == "0:") primary++
+      }
+      END { exit !(count == 1 && primary == 1) }
+    ' <<< "$dump"; then
+      echo "Only logical display 0 remains"
+      return 0
+    fi
+    sleep 0.25
+  done
+  printf '%s\n' "$dump" > captures/device/displays.txt
+  echo "Expected only logical display 0 after detaching" >&2
+  return 1
+}
+function presentation_failures() {
+  device_adb logcat -d -s Romgi:I | awk '/Presentation rejected on display|Presentation launch failed on display|Presentation EGL on display/ { count++ } END { print count + 0 }'
+}
 # Android 13 reports Presentation windows separately from activity history.
 # Match all fields within a single window so a live host on 0, an old window
 # without a surface or a companion activity cannot satisfy this check.
@@ -351,6 +376,46 @@ wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
 capture_display thor-restored
 device_adb shell am force-stop com.android.settings
+
+# Auto initially chose Presentation for this Thor-sized display, but its last
+# working route is now Activity. Remove the lower display long enough to run
+# empty reconnect probes (GRACE = 5 s) without restarting the host.
+host_pid=$(device_adb shell pidof "$package")
+presentations=$(frame_count '[1-9][0-9]*' "Presentation on display")
+presentation_errors=$(presentation_failures)
+attempts=$(companion_attempts)
+device_adb shell settings delete global overlay_display_devices
+wait_for_single_display
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary" absent
+sleep 13
+wait_for_single_display
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary" absent
+test "$(device_adb shell pidof "$package")" == "$host_pid"
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-detached
+
+# Re-create the same geometry. The display ID can change, so require a new
+# Activity frame on the current panel and a live, topmost companion there.
+previous=$(frame_count '[1-9][0-9]*')
+device_adb shell settings put global overlay_display_devices 1240x1080/369
+wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+device_adb logcat -d -s Romgi:I | grep -F "Checking display $secondary (1240 x 1080)"
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+sleep 7
+wait_for_display_top "$secondary" "$package" "$companion"
+wait_for_presentation_window "$secondary" activity
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(device_adb shell pidof "$package")" == "$host_pid"
+test "$(companion_attempts)" -eq "$((attempts + 1))"
+test "$(frame_count '[1-9][0-9]*' "Presentation on display")" -eq "$presentations"
+test "$(presentation_failures)" -eq "$presentation_errors"
+capture_display thor-reattached
 
 # The lower panel can report rotated dimensions after a reboot. Require
 # a new window on that exact panel, not a leftover landscape log entry.

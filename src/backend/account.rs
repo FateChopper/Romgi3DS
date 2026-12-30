@@ -190,16 +190,56 @@ impl Account {
 }
 
 fn cloud_link(file: torbox::CloudFile) -> Option<Link> {
+    // Keep the exact remote filename for retry validation. Separately
+    // derive the safe local filename from the same validated leaf.
+    let filename = torbox::valid_cloud_name(&file.name)?;
     queue::validated(Link {
         target: Some(Target::Cloud {
             torrent: file.torrent,
             file: file.file,
+            remote_name: Some(file.name.clone()),
         }),
-        name: file.name.clone(),
-        filename: file.name,
+        name: file.name,
+        filename,
         size: file.size,
         url: String::new(),
     })
+}
+
+#[cfg(test)]
+#[test]
+fn cloud_link_keeps_remote_name_but_sanitizes_local_destination() {
+    let file = |name: &str| torbox::CloudFile {
+        name: name.into(),
+        size: 6,
+        torrent: 13,
+        file: 0,
+    };
+    let link = cloud_link(file("sample!.zip")).unwrap();
+    assert_eq!(link.name, "sample!.zip");
+    assert_eq!(link.filename, "sample.zip");
+    assert_eq!(
+        link.target,
+        Some(Target::Cloud {
+            torrent: 13,
+            file: 0,
+            remote_name: Some("sample!.zip".into()),
+        })
+    );
+    let restored =
+        queue::validated(serde_json::from_str(&serde_json::to_string(&link).unwrap()).unwrap())
+            .unwrap();
+    assert_eq!(restored, link);
+    for bad in [
+        "../sample.zip",
+        "sample\n.zip",
+        "sample\\.zip",
+        "sample.exe",
+        "sample\u{202e}.zip",
+        &format!("sample{}.zip", "!".repeat(512)),
+    ] {
+        assert!(cloud_link(file(bad)).is_none());
+    }
 }
 
 #[cfg(all(test, not(target_os = "android")))]

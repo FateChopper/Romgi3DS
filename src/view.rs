@@ -213,11 +213,17 @@ fn badge(p: &Painter, c: Pos2, s: &str) {
     label(p, c, MIDDLE, s, 16., WHITE, 20.);
 }
 
-#[derive(Clone, Copy)]
 enum TapTarget {
     Button(Action),
-    Row(usize, Action),
+    Row(usize, Action, Option<RowIdentity>),
     Scrollbar(usize),
+}
+
+fn row_matches(m: &Model, index: usize, action: Action, identity: Option<&RowIdentity>) -> bool {
+    m.window(index, index, 1)
+        .get(index)
+        .is_some_and(|row| row.action == action)
+        && m.row_identity(action).as_ref() == identity
 }
 
 fn scrollbar_index(y_from_top: f32, height: f32, rows: usize) -> usize {
@@ -249,6 +255,7 @@ impl PanelLayout {
 pub struct View {
     art: Art,
     hits: Vec<(Rect, TapTarget)>,
+    focused_row: Option<(usize, Action, RowIdentity)>,
     first_row: usize,
     serial: u64,
     hit_layout: Option<PanelLayout>,
@@ -270,6 +277,7 @@ impl View {
         Self {
             art: Art::new(),
             hits: vec![],
+            focused_row: None,
             first_row: 0,
             serial: 0,
             hit_layout: None,
@@ -297,13 +305,13 @@ impl View {
             && self
                 .hits
                 .iter()
-                .any(|(_, target)| matches!(target, TapTarget::Row(0, _)))
+                .any(|(_, target)| matches!(target, TapTarget::Row(0, _, _)))
         {
             m.mark_torbox_review_shown();
         }
         if m.route == Route::Updates && self.serial == m.serial {
             if let Some(revision) = self.hits.iter().find_map(|(_, target)| match target {
-                TapTarget::Row(1, Action::ApplyUpdate(revision)) => Some(*revision),
+                TapTarget::Row(1, Action::ApplyUpdate(revision), _) => Some(*revision),
                 _ => None,
             }) {
                 m.mark_update_shown(revision);
@@ -319,27 +327,40 @@ impl View {
             {
                 continue;
             }
+            // The controller can act on the focus rendered on either panel.
+            // Do not accept a replacement at that same index until redrawn.
+            // Moving focus intentionally (including D-pad + A in one batch)
+            // keeps the existing controller navigation behavior.
+            if matches!(k, Key::Ok | Key::Submit)
+                && self.serial == m.serial
+                && self.focused_row.as_ref().is_some_and(|(i, a, identity)| {
+                    *i == m.cursor && !row_matches(m, *i, *a, Some(identity))
+                })
+            {
+                continue;
+            }
             if let Key::Tap(x, y) = k {
                 if self.serial == m.serial {
                     let point = pos2(x / ppp, y / ppp);
-                    if let Some(&(rect, target)) =
+                    if let Some((rect, target)) =
                         self.hits.iter().rev().find(|(r, _)| r.contains(point))
                     {
                         match target {
-                            TapTarget::Button(a) => m.act(a),
-                            TapTarget::Row(i, a) => {
-                                // The async list may have changed since the tap.
-                                if !m.window(i, i, 1).get(i).is_some_and(|r| r.action == a) {
+                            TapTarget::Button(a) => m.act(*a),
+                            TapTarget::Row(i, a, identity) => {
+                                // A new snapshot can replace an item at the same
+                                // index, without changing its positional action.
+                                if !row_matches(m, *i, *a, identity.as_ref()) {
                                     continue;
                                 }
-                                m.cursor = i;
+                                m.cursor = *i;
                                 m.direction = 0.;
-                                m.act(a);
+                                m.act(*a);
                             }
                             TapTarget::Scrollbar(rows) => m.act(Action::Focus(scrollbar_index(
                                 point.y - rect.top(),
                                 rect.height(),
-                                rows,
+                                *rows,
                             ))),
                         }
                     }
@@ -383,6 +404,10 @@ impl View {
         if !m.editing() {
             m.cursor = m.cursor.min(rows.total.saturating_sub(1))
         }
+        self.focused_row = rows.get(m.cursor).and_then(|row| {
+            m.row_identity(row.action)
+                .map(|identity| (m.cursor, row.action, identity))
+        });
         let time = if m.prefs.reduce { 0. } else { t as f32 };
         let slide = if m.prefs.reduce {
             0.
@@ -1131,7 +1156,8 @@ impl View {
                     if focused { ORANGE } else { dark(110) },
                 );
             }
-            self.hits.push((q, TapTarget::Row(i, row.action)));
+            self.hits
+                .push((q, TapTarget::Row(i, row.action, m.row_identity(row.action))));
         }
         if rows.total > count {
             let track = box_at(
@@ -1226,11 +1252,12 @@ impl View {
                     rows.get(m.cursor)
                         .map(|r| r.action)
                         .unwrap_or(Action::Nothing),
+                    selected.and_then(|action| m.row_identity(action)),
                 ),
             ),
         ] {
             if matches!(m.route, Route::Settings | Route::Transfer)
-                && matches!(target, TapTarget::Row(_, Action::Nothing))
+                && matches!(target, TapTarget::Row(_, Action::Nothing, _))
             {
                 continue;
             }
