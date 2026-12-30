@@ -93,7 +93,7 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 The source targets Android version code **21**. The signed download above remains **0.5.14**.
 
 - **Reconnect** remembers a request to switch display methods if a previously connected lower panel is asleep or disconnected. Leave **Dual screen** on and wake the panel in the same session.
-- **Review catalog** shows **A Select** only when the highlighted row has an action.
+- **Review catalog** shows **A Select** only when the highlighted row has an action. If a version check finishes while **Cancel** is selected, the selection stays on **Cancel**.
 
 ## New in 0.5.14
 

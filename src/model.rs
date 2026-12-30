@@ -1200,7 +1200,10 @@ impl Model {
     // A lower panel hidden behind Android may have armed a confirmation.
     // Require a fresh controls frame and delay on the replacement panel.
     pub(crate) fn reset_panel_review(&mut self) {
-        if matches!(self.route, Route::TorBoxReview | Route::Updates) {
+        if matches!(
+            self.route,
+            Route::TorBoxReview | Route::Updates | Route::ReviewCatalog
+        ) {
             self.serial += 1;
         }
     }

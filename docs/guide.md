@@ -43,7 +43,7 @@ When a newer release is available, choose **Download update**. If Android asks f
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
 
-**0.5.15** · On **Review catalog**, the footer hides **A Select** on read-only rows. When adding a Switch list, press **Down** from the description to highlight **Import catalog**, or move down again to **Cancel**.
+**0.5.15** · On **Review catalog**, the footer hides **A Select** on read-only rows. If you select **Cancel** while a manifest is loading, it stays selected when the result arrives. Wait for the import option to appear before confirming. When adding a Switch list, press **Down** from the description to highlight **Import catalog**, or move down again to **Cancel**.
 
 **0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
 

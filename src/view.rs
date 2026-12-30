@@ -309,6 +309,17 @@ impl View {
         {
             m.mark_torbox_review_shown();
         }
+        // The manifest can finish immediately before input on either panel.
+        // Share confirmation only after a visible controls or solo frame.
+        if m.route == Route::ReviewCatalog
+            && self.serial == m.serial
+            && self
+                .hits
+                .iter()
+                .any(|(_, target)| matches!(target, TapTarget::Row(_, Action::Catalog(_), _)))
+        {
+            m.mark_catalog_review_shown();
+        }
         if m.route == Route::Updates && self.serial == m.serial {
             if let Some(revision) = self.hits.iter().find_map(|(_, target)| match target {
                 TapTarget::Row(1, Action::ApplyUpdate(revision), _) => Some(*revision),

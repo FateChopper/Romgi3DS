@@ -167,6 +167,8 @@ The **0.5.12** script removes the simulated 1240 × 1080 display after Activity 
 
 The **0.5.13** smoke script additionally checks that the requested and assigned companion display IDs match the freshly drawn selected display at stable Activity attachment and reattachment, without wrong-destination rejection or co-located retirement diagnostics during those stable phases. It does not force Android to misroute a task or move the host. The reviewed candidate and main Android 13 emulator checks both passed these assertions; physical Thor remains unverified.
 
+The offline manifest tests deliver a version result between drawing the pending review and processing controller input. They check that Cancel keeps focus and that a hero frame alone cannot enable installation.
+
 The **0.5.15** script removes the display again, sends **R3** to the host and waits for two checks with no panel. It then attaches a 744 × 648 display, where **Auto** would choose Activity. The test requires a fresh Presentation frame and a visible Presentation window without another Activity launch attempt. Compare `thor-detached-r3.png` with the device log.
 
 ### Manual folder checks on Android

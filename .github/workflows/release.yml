@@ -209,7 +209,7 @@ jobs:
 
           **Reconnect after wake** · If Android is covering the lower screen, give Romgi3Ds focus and click **R3** or use **Settings → Reconnect screen**. When the lower panel is temporarily unavailable, the app remembers to try the other display method when it returns. Press **L3** for **One screen**.
 
-          **Catalog review** · The Select prompt now appears only on rows you can activate. Move to **Import catalog** or **Cancel** to choose.
+          **Catalog review** · The Select prompt now appears only on rows you can activate. If the catalog finishes checking its version while you have **Cancel** highlighted, it stays highlighted. Move to **Import catalog** or **Cancel** to choose.
 
           **Switch catalogs** · Keep using **Browse → Source → Matched games** for your own files. To add ZIP links to older 4TU lists, choose **Catalog → Refresh catalog → Update catalog**.
 

@@ -13,6 +13,7 @@ pub(super) struct CatalogUi {
     target: String,
     preview: Option<Receiver<Result<Preview, String>>>,
     summary: Option<Result<Preview, String>>,
+    shown_serial: Option<u64>,
     offered: Option<PathBuf>,
     importing: Option<PathBuf>,
 }
@@ -447,10 +448,17 @@ impl Model {
                 Err(TryRecvError::Empty) => None,
             };
             if let Some(info) = result {
+                // Pending rows are Checking and Cancel. Storage and version
+                // details can move Cancel when the manifest arrives.
+                let cancel = self.route == Route::ReviewCatalog && self.cursor == 1;
                 self.catalog.preview = None;
                 self.catalog.summary = Some(info);
                 if self.route == Route::ReviewCatalog {
-                    self.cursor = 0;
+                    self.cursor = if cancel {
+                        self.catalog_rows().len() - 1
+                    } else {
+                        0
+                    };
                     self.serial += 1;
                 }
             }
@@ -501,7 +509,12 @@ impl Model {
         }
     }
 
+    pub(crate) fn mark_catalog_review_shown(&mut self) {
+        self.catalog.shown_serial = Some(self.serial);
+    }
+
     pub(super) fn close_review(&mut self) {
+        self.catalog.shown_serial = None;
         self.catalog.summary = None;
         self.catalog.preview = None;
         delete_staging(self.catalog.offered.take());
@@ -598,7 +611,9 @@ impl Model {
                     Install => {
                         if self.route != Route::ReviewCatalog
                             || self.catalog.preview.is_some()
-                            || self.catalog.summary.as_ref().is_some_and(Result::is_err)
+                            || self.catalog.summary.as_ref().is_some_and(|result| {
+                                result.is_err() || self.catalog.shown_serial != Some(self.serial)
+                            })
                         {
                             return;
                         }
@@ -620,7 +635,8 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Key, Route::*};
+    use crate::model::{Key, Role, Route::*};
+    use crate::view::View;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{Duration, Instant};
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -887,6 +903,90 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    fn draw_review(ctx: &egui::Context, view: &mut View, m: &mut Model, role: Role) {
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            view.draw(ctx, m, role, rect, 1.);
+        });
+    }
+
+    fn resolve_preview(m: &mut Model, ctx: &egui::Context, view: &mut View, cancel: bool) {
+        // Deliver a local manifest between drawing the pending review and
+        // dispatching its next input batch, in Surface::layout order.
+        let (tx, rx) = mpsc::channel();
+        m.catalog.target = crate::backend::fixture_manifest(&m.root)
+            .display()
+            .to_string();
+        m.catalog.preview = Some(rx);
+        m.go(ReviewCatalog);
+        if cancel {
+            m.input(Key::Down);
+            assert_eq!(m.rows()[m.cursor].label, "Cancel");
+        }
+        draw_review(ctx, view, m, Role::Controls);
+        let serial = m.serial;
+        tx.send(crate::backend::preview(&m.catalog.target)).unwrap();
+        m.poll();
+        assert_ne!(m.serial, serial);
+        assert!(m.catalog.summary.as_ref().unwrap().is_ok());
+    }
+
+    #[test]
+    fn manifest_preview_preserves_cancel_on_queued_confirmation() {
+        for key in [Key::Ok, Key::Submit] {
+            let mut m = session();
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            resolve_preview(&mut m, &ctx, &mut view, true);
+            view.input(&mut m, &[key], 1., 1.);
+            assert!(!m.backend.loading, "Cancel started an import");
+            assert_eq!(m.route, Source);
+            let root = m.root.clone();
+            drop(m);
+            let _ = fs::remove_dir_all(root);
+        }
+    }
+
+    #[test]
+    fn manifest_preview_requires_visible_controls_before_install() {
+        let mut m = session();
+        let ctx = egui::Context::default();
+        let (mut controls, mut hero) = (View::new(&ctx), View::new(&ctx));
+        resolve_preview(&mut m, &ctx, &mut controls, false);
+        assert_eq!(
+            m.rows()[m.cursor].action,
+            Action::Catalog(CatalogAction::Install)
+        );
+        for key in [Key::Tap(450., 235.), Key::Ok, Key::Submit] {
+            controls.input(&mut m, &[key], 1., 1.);
+            assert_eq!(m.route, ReviewCatalog, "stale input {key:?}");
+        }
+        draw_review(&ctx, &mut hero, &mut m, Role::Hero);
+        hero.input(&mut m, &[Key::Ok, Key::Submit], 1., 1.1);
+        assert_eq!(m.route, ReviewCatalog);
+        draw_review(&ctx, &mut controls, &mut m, Role::Controls);
+        controls.move_targets(0., 0.);
+        controls.input(&mut m, &[Key::Ok], 1., 1.2);
+        assert!(!m.backend.loading);
+        draw_review(&ctx, &mut controls, &mut m, Role::Controls);
+        controls.input(&mut m, &[], 1., 1.3);
+        assert_eq!(m.catalog.shown_serial, Some(m.serial));
+        m.reset_panel_review();
+        controls.input(&mut m, &[Key::Tap(450., 210.)], 1., 1.4);
+        hero.input(&mut m, &[Key::Submit], 1., 1.4);
+        assert_eq!(m.route, ReviewCatalog);
+        assert!(!m.backend.loading);
+        draw_review(&ctx, &mut controls, &mut m, Role::Controls);
+        controls.input(&mut m, &[], 1., 1.5);
+        hero.input(&mut m, &[Key::Submit], 1., 1.6);
+        assert!(m.backend.loading);
+        wait(&mut m);
+        assert!(m.backend.available);
+        let root = m.root.clone();
+        drop(m);
+        let _ = fs::remove_dir_all(root);
+    }
+
     #[test]
     fn check_full_catalog_offline() {
         let mut m = session();
@@ -914,7 +1014,10 @@ mod tests {
             .unwrap()
             .clone();
         assert!(!m.backend.available);
-        m.input(Key::Ok);
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        draw_review(&ctx, &mut view, &mut m, Role::Solo);
+        view.input(&mut m, &[Key::Ok], 1., 1.);
         wait(&mut m);
         assert!(m.backend.available, "{}", m.backend.status);
         assert_eq!(m.backend.version, preview.version);
