@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.18** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.18/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.18/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18)
+**Published beta 0.5.19** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.19/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.19/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-**0.5.19 candidate** (Android version code 25) changes how [the lower screen wakes](#using-two-screens) and how [taps work when controls move](#controls). Release is pending. The signed download above is 0.5.18.
+Beta **0.5.19** (Android version code 25) changes how [the lower screen wakes](#using-two-screens) and how [taps work when controls move](#controls). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.19.md)
 
 Beta **0.5.18** (Android version code 24) changes how [touch works under an overlay](#controls) and adds a [lower-screen test](build.md#android-emulator). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.18.md)
 
@@ -22,7 +22,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 through 0.5.17?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.18?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -36,7 +36,7 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.18 APK (Android version code 24) updates 0.5.8 through 0.5.17 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.19 APK (Android version code 25) updates 0.5.8 through 0.5.18 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
 **After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 and later use the new address.
 
@@ -162,7 +162,7 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
-**0.5.19 candidate** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. The controls stay on one screen until the lower panel draws again. Press **R3** to skip the wait.
+**Since 0.5.19** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. The controls stay on one screen until the lower panel draws again. Press **R3** to skip the wait.
 
 **0.5.16** · When a previously working lower Activity resumes after a pause, give it five seconds to draw again. Automatic recovery waits during that interval. Controls stay on one screen until a fresh frame arrives. You can still press **R3** to reconnect immediately.
 
@@ -194,7 +194,7 @@ The screenshots come from the app’s offscreen renderer and predate the **One s
 
 ## Controls
 
-**0.5.19 candidate** · Lift your finger and tap again after a lower-screen disconnect, **One screen**, **Swap screens** or **Reconnect**. For example, if **Done** moves under your finger, lifting it won’t submit your search. Your text stays in the editor.
+**Since 0.5.19** · Lift your finger and tap again after a lower-screen disconnect, **One screen**, **Swap screens** or **Reconnect**. For example, if **Done** moves under your finger, lifting it won’t submit your search. Your text stays in the editor.
 
 **Since 0.5.18**, if Android reports that another window covers the spot you’re touching, Romgi3Ds cancels the tap or swipe on either screen. For example, if that happens while you hold **Download**, lifting your finger after the overlay disappears won’t confirm the transfer. Check the file and size, then tap again. An overlay elsewhere on the screen alone won’t cancel a gesture. Controller input is unchanged.
 
