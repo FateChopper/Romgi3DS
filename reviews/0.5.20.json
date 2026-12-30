@@ -776,8 +776,8 @@
     "retest0.md": "### D1-520-01 · Independent integrator retest\n\nI reproduced the stale probe delay using the production display module in an isolated rustc harness. From r520, bash review/deadline.sh base exercised the verified main baseline. For each integer offset from 1 to 4999 ms since the last swap, I attached a host on 0 and a launcher companion on 4, marked both resumed and presented, then paused the companion while keeping it STARTED. I invoked automatic reconnect at the chosen offset. All 4999 runs missed the five-second deadline. With bash review/deadline.sh work, zero missed. The host refused to probe one nanosecond early, retired the covered peer at expiry and did not immediately schedule another probe. This tests scheduling, not physical launch latency or actual visibility behind a vendor overlay.\n",
     "retest8.md": "### D8 · D1-520-01 · Android CI artifact retest\n\n**Pass for the supplied 0.5.20 CI artifacts.** Candidate reference `15096b1186fea530f1d6784ae8fc3a389dd72edb`, local tree `b7a6295000f686ddd06248808a64a4f77356e594`. I checked CRCs and matched each extracted file against candidate.zip and device.zip. The archives do not independently attest the commit. The integrator associates these artifacts with the CI run.\n\n#### Recovery on the same display\n\nI ran `python3 review/timing.py ../r519/device ../r519/maindevice device` from r520. A separate parse of all three logs isolated each interval from the Settings start request through its first forced removal. Each interval contained exactly one retirement, one companion opening on that display and one matching fresh Activity frame, with no Presentation frame or verified input in between. The two candidate captures show the Settings gear covering the lower overlay and then Browse or the Reconnect screen restored. The restored display 4 reads “Activity • Frames on 0 and 4”.\n\nTimes below are milliseconds from the logged Android Settings launch request. The final successful swap before coverage and the exact instant of physical visibility are unavailable.\n\n| Run | Display | Retire | Open | First replacement frame |\n|---|---:|---:|---:|---:|\n| 0.5.19 candidate | 2 | 8289 | 8329 | 9658 |\n| 0.5.19 main | 2 | 9470 | 9490 | 11590 |\n| 0.5.20 candidate | 2 | 5161 | 5166 | 6520 |\n| 0.5.19 candidate | 4 | 6938 | 6941 | 8029 |\n| 0.5.19 main | 4 | 9426 | 9443 | 10607 |\n| 0.5.20 candidate | 4 | 5087 | 5092 | 6085 |\n\nThe candidate first frame arrived 3138 and 5070 ms sooner on display 2, and 1944 and 4522 ms sooner on display 4, respectively. After retirement, getting that frame took another 1359 and 998 ms. Settings remained open more than eleven seconds after both recoveries. The script checks the topmost app, window type and launch count again after six seconds. One sample per display per run supports the scheduling fix. It cannot establish a typical or guaranteed latency.\n\n#### Launches, wake and controls\n\n- I decoded all 42 nonblank PNGs, inspected the review grid and opened both full-size covered/restored pairs, portrait, wake, controller, single-screen and reconnect captures. The emulator overlays overlap the host by design. L3 captures show recursive mirroring in the unused overlay, so the script's activity and window checks are important.\n- All three logs contained 10 companion openings, 12 host first-frame markers, 13 secondary Activity first-frame markers and eight Presentation first-frame markers. The independent lower launches on displays 2 and 4 were managed as companions. Landscape 1240 × 1080 on display 4 and portrait 1080 × 1240 on display 7 both started via Presentation. After detachment, display 5 resumed the last working Activity route. R3 without a destination held the Presentation request across two empty probes until display 6 appeared.\n- For Presentation wake on display 7, the host drew at 16:26:06.036 and the lower Presentation at 16:26:06.564. During the separate Activity-first run, the script held sleep beyond seven seconds. Process 8750 retained both rendering threads. Display 7 drew at 16:27:27.794 and display 0 at 16:27:28.059, without another launch. The lower Activity drew 265 ms before the host, so this run does not exercise the host-first wake race deterministically.\n- I compared scripts/test-device.sh to the log sequence. The lower Presentation tap on display 2 registered at 16:23:19.019 and the Activity drew at 16:23:19.820. Controller selection opened the display 4 Activity, then lower A switched back to Presentation. Host touch after wake switched display 7 to Activity. One-screen mode persisted on restart. R3 after Activity wake switched to Presentation, L3 returned to solo and R3 restored Activity. Input clock checks counted 29 Activity and one Presentation event. Keystore, update and folder self-tests logged passes, and the folder picker returned to Settings.\n- The filtered log had 54 ActivityTaskManager warnings. These included two “Launch timeout has expired, giving up wake lock!” entries at 16:26:31.136 and 16:27:57.386, following the solo transition and the R3 switch to Presentation. They occurred outside both timed cover recoveries. The two prior runs logged one and two such warnings. The remaining warnings concerned configuration, launch timestamps, task removal or task state, including scripted force-stops. No app error, fatal exception, native panic, ANR, route rejection or Presentation failure appeared in this filtered log. The warning causes remain unconfirmed.\n- The median of the logged 20-frame window means for layout, render and swap was 0.141, 38.1745 and 27.6005 ms for Hero (10 windows), and 0.274, 19.056 and 61.468 ms for Controls (21 windows across three sizes). Android API 33 x86_64 used SwiftShader with audio disabled. This separate preview package cannot establish physical AYN Thor visibility, native controller behavior, audio output, hardware performance or ARM64 installation.\n\n#### Unsigned package\n\nFrom r520 I reran `(cd candidate && sha256sum --check Romgi3Ds-arm64.unsigned.sha256)` and `python3 review/package.py candidate/Romgi3Ds-arm64.unsigned`. The 12,095,330-byte artifact matched SHA-256 `cf756618b84a1767b5f6f2a6ec169facdb4fe28c83ea837f6bdb93f796dcd96f`. The package is dev.fatechopper.romgi3ds 0.5.20/26, SDK 30–36 (minimum and target), GLES 3, arm64-v8a. Manifest component and permission checks, 16 KiB ZIP alignment, all four 16 KiB ELF load segments, native exports and DEX bridges passed. The unsigned result was expected. Final certificate and signed artifact checks remain separate.\n"
   },
-  "status": "Main CI passed, awaiting signature",
-  "updatedUTC": "2026-12-30T16:44:53.261Z",
+  "status": "Signed and verified, release submission",
+  "updatedUTC": "2026-12-30T16:48:46.357Z",
   "physicalThor": false,
   "issues": [
     {
@@ -823,8 +823,8 @@
       "summary": "Consider verifying publisher hashes again on export for same-length changes after completion. D6 confirmed downloads already verify full SHA-256 where supplied as documented in guide line 92. Subsequent SAF verification compares against the private original."
     }
   ],
-  "summary": "90/90 reviews passed, stale recovery fix verified. Candidate and main CI passed. Thor-sized emulator display 4 received a new Activity frame 6.085 and 6.711 seconds after Android Settings started, compared with 8.029 and 10.607 seconds in 0.5.19. Physical AYN Thor visibility remains unverified.",
-  "pending": "Sign main and verify publication",
+  "summary": "Signed APK verified against pinned production identity and tested main contents. Release submission pending.",
+  "pending": "Check publish/v0.5.20 branch and workflow before acting. Do not build or sign again",
   "approvals": 90,
   "candidateCI": [
     {
@@ -1107,5 +1107,58 @@
       "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
     }
   },
-  "comparison": "All five payload entries, including compression, match. Byte comparison passed after masking ZIP DOS and extended timestamps only."
+  "comparison": "All five payload entries, including compression, match. Byte comparison passed after masking ZIP DOS and extended timestamps only.",
+  "signed": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.apk",
+    "bytes": 12108365,
+    "sha256": "b856abd96dc310964af8cd99d53df4be382cbdbe3d247bd73506938a616cbea7",
+    "checksum_verified": true,
+    "signed": true,
+    "certificate_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "signature_schemes": [
+      "v3"
+    ],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.20",
+    "versionCode": 26,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "ba9103240eba4c3da4b929a8394b79d796d49a4a43153de23ba860b4993c9912",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "6851fbdade3dcba5a2484980a76d4d93fe01d8f0cc7a6018c8ffbce0e66cca6b",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "upgrade": "0.5.19 to 0.5.20 certificate and package unchanged, version 25 to 26, in-place installation not physically tested.",
+  "publishCommit": {
+    "sha": "a0f2cef41a520a9a6733a71d2dc4b877ad2e09b7",
+    "tree": "1a4791f1ce55799875ac98e8b3cc4a1fcfad5c28"
+  }
 }
