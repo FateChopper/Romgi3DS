@@ -266,6 +266,7 @@ pub fn check_routes(captures: Option<&Path>) {
             },
             total: link.size,
             error: String::new(),
+            filing: None,
             path: link.filename.clone().into(),
             link: link.clone(),
         });

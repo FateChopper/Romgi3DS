@@ -57,6 +57,57 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
         .then_some(name)
 }
 
+impl Job {
+    // My files can contain arbitrary account documents. Only catalog games
+    // with an identifiable system and a supported ROM, image or archive can
+    // leave private storage here. Android resolves the exact system aliases.
+    fn rom_candidate(&self) -> bool {
+        // Match RomFolders.Rules.key. Narrow the accepted alphabet before
+        // deriving the source folder. Removing punctuation from arbitrary
+        // catalog input could accidentally turn an invalid ID into a system.
+        let platform = self.game.platform.trim_matches(' ');
+        if matches!(self.link.target, Some(Target::Cloud { .. }))
+            || platform.len() > 128
+            || !platform
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            || !platform
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b" _-".contains(&b))
+            || matches!(
+                platform.to_ascii_lowercase().as_str(),
+                "other" | "unknown" | "torbox"
+            )
+        {
+            return false;
+        }
+        let Some((_, ext)) = self.link.filename.rsplit_once('.') else {
+            return false;
+        };
+        const FORMATS: &[&str] = &[
+            "zip", "7z", "rar", "gz", "xz", "tar", "bz2", "zst", "iso", "chd", "cue", "bin", "img",
+            "ccd", "gdi", "cdi", "mdf", "m3u", "nes", "unf", "unif", "fds", "sfc", "smc", "bs",
+            "n64", "z64", "v64", "ndd", "gb", "gbc", "gba", "sgb", "nds", "dsi", "3ds", "3dsx",
+            "cci", "cia", "cxi", "gcm", "gcz", "rvz", "wbfs", "wad", "wia", "wua", "wud", "wux",
+            "rpx", "nro", "nsp", "nsz", "xci", "xcz", "nca", "vb", "sms", "sg", "gg", "md", "smd",
+            "gen", "32x", "pce", "sgx", "cso", "zso", "pbp", "pkg", "vpk", "psx", "psf", "elf",
+            "rom", "neo", "ngp", "ngc", "ws", "wsc", "col", "a26", "a52", "a78", "j64", "jag",
+            "lnx", "atr", "d64", "g64", "adf", "adz", "ipf", "lha", "dsk", "tap", "tzx", "z80",
+            "min", "3dz", "srl", "xiso", "nso", "hdf", "cas", "xex", "xdf", "d88", "hdm", "nrg",
+            "int",
+        ];
+        FORMATS.contains(&ext.to_ascii_lowercase().as_str())
+    }
+
+    pub(crate) fn can_file(&self) -> bool {
+        self.state == State::Complete
+            && self.total > 0
+            && self.done == self.total
+            && self.rom_candidate()
+    }
+}
+
 /// A durable job has either a public HTTPS URL or a stable TorBox reference.
 /// Never accept both, even when reloading an existing queue.
 pub(crate) fn validated(mut link: Link) -> Option<Link> {
@@ -220,6 +271,8 @@ struct Queue {
     replies: Sender<Action>,
     http: ureq::Agent,
     keys: Keys,
+    filing_selection: Option<u64>,
+    copying: Option<u64>,
 }
 
 pub(super) fn run(
@@ -241,6 +294,8 @@ pub(super) fn run(
         replies,
         http: http(),
         keys,
+        filing_selection: None,
+        copying: None,
     };
     dispatch(&mut queue, actions);
 }
@@ -251,6 +306,53 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
         let adding = matches!(action, Action::Add(..));
         match action {
             Action::Disconnect => queue.pause_torbox(),
+            Action::SetFiling(selection) => {
+                if queue.filing_selection != selection {
+                    queue.copying = None;
+                    queue.filing_selection = selection;
+                }
+                for job in &mut queue.jobs {
+                    if job.state == State::Complete {
+                        // Never backfill the old Library into a newly chosen
+                        // tree. Only recover copies bound to this same grant.
+                        if job.filing.is_some() && (job.filing != selection || !job.can_file()) {
+                            job.filing = None;
+                        }
+                    } else if matches!(job.state, State::Queued | State::Downloading) {
+                        job.filing = selection.filter(|_| job.rom_candidate());
+                    } else {
+                        job.filing = None;
+                    }
+                }
+            }
+            Action::RequestFiling(id, selection) => {
+                let Some(job) = queue.jobs.iter_mut().find(|job| job.id == id) else {
+                    continue;
+                };
+                if Some(selection) != queue.filing_selection
+                    || job.filing.is_some()
+                    || !job.can_file()
+                {
+                    continue;
+                }
+                job.filing = Some(selection);
+            }
+            Action::FilingFinished(id, selection, saved) => {
+                if Some(selection) != queue.filing_selection || queue.copying != Some(id) {
+                    continue;
+                }
+                queue.copying = None;
+                if let Some(job) = queue.jobs.iter_mut().find(|job| job.id == id) {
+                    // Failures require explicit retry. The private download
+                    // remains a complete, exportable Library item either way.
+                    job.filing = None;
+                    if !saved {
+                        let _ = queue.tx.send(Notice::Status(
+                            "ROM copy not saved. Retry from Library.".into(),
+                        ));
+                    }
+                }
+            }
             Action::Stop => {
                 for slot in queue.active.values() {
                     slot.stopped.store(true, Ordering::Release);
@@ -316,9 +418,11 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     done: 0,
                     state: State::Queued,
                     error: String::new(),
+                    filing: None,
                     path: PathBuf::new(),
                 };
                 job.path = destination(&queue.root, &job);
+                job.filing = queue.filing_selection.filter(|_| job.rom_candidate());
                 queue.jobs.push(job);
             }
             Action::Pause(id) => {
@@ -345,6 +449,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                         continue;
                     }
                     job.state = State::Queued;
+                    job.filing = queue.filing_selection.filter(|_| job.rom_candidate());
                     job.error.clear();
                 }
             }
@@ -446,7 +551,15 @@ impl Queue {
                     j.error = message.into();
                 }
             }
+            // A request we could not persist must not disable explicit retry.
+            for job in &mut self.jobs {
+                if job.state == State::Complete && self.copying != Some(job.id) {
+                    job.filing = None;
+                }
+            }
             let _ = self.tx.send(Notice::Status(message.into()));
+        } else {
+            self.offer_filing();
         }
         let _ = self.tx.send(Notice::Jobs(self.jobs.clone()));
         for index in start {
@@ -466,6 +579,32 @@ impl Queue {
                 let result = download(&http, &job, &stopped, &tx, &keys);
                 let _ = tx.send(Action::Finished(job.id, result));
             });
+        }
+    }
+
+    // Only the queue worker issues copy requests, one at a time, after
+    // persisting the intent. If killed after the provider publishes a file,
+    // Android checks the existing bytes before acknowledging the retry.
+    fn offer_filing(&mut self) {
+        let Some(selection_id) = self.filing_selection else {
+            return;
+        };
+        if self.copying.is_some() {
+            return;
+        }
+        if let Some(job) = self
+            .jobs
+            .iter()
+            .find(|job| job.filing == Some(selection_id) && job.can_file())
+        {
+            self.copying = Some(job.id);
+            let _ = self.tx.send(Notice::FileRom(Filing {
+                id: job.id,
+                selection_id,
+                path: job.path.clone(),
+                expected: job.total,
+                folder: component(&job.game.platform),
+            }));
         }
     }
 }
@@ -698,11 +837,212 @@ mod tests {
             total: 6,
             state: State::Downloading,
             error: String::new(),
+            filing: None,
             path: PathBuf::new(),
         };
         job.path = destination(root, &job);
         fs::create_dir_all(job.path.parent().unwrap()).unwrap();
         job
+    }
+
+    fn game_job(root: &Path, id: u64) -> Job {
+        let mut job = fixture(root);
+        job.id = id;
+        job.game.platform = "gba".into();
+        job.link.filename = format!("game{id}.GBA");
+        job.path = destination(root, &job);
+        fs::create_dir_all(job.path.parent().unwrap()).unwrap();
+        job
+    }
+
+    // A real queue and ledger, but all candidate downloads are already local.
+    fn filing_run(root: &Path, actions: impl IntoIterator<Item = Action>) -> Vec<Filing> {
+        let (cmd, rx) = mpsc::channel();
+        let (tx, notices) = mpsc::channel();
+        for action in actions {
+            cmd.send(action).unwrap();
+        }
+        cmd.send(Action::Stop).unwrap();
+        run(root.to_owned(), rx, tx, cmd, Keys::default());
+        notices
+            .try_iter()
+            .filter_map(|n| match n {
+                Notice::FileRom(task) => Some(task),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn filing_is_durable_serial_and_bound_to_the_selected_folder() {
+        let dir = Folder::new();
+        let root = &dir.0;
+        let old = game_job(root, 1);
+        let first = game_job(root, 2);
+        let second = game_job(root, 3);
+        fs::write(&old.path, b"legacy").unwrap();
+        for job in [&first, &second] {
+            fs::write(partial(&job.path), b"abcdef").unwrap();
+        }
+        let active = [&first, &second].map(|job| {
+            (
+                job.id,
+                Slot {
+                    path: job.path.clone(),
+                    stopped: Arc::new(AtomicBool::new(false)),
+                },
+            )
+        });
+        let (tx, notices) = mpsc::channel();
+        let (cmd, actions) = mpsc::channel();
+        let mut queue = Queue {
+            root: root.clone(),
+            jobs: vec![old.clone(), first.clone(), second.clone()],
+            active: HashMap::from(active),
+            tx,
+            replies: cmd.clone(),
+            http: http(),
+            keys: Keys::default(),
+            filing_selection: None,
+            copying: None,
+        };
+        queue.jobs[0].state = State::Complete;
+        queue.jobs[0].done = 6;
+        for event in [
+            Action::SetFiling(Some(44)),
+            Action::Finished(2, Ok(6)),
+            Action::Finished(3, Ok(6)),
+            Action::RequestFiling(2, 44),
+            Action::FilingFinished(2, 99, true),
+            Action::Stop,
+        ] {
+            cmd.send(event).unwrap();
+        }
+        dispatch(&mut queue, actions);
+        let offered: Vec<_> = notices
+            .try_iter()
+            .filter_map(|n| match n {
+                Notice::FileRom(task) => Some(task),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(offered.len(), 1);
+        assert_eq!(offered[0].id, first.id);
+        assert_eq!(offered[0].selection_id, 44);
+        assert_eq!(offered[0].path, first.path);
+        assert_eq!(offered[0].folder, "gba");
+        assert_eq!(offered[0].expected, 6);
+        let jobs = restore(root).unwrap();
+        assert_eq!(jobs[0].filing, None);
+        assert_eq!(jobs[1].filing, Some(44));
+        assert_eq!(jobs[2].filing, Some(44));
+
+        // Simulate process death before Java could acknowledge the first copy.
+        assert!(filing_run(root, []).is_empty());
+        let offers = filing_run(
+            root,
+            [
+                Action::SetFiling(Some(44)),
+                Action::FilingFinished(2, 44, true),
+                Action::FilingFinished(2, 44, true),
+                Action::FilingFinished(3, 44, false),
+            ],
+        );
+        assert_eq!(offers.iter().map(|t| t.id).collect::<Vec<_>>(), [2, 3]);
+        assert!(filing_run(root, [Action::SetFiling(Some(44))]).is_empty());
+        let offers = filing_run(
+            root,
+            [
+                Action::SetFiling(Some(44)),
+                Action::RequestFiling(3, 44),
+                Action::RequestFiling(3, 44),
+            ],
+        );
+        assert_eq!(offers.len(), 1);
+        assert_eq!(offers[0].id, 3);
+
+        // Even a crash between disconnect and a new pick cannot redirect
+        // the interrupted copy into the replacement tree.
+        assert!(filing_run(root, [Action::SetFiling(Some(55))]).is_empty());
+        let offers = filing_run(
+            root,
+            [
+                Action::SetFiling(Some(55)),
+                Action::RequestFiling(1, 44),
+                Action::RequestFiling(1, 55),
+                Action::SetFiling(None),
+            ],
+        );
+        assert_eq!(offers.len(), 1);
+        assert_eq!(offers[0].id, 1);
+        assert!(filing_run(root, [Action::SetFiling(Some(55))]).is_empty());
+        assert!(restore(root)
+            .unwrap()
+            .iter()
+            .all(|job| { job.state == State::Complete && job.filing.is_none() }));
+        assert_eq!(fs::read(old.path).unwrap(), b"legacy");
+        assert_eq!(fs::read(first.path).unwrap(), b"abcdef");
+        assert_eq!(fs::read(second.path).unwrap(), b"abcdef");
+    }
+
+    #[test]
+    fn filing_uses_the_same_folder_as_the_private_source_after_restart() {
+        let dir = Folder::new();
+        let root = &dir.0;
+        let mut job = game_job(root, 3);
+        job.game.platform = " nx ".into();
+        job.link.filename = "game.nro".into();
+        job.path = destination(root, &job);
+        job.filing = Some(42);
+        fs::create_dir_all(job.path.parent().unwrap()).unwrap();
+        // Simulate process death just after the download rename.
+        fs::write(&job.path, b"abcdef").unwrap();
+        save_queue(root, &[job], MAX_QUEUE_BYTES).unwrap();
+        let offers = filing_run(root, [Action::SetFiling(Some(42))]);
+        assert_eq!(offers.len(), 1);
+        assert_eq!(offers[0].folder, "nx");
+        assert_eq!(offers[0].path, root.join("Roms/nx/3/game.nro"));
+    }
+
+    #[test]
+    fn filing_skips_partial_files_unknown_systems_and_personal_cloud_files() {
+        let dir = Folder::new();
+        let mut job = game_job(&dir.0, 3);
+        assert!(!job.can_file());
+        job.state = State::Complete;
+        assert!(!job.can_file());
+        job.done = job.total;
+        for name in [
+            "game.GBA", "Game.7z", "game.chd", "game.3ds", "game.nro", "game.xci",
+        ] {
+            job.link.filename = name.into();
+            assert!(job.can_file(), "{name}");
+        }
+        for name in [
+            "readme.pdf",
+            "cover.png",
+            "video.mp4",
+            "installer.apk",
+            "untitled",
+        ] {
+            job.link.filename = name.into();
+            assert!(!job.can_file(), "{name}");
+        }
+        job.link.filename = "game.zip".into();
+        for platform in [
+            "", "TorBox", "UNKNOWN", "other", "../gba", "gba\npsx", "\tnx", "n?x", ".nx", "_nx",
+        ] {
+            job.game.platform = platform.into();
+            assert!(!job.can_file(), "{platform}");
+        }
+        job.game.platform = "Nintendo Switch".into();
+        job.link.target = Some(Target::Catalog {
+            hash: "a".repeat(40),
+            path: "game.zip".into(),
+        });
+        assert!(job.can_file());
+        job.link = cloud(12);
+        assert!(!job.can_file());
     }
 
     /// The test client bypasses production HTTPS-only routing to use six bytes
@@ -1027,6 +1367,8 @@ mod tests {
             replies: mpsc::channel().0,
             http: http(),
             keys: Arc::new(std::sync::RwLock::new(Some("private-test-key".into()))),
+            filing_selection: None,
+            copying: None,
         };
         // Simulate two occupied slots so no external requests are possible.
         let (cmd, actions) = mpsc::channel();
@@ -1150,6 +1492,8 @@ mod tests {
             replies: cmd.clone(),
             http: http(),
             keys: Keys::default(),
+            filing_selection: None,
+            copying: None,
         };
         for action in [
             Action::Progress(id, 3, 6),

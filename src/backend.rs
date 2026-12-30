@@ -17,6 +17,26 @@ use url::Url;
 
 mod account;
 mod catalog;
+
+// Built-in feeds are identified by their exact canonical URL. Other addresses
+// continue through the existing v4 database or manifest importer.
+pub(crate) const SWITCH_CATALOGS: [(&str, &str, &str); 3] = [
+    (
+        "https://raw.githubusercontent.com/blawar/titledb/master/US.en.json",
+        "Switch games • US",
+        "TitleDB • US English • About 100 MB",
+    ),
+    (
+        "https://raw.githubusercontent.com/blawar/titledb/master/GB.en.json",
+        "Switch games • UK",
+        "TitleDB • UK English • About 100 MB",
+    ),
+    (
+        "https://switch.cdn.fortheusers.org/repo.json",
+        "Switch homebrew",
+        "4TU • Community apps • Up to 16 MiB",
+    ),
+];
 mod torbox;
 pub(crate) use account::Account;
 type Keys = Arc<std::sync::RwLock<Option<String>>>;
@@ -66,8 +86,22 @@ pub struct Job {
     pub total: u64,
     pub state: State,
     pub error: String,
+    // Opaque folder selection, never an Android URI. A missing marker on
+    // an older completed job means the user has not asked to copy it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) filing: Option<u64>,
     #[serde(skip)]
     pub path: PathBuf,
+}
+
+/// One verified, completed private download for the host's SAF worker.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) struct Filing {
+    pub id: u64,
+    pub selection_id: u64,
+    pub path: PathBuf,
+    pub expected: u64,
+    pub folder: String,
 }
 
 pub struct Backend {
@@ -91,6 +125,10 @@ pub struct Backend {
     pub(crate) completed: Vec<usize>,
     pub(crate) queue_loaded: bool,
     pub(crate) queue_error: bool,
+    filing_initialized: bool,
+    filing_selection: Option<u64>,
+    pending_filing: Option<Filing>,
+    active_filing: Option<(u64, u64)>,
     pub links: Vec<Link>,
     pub available: bool,
     pub total: usize,
@@ -128,6 +166,9 @@ enum Action {
     Cancel(u64),
     Progress(u64, u64, u64),
     Finished(u64, Result<u64, &'static str>),
+    SetFiling(Option<u64>),
+    RequestFiling(u64, u64),
+    FilingFinished(u64, u64, bool),
     Disconnect,
     Stop,
 }
@@ -150,6 +191,7 @@ enum Notice {
     Details(u64, Result<Vec<Link>, String>),
     QueueUnavailable,
     Jobs(Vec<Job>),
+    FileRom(Filing),
     Progress(u64, u64, u64),
     Status(String),
 }
@@ -202,6 +244,10 @@ impl Backend {
             completed: Vec::new(),
             queue_loaded: false,
             queue_error: false,
+            filing_initialized: false,
+            filing_selection: None,
+            pending_filing: None,
+            active_filing: None,
             links: Vec::new(),
             details_busy: false,
             available: false,
@@ -310,6 +356,9 @@ impl Backend {
                     self.queue_loaded = true;
                     self.jobs = jobs;
                     self.index_library();
+                }
+                Notice::FileRom(task) if Some(task.selection_id) == self.filing_selection => {
+                    self.pending_filing = Some(task);
                 }
                 Notice::Progress(id, done, total) => {
                     if let Some(job) = self.jobs.iter_mut().find(|job| job.id == id) {
@@ -440,6 +489,61 @@ impl Backend {
     }
 }
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+impl Backend {
+    /// Only call after Android has resolved the persisted tree grant.
+    pub(crate) fn set_filing_enabled(&mut self, selection: Option<u64>) {
+        let selection = selection.filter(|id| (1..=i64::MAX as u64).contains(id));
+        if self.filing_initialized && self.filing_selection == selection {
+            return;
+        }
+        self.filing_initialized = true;
+        self.pending_filing = None;
+        self.filing_selection = selection;
+        let _ = self.queue.send(Action::SetFiling(selection));
+    }
+
+    pub(crate) fn request_filing(&mut self, id: u64) -> bool {
+        let Some(selection) = self.filing_selection else {
+            return false;
+        };
+        let Some(job) = self.jobs.iter_mut().find(|job| job.id == id) else {
+            return false;
+        };
+        if !job.can_file()
+            || job.filing.is_some()
+            || self
+                .queue
+                .send(Action::RequestFiling(id, selection))
+                .is_err()
+        {
+            return false;
+        }
+        job.filing = Some(selection);
+        true
+    }
+
+    pub(crate) fn next_filing(&mut self) -> Option<Filing> {
+        if self.active_filing.is_some() {
+            return None;
+        }
+        let task = self.pending_filing.take()?;
+        self.active_filing = Some((task.id, task.selection_id));
+        Some(task)
+    }
+
+    pub(crate) fn filing_finished(&mut self, id: u64, saved: bool) {
+        if let Some((active, selection)) = self.active_filing {
+            if active == id {
+                self.active_filing = None;
+                let _ = self
+                    .queue
+                    .send(Action::FilingFinished(id, selection, saved));
+            }
+        }
+    }
+}
+
 /// Shared transport policy, including every redirect. No unbounded server waits.
 pub fn http() -> ureq::Agent {
     ureq::Agent::config_builder()
@@ -465,7 +569,8 @@ pub(crate) fn https(input: &str) -> Option<Url> {
 }
 
 fn save(path: &Path, data: &[u8]) -> io::Result<()> {
-    let tmp = path.with_added_extension("new");
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".new");
     let mut out = File::create(&tmp)?;
     out.write_all(data)?;
     out.sync_all()?;

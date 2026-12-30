@@ -140,6 +140,17 @@ wait_for_frame 0
 capture_display home
 wait_for_smoke_log 'Keystore round trip passed'
 wait_for_smoke_log 'Update self-test passed'
+wait_for_smoke_log 'ROMs folder self-test passed'
+# From Browse, wrap left to Catalog and open the first Switch review.
+# Wait for the offline US review before capturing its settled frame.
+device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+device_adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_BUTTON_A
+wait_for_smoke_log 'Switch games US review ready'
+sleep 1
+capture_display switch-us-review
+# Cancel without touching Import. Back again restores Catalog on the home
+# carousel, then three steps right restore the initial Browse selection.
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 # Navigate with a controller, type three synthetic digits and discard them.
 device_adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
 sleep 1
@@ -168,7 +179,25 @@ capture_display updates
 # Check now rejects x86_64 before any network request or installation.
 device_adb shell input keyevent KEYCODE_BUTTON_A
 wait_for_smoke_log 'Manual update check passed'
-device_adb shell input keyevent KEYCODE_BACK KEYCODE_BACK KEYCODE_DPAD_RIGHT
+# The emulator has no personal files. Verify Android can open the system
+# tree picker from Settings, then cancel without granting storage access.
+device_adb shell mkdir -p /sdcard/Download/Roms
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_DOWN
+sleep 1
+capture_display rom-folder-settings
+device_adb shell input keyevent KEYCODE_BUTTON_A
+for attempt in {1..30}; do
+  active_window=$(device_adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
+  [[ "$active_window" == *documentsui* ]] && break
+  sleep 0.4
+done
+[[ "$active_window" == *documentsui* ]] || { echo "Missing folder picker"; exit 1; }
+sleep 1
+capture_display rom-folder-picker
+device_adb shell input keyevent KEYCODE_BACK
+wait_for_display_top 0 "$package" android.app.NativeActivity
+sleep 1
+device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
 device_adb shell input keyevent KEYCODE_BUTTON_X
 sleep 2

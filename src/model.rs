@@ -150,6 +150,9 @@ pub enum Action {
     Select(usize),
     Focus(usize),
     Export,
+    ChooseFolder,
+    DisconnectFolder,
+    CopyToFolder(u64),
     CheckUpdates,
     ApplyUpdate(u64),
     AutoUpdates,
@@ -232,6 +235,9 @@ pub struct Model {
     pub ticks: f64,
     pub hint: String,
     pub export: Option<(PathBuf, u64)>,
+    pub(crate) pending_folder: Option<i32>,
+    pub(crate) folder_ready: bool,
+    pub(crate) folder_status: String,
 }
 impl Model {
     pub fn new(root: PathBuf) -> Self {
@@ -278,6 +284,9 @@ impl Model {
             ticks: 0.,
             hint: String::new(),
             export: None,
+            pending_folder: None,
+            folder_ready: false,
+            folder_status: "Choose your ROMs folder".into(),
         }
     }
     pub fn poll(&mut self) {
@@ -506,6 +515,40 @@ impl Model {
         (!game.art.is_empty()).then_some(game.art.as_str())
     }
 
+    fn folder_row(&self, job: Option<&crate::backend::Job>) -> Row {
+        if !self.folder_ready {
+            Row::new(
+                "Choose ROMs folder",
+                "New downloads copy into system subfolders",
+                3,
+                Action::ChooseFolder,
+            )
+        } else if let Some(job) = job {
+            if job.filing.is_some() {
+                Row::new(
+                    "Copying to ROMs folder…",
+                    &self.folder_status,
+                    3,
+                    Action::Nothing,
+                )
+            } else {
+                Row::new(
+                    "Copy to ROMs folder",
+                    &self.folder_status,
+                    3,
+                    Action::CopyToFolder(job.id),
+                )
+            }
+        } else {
+            Row::new(
+                "Disconnect ROMs folder",
+                &self.folder_status,
+                3,
+                Action::DisconnectFolder,
+            )
+        }
+    }
+
     pub fn rows(&self) -> Vec<Row> {
         use Action::*;
         use Route::*;
@@ -615,20 +658,26 @@ impl Model {
                     }
                 }
                 if !b.details_busy && b.links.is_empty() {
-                    rows.push(Row::new(
-                        "No compatible files",
-                        if b.filter_id().is_empty() {
-                            "Check the catalog or try another title"
-                        } else {
-                            "Try a different catalog source"
-                        },
-                        5,
-                        if b.filter_id().is_empty() {
-                            Go(Source)
-                        } else {
-                            Go(CatalogSources)
-                        },
-                    ))
+                    let (label, hint, target) = if catalog_ui::switch_catalog(&b.source).is_some() {
+                        (
+                            "Metadata only",
+                            "No game files • Open saved catalogs",
+                            Catalogs,
+                        )
+                    } else if b.filter_id().is_empty() {
+                        (
+                            "No compatible files",
+                            "Check the catalog or try another title",
+                            Source,
+                        )
+                    } else {
+                        (
+                            "No compatible files",
+                            "Try a different catalog source",
+                            CatalogSources,
+                        )
+                    };
+                    rows.push(Row::new(label, hint, 5, Go(target)));
                 }
                 rows.push(self.metadata_row());
             }
@@ -659,7 +708,9 @@ impl Model {
                             Export,
                         )),
                     }
-                    if j.state != State::Complete {
+                    if j.can_file() {
+                        rows.push(self.folder_row(Some(j)));
+                    } else if j.state != State::Complete {
                         rows.push(Row::new(
                             "Cancel download",
                             "Remove the partial file",
@@ -784,6 +835,7 @@ impl Model {
                     2,
                     Go(Updates),
                 ));
+                rows.push(self.folder_row(None));
             }
             Updates => return self.update_rows(),
             TorBox | TorBoxFiles | TorBoxReview | TorBoxDisconnect => return self.torbox_rows(),
@@ -1203,6 +1255,35 @@ impl Model {
                     self.export = Some((j.path.clone(), j.total));
                 }
             }
+            ChooseFolder | DisconnectFolder => {
+                let eligible = self.route == Route::Settings
+                    || (self.route == Route::Transfer
+                        && a == ChooseFolder
+                        && self
+                            .backend
+                            .jobs
+                            .iter()
+                            .any(|j| j.id == self.job && j.can_file()));
+                if eligible
+                    && self.pending_folder.is_none()
+                    && self.folder_ready == (a == DisconnectFolder)
+                {
+                    self.hint.clear();
+                    self.pending_folder = Some(if self.folder_ready { 2 } else { 1 });
+                }
+            }
+            CopyToFolder(id) => {
+                if self.route == Route::Transfer
+                    && id == self.job
+                    && self.folder_ready
+                    && self.pending_folder.is_none()
+                {
+                    self.hint.clear();
+                    if !self.backend.request_filing(self.job) {
+                        self.hint = "Copy unavailable or already queued.".into();
+                    }
+                }
+            }
             Nothing => {}
         }
     }
@@ -1269,6 +1350,98 @@ mod tests {
     }
 
     #[test]
+    fn folder_settings_append_without_moving_updates_and_reject_stale_taps() {
+        use crate::view::View;
+        let mut m = fixture();
+        assert_eq!(m.pending_folder, None);
+        assert!(!m.folder_ready);
+        m.act(Action::ChooseFolder);
+        assert_eq!(m.pending_folder, None);
+        for key in [
+            Key::Left,
+            Key::Ok,
+            Key::Next,
+            Key::Next,
+            Key::Down,
+            Key::Down,
+        ] {
+            m.input(key);
+        }
+        assert_eq!((m.route, m.cursor), (Route::Settings, 10));
+        assert_eq!(m.rows()[9].action, Action::Go(Route::Updates));
+        assert_eq!(m.rows()[10].action, Action::ChooseFolder);
+        assert!(m.rows()[10].hint.contains("system subfolders"));
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            view.draw(ctx, &mut m, Role::Controls, rect, 1.);
+        });
+        let tap = Key::Tap(450., 445.);
+        view.input(&mut m, &[tap, tap], 1., 1.);
+        assert_eq!(m.pending_folder.take(), Some(1));
+        m.folder_ready = true;
+        m.folder_status = "Handheld ROMs".into();
+        assert_eq!(m.rows()[10].hint, "Handheld ROMs");
+        assert_eq!(m.rows()[10].action, Action::DisconnectFolder);
+        // A tap on the previous frame must not disconnect the new folder.
+        view.input(&mut m, &[tap], 1., 1.1);
+        m.act(Action::ChooseFolder);
+        assert_eq!(m.pending_folder, None);
+        m.input(Key::Ok);
+        assert_eq!(m.pending_folder.take(), Some(2));
+    }
+
+    #[test]
+    fn completed_games_keep_export_and_offer_a_separate_manual_folder_copy() {
+        let mut m = fixture();
+        m.backend.jobs = vec![crate::backend::Job {
+            id: 8,
+            game: Game {
+                platform: "gba".into(),
+                title: "Test game".into(),
+                ..Game::default()
+            },
+            link: crate::backend::Link {
+                filename: "game.gba".into(),
+                ..Default::default()
+            },
+            done: 6,
+            total: 6,
+            state: State::Complete,
+            error: String::new(),
+            path: m.root.join("game.gba"),
+            filing: None,
+        }];
+        m.act(Action::Job(8));
+        assert_eq!(m.rows()[0].action, Action::Export);
+        assert_eq!(m.rows()[1].action, Action::ChooseFolder);
+        m.input(Key::Down);
+        m.input(Key::Ok);
+        assert_eq!(m.pending_folder.take(), Some(1));
+        m.folder_ready = true;
+        m.backend.set_filing_enabled(Some(44));
+        assert_eq!(m.rows()[1].action, Action::CopyToFolder(8));
+        m.act(Action::DisconnectFolder);
+        m.act(Action::CopyToFolder(9));
+        assert_eq!(m.pending_folder, None);
+        assert_eq!(m.backend.jobs[0].filing, None);
+        m.input(Key::Ok);
+        assert!(m.export.is_none());
+        assert_eq!(m.backend.jobs[0].filing, Some(44));
+        assert_eq!(m.rows()[1].action, Action::Nothing);
+        m.backend.jobs[0].filing = None;
+        m.backend.jobs[0].link.target = Some(crate::backend::Target::Cloud {
+            torrent: 1,
+            file: 2,
+        });
+        assert_eq!(m.rows().len(), 1);
+        assert_eq!(m.rows()[0].action, Action::Export);
+        m.backend.jobs[0].state = State::Downloading;
+        assert_eq!(m.rows()[1].action, Action::Cancel);
+    }
+
+    #[test]
     fn export_checks_completed_length_again_when_worker_opens_file() {
         let mut m = fixture();
         let path = m.root.join("export.bin");
@@ -1283,6 +1456,7 @@ mod tests {
             state: State::Complete,
             error: String::new(),
             path: path.clone(),
+            filing: None,
         });
         fs::write(&path, b"abcde").unwrap();
         m.act(Action::Export);

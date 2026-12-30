@@ -1,0 +1,110 @@
+use super::*;
+use crate::backend::tests::Folder;
+
+fn mixed(path: &Path, fts: bool) {
+    let db = Connection::open(path).unwrap();
+    db.execute_batch(
+        "PRAGMA user_version=4;
+         CREATE TABLE entries(slug TEXT PRIMARY KEY,title TEXT,platform TEXT,boxart_url TEXT);
+         CREATE TABLE regions(id INTEGER PRIMARY KEY,name TEXT);
+         CREATE TABLE regions_entries(entry TEXT,region INTEGER);
+         CREATE TABLE sources(id TEXT PRIMARY KEY,auth_required INTEGER);
+         CREATE TABLE links(entry TEXT,name TEXT,url TEXT,filename TEXT,size INTEGER,
+             source_id TEXT,requires_auth INTEGER,torrent_infohash TEXT,type TEXT,format TEXT);
+         INSERT INTO entries(slug,title,platform) VALUES
+             ('a','Lake Alpha',' nx '),('b','Lake Beta','NSW'),('c','Lake Gamma','Switch'),
+             ('d','Lake Delta','Nintendo Switch'),('e','Lake Echo','nintendo-switch'),
+             ('f','Lake Fox','NINTENDO_SWITCH'),('g','Lake Golf','nintendoswitch'),
+             ('h','Lake Hotel','Switch 2'),('i','Lake India','gb');
+         INSERT INTO regions VALUES(1,'EU'),(2,'US');
+         INSERT INTO regions_entries VALUES('a',1),('b',1),('c',1),('d',2),('h',1),('i',1);
+         INSERT INTO sources VALUES('live',0),('other',0);
+         INSERT INTO links(entry,source_id) VALUES
+             ('b','live'),('b','live'),('c','other'),('d','live'),('h','live'),('i','live');
+         INSERT INTO links(entry,source_id,url,filename) VALUES
+             ('a','live','https://example.org/a.zip','a.zip');",
+    )
+    .unwrap();
+    if fts {
+        db.execute_batch(
+            "CREATE VIRTUAL TABLE entries_fts USING fts4(search_key);
+             INSERT INTO entries_fts(docid,search_key) SELECT rowid,lower(title) FROM entries;",
+        )
+        .unwrap();
+    }
+}
+
+fn filter(platform: &str) -> Query {
+    Query {
+        platform: platform.into(),
+        text: String::new(),
+        region: String::new(),
+        provider: String::new(),
+        offset: 0,
+        limit: 16,
+    }
+}
+
+#[test]
+fn switch_aliases_group_on_open_and_compose_with_search_and_paging() {
+    for fts in [false, true] {
+        let dir = Folder::new();
+        let path = dir.0.join("catalog.db");
+        mixed(&path, fts);
+        let (db, meta) = Registry::initial(&dir.0).unwrap();
+        assert_eq!(meta.platforms, [SWITCH, "Switch 2", "gb"]);
+        assert_eq!(db.page(&filter("")).unwrap().len(), 9);
+        assert_eq!(db.page(&filter("Switch 2")).unwrap()[0].slug, "h");
+        assert_eq!(db.page(&filter("gb")).unwrap()[0].slug, "i");
+        assert!(db.page(&filter("switch2")).unwrap().is_empty());
+        let all = db.page(&filter(SWITCH)).unwrap();
+        assert_eq!(all.len(), 7);
+        assert_eq!(all[0].slug, "a");
+        assert_eq!(all[0].platform, " nx ");
+        assert_eq!(db.page(&filter("  NsW\t")).unwrap(), all);
+
+        let mut q = filter(SWITCH);
+        q.text = "a ake".into();
+        q.region = "EU".into();
+        q.provider = "live".into();
+        q.limit = 1;
+        // The extra row is the next-page signal. Two links cannot duplicate b.
+        let first = db.page(&q).unwrap();
+        assert_eq!(first, all[..2]);
+        q.offset = 1;
+        assert_eq!(db.page(&q).unwrap(), all[1..2]);
+        q.offset = 0;
+        q.provider = "other".into();
+        assert_eq!(db.page(&q).unwrap()[0].slug, "c");
+    }
+}
+
+#[test]
+fn switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases() {
+    let dir = Folder::new();
+    let input = dir.0.join("input.db");
+    let source = input.display().to_string();
+    mixed(&dir.0.join("catalog.db"), false);
+    mixed(&input, true);
+    let (legacy, _) = Registry::initial(&dir.0).unwrap();
+    let (tx, _rx) = mpsc::channel();
+    let (db, meta) = Registry::import(&dir.0, source.clone(), &tx).unwrap();
+    let saved = db.page(&filter(SWITCH)).unwrap()[0].slug.clone();
+    assert!(belongs_to(&saved, meta.slot));
+    assert!(legacy.links(&saved, "").unwrap().is_empty());
+    drop(db);
+
+    Connection::open(&input)
+        .unwrap()
+        .execute("UPDATE entries SET platform='nSw' WHERE slug='a'", [])
+        .unwrap();
+    Registry::import(&dir.0, source, &tx).unwrap();
+    fs::remove_file(input).unwrap();
+    let (reopened, current) = Registry::initial(&dir.0).unwrap();
+    assert_eq!(current.slot, meta.slot);
+    assert_eq!(current.platforms, meta.platforms);
+    let games = reopened.page(&filter(SWITCH)).unwrap();
+    assert_eq!(games[0].platform, "nSw");
+    assert_eq!(games[0].slug, saved);
+    assert_eq!(reopened.links(&saved, "live").unwrap()[0].filename, "a.zip");
+}

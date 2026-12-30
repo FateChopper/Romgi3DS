@@ -1,6 +1,7 @@
 //! Catalog screens share a model across the two native windows. The preview
 //! reads small manifests on demand; the database worker owns every installation.
 use super::{bytes, Action, Model, Route, Row, DEFAULT_CATALOG};
+use crate::backend::SWITCH_CATALOGS;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -20,6 +21,7 @@ pub(super) struct CatalogUi {
 pub enum CatalogAction {
     CheckDefault,
     CheckCurrent,
+    CheckSwitch(usize),
     Select(usize),
     Activate,
     Delete,
@@ -30,6 +32,13 @@ pub enum CatalogAction {
 
 use crate::backend::Manifest as Preview;
 
+// Only the registered endpoints have a known format and download size.
+pub(super) fn switch_catalog(address: &str) -> Option<(&'static str, &'static str)> {
+    SWITCH_CATALOGS
+        .into_iter()
+        .find_map(|(url, name, subtitle)| (address == url).then_some((name, subtitle)))
+}
+
 fn manifest(address: &str) -> bool {
     address
         .split(['?', '#'])
@@ -38,6 +47,9 @@ fn manifest(address: &str) -> bool {
 }
 
 fn label(address: &str) -> String {
+    if let Some((name, _)) = switch_catalog(address) {
+        return name.into();
+    }
     if address == DEFAULT_CATALOG
         || address == "https://raw.githubusercontent.com/caprado/romgi/main/db/romdb.db.gz"
     {
@@ -133,6 +145,11 @@ impl Model {
                 3,
                 Go(LocalGuide),
             ));
+            for (i, (url, name, subtitle)) in SWITCH_CATALOGS.into_iter().enumerate() {
+                if !b.catalogs.iter().any(|saved| saved == url) {
+                    rows.push(Row::new(name, subtitle, 11, Catalog(CheckSwitch(i))));
+                }
+            }
         };
         match self.route {
             Source if b.loading => {
@@ -162,7 +179,11 @@ impl Model {
             }
             Source => {
                 rows.push(Row::new(
-                    "Browse",
+                    if switch_catalog(&b.source).is_some() {
+                        "Browse Nintendo Switch"
+                    } else {
+                        "Browse"
+                    },
                     format!("{} titles   •   {} systems", b.total, b.platforms.len()),
                     0,
                     Go(Browse),
@@ -309,7 +330,21 @@ impl Model {
                 }
             }
             ReviewCatalog => {
-                if c.preview.is_some() {
+                if let Some((_, subtitle)) = switch_catalog(&c.target) {
+                    // Enter on a non-actionable row so repeated A presses cannot
+                    // start a large transfer before the user reads the review.
+                    rows.push(Row::new("Metadata only", subtitle, 11, Nothing));
+                    rows.push(Row::new(
+                        if b.available && b.source == c.target {
+                            "Update catalog"
+                        } else {
+                            "Import catalog"
+                        },
+                        "Download the list without game files",
+                        2,
+                        Catalog(Install),
+                    ));
+                } else if c.preview.is_some() {
                     rows.push(Row::new(
                         "Checking version…",
                         "Reading the catalog manifest",
@@ -474,7 +509,8 @@ impl Model {
             return;
         }
         self.close_review();
-        if manifest(&address) {
+        // A built-in Switch review is entirely local, including on refresh.
+        if switch_catalog(&address).is_none() && manifest(&address) {
             let (tx, rx) = mpsc::channel();
             let src = address.clone();
             std::thread::spawn(move || {
@@ -485,6 +521,10 @@ impl Model {
         self.catalog.target = address;
         self.catalog.offered = offered;
         self.go(Route::ReviewCatalog);
+        #[cfg(all(target_os = "android", feature = "device-smoke"))]
+        if self.catalog.target == SWITCH_CATALOGS[0].0 && self.catalog.preview.is_none() {
+            log::info!("Switch games US review ready");
+        }
     }
 
     pub(super) fn catalog_action(&mut self, action: CatalogAction) {
@@ -496,6 +536,11 @@ impl Model {
         match action {
             CheckDefault => self.review_catalog(DEFAULT_CATALOG.into(), None),
             CheckCurrent => self.review_catalog(self.backend.source.clone(), None),
+            CheckSwitch(i) => {
+                if let Some(&(url, _, _)) = SWITCH_CATALOGS.get(i) {
+                    self.review_catalog(url.into(), None);
+                }
+            }
             Retry => self.review_catalog(self.catalog.target.clone(), None),
             Select(i) => {
                 if let Some(address) = self.backend.catalogs.get(i) {
@@ -520,7 +565,8 @@ impl Model {
                     Activate => self.backend.switch(address),
                     Delete => self.backend.remove(address),
                     Install => {
-                        if self.catalog.preview.is_some()
+                        if self.route != Route::ReviewCatalog
+                            || self.catalog.preview.is_some()
                             || self.catalog.summary.as_ref().is_some_and(Result::is_err)
                         {
                             return;
@@ -578,6 +624,95 @@ mod tests {
         wait(&mut m);
         m.act(Action::Go(Source));
         m
+    }
+
+    #[test]
+    fn switch_reviews_are_offline_and_controller_cancel_restores_focus() {
+        let mut m = session();
+        let rows = m.rows();
+        assert_eq!(rows.len(), 6);
+        assert_eq!(rows[0].label, "Romgi catalog");
+        assert_eq!(rows[1].action, Action::Edit);
+        assert_eq!(rows[2].action, Action::Go(LocalGuide));
+        m.input(Key::Down);
+        m.input(Key::Down);
+        for (i, (url, name, subtitle)) in SWITCH_CATALOGS.into_iter().enumerate() {
+            m.input(Key::Down);
+            assert_eq!(m.cursor, i + 3);
+            assert_eq!(rows[m.cursor].label, name);
+            m.input(Key::Ok);
+            assert_eq!((m.route, m.cursor), (ReviewCatalog, 0));
+            assert_eq!(m.catalog.target, url);
+            assert_eq!(m.catalog_heading(), name);
+            assert!(m.catalog.preview.is_none() && m.catalog.summary.is_none());
+            let review = m.rows();
+            assert_eq!(review[0].label, "Metadata only");
+            assert_eq!(review[0].hint, subtitle);
+            assert!(subtitle.contains(if i == 2 { "16 MiB" } else { "100 MB" }));
+            assert_eq!(review[1].label, "Import catalog");
+            assert_eq!(review[1].action, Action::Catalog(CatalogAction::Install));
+            assert_eq!(review[2].action, Action::Back);
+            m.input(Key::Ok);
+            assert_eq!(m.route, ReviewCatalog);
+            assert!(!m.backend.loading);
+            m.input(Key::Down);
+            m.input(Key::Down);
+            m.input(Key::Ok);
+            assert_eq!((m.route, m.cursor), (Source, i + 3));
+            m.act(review[1].action);
+            assert!(!m.backend.loading && !m.backend.available);
+        }
+        let root = m.root.clone();
+        drop(m);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn switch_labels_refresh_and_metadata_guidance_require_exact_urls() {
+        let mut m = session();
+        m.backend.available = true;
+        m.game.slug = format!("rg::{}::sample", m.backend.slot);
+        for (i, (url, name, _)) in SWITCH_CATALOGS.into_iter().enumerate() {
+            m.backend.source = url.into();
+            m.backend.catalogs = vec![url.into()];
+            assert_eq!(m.catalog_heading(), name);
+            assert_eq!(m.rows()[0].label, "Browse Nintendo Switch");
+            m.input(Key::Ok);
+            assert_eq!(m.route, Browse);
+            m.input(Key::Back);
+            m.input(Key::Down);
+            m.input(Key::Down);
+            m.input(Key::Ok);
+            assert_eq!(m.route, ReviewCatalog);
+            assert_eq!(m.rows()[1].label, "Update catalog");
+            assert!(m.catalog.preview.is_none() && !m.backend.loading);
+            m.input(Key::Back);
+            m.input(Key::Down);
+            m.input(Key::Ok);
+            assert_eq!(m.route, Catalogs);
+            let saved = m.rows();
+            assert_eq!(saved[0].label, name);
+            assert_eq!(saved[0].action, Action::Catalog(CatalogAction::Select(0)));
+            assert_eq!(saved.iter().filter(|row| row.label == name).count(), 1);
+            let lookalike = format!("{url}?other");
+            m.backend.catalogs[0] = lookalike.clone();
+            assert_ne!(label(&lookalike), name);
+            assert!(m
+                .rows()
+                .iter()
+                .any(|r| r.action == Action::Catalog(CatalogAction::CheckSwitch(i))));
+            m.input(Key::Back);
+            m.act(Action::Go(Game));
+            assert_eq!(m.rows()[1].label, "Metadata only");
+            assert_eq!(m.rows()[1].action, Action::Go(Catalogs));
+            m.backend.source = lookalike;
+            assert_eq!(m.rows()[1].label, "No compatible files");
+            m.input(Key::Back);
+            m.cursor = 0;
+        }
+        let root = m.root.clone();
+        drop(m);
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

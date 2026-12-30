@@ -9,13 +9,28 @@ On a fresh install, open **Catalog**. If you already have a database, open **Cat
 | Source | How to import | How to refresh |
 | --- | --- | --- |
 | Weekly Romgi database | Choose **Romgi catalog** and review the version, size and title count. | Choose **Check for updates**. |
+| [Nintendo Switch catalogs](#nintendo-switch-catalogs) in Beta 0.5.8 | Select a regional game list or **Switch homebrew**, then **Import catalog**. | Choose **Refresh catalog → Update catalog**. |
 | Your own versioned database | Use **Add by address** with a trusted HTTPS URL or accessible local path to `version.json`. Put `romdb.db.gz` alongside it. | Choose **Check for updates**. |
 | Direct database | Use **Add by address** with a v4 SQLite database or gzip archive. | Choose **Refresh catalog**. |
 | Android Files | Open a local `.db` or `.db.gz` and select **Open with → Romgi3Ds**. | Reopen the original file from Files. |
 
 Confirm **Import catalog** after checking the details. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
 
-The uncompressed limit is **1 GiB per catalog**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
+The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
+
+## Nintendo Switch catalogs
+
+In Beta 0.5.8, open **Catalog** on a fresh install or **Catalog → Saved catalogs** with a catalog active. Each list is a separate saved catalog. Opening the **Metadata only** review makes no request to the source. Choose **Import catalog** to start, or **Cancel** to keep the current catalog.
+
+| List | What it contains | Download |
+| --- | --- | --- |
+| **Switch games • US** | US English titles from TitleDB | About 100 MB |
+| **Switch games • UK** | UK English titles from TitleDB | About 100 MB |
+| **Switch homebrew** | Community app names from [ForTheUsers (4TU)](https://fortheusers.org/) | Up to 16 MiB |
+
+Romgi3Ds filters the MIT-licensed data from [blawar/titledb](https://github.com/blawar/titledb) for original Switch base titles, skipping updates, DLC, marked demos and Switch 2 entries. Each regional feed has a 128 MiB limit. For homebrew, Romgi3Ds extracts package IDs and titles from the [4TU Switch catalog](https://switch.cdn.fortheusers.org/repo.json) and indexes them locally. This adapted metadata is credited to ForTheUsers under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+All three imports provide **metadata only**. They supply no game or app downloads. After import, choose **Browse Nintendo Switch**, use **X** to search and press **Y** in title details to save a favorite. Search and favorites work offline. To refresh the active list, choose **Catalog → Refresh catalog → Update catalog**. Allow space for both database copies and indexes while updating.
 
 ## Find a source
 
@@ -50,9 +65,19 @@ Up to **two files** can transfer at once. The limit is **128 GiB per file**. Cat
 
 - A partial download can resume if the server supports ranges and supplies a usable strong ETag or Last-Modified date. TorBox links are requested again for each attempt. If the server can no longer verify a partial file, choose **Resume** again to restart from the beginning.
 - A TorBox file that changed name, size or readiness, or has an ambiguous file ID, cannot resume. Refresh **My files** and review the current entry. Pausing or disconnecting prevents follow-up requests. A request already in progress may finish.
-- Interrupted transfers requeue on launch. Paused downloads stay paused. Android can suspend the app in the background because this preview has no persistent foreground download service.
+- Interrupted transfers requeue on launch. Paused downloads stay paused. Android can suspend the app in the background because the app has no persistent foreground download service.
 - Completed files live under `Roms/<platform>/<job-id>/` in the app’s files directory. Android may restrict other apps’ access and remove these files on uninstall. Select **Library → File details → Save to Downloads** to keep a separate copy in `Downloads/Romgi`.
 
-This preview supports public HTTPS files and TorBox torrents. It skips source-specific account logins and license files. It leaves downloaded archives intact. On-device BitTorrent, TorBox Usenet and web downloads, automatic extraction and per-system shared folders are outside this build.
+Romgi3Ds supports public HTTPS files and TorBox torrents. It skips source-specific account logins and license files. Archives stay intact. The app does not extract them or support on-device BitTorrent, TorBox Usenet or TorBox web downloads.
+
+## ROMs folder copies
+
+In Beta 0.5.8, open **Settings → Choose ROMs folder** once. In Android’s picker, choose internal storage or your SD card, then open or create the folder that should contain all systems. For example, if you have `ROMs/gba` and `ROMs/psx`, select `ROMs`. Choose **Use this folder** and grant read and write access. If Android disables that button at the top of a drive, choose a writable subfolder.
+
+- **New downloads.** The app copies completed catalog ROMs, disc images and archives in supported formats (for example, `.gba`, `.chd` and `.zip`) into their system folders. Catalog transfers can use direct HTTPS or TorBox. Personal **TorBox → My files** transfers, partial files and unknown systems are skipped. The app keeps the original in **Library**. Budget space for a second full copy, even on the same drive.
+- **Folder matching.** A single matching name wins regardless of case. Otherwise the app can reuse a recognized alias, such as `Game Boy Advance` for `gba`. If neither exists, it creates the system folder, for example `gba`. If several aliases match without an exact match, the app stops. Resolve the ambiguity before retrying.
+- **Duplicates and conflicts.** For a matching filename the app checks file length and SHA-256. Identical contents produce **Already filed**. Different contents stop the copy without overwriting the existing file. Resolve a name conflict in Android Files and retry. A new copy is verified before it receives its final name.
+- **Older games and retries.** Selecting a folder does not copy the whole Library. Open an eligible item in **Library → File details → Copy to ROMs folder**. If prompted to choose a folder here, select it first and then choose **Copy to ROMs folder**. For a failed copy, check free space, card availability and folder access. **Save to Downloads** remains a separate option.
+- **Change folders.** Choose **Settings → Disconnect ROMs folder**, then **Choose ROMs folder**. Disconnecting leaves your downloads and previously copied games intact. If Android revokes access, select the folder again.
 
 For a new source, try a small authorized file. Check its size, pause the transfer, restart the app and confirm that the completed file appears once in **Library**. For automated catalog and queue checks, see [Build and test](docs/build.md).

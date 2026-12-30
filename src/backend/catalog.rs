@@ -7,6 +7,23 @@ use rusqlite::{config::DbConfig, limits::Limit, Connection, OpenFlags};
 use std::io::{BufReader, Read};
 use std::time::Instant;
 
+const SWITCH: &str = "Nintendo Switch";
+
+fn is_switch(id: &str) -> bool {
+    let id = id.trim();
+    [
+        "switch",
+        "nsw",
+        "nx",
+        "nintendo-switch",
+        "nintendo_switch",
+        "nintendoswitch",
+        SWITCH,
+    ]
+    .iter()
+    .any(|alias| id.eq_ignore_ascii_case(alias))
+}
+
 const MAX_BYTES: u64 = 1024 * 1024 * 1024;
 const INVALID: &str = "This isn't a readable Romgi v4 catalog.";
 const LINKS: &str = "
@@ -170,6 +187,7 @@ fn index(path: &Path) -> rusqlite::Result<()> {
 struct Catalog {
     slot: u64,
     conn: Connection,
+    switch_ids: Vec<String>,
     fts: bool,
     region_index: bool,
     pack_files: bool,
@@ -182,6 +200,7 @@ impl Catalog {
         let mut db = Self {
             slot: 0,
             conn,
+            switch_ids: Vec::new(),
             fts: false,
             region_index: false,
             pack_files: false,
@@ -213,15 +232,31 @@ impl Catalog {
             let rows = stmt.query_map([], |r| r.get(0))?;
             rows.collect()
         };
+        // Group the picker only. The original IDs still identify game records
+        // and download folders, including in catalogs installed before 0.5.8.
+        let ids = list(
+            "SELECT substr(platform,1,64) FROM (SELECT DISTINCT platform FROM entries
+             WHERE platform<>'' ORDER BY platform LIMIT 512)",
+        )?;
+        let (switch_ids, mut platforms): (Vec<_>, Vec<_>) =
+            ids.into_iter().partition(|id| is_switch(id));
+        if !switch_ids.is_empty() {
+            db.switch_ids = switch_ids;
+            platforms.push(SWITCH.to_owned());
+            platforms.sort_unstable();
+        }
         let meta = Metadata {
             total: conn.query_row("SELECT count(*) FROM entries", [], |r| r.get(0))?,
-            platforms: list("SELECT substr(platform,1,64) FROM (SELECT DISTINCT platform FROM entries WHERE platform<>'' ORDER BY platform LIMIT 512)")?,
-            regions: list("SELECT DISTINCT substr(name,1,64) FROM regions WHERE name<>'' ORDER BY 1 LIMIT 512")?,
+            platforms,
+            regions: list(
+                "SELECT DISTINCT substr(name,1,64) FROM regions
+                 WHERE name<>'' ORDER BY 1 LIMIT 512",
+            )?,
             source,
-            catalogs:Vec::new(),
-            sources:read_sources(conn)?,
-            slot:0,
-            version:String::new(),
+            catalogs: Vec::new(),
+            sources: read_sources(conn)?,
+            slot: 0,
+            version: String::new(),
         };
         Ok((db, meta))
     }
@@ -286,11 +321,20 @@ impl Catalog {
             "EXISTS (SELECT 1 FROM links l WHERE l.entry=e.slug AND l.source_id=?3)"
         };
         // An OR around each optional filter prevents SQLite from using the
-        // platform/order index. Only select between fixed clauses here.
+        // platform/order index. Bind raw IDs to keep the column indexable.
+        // Append aliases after all text and FTS parameters.
         let platform = if q.platform.is_empty() {
-            "?1=''"
+            "?1=''".to_owned()
+        } else if is_switch(&q.platform) && !self.switch_ids.is_empty() {
+            values[0].clone_from(&self.switch_ids[0]);
+            let mut ids = vec!["?1".to_owned()];
+            for id in &self.switch_ids[1..] {
+                values.push(id.clone());
+                ids.push(format!("?{}", values.len()));
+            }
+            format!("e.platform IN ({})", ids.join(","))
         } else {
-            "e.platform=?1"
+            "e.platform=?1".to_owned()
         };
         let region = if q.region.is_empty() {
             "?2=''"
@@ -452,3 +496,6 @@ fn read_sources(conn: &Connection) -> rusqlite::Result<Vec<SourceInfo>> {
     })?;
     rows.collect()
 }
+
+#[cfg(test)]
+mod switch_tests;

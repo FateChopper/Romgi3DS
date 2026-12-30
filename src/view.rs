@@ -1078,7 +1078,12 @@ impl View {
                     );
                 }
             }
-            if m.route != Route::Updates || row.action != Action::Nothing {
+            if row.action != Action::Nothing
+                || !matches!(
+                    m.route,
+                    Route::Updates | Route::ReviewCatalog | Route::Transfer
+                )
+            {
                 arrow(
                     p,
                     q.right_center() - vec2(26., 0.),
@@ -1110,8 +1115,19 @@ impl View {
                 TEAL,
             );
         }
+        let selected = rows.get(m.cursor).map(|row| row.action);
         let msg = if !m.hint.is_empty() {
             m.hint.clone()
+        } else if selected == Some(Action::ChooseFolder) {
+            if m.route == Route::Transfer {
+                "Then choose Copy to ROMs folder here.".into()
+            } else {
+                "Copy older games from file details.".into()
+            }
+        } else if selected == Some(Action::DisconnectFolder) {
+            "Disconnect before changing folders.".into()
+        } else if matches!(selected, Some(Action::CopyToFolder(_))) {
+            "Copy this game into its system subfolder.".into()
         } else if !m.backend.queue_loaded && matches!(m.route, Route::Library | Route::Downloads) {
             if m.backend.queue_error {
                 "Queue unavailable. Check storage and restart.".into()

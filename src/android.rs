@@ -1,4 +1,5 @@
 //! Native activities and an optional touchable Presentation share the same session.
+mod folders;
 mod presentation;
 use crate::{
     audio::Audio,
@@ -43,6 +44,7 @@ struct Session {
     panels: HashMap<usize, Panel>,
     export: Option<std::sync::mpsc::Receiver<String>>,
     opening: Option<crate::import::Task>,
+    filing: Option<folders::CopyTask>,
 }
 impl Session {
     fn audio(&mut self) {
@@ -108,23 +110,32 @@ fn with_activity<T>(
 }
 // NativeActivity is a framework class. Use the application's class loader
 // on this native thread, and never hold the shared panel lock across JNI.
-fn app_update(app: &AndroidApp, op: i32) -> String {
+fn app_class<'local>(
+    env: &mut JNIEnv<'local>,
+    host: &JObject,
+    name: &str,
+) -> JavaResult<JClass<'local>> {
+    let loader = env
+        .call_method(host, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
+        .l()?;
+    let name = env.new_string(name)?;
+    let class = env
+        .call_method(
+            loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[(&name).into()],
+        )?
+        .l()?;
+    Ok(JClass::from(class))
+}
+
+fn service_action(app: &AndroidApp, service: &str, op: i32) -> Option<String> {
     with_activity(app, |env, host| {
-        let loader = env
-            .call_method(host, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
-            .l()?;
-        let name = env.new_string("dev.fatechopper.romgi.AppUpdate")?;
-        let class = env
-            .call_method(
-                loader,
-                "loadClass",
-                "(Ljava/lang/String;)Ljava/lang/Class;",
-                &[(&name).into()],
-            )?
-            .l()?;
+        let class = app_class(env, host, service)?;
         let result = env
             .call_static_method(
-                JClass::from(class),
+                class,
                 "action",
                 "(Landroid/app/Activity;I)Ljava/lang/String;",
                 &[host.into(), op.into()],
@@ -134,7 +145,11 @@ fn app_update(app: &AndroidApp, op: i32) -> String {
         let result = String::from(env.get_string(&text)?);
         Ok(result)
     })
-    .unwrap_or_else(|| "error|Update service unavailable".into())
+}
+
+fn app_update(app: &AndroidApp, op: i32) -> String {
+    service_action(app, "dev.fatechopper.romgi.AppUpdate", op)
+        .unwrap_or_else(|| "error|Update service unavailable".into())
 }
 
 // Only the provider ID crosses over from the model. Never append a key,
@@ -628,6 +643,7 @@ fn android_main(app: AndroidApp) {
             panels: HashMap::new(),
             export: None,
             opening: None,
+            filing: None,
         });
         // Files launches a standard Activity with a transient grant.
         // Leave the previous grant intact while a copy is already running.
@@ -656,6 +672,11 @@ fn android_main(app: AndroidApp) {
     if !companion && app_update(&app, 5) == "tested|OK" {
         log::info!("Update self-test passed");
     }
+    #[cfg(feature = "device-smoke")]
+    if !companion && folders::service(&app, 5) == "tested|OK" {
+        log::info!("ROMs folder self-test passed");
+    }
+    let mut folder_poll = Some(Instant::now());
     let mut running = true;
     let mut update_poll = Some(Instant::now());
     let mut finishing = false;
@@ -716,6 +737,7 @@ fn android_main(app: AndroidApp) {
                 }
                 MainEvent::Resume { loader, .. } => {
                     panel.resumed = true;
+                    folder_poll = Some(Instant::now());
                     if let Some(request) = document.take() {
                         consumed = true;
                         if loader.load().as_deref() != Some(OPENED)
@@ -903,7 +925,23 @@ fn android_main(app: AndroidApp) {
         // launch external UI and poll only while the updater is active.
         let mut op = None;
         let mut provider = None;
+        let mut folder_op = None;
         if !companion {
+            if let Some(copy) = &data.filing {
+                if copy.finish(&mut data.model) {
+                    data.filing = None;
+                }
+            }
+            folder_op = data
+                .model
+                .pending_folder
+                .take()
+                .or_else(|| folder_poll.filter(|t| Instant::now() >= *t).map(|_| 0));
+            if folder_op.is_none() && data.model.folder_ready && data.filing.is_none() {
+                if let Some(job) = data.model.backend.next_filing() {
+                    data.filing = Some(folders::CopyTask::start(&app, job));
+                }
+            }
             op = data
                 .model
                 .take_update_op()
@@ -913,6 +951,13 @@ fn android_main(app: AndroidApp) {
         let token = data.panels[&id].request;
         let launch_id = data.panels[&id].activity_launch;
         drop(lock);
+        if let Some(command) = folder_op {
+            let result = folders::service(&app, command);
+            let mut session = mutex.lock().unwrap();
+            let data = session.as_mut().unwrap();
+            folder_poll = folders::apply(&mut data.model, command, &result)
+                .then(|| Instant::now() + Duration::from_millis(300));
+        }
         if let Some(op) = op {
             let status = app_update(&app, op);
             #[cfg(feature = "device-smoke")]

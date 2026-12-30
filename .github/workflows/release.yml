@@ -134,7 +134,7 @@ jobs:
           PY
           unzip -p "$apk" classes.dex > classes.dex
           "$tools/dexdump" classes.dex > classes.txt
-          for bridge in Companion PanelPresentation AppUpdate 'AppUpdate$Result' ReleaseFeed 'ReleaseFeed$Release'; do
+          for bridge in Companion PanelPresentation RomFolders 'RomFolders$Picker' AppUpdate 'AppUpdate$Result' ReleaseFeed 'ReleaseFeed$Release'; do
             grep -F "Class descriptor  : 'Ldev/fatechopper/romgi/$bridge;'" classes.txt
           done
           rm classes.dex classes.txt manifest.xml
@@ -195,7 +195,10 @@ jobs:
 
           Install over the signed 0.4.1 beta to keep your catalogs, favorites and download queue. Romgi3Ds Test uses separate storage.
 
-          **New in 0.5.7 (Android version code 13)**
+          **New in 0.5.8 (Android version code 14)**
+
+          - **Catalog** includes US and UK Switch listings and 4TU homebrew. Import metadata for offline browsing and favorites. Switch aliases in existing catalogs share a single system filter.
+          - **Settings → Choose ROMs folder** connects an internal or SD card folder. New compatible downloads are copied into matching system subfolders. Use **Library → Copy to ROMs folder** for older downloads. The private originals stay in Library.
 
           - If Android covers the lower controls, tap **One screen** on the preview. The main panel keeps the controls across restarts. Choose **Settings → Reconnect screen** to use both panels again.
           - Turning off dual mode retires the old lower window immediately. A quick second press after **Swap screens** no longer reverses the swap while the other panel shows the old layout.

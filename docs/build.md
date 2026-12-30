@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-057` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-057) targets **Beta 0.5.7** (Android version code **13**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-058` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-058) targets **Beta 0.5.8** (Android version code **14**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate. Signing 0.5.8 is blocked until the original signing key is available.
 
 ## Host checks
 
@@ -18,6 +18,17 @@ cargo test --locked --lib
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
 
 Mock TorBox responses exercise cache-only adds, account errors and cloud retries. Tests check that a retry still identifies one ready file with the expected name and size, that disconnect pauses cloud jobs and that cancellation blocks further API calls. Input tests cover rapid presses while the download review is opening.
+
+### Switch and ROMs folder checks
+
+The offline tests cover the three [Switch imports](../upstream.md#nintendo-switch-catalogs), cancellation before download, catalog refresh, system aliases and the absence of downloadable files. Queue tests cover one copy at a time, restart recovery for the same folder and explicit retries. They also check that connecting a new folder leaves older games alone.
+
+To replay local metadata snapshots, put the TitleDB US and UK English files and the 4TU Switch catalog in one directory as `US.json`, `GB.json` and `HB.json`, respectively. The optional test reads these files locally, indexes each catalog and checks for download targets.
+
+```sh
+ROMGI_FEED_FIXTURES=/path/to/snapshots \
+  cargo test --locked --lib switch_snapshot_replay -- --ignored --nocapture
+```
 
 ## ARM64 APK
 
@@ -49,7 +60,7 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 
 Check the certificate SHA-256 digest against the pin in [release.yml](../.github/workflows/release.yml). Expect `dev.fatechopper.romgi`, `arm64-v8a` and a version matching the release tag. Only install a newer release signed by the original publisher. If verification fails, keep the current installation.
 
-## In-app updates in Beta 0.5.7
+## In-app updates in Beta 0.5.8
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 
@@ -76,7 +87,7 @@ ROMGI_DEVICE_SMOKE=1 bash scripts/build-android.sh x86_64
 bash scripts/test-device.sh
 ```
 
-The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on both masked key screens. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
+The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on both masked key screens. It also runs the [ROMs folder](../android/RomFolders.java) name-matching checks and opens the US Switch catalog review, then backs out without importing. See `switch-us-review.png`. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
 
 The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. It switches to a Presentation with the controller and taps **Reconnect screen** on the simulated lower touchscreen to go back to the activity. It then removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
 
@@ -94,6 +105,15 @@ After wake, the test taps **Reconnect** at the bottom right of the preview on di
 
 With the simulated lower panel still attached, the test taps **One screen** on the main display. It checks that the lower activity closes and stays closed through a retry interval and a process restart. The controller then turns **Dual screen** back on. A fresh frame and a visible Presentation must appear on the same display. Compare `thor-single.png`, `thor-single-restart.png` and `thor-dual-return.png`.
 
+### Manual folder checks on Android
+
+The offline checks cannot establish whether a particular storage provider supports a persistent grant, readback or rename. Repeat the following on internal storage and a removable SD card using small, authorized test files.
+
+1. In **Settings → Choose ROMs folder**, grant access to a test folder containing a `Game Boy Advance` subfolder. Restart the app and confirm the selection persists.
+2. Finish an eligible GBA catalog download and check that the existing folder receives the copy. Try a second system with no folder and verify that the app creates one. Confirm each original remains in **Library**.
+3. In **Library → File details**, select **Copy to ROMs folder** again. Expect **Already filed** for identical contents. Test a different same-name file in a separate test folder and confirm the app leaves it unchanged.
+4. Choose **Settings → Disconnect ROMs folder** and select another folder. Check that old games stay put. Try a manual copy, revoke access and verify that you can reselect the folder and retry.
+
 ## Optional full catalog check
 
 The normal test suite uses a small synthetic v4 catalog. To check a larger catalog, use an existing local `version.json` with its matching `romdb.db.gz` in the same folder. Every listed source needs at least one entry. Allow room for the expanded database and indexes.
@@ -109,7 +129,7 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
-The table describes the 0.5.7 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
+The table describes the 0.5.8 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
 
 <p align="center">
   <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">

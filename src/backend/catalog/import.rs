@@ -1,6 +1,8 @@
 use super::*;
 use flate2::read::MultiGzDecoder;
 
+mod switch;
+
 /// A version.json denotes only the fixed sibling romdb.db.gz, never arbitrary
 /// URLs supplied through JSON. Direct database and gzip addresses remain valid.
 #[derive(Debug, Clone, Deserialize)]
@@ -140,6 +142,12 @@ pub(super) fn stage(
     tmp: &Path,
     tx: &Sender<Notice>,
 ) -> Result<Option<Manifest>, String> {
+    if let Some(i) = SWITCH_CATALOGS.iter().position(|entry| entry.0 == source) {
+        let _ = tx.send(Notice::ImportProgress("Reading Switch metadata…".into()));
+        let (reader, length) = open(source)?;
+        switch::convert(i, reader, length, tmp, tx)?;
+        return Ok(None);
+    }
     let sibling = sibling(source);
     let manifest = if sibling.is_some() {
         let _ = tx.send(Notice::ImportProgress("Checking catalog version…".into()));
