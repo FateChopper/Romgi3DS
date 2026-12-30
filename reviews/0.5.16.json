@@ -777,9 +777,9 @@
     "retest4.md": "# D4 · Independent consent retest for 0.5.16\n\n**D4-516-01 closed in host testing.** The original disabled update row press began at 0.90 s and arrived at 1.51 s. It no longer requested a download after the offer appeared and the 200 ms delay elapsed. A new press at 1.55 s on the same row, delivered at 1.60 s, requested DOWNLOAD once. Reading the operation again returned None.\n\n**D4-516-02 closed in host testing.** The original footer press began while the manifest was pending. Releasing it after the summary appeared left the review open with no catalog installed. A fresh press at 1.55 s on the same footer, delivered at 1.60 s, returned to Source and installed the local fixture without a catalog error.\n\nThe model now binds each confirmation to the visible action and page serial. Updates also require the same revision and 200 ms guard. Catalog imports accept a new press as soon as the review is visible. Both routes compare the initial down time against the applicable threshold.\n\n## Reproduction\n\nFrom r516, run the following commands.\n\n```bash\nbash review/d4-retest.sh > review/d4-retest.log 2>&1\n(cd app && sha256sum --check ../review/d4-retest-source.sha256)\n```\n\nThe script verifies both original test bodies against d4-regressions.patch, inserts them unchanged into a disposable source copy and adds separate fresh-press variants. It uses only review/d4-target, rebuilds romgi and runs cargo test --offline --locked --lib through the isolated wrapper. The first run passed both original cases and both fresh variants before a concurrent resize change. See d4-first-retest.log. The original failures are in d4-red.log. All checks used synthetic input and local data. The update test reads the pending operation without contacting a server or executing Android installation. Physical device timing and Android callbacks remain unverified here.\n\n**Latest source replay.** After the resize change, both unchanged d4_hold tests and both d4_fresh tests passed again. The broader update, catalog, TorBox and resize selection passed 33 tests, including the same four probes, with zero failures and zero ignored. All six source hashes matched the working tree after the run. See d4-retest.log and d4-retest-source.sha256.\n",
     "retest8.md": "# D8 · Independent final QA\n\n**Pass for the frozen host and source checks.** Candidate `f93f346511595aae192bad230a46c2527f87ef3b` matched tree `bb86c6c88cb32abaf14d7935d72d5ea390e02760`. Git showed no unstaged changes. The diff against the supplied baseline passed whitespace checks. All nine peer reviews are in `8.json`.\n\n## Final binary and integration\n\nThe frozen `review/final-tests` binary had SHA-256 `cfa0c2cf54a4dd1ef372d19f1b06a004407db697afde327560ebccc1b694c90b` and listed 203 cases with no injected probes. Using `review/isolated-test.sh` from `r516`, the standard run passed 202 with one optional snapshot ignored. I ran that snapshot separately with `ROMGI_FEED_FIXTURES=$PWD/review/fixtures`. US and GB each had 128 titles and no downloadable links. Homebrew had 160 titles and 128 links. A focused rerun passed 17 affected cases. These overlap the full suite.\n\nWith `EGL_PLATFORM=surfaceless` and `LIBGL_ALWAYS_SOFTWARE=1`, `target/debug/examples/dual_test` passed 30 routes in three layouts, live resizing, both display roles, screen swap and single-screen fallback.\n\n## Independent probes\n\nEach instrumented build used a disposable source copy and a private Cargo target. No probe results are included in the standard suite counts.\n\n| Test | Result |\n| --- | --- |\n| D8 independent replay | Four passed. Two genuine Activity wakes retained the launch through grace minus 1 ns. A stale peer still paused at the probe retired. A held TorBox footer and a queued Start at 199 ms left review open before fresh A. Eight Unicode characters tested on each side of the ID. |\n| D4 update and catalog | Both original hold tests and both fresh-press variants passed. The wider 33-case selection included the four probes and passed. |\n| D6 transfer | All four original variants passed. A held row or footer, delayed A and delayed Start each left export empty until a fresh press requested the six-byte fixture. The permanent folder test separately checked selection 44. |\n| D7 software EGL | The resize-frame tap left Dual on and Swap off for Controls and Solo. A fresh tap after redraw toggled Swap. The test covers dispatch in the first resized frame. A gesture held across multiple redraws remains outside this check. |\n\nThe probe scripts were `d8-replay.sh green`, `d4-retest.sh`, `d6-replay.sh` and `d7-probe.sh`. D4 ran from a scratch copy of its scripts and fixtures. Offline Java stand-ins passed the updater identity and 21-to-22 checks and the ROMs folder corruption, disconnect, retry and conflict checks. The device script parser replay passed. The documentation checker passed 138 candidate references, 144 staged references, version agreement and workflow syntax.\n\n## Remaining checks\n\nThe device-smoke script looks for input-clock acknowledgments on both Activity and Presentation. Its power-cycle phase uses Presentation. The Activity callback ordering was controlled in host tests. On-device timing, visibility, Android audio output, picker grants, MediaStore, package verification and installation require separate evidence. I used no provider account, external network, signing or Android device.\n\n## Android CI artifact review · run 52738474013\n\nI checked the supplied API 33 x86_64 emulator archive against the script and workflow at f93f346511595aae192bad230a46c2527f87ef3b. All 42 archive members matched the extracted files. All 41 expected screenshots decoded. The preview package appeared in the log and both Updates and Settings showed Beta 0.5.16. The manifest declares 0.5.16, code 22. These captures cover the preview build only.\n\nBoth covered lower Activities recovered while Settings was still open. Display 2 drew a fresh frame at 11:20:46.019 before Settings closed at 11:21:02.446. Display 4 drew at 11:22:53.045 before closure at 11:23:04.100. The script checks the visible surface, top Activity, one additional companion attempt and six seconds of stability. After detach, Activity retargeted display 5. Two pending R3 requests about five seconds apart led to Presentation on display 6 with no intervening Activity attempt.\n\nThe log recorded 29 Activity and one Presentation input-clock acknowledgments. These check event age and session bounds. They provide no latency measurement or held-press consent test. After sleep, PID 8098 drew fresh host and Presentation 7 frames at 11:24:31.740 and 11:24:33.140. Reconnect then opened Activity 7. One-screen mode survived restart. In the Activity-first sequence R3 switched to Presentation, L3 returned to solo and R3 restored Activity. The script permits a Presentation fallback on that last step. The recursive overlay preview in solo captures is consistent with the emulator's attached virtual display.\n\nAndroid logged task and wake-lock timeout warnings. Subsequent checks passed with no app ANR or fatal error found. This review establishes emulator Presentation wake coverage. The delayed Activity first-swap race remains covered by controlled host tests. Physical Thor behavior remains unverified.\n"
   },
-  "status": "Main CI passed, awaiting signature",
-  "summary": "All ten departments approved all nine peers. Both runs passed both workflows. The main emulator reproduced recovery in both covered views with the lower display still attached, wake and controller reconnection. Unsigned package identity, payload equality and 16 KiB alignment passed. No hardware verification.",
-  "updatedUTC": "2026-12-30T11:42:30.036Z",
+  "status": "Signed and verified, release submission",
+  "summary": "90/90 reviews approved and zero unresolved findings. Main and candidate Android CI passed. The signed package matches the production certificate, package, main payload, ABI, alignment and checksum. Keep prior download links until GitHub verification completes.",
+  "updatedUTC": "2026-12-30T11:45:58.341Z",
   "base": "f62e04f94e587b8d8aa7bb45a6e1cfacdc89137d",
   "branch": "chatgpt/review-0516",
   "candidateCI": [
@@ -948,7 +948,7 @@
   ],
   "previousSigned": "v0.5.15",
   "physicalThor": false,
-  "pending": "Production signing and verified publication",
+  "pending": "Check publish/v0.5.16 branch and workflow before acting. Do not build or sign again",
   "unsigned": {
     "result": "PASS",
     "sha256": "b3b922d28bb8a0c85713ad854ce01203683b4a58372ddd131c4e1c147e901d59",
@@ -1109,5 +1109,42 @@
       "Activity": 29,
       "Presentation": 1
     }
+  },
+  "signed": {
+    "result": "PASS",
+    "sha256": "04d86b23649bfe2f306139b30ec8523a8dfa29736b29634df019c4e726f6e14f",
+    "bytes": 12108365,
+    "sidecar_verified": true,
+    "package": "dev.fatechopper.romgi3ds",
+    "version": "0.5.16",
+    "code": 22,
+    "signer_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "abi": "arm64-v8a",
+    "zip_alignment": 16384,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.REQUEST_INSTALL_PACKAGES"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ]
+  },
+  "upgrade": "Prior signed 0.5.15 to 0.5.16 package and signer unchanged, code 21 to 22. Actual installation untested.",
+  "publishCommit": {
+    "sha": "73beb1ec82fd19a1d62ed9ea5338989c98e5288c",
+    "tree": "0f4ad48a7e383f1d1564762010675135b837fc8c"
   }
 }
