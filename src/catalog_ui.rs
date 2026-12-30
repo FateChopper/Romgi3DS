@@ -13,7 +13,6 @@ pub(super) struct CatalogUi {
     target: String,
     preview: Option<Receiver<Result<Preview, String>>>,
     summary: Option<Result<Preview, String>>,
-    shown_serial: Option<u64>,
     offered: Option<PathBuf>,
     importing: Option<PathBuf>,
 }
@@ -509,12 +508,7 @@ impl Model {
         }
     }
 
-    pub(crate) fn mark_catalog_review_shown(&mut self) {
-        self.catalog.shown_serial = Some(self.serial);
-    }
-
     pub(super) fn close_review(&mut self) {
-        self.catalog.shown_serial = None;
         self.catalog.summary = None;
         self.catalog.preview = None;
         delete_staging(self.catalog.offered.take());
@@ -564,7 +558,12 @@ impl Model {
         }
         self.catalog.target = address;
         self.catalog.offered = offered;
-        self.go(Route::ReviewCatalog);
+        // A Files offer can replace a live review without changing route.
+        if self.route == Route::ReviewCatalog {
+            self.change(Route::ReviewCatalog, 0, false);
+        } else {
+            self.go(Route::ReviewCatalog);
+        }
         #[cfg(all(target_os = "android", feature = "device-smoke"))]
         if self.catalog.target == SWITCH_CATALOGS[0].0 && self.catalog.preview.is_none() {
             log::info!("Switch games US review ready");
@@ -611,9 +610,7 @@ impl Model {
                     Install => {
                         if self.route != Route::ReviewCatalog
                             || self.catalog.preview.is_some()
-                            || self.catalog.summary.as_ref().is_some_and(|result| {
-                                result.is_err() || self.catalog.shown_serial != Some(self.serial)
-                            })
+                            || self.catalog.summary.as_ref().is_some_and(Result::is_err)
                         {
                             return;
                         }
@@ -865,6 +862,11 @@ mod tests {
         fs::write(&path, "not SQLite").unwrap();
         m.offer_catalog(Ok(path.clone()));
         m.input(Key::Ok);
+        assert_eq!(m.route, ReviewCatalog);
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        draw_review(&ctx, &mut view, &mut m, Role::Solo);
+        view.input(&mut m, &[Key::Ok], 1., 1.);
         assert_eq!(m.route, Source);
         wait(&mut m);
         assert!(m.backend.catalog_error && !m.backend.available);
@@ -970,7 +972,7 @@ mod tests {
         assert!(!m.backend.loading);
         draw_review(&ctx, &mut controls, &mut m, Role::Controls);
         controls.input(&mut m, &[], 1., 1.3);
-        assert_eq!(m.catalog.shown_serial, Some(m.serial));
+        assert_eq!(m.visible[0].map(|r| r.serial), Some(m.serial));
         m.reset_panel_review();
         controls.input(&mut m, &[Key::Tap(450., 210.)], 1., 1.4);
         hero.input(&mut m, &[Key::Submit], 1., 1.4);
@@ -1097,5 +1099,85 @@ mod tests {
         assert!(!m.backend.games.is_empty());
         drop(m);
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn catalog_import_requires_a_press_begun_after_the_offer_is_visible() {
+        let row = Key::Tap(450., 235.);
+        let footer = Key::Tap(815., 569.);
+        for (variant, fresh) in [
+            ("manifest", footer),
+            ("manifest", Key::Submit),
+            ("direct", row),
+            ("direct", Key::Ok),
+            ("files", footer),
+            ("files", Key::Ok),
+        ] {
+            let mut m = session();
+            m.set_input_origin(Some(20_000_000_000));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let held =
+                [footer, row, Key::Ok, Key::Submit].map(|key| key.pressed_at(20_900_000_000));
+            if variant == "manifest" {
+                resolve_preview(&mut m, &ctx, &mut view, false);
+            } else {
+                crate::backend::fixture_manifest(&m.root);
+                let db = m.root.join("romdb.db.gz");
+                if variant == "files" {
+                    // A Files offer replaces an already visible direct review.
+                    m.review_catalog(db.display().to_string(), None);
+                    draw_review(&ctx, &mut view, &mut m, Role::Controls);
+                    view.input(&mut m, &[], 1., 0.8);
+                    let offered = m.root.join("inbox/000000000000000000000000-Test.db.gz");
+                    fs::create_dir_all(offered.parent().unwrap()).unwrap();
+                    fs::copy(&db, &offered).unwrap();
+                    m.offer_catalog(Ok(offered));
+                } else {
+                    m.review_catalog(db.display().to_string(), None);
+                }
+            }
+            view.input(&mut m, &[Key::Submit], 1., 1.);
+            assert_eq!(m.route, ReviewCatalog);
+            draw_review(&ctx, &mut view, &mut m, Role::Controls);
+            view.input(&mut m, &[], 1., 1.1);
+            draw_review(&ctx, &mut view, &mut m, Role::Controls);
+            view.input(&mut m, &held, 1., 1.51);
+            wait(&mut m);
+            assert!(!m.backend.available, "A held press installed a catalog");
+            assert_eq!(m.route, ReviewCatalog);
+            // Catalog presses need no additional delay after controls appear.
+            view.input(&mut m, &[fresh.pressed_at(21_150_000_000)], 1., 1.6);
+            assert_eq!(m.route, Source);
+            wait(&mut m);
+            assert!(m.backend.available, "{variant}: {}", m.backend.status);
+        }
+    }
+
+    #[test]
+    fn switch_catalog_press_must_follow_its_review() {
+        for (url, _, _) in SWITCH_CATALOGS {
+            let mut m = session();
+            m.set_input_origin(Some(20_000_000_000));
+            m.review_catalog(url.into(), None);
+            m.input(Key::Down);
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            draw_review(&ctx, &mut view, &mut m, Role::Solo);
+            // Keep the worker unavailable so no test can contact a live feed.
+            m.backend.loading = true;
+            view.input(&mut m, &[], 1., 1.);
+            let stale =
+                [Key::Ok, Key::Submit, Key::Tap(815., 569.)].map(|k| k.pressed_at(20_900_000_000));
+            view.input(&mut m, &stale, 1., 1.1);
+            assert!(m.hint.is_empty());
+            for fresh in [Key::Ok, Key::Tap(815., 569.)] {
+                view.input(&mut m, &[fresh.pressed_at(21_010_000_000)], 1., 1.2);
+                assert_eq!(m.hint, "Please wait for the catalog.");
+                m.hint.clear();
+            }
+            view.input(&mut m, &[Key::Back], 1., 1.3);
+            assert_eq!(m.route, Source);
+        }
     }
 }

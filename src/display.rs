@@ -33,16 +33,23 @@ pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
     screens.sort_by_key(|d| !d.is_thor_panel());
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FrameState {
+    Waiting,
+    Ready,
+    Lost,
+}
+
 pub(crate) struct Frames {
     last: Instant,
-    ready: bool,
+    state: FrameState,
 }
 
 impl Default for Frames {
     fn default() -> Self {
         Self {
             last: Instant::now(),
-            ready: false,
+            state: FrameState::Waiting,
         }
     }
 }
@@ -50,11 +57,23 @@ impl Default for Frames {
 impl Frames {
     pub fn presented(&mut self, now: Instant) -> bool {
         self.last = now;
-        !std::mem::replace(&mut self.ready, true)
+        std::mem::replace(&mut self.state, FrameState::Ready) != FrameState::Ready
     }
 
     pub fn lost(&mut self) {
-        self.ready = false;
+        if self.state == FrameState::Ready {
+            self.state = FrameState::Lost;
+        }
+    }
+
+    fn resume(&mut self, now: Instant) {
+        // After a long pause the host may probe before the first new swap.
+        // Only a previously drawing window earns this grace period. Further
+        // lifecycle events cannot restart the timer without a successful swap.
+        if self.state == FrameState::Lost {
+            self.last = now;
+            self.state = FrameState::Waiting;
+        }
     }
 
     pub fn stale(&self, now: Instant) -> bool {
@@ -62,7 +81,7 @@ impl Frames {
     }
 
     pub fn visible(&self, now: Instant) -> bool {
-        self.ready && !self.stale(now)
+        self.state == FrameState::Ready && !self.stale(now)
     }
 }
 
@@ -284,6 +303,13 @@ impl Panel {
     // Invalidate its old surface before dismissing the Java window.
     pub fn replace_presentation(&mut self, peer: Route) -> bool {
         peer == Route::Activity && self.request.take().is_some()
+    }
+
+    pub fn resume(&mut self, now: Instant) {
+        if !self.resumed && self.companion && self.route == Route::Activity {
+            self.frames.resume(now);
+        }
+        self.resumed = true;
     }
 
     // A covered companion can stay STARTED with a perfectly usable surface.
@@ -619,6 +645,84 @@ mod tests {
         assert!(!Panel::reconnect(&mut panels, 1, false, now));
         assert!(Panel::reconnect(&mut panels, 1, false, now + GRACE));
         assert!(panels[&2].retired);
+    }
+
+    #[test]
+    fn resumed_companion_survives_probe_before_its_first_wake_swap() {
+        for automatic in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 9, automatic);
+            let before = Instant::now();
+            let wake = before + 2 * GRACE;
+            let peer = panels.get_mut(&2).unwrap();
+            assert!(peer.companion);
+            peer.frames.presented(before);
+            peer.resumed = false;
+            assert!(!peer.update_visibility(true));
+            peer.resume(wake);
+            assert!(peer.update_visibility(true));
+            assert!(!peer.audible(wake));
+            panels.get_mut(&1).unwrap().frames.presented(wake);
+            assert!(!panels[&1].linked(&panels, wake));
+            assert!(!Panel::reconnect(&mut panels, 1, false, wake));
+            assert!(!panels[&2].retired);
+            let drawn = wake + Duration::from_millis(750);
+            assert!(panels.get_mut(&2).unwrap().frames.presented(drawn));
+            assert!(panels[&1].linked(&panels, drawn));
+            assert!(!Panel::reconnect(&mut panels, 1, false, wake + GRACE));
+        }
+    }
+
+    #[test]
+    fn resumed_companion_gets_only_one_grace_interval_per_successful_frame() {
+        for manual in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 9, true);
+            let before = Instant::now();
+            let wake = before + 2 * GRACE;
+            let peer = panels.get_mut(&2).unwrap();
+            peer.frames.presented(before);
+            peer.resumed = false;
+            assert!(!peer.update_visibility(false));
+            peer.resume(wake);
+            assert!(peer.update_visibility(true));
+            let midway = wake + GRACE / 2;
+            peer.resume(midway);
+            assert!(!Panel::reconnect(&mut panels, 1, false, midway));
+            let peer = panels.get_mut(&2).unwrap();
+            peer.resumed = false;
+            assert!(!peer.update_visibility(true));
+            peer.resume(midway);
+            assert!(peer.update_visibility(true));
+            assert!(!Panel::reconnect(&mut panels, 1, false, midway));
+            let probe = if manual { midway } else { wake + GRACE };
+            assert!(Panel::reconnect(&mut panels, 1, manual, probe));
+            assert!(panels[&2].retired);
+        }
+    }
+
+    #[test]
+    fn undrawn_launch_and_duplicate_resume_cannot_defer_stale_recovery() {
+        for drew in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 9, true);
+            let before = Instant::now();
+            let peer = panels.get_mut(&2).unwrap();
+            if drew {
+                peer.frames.presented(before);
+                peer.frames.lost(); // EGL failed while still resumed.
+            } else {
+                peer.resumed = false;
+                assert!(!peer.update_visibility(false));
+            }
+            let deadline = before + GRACE;
+            peer.resume(deadline);
+            assert!(Panel::reconnect(&mut panels, 1, false, deadline));
+            assert!(panels[&2].retired);
+        }
     }
 
     #[test]

@@ -82,6 +82,43 @@ fn fixture(dir: &Path, fts: bool) -> PathBuf {
 }
 
 #[test]
+fn switch_base_id_must_stand_alone_in_multilingual_filenames() {
+    const ID: &str = "0100ABCDEF123000";
+    for ext in ["NSP", "nsz", "xCi", "xcz"] {
+        for (stem, expected) in [
+            (format!("遊び [{ID}]"), Some(ID)),
+            (format!("{ID}９"), None),
+            (format!("９{ID}"), None),
+            (format!("É{ID}"), None),
+            (format!("{ID}遊"), None),
+        ] {
+            let name = format!("{stem}.{ext}");
+            assert_eq!(switch_file_id(&name), expected, "{name}");
+            let local = queue::valid_filename(&name).unwrap();
+            assert_eq!(switch_file_id(&local), expected, "{local}");
+        }
+    }
+
+    // Cloud matches use the exact remote leaf even when the local queue
+    // removes punctuation and joins the title to the ID.
+    let name = format!("遊び【{ID}】.xci");
+    let link = queue::validated(Link {
+        filename: queue::valid_filename(&name).unwrap(),
+        name: name.clone(),
+        size: 12,
+        target: Some(Target::Cloud {
+            torrent: 1,
+            file: 2,
+            remote_name: Some(name),
+        }),
+        ..Link::default()
+    })
+    .unwrap();
+    assert_eq!(switch_cloud_id(&link), Some(ID));
+    assert_eq!(switch_file_id(&link.filename), None);
+}
+
+#[test]
 fn cancel_ignores_old_request_failure_notices() {
     let folder = Folder::new();
     let mut app = Backend::new(folder.0.clone());

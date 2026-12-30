@@ -56,8 +56,9 @@ pub(crate) fn switch_file_id(name: &str) -> Option<&str> {
     {
         return None;
     }
+    // The ID is ASCII hex, but adjacent letters and digits can be Unicode.
     let mut ids = stem
-        .split(|c: char| !c.is_ascii_alphanumeric())
+        .split(|c: char| !c.is_alphanumeric())
         .filter(|s| s.len() == 16 && s.bytes().all(|b| b.is_ascii_hexdigit()));
     let id = ids.next()?;
     (switch_base_id(id) && ids.next().is_none()).then_some(id)
@@ -663,6 +664,10 @@ impl Backend {
 
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 impl Backend {
+    pub(crate) fn filing_selection(&self) -> Option<u64> {
+        self.filing_selection
+    }
+
     /// Only call after Android has resolved the persisted tree grant.
     pub(crate) fn set_filing_enabled(&mut self, selection: Option<u64>) {
         let selection = selection.filter(|id| (1..=i64::MAX as u64).contains(id));

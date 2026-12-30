@@ -203,15 +203,21 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.15 beta** · Android version code 21 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.16 beta** · Android version code 22 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.8–0.5.13?** Older builds check the previous repository address and may need a manual update. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. The package and signing certificate are unchanged. Keep your app installed to preserve private files. Future update checks use the new address.
+          **Updating from 0.5.14 or 0.5.15?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
-          **Reconnect after wake** · If Android is covering the lower screen, give Romgi3Ds focus and click **R3** or use **Settings → Reconnect screen**. When the lower panel is temporarily unavailable, the app remembers to try the other display method when it returns. Press **L3** for **One screen**.
+          **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 
-          **Catalog review** · The Select prompt now appears only on rows you can activate. If the catalog finishes checking its version while you have **Cancel** highlighted, it stays highlighted. Move to **Import catalog** or **Cancel** to choose.
+          **TorBox confirmation** · A held touch or delayed controller press that began before the review was ready can no longer start a download. Check the filename and size, then tap **Download** or press **A** on that row. **Back** and **Cancel** remain available.
 
-          **Switch catalogs** · Keep using **Browse → Source → Matched games** for your own files. To add ZIP links to older 4TU lists, choose **Catalog → Refresh catalog → Update catalog**.
+          **App updates and catalogs** · Wait for the version check to finish, then select **Download update** or **Import catalog**. A press that began while the action was unavailable can no longer activate it.
+
+          **File details** · If a transfer finishes while you hold **Pause**, releasing it no longer saves a copy to public Downloads. Select **Save to Downloads** when you want a copy.
+
+          **Lower screen after wake** · A previously working lower Activity gets five seconds after resuming to draw a fresh frame before automatic recovery can replace it. Give Romgi3Ds focus and click **R3** to reconnect manually or **L3** for **One screen**.
+
+          **Switch catalogs** · **Browse → Source → Matched games** now skips title IDs joined to letters or numbers in any script. Use a separate base title ID, for example `遊び [0100ABCDEF123000].xci`. To add ZIP links to older 4TU lists, choose **Catalog → Refresh catalog → Update catalog**.
 
           **Unfinished TorBox My files transfers from before 0.5.12** · Keep your old partial files. Use **TorBox → My files → Refresh** and select, review and confirm the file again. This starts a new job because the old selection lacks the exact remote filename.
 

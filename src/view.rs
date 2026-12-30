@@ -298,37 +298,25 @@ impl View {
             m.act(action);
             return;
         }
-        // Only a previous controls/solo frame with a visible row can unlock
-        // confirmation. The hero, a faded-out frame and stale taps cannot.
-        if m.route == Route::TorBoxReview
-            && self.serial == m.serial
-            && self
-                .hits
-                .iter()
-                .any(|(_, target)| matches!(target, TapTarget::Row(0, _, _)))
+        // A hero, faded-out frame or stale page has no eligible row hits.
+        if self.serial == m.serial
+            && matches!(
+                m.route,
+                Route::TorBoxReview | Route::ReviewCatalog | Route::Updates | Route::Transfer
+            )
         {
-            m.mark_torbox_review_shown();
-        }
-        // The manifest can finish immediately before input on either panel.
-        // Share confirmation only after a visible controls or solo frame.
-        if m.route == Route::ReviewCatalog
-            && self.serial == m.serial
-            && self
-                .hits
-                .iter()
-                .any(|(_, target)| matches!(target, TapTarget::Row(_, Action::Catalog(_), _)))
-        {
-            m.mark_catalog_review_shown();
-        }
-        if m.route == Route::Updates && self.serial == m.serial {
-            if let Some(revision) = self.hits.iter().find_map(|(_, target)| match target {
-                TapTarget::Row(1, Action::ApplyUpdate(revision), _) => Some(*revision),
+            m.mark_visible_actions(self.hits.iter().filter_map(|(_, target)| match target {
+                TapTarget::Row(_, action, identity) => Some((*action, identity.as_ref())),
                 _ => None,
-            }) {
-                m.mark_update_shown(revision);
-            }
+            }));
         }
         for &k in keys {
+            let (k, down_ns) = match k {
+                Key::TimedTap(x, y, ns) => (Key::Tap(x, y), Some(ns)),
+                Key::TimedOk(ns) => (Key::Ok, Some(ns)),
+                Key::TimedSubmit(ns) => (Key::Submit, Some(ns)),
+                _ => (k, None),
+            };
             // The other panel can receive the second press in a separate
             // batch while it still shows the old layout. R1 submits an
             // editor, but should remain available for list navigation.
@@ -361,7 +349,9 @@ impl View {
                             TapTarget::Row(i, a, identity) => {
                                 // A new snapshot can replace an item at the same
                                 // index, without changing its positional action.
-                                if !row_matches(m, *i, *a, identity.as_ref()) {
+                                if !row_matches(m, *i, *a, identity.as_ref())
+                                    || !m.accepts_press(*a, down_ns)
+                                {
                                     continue;
                                 }
                                 m.cursor = *i;
@@ -377,12 +367,17 @@ impl View {
                     }
                 }
             } else {
-                m.input(k)
+                m.input_at(k, down_ns)
             }
         }
     }
     fn hit(&mut self, r: Rect, a: Action) {
         self.hits.push((r, TapTarget::Button(a)))
+    }
+    pub fn clear_resized_hits(&mut self, old: [u32; 2], new: [u32; 2]) {
+        if old != new {
+            self.hits.clear();
+        }
     }
     pub fn move_targets(&mut self, offset: f32, opacity: f32) {
         if opacity < 0.3 {

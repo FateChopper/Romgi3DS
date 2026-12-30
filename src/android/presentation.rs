@@ -137,10 +137,13 @@ pub extern "system" fn Java_dev_fatechopper_romgi_PanelPresentation_gesture(
     y: jfloat,
     end_x: jfloat,
     end_y: jfloat,
+    down_ms: jlong,
 ) {
     let slot = WORKER.lock().unwrap();
     if let Some(w) = slot.as_ref().filter(|w| w.token == token as usize) {
-        let _ = w.tx.try_send(gesture(x, y, end_x, end_y));
+        // MotionEvent.getDownTime() is in uptime milliseconds, unlike NDK events.
+        let key = gesture(x, y, end_x, end_y).pressed_at(down_ms.saturating_mul(1_000_000));
+        let _ = w.tx.try_send(key);
     }
 }
 
@@ -210,6 +213,8 @@ fn draw(
                 keys.clear();
             }
             let t = data.start.elapsed().as_secs_f64();
+            #[cfg(feature = "device-smoke")]
+            data.model.check_input_clock(&keys, t, "Presentation");
             let frame = surface.layout(&mut data.model, role, t, &keys);
             keys.clear();
             frame

@@ -89,6 +89,16 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
+## Pending in 0.5.16
+
+**0.5.16 beta** (Android version code 22) is pending release. The download above is still **0.5.15**.
+
+- **TorBox.** Check the file and size, then tap **Download** or press **A** with that row selected. A touch or button press that began before the review was ready can no longer start the transfer.
+- **App updates and catalogs.** Wait for the version check to finish, then select **Download update** or **Import catalog**. A press that began while the action was unavailable no longer activates it.
+- **File details.** If a download finishes while you’re pressing **Pause**, releasing it no longer saves a copy to public Downloads.
+- **Lower screen.** When a previously working lower Activity resumes, it gets five seconds to draw again before automatic recovery can replace it. Press **R3** to request a manual reconnect. Physical AYN Thor visibility remains unverified.
+- **Switch.** Separate the base title ID from letters and numbers in any script. For example, `遊び [0100ABCDEF123000].xci` can match, but `遊び0100ABCDEF123000.xci` cannot.
+
 ## New in 0.5.15
 
 **0.5.15 beta** (Android version code 21) updates versions 0.5.8 through 0.5.14 in place. On 0.5.14, open **Settings → App updates → Check now**.

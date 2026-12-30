@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.16 beta** (Android version code 22) is pending release. The sections marked **0.5.16** describe changes to app updates, catalog imports, TorBox confirmation, Switch file matching and lower-screen recovery in the source.
+
 Beta **0.5.15** (Android version code 21) improves [lower-screen recovery](#using-two-screens) and [catalog review](#get-started). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md)
 
 ## Installation
@@ -36,12 +38,18 @@ For in-app checks, open **Settings → App updates**. By default, the app checks
 
 When a newer release is available, choose **Download update**. If Android asks for permission to install apps from Romgi3Ds, allow it, return and choose **Continue installation**. Confirm the update in Android. The app only downloads an APK when you request it.
 
+**0.5.16** · Wait for the version check to finish, then select **Download update**. A touch or button press that began while the row was disabled cannot start the download.
+
 ## Get started
 
 1. Open **Catalog → Romgi catalog**, review the size and title count, then choose **Import catalog**. For your own v4 database, use **Add by address** or open a local `.db` or `.db.gz` file with **Romgi3Ds** in Android Files.
 2. In **Browse**, filter by system and region. Use **Catalog → Sources** to narrow results to one provider. Open a title and press **Y** to save it to Favorites.
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
+
+**0.5.16** · If the transfer finishes while you hold **Pause**, lift your finger and select **Save to Downloads** to export a copy. The earlier press leaves the file in your private Library.
+
+**0.5.16** · On **Review catalog**, a press that began while the app was checking the version cannot start an import. Once **Import catalog** appears, use a fresh tap or button press.
 
 **0.5.15** · On **Review catalog**, the footer hides **A Select** on read-only rows. If you highlight **Cancel** while the app checks the catalog version, it stays highlighted when the result arrives. Wait for the import option to appear before confirming. When adding a Switch list, press **Down** from the description to highlight **Import catalog**, or move down again to **Cancel**.
 
@@ -66,6 +74,8 @@ Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalo
 3. Use **Browse → Source → Matched games** to narrow the list. Choose **All sources** to see the full regional list again.
 
 **Missing a match?** Use exactly one 16-digit hexadecimal ID in the filename. It must match the base **Title ID** in game details and stand alone, for example `Example [0100ABCDEF123000].nsp`. Supported extensions are `.nsp`, `.nsz`, `.xci` and `.xcz`. A game name alone, an update or DLC ID, or a ZIP containing the game will not match.
+
+**0.5.16** · Keep letters and numbers in any script separate from the ID. For example, `遊び0100ABCDEF123000.xci` will no longer match. For a file in your ROMs folder, use a name like `遊び [0100ABCDEF123000].xci`, then run **Scan ROMs folder** again.
 
 ### Download Switch homebrew
 
@@ -106,6 +116,8 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | **Browse → Title → TorBox** | Confirming adds the torrent to your account only if TorBox already has it cached. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
+**0.5.16** · Review the filename and size, then tap **Download** or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
+
 If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](../upstream.md#torbox-transfers).
@@ -143,6 +155,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.16** · When a previously working lower Activity resumes after a pause, give it five seconds to draw again. Automatic recovery waits during that interval. Controls stay on one screen until a fresh frame arrives. You can still press **R3** to reconnect immediately.
 
 **0.5.15** · If the lower panel was connected earlier in this session, you can press **R3** or choose **Settings → Reconnect screen** while it is asleep or disconnected. Leave **Dual screen** on. Romgi3Ds remembers to try the other method when the panel returns. **One screen** cancels the request.
 

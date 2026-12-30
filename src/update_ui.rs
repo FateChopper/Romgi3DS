@@ -23,8 +23,7 @@ pub(super) struct UpdateUi {
     pending: Option<i32>,
     phase: Phase,
     status: String,
-    revision: u64,
-    shown: Option<(u64, f64)>,
+    pub(super) revision: u64,
 }
 
 impl UpdateUi {
@@ -34,7 +33,6 @@ impl UpdateUi {
             phase: Phase::Idle,
             status: IDLE.into(),
             revision: 0,
-            shown: None,
         };
         if automatic && !cfg!(feature = "device-smoke") && cfg!(any(target_os = "android", test)) {
             ui.request(AUTO_CHECK, "Checking for updates…");
@@ -47,7 +45,6 @@ impl UpdateUi {
             self.phase = phase;
             status.clone_into(&mut self.status);
             self.revision += 1;
-            self.shown = None;
         }
     }
 
@@ -186,16 +183,6 @@ impl Model {
         ]
     }
 
-    // Only a visible, current controls frame can enable its specific action.
-    // Repeated polls of the same version must not restart this short guard.
-    pub(crate) fn mark_update_shown(&mut self, revision: u64) {
-        if revision == self.updates.revision
-            && self.updates.shown.map(|(serial, _)| serial) != Some(self.serial)
-        {
-            self.updates.shown = Some((self.serial, self.ticks + 0.2));
-        }
-    }
-
     pub(super) fn update_action(&mut self, action: Action) {
         if self.route != Route::Updates {
             return;
@@ -205,18 +192,11 @@ impl Model {
             Action::CheckUpdates if ui.phase != Phase::Busy => {
                 ui.request(CHECK, "Checking for updates…");
             }
-            Action::ApplyUpdate(revision)
-                if revision == ui.revision
-                    && ui.shown.is_some_and(|(serial, after)| {
-                        serial == self.serial && self.ticks >= after
-                    }) =>
-            {
-                match ui.phase {
-                    Phase::Ready => ui.request(DOWNLOAD, "Starting download…"),
-                    Phase::Permission => ui.request(RETRY_INSTALL, "Checking install permission…"),
-                    _ => {}
-                }
-            }
+            Action::ApplyUpdate(revision) if revision == ui.revision => match ui.phase {
+                Phase::Ready => ui.request(DOWNLOAD, "Starting download…"),
+                Phase::Permission => ui.request(RETRY_INSTALL, "Checking install permission…"),
+                _ => {}
+            },
             Action::AutoUpdates => {
                 self.prefs.auto_updates = !self.prefs.auto_updates;
                 if !self.prefs.auto_updates && ui.pending == Some(AUTO_CHECK) {
@@ -370,7 +350,7 @@ mod tests {
             let mut controls = View::new(&ctx);
             draw(&mut controls, &ctx, &mut m, Role::Controls);
             controls.input(&mut m, &[], 1., 0.);
-            assert!(m.updates.shown.is_some());
+            assert!(m.visible[0].is_some());
             let mut hero = View::new(&ctx);
             draw(&mut hero, &ctx, &mut m, Role::Hero);
             let batch = [recovery, Key::Ok, Key::Submit];
@@ -408,6 +388,40 @@ mod tests {
             assert!(m.update_notice().is_none());
             assert_eq!(m.rows()[1].action, Action::Nothing);
             assert_eq!(m.take_update_op(), None);
+        }
+    }
+
+    #[test]
+    fn disabled_update_and_permission_retry_ignore_held_presses() {
+        let row = Key::Tap(450., 265.);
+        let footer = Key::Tap(815., 569.);
+        for (status, op, fresh) in [
+            ("ready|99.0.0", DOWNLOAD, row),
+            ("ready|99.0.0", DOWNLOAD, Key::Ok),
+            ("permission|Retry", RETRY_INSTALL, footer),
+            ("permission|Retry", RETRY_INSTALL, Key::Submit),
+        ] {
+            let mut m = session();
+            m.set_input_origin(Some(20_000_000_000));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            m.go(Route::Updates);
+            m.set_update_status("busy|Checking");
+            m.input(Key::Down);
+            draw(&mut view, &ctx, &mut m, Role::Controls);
+            assert_eq!(m.rows()[1].action, Action::Nothing);
+            let held =
+                [row, footer, Key::Ok, Key::Submit].map(|key| key.pressed_at(20_900_000_000));
+            m.set_update_status(status);
+            view.input(&mut m, &[], 1., 1.);
+            draw(&mut view, &ctx, &mut m, Role::Controls);
+            view.input(&mut m, &[], 1., 1.1);
+            draw(&mut view, &ctx, &mut m, Role::Controls);
+            view.input(&mut m, &held, 1., 1.51);
+            view.input(&mut m, &[fresh.pressed_at(21_299_000_000)], 1., 1.52);
+            assert_eq!(m.take_update_op(), None, "A held press started an update");
+            view.input(&mut m, &[fresh.pressed_at(21_550_000_000)], 1., 1.6);
+            assert_eq!(m.take_update_op(), Some(op));
         }
     }
 }

@@ -2,14 +2,9 @@
 use super::{bytes, Action, ApiProvider, Game, Model, Route, Row, PAGE};
 use crate::backend::{Link, Target};
 
-// Measured from the first visible controls frame, even after a slow swap.
-const REVIEW_GUARD_SECONDS: f64 = 0.2;
-
 #[derive(Default)]
 pub(super) struct TorBoxUi {
     pub(super) pending: Option<(Game, Link)>,
-    shown_serial: Option<u64>,
-    confirm_after: f64,
     offset: usize,
 }
 
@@ -244,16 +239,6 @@ impl Model {
         self.go(Route::TorBoxReview);
     }
 
-    // Both panels dispatch controller events into this shared model.
-    pub(crate) fn mark_torbox_review_shown(&mut self) {
-        // The first input batch can contain taps queued during the swap.
-        // Repeated frames on either panel must not extend the guard.
-        if self.cloud.shown_serial != Some(self.serial) {
-            self.cloud.shown_serial = Some(self.serial);
-            self.cloud.confirm_after = self.ticks + REVIEW_GUARD_SECONDS;
-        }
-    }
-
     pub(super) fn torbox_action(&mut self, action: TorBoxAction) {
         use TorBoxAction::*;
         let account = &self.backend.account;
@@ -292,11 +277,7 @@ impl Model {
                     }
                 }
             }
-            Download
-                if self.route == Route::TorBoxReview
-                    && self.cloud.shown_serial == Some(self.serial)
-                    && self.ticks >= self.cloud.confirm_after =>
-            {
+            Download if self.route == Route::TorBoxReview => {
                 if let Some((game, link)) = self.cloud.pending.take() {
                     self.backend.enqueue(game, link);
                     self.back();
@@ -407,6 +388,68 @@ mod tests {
     }
 
     #[test]
+    fn cloud_review_checks_when_each_press_began_even_after_delayed_delivery() {
+        const ORIGIN: i64 = 74_811_000_000_000;
+        for role in [Role::Controls, Role::Solo] {
+            let mut m = file_list();
+            m.set_input_origin(Some(ORIGIN));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let mut hero = View::new(&egui::Context::default());
+            draw(&mut view, &ctx, &mut m, role);
+            let footer = Key::Tap(815., 569.);
+            let row = Key::Tap(450., 235.);
+            // Hold the original Select footer while Start opens the review.
+            let held = footer.pressed_at(ORIGIN + 900_000_000);
+            view.input(
+                &mut m,
+                &[Key::Submit.pressed_at(ORIGIN + 1_000_000_000)],
+                1.,
+                1.,
+            );
+            assert_eq!(m.route, Route::TorBoxReview);
+            draw(&mut view, &ctx, &mut m, role);
+            view.input(&mut m, &[], 1., 1.1);
+            draw(&mut view, &ctx, &mut m, role);
+            // Delivery is late enough to pass the frame-time guard alone.
+            view.input(
+                &mut m,
+                &[held, row.pressed_at(ORIGIN + 1_299_000_000)],
+                1.,
+                1.51,
+            );
+            assert_eq!(m.route, Route::TorBoxReview);
+            let queued = [
+                Key::Ok.pressed_at(ORIGIN + 1_010_000_000),
+                Key::Submit.pressed_at(ORIGIN + 1_200_000_000),
+            ];
+            hero.input(&mut m, &queued, 1., 1.52);
+            assert_eq!(m.route, Route::TorBoxReview);
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+            let fresh = if role == Role::Controls { footer } else { row };
+            view.input(&mut m, &[fresh.pressed_at(ORIGIN + 1_550_000_000)], 1., 1.6);
+            assert_eq!(m.route, Route::Downloads);
+            assert!(m.cloud.pending.is_none());
+        }
+    }
+
+    #[test]
+    fn cloud_press_guard_leaves_cancel_and_back_available() {
+        for cancel in [Key::Tap(450., 315.), Key::Submit, Key::Back] {
+            let mut m = file_list();
+            m.set_input_origin(Some(1_000_000_000));
+            m.input(Key::Ok);
+            m.input(Key::Down);
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            draw(&mut view, &ctx, &mut m, Role::Solo);
+            view.input(&mut m, &[cancel.pressed_at(1_000_000_000)], 1., 1.);
+            assert_eq!((m.route, m.cursor), (Route::TorBoxFiles, 1));
+            assert!(m.cloud.pending.is_none() && m.backend.jobs.is_empty());
+        }
+    }
+
+    #[test]
     fn stick_recovery_preempts_an_armed_cloud_download_in_either_order() {
         let tap = Key::Tap(450., 235.);
         for batch in [
@@ -421,7 +464,7 @@ mod tests {
             draw(&mut controls, &ctx, &mut m, Role::Controls);
             controls.input(&mut m, &[], 1., 0.);
             let serial = m.serial;
-            assert_eq!(m.cloud.shown_serial, Some(serial));
+            assert_eq!(m.visible[0].map(|r| r.serial), Some(serial));
             controls.input(&mut m, &batch, 1., 1.);
             assert_ne!(m.serial, serial);
             controls.input(&mut m, &[Key::Submit], 1., 2.);
@@ -440,7 +483,7 @@ mod tests {
             let mut old = View::new(&ctx);
             draw(&mut old, &ctx, &mut m, Role::Controls);
             old.input(&mut m, &[], 1., 0.);
-            assert_eq!(m.cloud.shown_serial, Some(m.serial));
+            assert_eq!(m.visible[0].map(|r| r.serial), Some(m.serial));
             m.act(action);
             m.linked = m.prefs.dual;
             let role = if m.linked { Role::Controls } else { Role::Solo };

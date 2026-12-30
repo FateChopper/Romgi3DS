@@ -304,6 +304,11 @@ device_adb shell input -d "$secondary" tap 372 460
 wait_for_frame "$secondary" "$((previous + 1))"
 wait_for_display_top "$secondary" "$package" "$companion"
 capture_display retry
+# The injected confirmation keys and the lower tap must both arrive in
+# session time. Catch missing JNI timestamps or milliseconds passed as ns.
+for source in Activity Presentation; do
+  device_adb logcat -d -s Romgi:I | grep -F "Input clock verified for $source"
+done
 device_adb shell input keyevent KEYCODE_BACK KEYCODE_DPAD_RIGHT
 sleep 1
 device_adb shell input keyevent KEYCODE_DPAD_RIGHT

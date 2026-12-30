@@ -660,6 +660,7 @@ impl Input {
                         {
                             return InputStatus::Handled;
                         }
+                        key = Some(pressed.pressed_at(k.down_time()));
                     }
                     InputEvent::MotionEvent(m) if m.pointer_count() > 0 => {
                         let p = m.pointer_at_index(0);
@@ -685,7 +686,9 @@ impl Input {
                                 M::Cancel => self.touch = None,
                                 M::Up => {
                                     if let Some((x, y)) = self.touch.take() {
-                                        key = Some(gesture(x, y, p.x(), p.y()));
+                                        key = Some(
+                                            gesture(x, y, p.x(), p.y()).pressed_at(m.down_time()),
+                                        );
                                     }
                                 }
                                 _ => {}
@@ -733,19 +736,28 @@ fn android_main(app: AndroidApp) {
             );
         }
     }
+    // NDK down_time() and System.nanoTime() share a monotonic time base.
+    // Pair that clock with the session's Instant once, outside the panel lock.
+    let mut start = Instant::now();
+    let input_origin_ns = with_activity(&app, |env, _| {
+        start = Instant::now();
+        env.call_static_method("java/lang/System", "nanoTime", "()J", &[])?
+            .j()
+    });
     let companion = {
         let mut lock = mutex.lock().unwrap();
         let data = lock.get_or_insert_with(|| {
-            let model = Model::new(
+            let mut model = Model::new(
                 app.external_data_path()
                     .or_else(|| app.internal_data_path())
                     .expect("App files directory"),
             );
+            model.set_input_origin(input_origin_ns);
             Session {
                 activity_first: model.prefs.activity_first,
                 model,
                 audio: Audio::new(),
-                start: Instant::now(),
+                start,
                 panels: HashMap::new(),
                 export: None,
                 opening: None,
@@ -844,7 +856,7 @@ fn android_main(app: AndroidApp) {
                     panel.focused = false;
                 }
                 MainEvent::Resume { loader, .. } => {
-                    panel.resumed = true;
+                    panel.resume(Instant::now());
                     folder_poll = Some(Instant::now());
                     if let Some(request) = document.take() {
                         consumed = true;
@@ -961,6 +973,8 @@ fn android_main(app: AndroidApp) {
         let role = data.role(id);
         let t = data.start.elapsed().as_secs_f64();
         data.model.ticks = t;
+        #[cfg(feature = "device-smoke")]
+        data.model.check_input_clock(&input.keys, t, "Activity");
         let frame = surface.layout(&mut data.model, role, t, &input.keys);
         input.keys.clear();
         if let Some(path) = data.model.export.take() {

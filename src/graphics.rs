@@ -298,6 +298,9 @@ impl Surface {
             .unwrap()
             .native_pixels_per_point = Some(ppp);
         model.poll();
+        // A live EGL surface can resize without a new View. Never map a tap
+        // at the new scale onto the previous frame's rows or buttons.
+        self.view.clear_resized_hits(self.layout_size, self.size);
         self.view.input(model, keys, ppp, t);
         let animate = !model.prefs.reduce;
         let selection = if role == Role::Hero && !model.editing() {
@@ -563,5 +566,52 @@ fn panel_timing_reports_only_one_stable_linked_sample() {
     assert_eq!(sample, Some([2, 4, 6]));
     for _ in 0..PanelTiming::LIMIT {
         assert_eq!(t.record(Role::Controls, size, [10; 3]), None);
+    }
+}
+
+#[test]
+fn resize_retires_taps_until_redraw_but_keeps_navigation() {
+    use crate::model::{Action, Route};
+    for (role, next) in [(Role::Controls, [640, 320]), (Role::Solo, [400, 800])] {
+        let path =
+            std::env::temp_dir().join(format!("romgi-resize-{}-{role:?}", std::process::id()));
+        let mut model = Model::new(path.clone());
+        model.linked = role == Role::Controls;
+        model.act(Action::Go(Route::Settings));
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let draw = |view: &mut View, model: &mut Model, size: [u32; 2]| {
+            let rect = Rect::from_min_size(
+                Pos2::ZERO,
+                vec2(size[0] as f32, size[1] as f32) / scale(size),
+            );
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                view.draw(ctx, model, role, rect, 1.);
+            });
+        };
+        let old = [960, 540];
+        draw(&mut view, &mut model, old);
+        // Dual screen on the old panel, Swap screens at the new scale.
+        let tap = Key::Tap(276., 125.);
+        view.clear_resized_hits(old, next);
+        view.input(&mut model, &[tap, Key::Down], scale(next), 1.1);
+        assert!(model.prefs.dual && !model.prefs.swap);
+        assert_eq!(model.cursor, 1);
+        draw(&mut view, &mut model, next);
+        view.clear_resized_hits(next, next);
+        view.input(
+            &mut model,
+            &[Key::Tap(276., 205. * scale(next))],
+            scale(next),
+            1.2,
+        );
+        assert!(model.prefs.swap);
+        view.clear_resized_hits(next, old);
+        view.input(&mut model, &[Key::Reconnect], scale(old), 1.3);
+        assert!(model.reconnect);
+        view.input(&mut model, &[Key::Back], scale(old), 1.4);
+        assert_eq!(model.route, Route::Home);
+        drop(model);
+        let _ = std::fs::remove_dir_all(path);
     }
 }

@@ -94,8 +94,22 @@ pub enum Key {
     Delete,
     Char(char),
     Tap(f32, f32),
+    // Native input retains the initial press time until the hit is resolved.
+    TimedTap(f32, f32, i64),
+    TimedOk(i64),
+    TimedSubmit(i64),
 }
 impl Key {
+    #[cfg(any(target_os = "android", test))]
+    pub(crate) fn pressed_at(self, nanos: i64) -> Self {
+        match self {
+            Self::Ok => Self::TimedOk(nanos),
+            Self::Submit => Self::TimedSubmit(nanos),
+            Self::Tap(x, y) => Self::TimedTap(x, y, nanos),
+            _ => self,
+        }
+    }
+
     pub(crate) fn recovery_action(self) -> Option<Action> {
         match self {
             Self::OneScreen => Some(Action::OneScreen),
@@ -194,6 +208,7 @@ pub struct Row {
 pub(crate) enum RowIdentity {
     Text(String),
     Link(crate::backend::Link),
+    Transfer(u64),
 }
 
 impl Row {
@@ -237,6 +252,16 @@ impl RowWindow {
     }
 }
 
+// Shared by the two panels. Only a visible controls or solo frame can
+// authorize the action belonging to this page and (for updates) revision.
+#[derive(Clone, Copy)]
+struct VisibleAction {
+    serial: u64,
+    action: Action,
+    target: Option<u64>,
+    after: f64,
+}
+
 pub struct Model {
     pub backend: Backend,
     pub prefs: Prefs,
@@ -251,6 +276,9 @@ pub struct Model {
     pub platform: String,
     pub region: String,
     pub edit: String,
+    input_origin_ns: Option<i64>,
+    // Export and Copy can be visible together, with different start times.
+    visible: [Option<VisibleAction>; 2],
     catalog: CatalogUi,
     cloud: TorBoxUi,
     grid: GridUi,
@@ -307,6 +335,8 @@ impl Model {
             platform: String::new(),
             region: String::new(),
             edit: String::new(),
+            input_origin_ns: None,
+            visible: [None; 2],
             catalog: CatalogUi::default(),
             cloud: TorBoxUi::default(),
             game: Game::default(),
@@ -458,6 +488,9 @@ impl Model {
         use Action::*;
         let b = &self.backend;
         let text = match action {
+            Export | CopyToFolder(_) => {
+                return self.transfer_target(action).map(RowIdentity::Transfer)
+            }
             Platform(i) => i.checked_sub(1).and_then(|i| b.platforms.get(i)),
             Region(i) => i.checked_sub(1).and_then(|i| b.regions.get(i)),
             Open(i) => (if self.route == Route::Favorite {
@@ -1098,7 +1131,115 @@ impl Model {
             self.cursor = 0;
         }
     }
+    #[cfg(any(target_os = "android", test))]
+    pub(crate) fn set_input_origin(&mut self, ns: Option<i64>) {
+        self.input_origin_ns = ns;
+    }
+
+    fn transfer_target(&self, action: Action) -> Option<u64> {
+        match action {
+            Action::Export => Some(self.job),
+            Action::CopyToFolder(_) => self.backend.filing_selection(),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn mark_visible_actions<'a>(
+        &mut self,
+        rows: impl Iterator<Item = (Action, Option<&'a RowIdentity>)>,
+    ) {
+        let mut visible = [None; 2];
+        let mut has_rows = false;
+        for (action, identity) in rows {
+            has_rows = true;
+            let delay = match (self.route, action) {
+                (Route::TorBoxReview, Action::Cloud(TorBoxAction::Download)) => 0.2,
+                (Route::Updates, Action::ApplyUpdate(revision))
+                    if revision == self.updates.revision =>
+                {
+                    0.2
+                }
+                (Route::ReviewCatalog, Action::Catalog(CatalogAction::Install))
+                | (Route::Transfer, Action::Export | Action::CopyToFolder(_)) => 0.,
+                _ => continue,
+            };
+            let target = self.transfer_target(action);
+            if identity != target.map(RowIdentity::Transfer).as_ref() {
+                continue;
+            }
+            // Redraws and the footer alias must not move an existing deadline.
+            let index = usize::from(matches!(action, Action::CopyToFolder(_)));
+            visible[index] = Some(
+                self.visible[index]
+                    .filter(|r| r.serial == self.serial && r.action == action && r.target == target)
+                    .unwrap_or(VisibleAction {
+                        serial: self.serial,
+                        action,
+                        target,
+                        after: self.ticks + delay,
+                    }),
+            );
+        }
+        // A hero frame has no row targets and cannot retire the controls.
+        if has_rows {
+            self.visible = visible;
+        }
+    }
+
+    pub(crate) fn accepts_press(&self, action: Action, down_ns: Option<i64>) -> bool {
+        if !matches!(
+            action,
+            Action::Cloud(TorBoxAction::Download)
+                | Action::ApplyUpdate(_)
+                | Action::Catalog(CatalogAction::Install)
+                | Action::Export
+                | Action::CopyToFolder(_)
+        ) {
+            return true;
+        }
+        let Some(review) = self.visible.iter().flatten().find(|r| r.action == action) else {
+            return false;
+        };
+        if review.serial != self.serial
+            || review.target != self.transfer_target(action)
+            || self.ticks < review.after
+        {
+            return false;
+        }
+        // Native events can arrive long after the physical press began.
+        // Untimed callers still need the same visible action and frame guard.
+        let Some(down) = down_ns else { return true };
+        self.press_time(down)
+            .is_some_and(|when| when >= review.after && when <= self.ticks)
+    }
+
+    fn press_time(&self, down: i64) -> Option<f64> {
+        let origin = self.input_origin_ns?;
+        Some(down.saturating_sub(origin) as f64 / 1e9)
+    }
+
+    // Only the isolated emulator checks synthetic input. No event values are logged.
+    #[cfg(all(target_os = "android", feature = "device-smoke"))]
+    pub(crate) fn check_input_clock(&self, keys: &[Key], now: f64, source: &str) {
+        for key in keys {
+            let down = match *key {
+                Key::TimedTap(_, _, ns) | Key::TimedOk(ns) | Key::TimedSubmit(ns) => ns,
+                _ => continue,
+            };
+            if self
+                .press_time(down)
+                .is_some_and(|when| when >= 0. && when <= now && now - when < 10.)
+            {
+                log::info!("Input clock verified for {source}");
+                break;
+            }
+        }
+    }
+
     pub fn input(&mut self, k: Key) {
+        self.input_at(k, None)
+    }
+    pub(crate) fn input_at(&mut self, k: Key, down_ns: Option<i64>) {
         use Key::*;
         if let Some(action) = k.recovery_action() {
             self.act(action);
@@ -1160,7 +1301,7 @@ impl Model {
         match k {
             Search => self.go(Route::Search),
             Star if self.route == Route::Game => self.act(Action::Save),
-            Ok | Submit => self.act(current),
+            Ok | Submit if self.accepts_press(current, down_ns) => self.act(current),
             Left | Right if matches!(current, Action::Volume(_)) => {
                 self.act(Action::Volume(if k == Left { -5 } else { 5 }))
             }
@@ -1202,13 +1343,16 @@ impl Model {
     pub(crate) fn reset_panel_review(&mut self) {
         if matches!(
             self.route,
-            Route::TorBoxReview | Route::Updates | Route::ReviewCatalog
+            Route::TorBoxReview | Route::Updates | Route::ReviewCatalog | Route::Transfer
         ) {
             self.serial += 1;
         }
     }
     pub fn act(&mut self, a: Action) {
         use Action::*;
+        if !self.accepts_press(a, None) {
+            return;
+        }
         // Reconnecting can replace a panel without changing dual or swap.
         // Invalidate both hit maps without restarting the current editor.
         if matches!(a, OneScreen | Reconnect) {
@@ -1573,7 +1717,8 @@ mod tests {
             // Start the refreshed copy via the same review action as the UI,
             // then browse its previous system/region choices during import.
             m.review_catalog(address.clone(), None);
-            m.act(Action::Catalog(CatalogAction::Install));
+            draw(&mut view, &mut m, Role::Solo);
+            view.input(&mut m, &[Key::Ok], 1., 0.5);
             assert!(m.backend.loading);
             m.input(Key::Home);
             m.act(Action::Go(Route::Browse));
@@ -1709,6 +1854,76 @@ mod tests {
         m.backend.jobs[0].done = 4;
         view.input(&mut m, &[Key::Tap(450., 200.)], 1., 1.);
         assert_eq!((m.route, m.job), (Route::Transfer, 8));
+    }
+
+    #[test]
+    fn held_controls_cannot_export_or_file_a_just_completed_job() {
+        use crate::{
+            backend::{Job, Link},
+            view::View,
+        };
+        let origin = 74_811_000_000_000;
+        for (index, fresh) in [
+            (0, Key::Tap(450., 235.)),
+            (0, Key::Ok),
+            (1, Key::Tap(450., 315.)),
+            (1, Key::Submit),
+        ] {
+            let mut m = fixture();
+            m.set_input_origin(Some(origin));
+            m.folder_ready = true;
+            m.backend.set_filing_enabled(Some(44));
+            let path = m.root.join("sample.gba");
+            fs::write(&path, b"sample").unwrap();
+            m.backend.jobs = vec![Job {
+                id: 8,
+                game: Game {
+                    platform: "gba".into(),
+                    ..Game::default()
+                },
+                link: Link {
+                    filename: "sample.gba".into(),
+                    ..Link::default()
+                },
+                done: 3,
+                total: 6,
+                state: State::Downloading,
+                error: String::new(),
+                filing: None,
+                path: path.clone(),
+            }];
+            m.act(Action::Job(8));
+            m.cursor = index;
+            assert_eq!(
+                m.rows()[index].action,
+                [Action::Pause, Action::Cancel][index]
+            );
+            let ctx = egui::Context::default();
+            let mut controls = View::new(&ctx);
+            let draw = |view: &mut View, m: &mut Model| {
+                let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+                    view.draw(ctx, m, Role::Controls, rect, 1.);
+                });
+            };
+            draw(&mut controls, &mut m);
+            let held = [fresh, Key::Tap(815., 569.), Key::Ok, Key::Submit]
+                .map(|key| key.pressed_at(origin + 1_020_000_000));
+            controls.input(&mut m, &[], 1., 1.05);
+            m.backend.jobs[0].done = 6;
+            m.backend.jobs[0].state = State::Complete;
+            assert_eq!(
+                m.rows()[index].action,
+                [Action::Export, Action::CopyToFolder(8)][index]
+            );
+            controls.input(&mut m, &[], 1., 1.1);
+            draw(&mut controls, &mut m);
+            controls.input(&mut m, &held, 1., 1.4);
+            assert!(m.export.is_none() && m.backend.jobs[0].filing.is_none());
+            controls.input(&mut m, &[fresh.pressed_at(origin + 1_510_000_000)], 1., 1.6);
+            assert_eq!(m.export.take(), (index == 0).then_some((path, 6)));
+            assert_eq!(m.backend.jobs[0].filing, (index == 1).then_some(44));
+        }
     }
 
     #[test]
@@ -2173,7 +2388,13 @@ mod tests {
         m.act(Action::CopyToFolder(9));
         assert_eq!(m.pending_folder, None);
         assert_eq!(m.backend.jobs[0].filing, None);
-        m.input(Key::Ok);
+        let ctx = egui::Context::default();
+        let mut view = crate::view::View::new(&ctx);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            view.draw(ctx, &mut m, Role::Solo, rect, 1.);
+        });
+        view.input(&mut m, &[Key::Ok], 1., 1.);
         assert!(m.export.is_none());
         assert_eq!(m.backend.jobs[0].filing, Some(44));
         assert_eq!(m.rows()[1].action, Action::Nothing);
@@ -2207,6 +2428,11 @@ mod tests {
             path: path.clone(),
             filing: None,
         });
+        m.go(Route::Transfer);
+        m.mark_visible_actions(std::iter::once((
+            Action::Export,
+            Some(&RowIdentity::Transfer(m.job)),
+        )));
         fs::write(&path, b"abcde").unwrap();
         m.act(Action::Export);
         let (source, expected) = m.export.take().unwrap();

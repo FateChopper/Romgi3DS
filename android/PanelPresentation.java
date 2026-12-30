@@ -25,7 +25,8 @@ public final class PanelPresentation extends Presentation
 
     private static native void attach(long token, int displayId, Surface surface);
     private static native void detach(long token);
-    private static native void gesture(long token, float x0, float y0, float x1, float y1);
+    private static native void gesture(long token, float x0, float y0, float x1, float y1,
+                                       long downTimeMs);
 
     // Keep this size check in sync with Display::is_thor_panel in src/display.rs.
     // A public built-in panel may lack the presentation flag. Let Android
@@ -89,7 +90,9 @@ public final class PanelPresentation extends Presentation
                     downY = event.getY();
                     break;
                 case MotionEvent.ACTION_UP:
-                    if (tracking) gesture(token, downX, downY, event.getX(), event.getY());
+                    if (tracking) {
+                        gesture(token, downX, downY, event.getX(), event.getY(), event.getDownTime());
+                    }
                     tracking = false;
                     break;
                 case MotionEvent.ACTION_CANCEL:
