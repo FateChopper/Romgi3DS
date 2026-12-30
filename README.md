@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#pending-0518">Pending 0.5.18</a> &nbsp;·&nbsp;
   <a href="#new-in-0517">New in 0.5.17</a> &nbsp;·&nbsp;
   <a href="#new-in-0516">New in 0.5.16</a> &nbsp;·&nbsp;
   <a href="#new-in-0515">New in 0.5.15</a> &nbsp;·&nbsp;
@@ -90,6 +91,13 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## Pending 0.5.18
+
+**0.5.18 candidate** (Android version code 24) is awaiting release. The signed download above remains **0.5.17**.
+
+- **Touch under an overlay.** If Android reports that another window covers the point under your finger, Romgi3Ds cancels the tap or swipe on either screen. Even if the window disappears before you lift your finger, you’ll need to [start the gesture again](docs/guide.md#controls).
+- **Lower-screen tests.** The [Android emulator test](docs/build.md#android-emulator) now waits while another app’s overlay sits above the lower window. Display recovery in the app is unchanged. Physical AYN Thor visibility remains unverified.
 
 ## New in 0.5.17
 

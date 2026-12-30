@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.17 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17)** advances the Android version code from **22** to **23**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.17.md)
+**0.5.18 candidate** targets Android version code **24**. Until publication, use the signed **0.5.17** APK below.
+
+**[0.5.17 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17)** advanced the Android version code from **22** to **23**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.17.md)
 
 **[0.5.16 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16)** advanced the Android version code from **21** to **22**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.16.md)
 
@@ -26,6 +28,16 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.18** touch handling and the lower-screen test offline, run these commands. The Java test needs JDK 11 or newer.
+
+```sh
+cargo test --locked --lib touch::tests
+bash scripts/test-presentation-touch.sh
+bash scripts/test-panel-window.sh
+```
+
+The [Rust gesture tracker](../src/touch.rs) and [Java listener](../scripts/test-presentation-touch.sh) tests simulate a clear press, a move with `FLAG_WINDOW_IS_OBSCURED` and a clear release. The release must produce no action. A fresh clear tap must work. Partial coverage elsewhere alone leaves the gesture intact. These tests supply synthetic input and cannot establish which flags a device sends.
 
 The **0.5.17** host test `held_tap_cannot_cross_a_resize_even_after_multiple_redraws` presses **Dual screen**, resizes the same Settings view and releases at the original coordinates after two redraws. **Swap screens** must stay off in both the dual-screen controls and single-screen layouts. A fresh tap can toggle it. The test uses synthetic press times and also checks controller input and the Back button. The filter needs a known input clock origin. This test does not cover Android window recreation.
 
@@ -158,6 +170,8 @@ bash scripts/test-device.sh
 ```
 
 The [emulator workflow](../.github/workflows/device.yml) runs a test-only Android Keystore round trip and enters synthetic characters on both masked key screens. It also runs the [ROMs folder](../android/RomFolders.java) name-matching checks and opens the US Switch catalog review, then backs out without importing. See `switch-us-review.png`. No API key is needed. Leave `ROMGI_DEVICE_SMOKE` unset for normal builds.
+
+In **0.5.18**, the [window check](../scripts/test-panel-window.sh) reads Android 13 window records in front-to-back order. If another app has a visible `APPLICATION_OVERLAY` above the expected Activity or Presentation on the secondary display, the device test waits and fails on timeout. Synthetic records exercise the check before the first `adb` call. Window order alone cannot establish pixel coverage or physical AYN Thor visibility. This change affects the test only.
 
 The [device test](../scripts/test-device.sh) opens Romgi3Ds independently on a simulated second display, then covers it with Android Settings while the display stays attached. It checks which app is on top and requires Romgi3Ds to present a new frame on that same display before manual reconnection. It switches to a Presentation with the controller and taps **Reconnect screen** on the simulated lower touchscreen to go back to the activity. It then removes and restores the simulated display. Compare `covered.png`, `restored.png` and `log.txt` under `captures/device/`.
 

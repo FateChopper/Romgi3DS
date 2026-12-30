@@ -12,6 +12,7 @@ on:
       - 'AndroidManifest.xml'
       - 'scripts/build-android.sh'
       - 'scripts/test-device.sh'
+      - 'scripts/test-presentation-touch.sh'
       - '.github/workflows/android.yml'
   pull_request:
   workflow_dispatch:
@@ -45,6 +46,8 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
       - name: Run Rust tests
         run: cargo test --locked --lib
+      - name: Test lower display touch handling
+        run: bash scripts/test-presentation-touch.sh
       - name: Test dual EGL contexts
         run: |
           sudo apt-get update

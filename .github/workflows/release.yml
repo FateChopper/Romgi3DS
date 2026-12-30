@@ -203,15 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.17 beta** · Android version code 23 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.18 beta** · Android version code 24 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.14 through 0.5.16?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.17?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 
-          **Touch after a resize** · If the window resizes while you hold **Dual screen**, **Swap screens** can move under your finger. Lifting your finger now leaves that setting unchanged. Tap the setting you want in the new layout.
+          **Touch under an overlay** · If Android reports that another window covers the point under your finger, Romgi3Ds cancels the tap or swipe on either screen. Even if the overlay disappears before you lift your finger, start the gesture again. Partial coverage elsewhere alone leaves the gesture intact. Controller input is unchanged.
 
-          **Lower screen after wake** · A new Android emulator test checks that both screens redraw after sleep with **Activity first** selected. On your handheld, give Romgi3Ds focus and click **R3** to reconnect or **L3** for **One screen**. Physical AYN Thor routing and visibility remain unverified.
+          **Lower-screen tests** · The Android emulator test now waits while another app’s overlay sits above the lower window. Display recovery in the app is unchanged. Physical AYN Thor routing and visibility remain unverified.
 
           **Unfinished TorBox My files transfers from before 0.5.12** · Keep your old partial files. Use **TorBox → My files → Refresh** and select, review and confirm the file again. This starts a new job because the old selection lacks the exact remote filename.
 

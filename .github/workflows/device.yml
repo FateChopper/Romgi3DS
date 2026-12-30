@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/device.yml'
       - 'scripts/test-device.sh'
+      - 'scripts/test-panel-window.sh'
       - 'android/**'
       - 'tests/**'
       - 'scripts/build-android.sh'

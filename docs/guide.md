@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**Pending 0.5.18** (Android version code 24) changes how [touch works under an overlay](#controls) and adds a [lower-screen test](build.md#android-emulator). The signed download above is still 0.5.17.
+
 Beta **0.5.17** (Android version code 23) changes how [taps after a resize](#controls) work and adds an [Activity wake test](build.md#android-emulator). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.17.md)
 
 Beta **0.5.16** (Android version code 22) requires a fresh press for [app updates](#future-updates), [catalog imports](#get-started) and [TorBox downloads](#connect-torbox). It checks for standalone [Switch title IDs](#find-your-switch-games) in multilingual filenames and gives the [lower Activity](#using-two-screens) time to redraw after a pause. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.16.md)
@@ -187,6 +189,8 @@ If Android pauses the lower activity, the main panel regains the controls while 
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**In the 0.5.18 candidate**, if Android reports that another window covers the spot you’re touching, Romgi3Ds cancels the tap or swipe on either screen. For example, if that happens while you hold **Download**, lifting your finger after the overlay disappears won’t confirm the transfer. Check the file and size, then tap again. An overlay elsewhere on the screen alone won’t cancel a gesture. Controller input is unchanged.
 
 **Since 0.5.17**, if the window resizes while your finger is down, lift it and tap again. For example, a press on **Dual screen** will no longer toggle **Swap screens** if that row moves under your finger. Controller input works as before.
 

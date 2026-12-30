@@ -19,5 +19,7 @@ mod grid_cache;
 mod import;
 mod model;
 mod symbols;
+#[cfg(any(test, target_os = "android"))]
+mod touch;
 mod vault;
 mod view;

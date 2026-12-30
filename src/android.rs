@@ -8,6 +8,7 @@ use crate::{
     },
     graphics::Surface,
     model::{ApiProvider, Key, Model, Role},
+    touch::{gesture, track, Touch},
 };
 use android_activity::{
     input::{Axis, InputEvent, KeyAction, KeyMapChar, Keycode as K, MotionAction as M, Source},
@@ -592,22 +593,6 @@ fn paste(app: &AndroidApp) -> Option<String> {
         Ok(result)
     })
 }
-fn gesture(x: f32, y: f32, end_x: f32, end_y: f32) -> Key {
-    let (dx, dy) = (end_x - x, end_y - y);
-    if dx.abs().max(dy.abs()) < 42. {
-        Key::Tap(end_x, end_y)
-    } else if dx.abs() > dy.abs() {
-        if dx > 0. {
-            Key::Left
-        } else {
-            Key::Right
-        }
-    } else if dy > 0. {
-        Key::Up
-    } else {
-        Key::Down
-    }
-}
 
 #[derive(Default)]
 struct Input {
@@ -678,21 +663,15 @@ impl Input {
                                 key = next;
                                 self.axis = next;
                             }
-                        } else if m.pointer_count() > 1 {
-                            self.touch = None;
                         } else {
-                            match m.action() {
-                                M::Down => self.touch = Some((p.x(), p.y())),
-                                M::Cancel => self.touch = None,
-                                M::Up => {
-                                    if let Some((x, y)) = self.touch.take() {
-                                        key = Some(
-                                            gesture(x, y, p.x(), p.y()).pressed_at(m.down_time()),
-                                        );
-                                    }
-                                }
-                                _ => {}
-                            }
+                            let action = match m.action() {
+                                _ if m.pointer_count() > 1 => Touch::Cancel,
+                                M::Cancel => Touch::Cancel,
+                                M::Down => Touch::Down(p.x(), p.y()),
+                                M::Up => Touch::Up(p.x(), p.y(), m.down_time()),
+                                _ => Touch::Other,
+                            };
+                            key = track(&mut self.touch, action, m.flags().window_is_obscured());
                         }
                     }
                     _ => return InputStatus::Unhandled,

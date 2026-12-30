@@ -83,6 +83,11 @@ public final class PanelPresentation extends Presentation
         SurfaceView view = new SurfaceView(getContext());
         view.getHolder().addCallback(this);
         view.setOnTouchListener((v, event) -> {
+            // Dropping just the obscured event would let a later clear up finish the press.
+            if ((event.getFlags() & MotionEvent.FLAG_WINDOW_IS_OBSCURED) != 0) {
+                tracking = false;
+                return true;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     tracking = attached;
