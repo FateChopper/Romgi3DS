@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.12** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.12)
+**Published beta 0.5.12** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.12/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
@@ -29,6 +29,8 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 ## Future updates
 
 The signed 0.5.12 APK (Android version code 18) updates 0.5.8 through 0.5.11 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+
+**After the GitHub rename**, older builds may show an update error because they check the original repository address. Download a newer signed **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases) and install it over the existing 0.5.8 or later app. Keep the existing app installed. In-app checks resume with the first build that uses the new address.
 
 Open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -164,6 +166,6 @@ Tap the music icon to mute **Tide Pool**, or open **Music** to adjust the volume
 
 ## About this fork
 
-Romgi3Ds is an independent Android fork of [Christian Prado’s Romgi](https://github.com/caprado/romgi). The [original Flutter client](https://github.com/FateChopper/romgi/tree/upstream-flutter) is preserved separately. The Rust client uses Android native APIs, SQLite and OpenGL ES. See [build instructions and test coverage](build.md).
+Romgi3Ds is an independent Android fork of [Christian Prado’s Romgi](https://github.com/caprado/romgi). The [original Flutter client](https://github.com/FateChopper/Romgi3DS/tree/upstream-flutter) is preserved separately. The Rust client uses Android native APIs, SQLite and OpenGL ES. See [build instructions and test coverage](build.md).
 
 The original code is [MIT licensed](../LICENSE). Nunito is distributed under the [SIL Open Font License](../assets/OFL.txt). The [vector symbols](../src/symbols.rs), wallpaper and original menu music were created for this fork.

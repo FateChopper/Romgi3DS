@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.repository == 'FateChopper/romgi' && github.repository_owner_id == '136498979' && !github.event.deleted
+    if: github.repository_id == '1516393229' && github.repository_owner_id == '136498979' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -179,7 +179,7 @@ jobs:
 
   publish:
     needs: verify
-    if: github.repository == 'FateChopper/romgi' && startsWith(github.ref, 'refs/heads/publish/v')
+    if: github.repository_id == '1516393229' && github.repository_owner_id == '136498979' && startsWith(github.ref, 'refs/heads/publish/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -205,7 +205,7 @@ jobs:
           cat > notes.md <<'MD'
           **Romgi3Ds 0.5.13 beta** · Android version code 19 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.8–0.5.12?** Choose **Settings → App updates → Check now** or install **Romgi3Ds-arm64.apk** over your current app. Keep the existing app installed: uninstalling can erase private files. Android updates the same package in place with the same signing certificate, retaining your catalogs, favorites, queue and Library. Use **Romgi3Ds-arm64.apk.sha256** to check a manual download.
+          **Updating from 0.5.8–0.5.12?** Older builds check the old repository address. Install **Romgi3Ds-arm64.apk** over your current app. Keep the existing app installed: uninstalling can erase private files. Android updates the same package in place with the same signing certificate, retaining your catalogs, favorites, queue and Library. Use **Romgi3Ds-arm64.apk.sha256** to check a manual download.
 
           **Lower-screen recovery** · Automatically launched companion activities can no longer claim a display other than the one requested. If Android moves the host onto the same display as its managed companion, automatic reconnect retires that companion so it cannot block recovery. An empty wake probe still remembers the last working or attempted route. Independent activity owners are not retired by automatic reconnect.
 
