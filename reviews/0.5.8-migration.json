@@ -1,0 +1,815 @@
+{
+  "version": "0.5.8",
+  "versionCode": 14,
+  "package": "dev.fatechopper.romgi3ds",
+  "candidate": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+  "tree": "2afd2acd345a8374bbd25cbf7f475f76534a7203",
+  "branch": "chatgpt/migration-058",
+  "base": "36d5bb59c512f2509596a09c5bc9a194edd78d45",
+  "previousReview": "https://github.com/FateChopper/romgi/tree/bf7d2f004e9508203ede6859133bf80a9a12064f/reviews",
+  "departments": [
+    {
+      "number": 1,
+      "name": "Android"
+    },
+    {
+      "number": 2,
+      "name": "Controls"
+    },
+    {
+      "number": 3,
+      "name": "Metadata"
+    },
+    {
+      "number": 4,
+      "name": "Privacy"
+    },
+    {
+      "number": 5,
+      "name": "Catalogs"
+    },
+    {
+      "number": 6,
+      "name": "Transfers"
+    },
+    {
+      "number": 7,
+      "name": "Graphics"
+    },
+    {
+      "number": 8,
+      "name": "QA"
+    },
+    {
+      "number": 9,
+      "name": "Packaging"
+    },
+    {
+      "number": 10,
+      "name": "Docs"
+    }
+  ],
+  "final": {
+    "1": {
+      "reviewer": 1,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 2,
+          "evidence": "Parsed res/drawable/icon.xml as a 108dp vector and checked the application icon reference. Rust Settings tests passed for preserving update action positions, rejecting stale folder taps, and requiring a new confirmation after a screen change.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Checked ReleaseFeed.java app ID against the manifest and ReleaseFeedTest.java. Reviewed fixtures accepting 0.5.8 as current, selecting 0.5.10 and rejecting legacy/preview IDs, malformed digests and alternate origins. AppUpdate requires matching signer, package, higher code and expected version name. All four Rust update UI tests passed, including explicit permission retry.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Reviewed src/vault.rs Keystore aliases, which remain scoped to the installing app. Four vault tests passed including independent key removal and separate smoke state. Replayed RomFolders.java under Java stubs and verified orphan tree release, unrelated grant preservation and rejection of restored stale picker results.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Ran catalog import and saved catalog tests covering original Switch editions, offline homebrew, aliases, paging and favorite retention on refresh. The upgrade/offline/remove test kept original files intact. These are same-app data tests, and a separate app needs re-import as documented.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Ran all three filing queue tests, including ID binding across restarts and exclusion of unfinished and personal cloud files. The Library manual copy/export test passed. Java SAF stubs also passed same-size conflicts, duplicate retries, interrupted writes and changed folder ID.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Traced src/android.rs setClassName(Context, full Java class) and presentation.rs bridge. Matched manifest companion class and isolated lower task affinity to the new ID. Display tests passed for delayed companions, lost frames, pauses and independent launches.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Checked scripts/test-device.sh syntax and its full preview package plus original fully qualified companion name in per-display checks. Reviewed migration/check-package.py native entry point, JNI symbols, class checks and archive validation against actual class names. Device execution and APK inspection are separate release steps.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Parsed AndroidManifest.xml and asserted dev.fatechopper.romgi3ds, its .lower affinity and private Java picker, installer receiver and companion. Checked scripts/build-android.sh syntax and release workflow ID, preview isolation and signer checks. No signing material used.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/guide.md, docs/index.html, upstream.md and build instructions to manifest and tests. Side-by-side retention, catalog re-import, new folder authorization and future same-app updates agree with fixture rejection of the old package and the verified new one.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "2": {
+      "reviewer": 2,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Traced src/android.rs setClassName through the current activity context to the explicit dev.fatechopper.romgi.Companion class. The manifest assigns the new .romgi3ds.lower task. Display tests passed for a deferred launch, manual replacement, recovered panels and stale callbacks. Reviewed ReleaseFeedTest.java negative cutover cases for the former app and Test.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "android/ReleaseFeed.java checks the permanent package before opening the feed. Its test fixture rejects earlier IDs and the new preview while accepting a higher release for 0.5.8. My isolated Rust run passed update opt-out, manual retry, old-version rejection and fresh visible confirmation. Provider link and stale Grid session tests passed too.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "src/android.rs constructs the model from the current app’s files directories. AndroidManifest.xml disables backup and keeps the folder picker private. Ran the vault isolation and masked key tests. Reviewed storage.log on stale picker rejection and preservation of unrelated grants. The user must reconnect accounts and choose a new folder.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/catalog_ui.rs offers imports on a fresh install and requires explicit confirmation. My offline tests passed for a missing catalog, saved catalog safety, review cancellation with cursor restoration, grouped Switch filters and favorite identity on refresh. The migration guide correctly asks users to recreate old favorites.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Compared src/export.rs with queue.rs SetFiling and RequestFiling. Shared Downloads exports are separate from copies tied to the current folder selection. Completed-length checking, manual copy versus export, durable selection binding, restart, and cloud/partial exclusions all passed. A new folder selection does not copy an old Library automatically.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Traced the shared model and separate display roles through src/android.rs and src/view.rs. Ran swap stale-target, reconnect, single-screen fallback, panel timing, audio and scrollbar tests. Reviewed dual.log confirming 30 routes in three layouts and live resizing.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n passed for scripts/test-device.sh. The preview-only package check and full companion class match the build. The device script’s controller paths agree with my tile, Settings position, Switch review, stale folder touch and masked input tests. Reviewed check-package.py checks for the launcher, private components, split Java namespace and presentation JNI methods.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "bash -n passed for scripts/build-android.sh. Checked preview substitution and release.yml production identity gate. Parsed AndroidManifest.xml and res/drawable/icon.xml against the frozen baseline. The application references the icon and the 108-unit vector keeps its cream panel and orange bag. The two previous orange outer layers are replaced by the navy frame. The workspace diff matches the supplied migration diff.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/guide.md, docs/index.html, upstream.md and docs/build.md with the launcher and tested controls. Verified the navy border identification in the entry guides. They explain keeping 0.4.1 installed, exporting completed files, reconnecting providers and importing catalogs again. The site-check log covered 320 to 1440 pixel layouts with no reported errors.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "3": {
+      "reviewer": 3,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Compiled ReleaseFeed.java and ReleaseFeedTest.java with host Android and JSON stubs. MigrationCheck verified legacy, both preview, unknown and null IDs are rejected before package or network access. The cutover fixture reports 0.5.8 current and offers 0.5.10 in the mixed feed. AppUpdate verifies a matching package, signer and higher code.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Parsed icon.xml and AndroidManifest.xml to verify the launcher uses the navy #172944 border resource. All four update_ui tests passed, including opt-out persistence, controller focus and confirmation after changing screens.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "The new Android package is isolated and AppUpdate uses application-scoped preferences and current signer. ReleaseFeed uses the anonymous GitHub origin and verifies the asset digest. Seven grid_ui tests and nine torbox_ui tests passed, including key masking, provider routing and stale response handling.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "The guide requests fresh imports and recreation of favorites for the new app. Eleven non-ignored switch tests passed independently including alias paging, favorite slot preservation on refresh, homebrew reopen, collision and no transfer URLs. Optional live snapshot replay omitted in this migration check.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "The feed streams only APK bytes into a private installer session. The guide distinguishes prior exports from the fresh system-folder destination. I ran three filing tests, including no personal cloud files and consistent restart selection. Storage stub log confirms stale grants cannot reroute the new app.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs still uses the full Java companion class with the current context, matching the migrated affinity. Twenty display tests passed. The host feed self-test exercised canTryWindow for portrait, landscape and private displays. Reviewed the separate dual log for 30 routes in three layouts.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n passed for scripts/test-device.sh. The preview ID and companion class are independently checked by the emulator script. migration/check-package.py requires ReleaseFeed and installer DEX classes, excludes the smoke class, and checks both private components and original native exports.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Parsed production manifest package and version and checked the build script syntax. Release workflow enforces the new app ID and certificate, requires the current commit and incremented version, and publishes both the checked APK and its checksum. Their names match the feed fixture and exact path rules.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Verified all four staged links in README, guide, build instructions and website use the feed-compatible v0.5.8/Romgi3Ds-arm64.apk path. Guide distinguishes the one-time setup, optional provider reconnection and future updates including manual download and Android confirmation.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "4": {
+      "reviewer": 4,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "android/ReleaseFeed.java accepts only the new installed package. I checked the ID against the manifest and reviewed tests/ReleaseFeedTest.java rejecting both legacy IDs and the new preview. AppUpdate.java also verifies the installed package, signer and newer code. The Rust update tests passed for visible confirmation and rejection of stale offers.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "I parsed res/drawable/icon.xml and confirmed the navy outer path described for distinguishing the apps. src/model.rs starts from app-specific settings. Fresh no-catalog navigation, stale touch rejection, editor secrecy and keyboard focus tests all passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "ReleaseFeed.java uses a separate anonymous request with fixed release URLs. Reviewed the cutover fixtures for current 0.5.8 and newer 0.5.10. Ran tests for expired provider sessions, signed-link suppression, distinct vault aliases and both masked editors. No session or provider migration route was introduced.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/android.rs roots the model under Android app-specific directories. The same-app v4 and Switch import, catalog refresh with favorites, and offline removal tests passed. The separate ID has no shared UID or bridge for reading legacy favorites. Confirmed explicit review is required for private catalog installation.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/export.rs creates a new Downloads entry. src/backend/queue.rs gates automatic filing by the chosen grant. Tests passed for completed-length rechecking, partial and personal file exclusion, restart IDs, and missing keys. My RomFolders.java stub also rejected stale picker callbacks and same-size file conflicts and removed orphaned permissions.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs resolves the fully qualified Companion class using the current context. Its private task affinity follows the new ID. Display tests passed for replaced owners, late surfaces, stale launch attempts and paused companions. The extracted manifest check rejected a legacy task affinity.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "bash -n passed for scripts/test-device.sh. Reviewed its emulator restriction, exact preview package and full class token for the lower screen. migration/check-package.py checks the private components, exact permission list, no backup, and excludes the smoke test class. The file-backed Android stub passed cleanup after disconnect and readback mismatch.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Verified AndroidManifest.xml has the new ID, disabled backup and no shared UID. scripts/build-android.sh passed syntax checking and restricts development signing to preview. The release.yml source gate accepted the current manifest and rejected a relative companion, wrong affinity, exported companion or receiver and all four malformed picker fixtures.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Checked README.md, docs/guide.md, docs/index.html, upstream.md and docs/build.md against the actual IDs, icon color and passing export and filing tests. They direct users to retain the older installation, export completed files, reconnect providers, recreate favorites and grant folder access separately. Verification advice preserves the installed app on signature failure.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "5": {
+      "reviewer": 5,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "ReleaseFeed.versionName restricts updates to the new ID. AppUpdate also compares installed and candidate packages. Reviewed ReleaseFeedTest cutover rejections for old production and preview IDs. Reran the fresh-action and permission-retry test. Verified the manifest's private Companion matches the Rust launch class.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Parsed the navy outer path in drawable/icon.xml and checked the launcher reference. Fresh navigation and Switch review cancellation passed, including controller focus restoration. Stale folder taps are rejected and Updates keeps its original position.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "The Switch importer builds a v4 catalog and null-target source entries. Offline replay returned 20,091 US, 19,848 GB and 519 4TU titles with zero download targets. Mixed v4 filtering, source changes, slot-preserving refresh, missing-copy fallback and failed-refresh recovery passed. New installs use their own data root.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "RomFolders uses package-private preferences and checks both read and write grants. The Java restore simulation rejected a stale picker and removed the orphan grant while retaining unrelated documents and read-only grants. Masked-key history, signed-link locality and TorBox explicit-review tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Filing is bound to the selected tree and the private completed source. Reran serial filing, restart and partial-file exclusion tests, plus separate manual copy and export size recheck. SAF simulation passed NX/NSW routing, ambiguity, same-size conflict, retry and disconnect cleanup.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Checked the separate lower task and retained fully qualified Companion. All 18 display tests passed, including busy import preserving the existing window and late callbacks after a switch. Reviewed the dual-render log for all 30 routes, resizing, screen swaps and fallback.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Checked test-device.sh targets only the new preview package and waits for the US review and the folder picker. Shell syntax passed. Reviewed migration/check-package.py assertions and independently parsed the source manifest for private picker, receiver, companion and SQLite/gzip/binary VIEW filters. Device and signed artifact checks are separate.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Matched the local revision diff to migration/changes.diff and checked the clean tracked tree. Parsed version code 14, the new application ID, disabled backup and the new lower task. build-android.sh passed syntax checks. Its distinct preview rewrite and release.yml checks agree with the retained Java bridge names.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Cross-checked the migration guide, release pages and build instructions against app-private storage and the offline tests. Re-importing originals and recreating favorites is consistent with the fresh ID. Switch counts and zero targets support the metadata-only description. The guide separates older Files exports from new Library copies, consistent with the export and queue tests.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "6": {
+      "reviewer": 6,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "android/ReleaseFeed.java gates the new installation ID and android/AppUpdate.java binds the archive to the installed package, signer and newer code. I compiled and ran tests/ReleaseFeedTest.java with host stubs. The 0.5.8 cutover returned no update and both legacy packages were rejected. The picker restart and stale token simulation passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "res/drawable/icon.xml adds the navy outer border for identifying the app with a fresh queue. Reran the model tests for navigating every tile, folder settings and stale taps. Completed items retained Save to Downloads and offered a distinct manual ROMs folder copy.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "The ReleaseFeed host check rejected the legacy, old preview and new preview identities before a package lookup. In the Rust suite, the TorBox explicit review, missing key pause and signed URL omission tests passed. The Switch fixtures produced 40,458 entries and zero transfer targets.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "src/android.rs chooses the running app's data root and android/RomFolders.java validates the source against its own files directories. I added isolated stub cases using sibling legacy, preview and external export trees. All were refused with a valid destination grant, preserving the original bytes and leaving the destination empty. The duplicate, conflict and disconnect tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "The private catalog and queue share the current installation's root. The src/backend/catalog.rs alias grouping and favorite slot refresh tests, v4 stable pack targets test and offline upgrade with removal all passed. Catalog migration operates on a selected database or within the same root and leaves source files intact.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs initializes a shared model and single export and filing state for the app's two panels. The display generation, stale swapped tap and one-screen recovery tests passed. I also reviewed the dual layout test log covering 30 routes, both display roles and resizing.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "scripts/test-device.sh verifies the isolated preview package with the original fully qualified companion class. Shell syntax passed. I reviewed migration/check-package.py checks for the private picker and nested DEX classes and ran all 133 Rust tests plus the Java provider simulations. The filing recovery, canceled transfer and invalid ledger cases passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "AndroidManifest.xml declares the new permanent ID, its own lower task and a private picker using the retained Java namespace. scripts/build-android.sh passed syntax checks. I ran the release workflow manifest checker on the actual XML and six mutations. It accepted only the real file, rejecting absent, duplicate, exposed, unspecified or misnamed pickers and legacy task affinity.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/guide.md, docs/index.html, docs/build.md and upstream.md with src/export.rs and queue recovery. The instructions retain the old app and queue, explain manual Downloads/Romgi exports and limit automatic filing to eligible files in the new installation. The manual export length check and isolated rejection of foreign source trees support this separation.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "7": {
+      "reviewer": 7,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "src/android.rs constructs an intent from the owning context with the full dev.fatechopper.romgi.Companion class. android/AppUpdate.java checks the running package and uses one updater for both activities. I reviewed the legacy and preview rejection fixtures in tests/ReleaseFeedTest.java. Host display relaunch, owner generation and hidden update confirmation tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "I compiled res/drawable/icon.xml with aapt2. Its navy outer path leaves the bag and face within the original 108-unit viewport. The src/model.rs tile focus, no-catalog navigation, stale touch after swapping panels and independent panel tests passed, as did both scroll hit tests.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "android/ReleaseFeed.java gates the new installation before fetching up to four pages and tests/ReleaseFeedTest.java covers 0.5.8 with no update and a later 0.5.10 choice. I reviewed those Android fixtures and ran host Switch offline review, provider key masking and per-screen cover fallback tests. All passed on the host. The Java release fixtures need Android.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "android/RomFolders.java keeps the picker and its grant in the app context. I ran the Java storage simulation and observed stale-token rejection, preservation of unrelated grants and cleanup on disconnect during writes. All four vault tests and the masked key editor tests passed without displaying credentials.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "I ran src/backend/catalog/switch_tests.rs for grouped aliases with paging and stable favorite slots after refresh, plus v4 pack and offline upgrade tests. All passed. These exercise files in the current app. The separate installation still needs a fresh catalog. The bounded row formatting test passed too.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/android/folders.rs polls the copy worker with try_recv. I ran the three filing tests for serialization, selected-folder continuity after restart and excluded sources. The separate manual copy and Downloads export test and completed-length recheck passed, preserving the UI route for exporting files.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "I tested scripts/test-device.sh wait_for_display_top with six simulated activity histories. Both correct display roles matched. The wrong display, relative companion name, wrong namespace and suffixed class were rejected. I reviewed migration/check-package.py checks for the three PanelPresentation JNI exports and absence of panel timing instrumentation. Both shell scripts passed bash syntax checks.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "I ran the .github/workflows/release.yml manifest validator with six cases. AndroidManifest.xml passed. Missing, exported, duplicate, relative and legacy-affinity companions failed. scripts/build-android.sh uses an isolated preview.lower task while retaining the fully qualified Java activity. Both activities load romgi.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "README.md, docs/guide.md, docs/index.html and upstream.md identify separate storage and the navy icon. I checked docs/build.md against src/android.rs and the display tests. Its shared audio and independent display recovery claims match the passing failed-swap, pause, recovery and stereo loop tests. Hardware and release links were outside my checks.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "8": {
+      "reviewer": 8,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Compared the full Companion name in src/android.rs to the installed activity and checked AppUpdate.sameApp and upgrade require the installed package, signer and higher code. Recompiled ReleaseFeed.java and tests/ReleaseFeedTest.java with host stubs. The cutover, newer version and lower display flag fixtures passed, including denial of private displays. The rust display tests recovered a covered secondary on the same display.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Compiled res/drawable/icon.xml with aapt2 and confirmed the launcher uses that vector with its navy outer border. Controller tests passed for a fresh no-catalog session, return focus after cancelling the Switch review, stable Settings positions and stale touch rejection after swap.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "The Java release feed harness rejected legacy and preview IDs before package lookup, ignored the Test release during cutover and selected the correct later public beta. SteamGridDB tests passed for ambiguous editions, late session replies, edition matching and retaining cached cover art on refresh failure. TorBox required a fresh review after leaving the screen.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Checked application-private data selection and distinct vault paths in src/android.rs and src/vault.rs. Provider separation, production versus smoke aliases, masked input and stale sessions passed. The file-backed Android simulation discarded a stale picker result and orphaned grant while retaining the selected and unrelated grants.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Ran the 133-test suite including the offline replay. The US, UK and homebrew snapshots contained 20,091, 19,848 and 519 titles respectively and zero downloadable links. The v4 import, alias filter with paging, catalog refresh preserving the favorite slot, and original file preservation checks passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Verified the completed-file UI keeps Save to Downloads separate from Copy to ROMs folder. Queue tests passed for recovery after completion, durable filing bound to the selected folder and skipping partial or personal cloud files. The Java simulation passed padded NX, NSW reuse, identical copies, conflicts, failed readback and disconnect cleanup. All 164 folder identifiers passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Reran dual_test. It passed all 30 routes in three layouts, live resizing, both display roles, screen swap and single-screen fallback. The full suite passed panel timing, shared in-flight cover decode, list formatting bounds, panel negotiation and one-screen persistence until reconnect.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "bash -n passed for the build and smoke scripts. Replayed the build script's actual preview manifest transformation and checked the two application IDs, lower affinities and retained Java class. The release workflow manifest checker accepted the permanent app and rejected a missing, exported, relative, duplicate or unmarked Companion, as well as both old and preview task affinities.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/guide.md, docs/index.html, docs/build.md, upstream.md and workflow notes against the new ID, navy border and separate install. Confirmed the documented old-app export, new catalog import, provider reconnection and explicit folder choice match the tested controls and permissions. Local GitHub-flavored Markdown and HTML checks validated 131 local references and fragments. The official download URL is staged for release.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "9": {
+      "reviewer": 9,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Compiled the frozen android/ReleaseFeed.java and tests/ReleaseFeedTest.java against host stubs. MigrationCheck rejected legacy, old Test, new preview, unknown and null IDs before package lookup. The cutover fixture offered no same-version download and accepted 0.5.10. AppUpdate.java still requires equal package and signer with a higher version code. src/android.rs supplies the current context and the fully qualified Companion class.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Compiled res/drawable/icon.xml through aapt2 and verified the manifest references the vector with its navy outer path. src/view.rs rechecks row actions and layout before accepting touches. The controller cancellation, retired touch targets after screen swap, and stale folder taps tests all passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "android/ReleaseFeed.java selects the same ARM64 asset name as release.yml. The compiled feed tests rejected malformed sizes, digests and URLs. src/grid_ui.rs loads provider state from the active app root. The Rust session expiry, preferred cover and signed-link privacy tests passed.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "The manifest has no shared UID and disables backups. src/android.rs uses Android app-specific directories and RomFolders.java stores its tree grant in private preferences. I ran the vault isolation and both masked editor regressions. Reviewed storage fixture outcomes for retained grants, stale request tokens and legacy paths. Each kept app data separate.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "src/backend/catalog.rs keeps each catalog registry under its own root and groups original Switch IDs in queries. The alias, refresh with favorites and offline catalog switch/remove tests passed. I replayed US, GB and homebrew metadata fixtures with 20091, 19848 and 519 titles respectively and zero download links.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "src/export.rs copies explicitly to Downloads/Romgi. src/backend/queue.rs only offers eligible files for the current folder selection. Three filing regressions, export length checking and separate Export/Copy actions passed. Reviewed the separate-source fixture log confirming legacy, preview and external export trees were rejected as private sources.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "src/android.rs targets dev.fatechopper.romgi.Companion in the current app context. All five build mode fixtures resolved that exact class and the correct application-specific lower affinity. The delayed companion, covered secondary, swap recovery, panel timing and shared art decode tests passed. Reviewed the recorded 30-route three-layout EGL run.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Ran bash syntax checks and exercised scripts/test-device.sh against four simulated display histories. Only the exact preview package and qualified Companion matched. The release identity, relative class and longer class suffix failed. migration/check-package.py rejected the previous unsigned 0.5.8 artifact on its legacy ID and rejected an unrelated capture ZIP.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 10,
+          "evidence": "Compared README.md, docs/guide.md, docs/index.html and docs/build.md against the workflow APK and SHA-256 names with an automated URL check. Confirmed upstream.md maps older files to Downloads/Romgi and the guide distinguishes manual exports from private data. The build table matches the five signed, unsigned and preview identity simulations. Live URL publication remains separate.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    },
+    "10": {
+      "reviewer": 10,
+      "sha": "282bc6a4859c86bcdc2926d09b81948f00bd5f09",
+      "rows": [
+        {
+          "team": 1,
+          "evidence": "Checked android/ReleaseFeed.java, AppUpdate.java and the guide’s future update instructions. Ran feed3 MigrationCheck and ReleaseFeedTest with host stubs. The legacy and both Test IDs were rejected before network access. The production 0.5.8 selection skips 0.4.1 and Test and accepts newer numeric releases. Four update UI tests passed, including explicit confirmation after permission retry.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 2,
+          "evidence": "Parsed AndroidManifest.xml and res/drawable/icon.xml. The launcher points to the new navy #172944 border while keeping the Romgi3Ds name. Checked src/android.rs creates the model from the app files directory. Ran stale folder taps, controller cancellation and provider keyboard focus tests against the documented navigation.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 3,
+          "evidence": "Matched the three menu names in src/backend.rs and the Switch conversion in catalog/import/switch.rs to the metadata-only description. Ran regional and homebrew tests confirming offline browsing with no file links. SteamGridDB title privacy and stale session tests passed, as did explicit TorBox review before queueing.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 4,
+          "evidence": "Checked src/vault.rs internal_data_path and provider aliases, disabled app backup in the manifest and the private tree picker. Ran vault isolation, ended_session_cannot_replace_or_clear_a_newer_key and inaccessible key recovery tests. Reviewed migration/logs/storage.log for stale selection and orphaned grant cleanup. The guide correctly requires renewed sign-in and folder selection.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 5,
+          "evidence": "Traced src/backend/catalog.rs slot identity and src/android.rs per-app model initialization. Ran confirmed private import, legacy catalog upgrade and offline switching, Switch alias grouping and favorite-slot refresh tests. Refresh preserves favorites within an installation. The checklist correctly calls for fresh catalog imports and favorite selections in the new app.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 6,
+          "evidence": "Matched src/export.rs MediaStore Download/Romgi/ with the Android Files export instructions, and queue.rs selection-bound filing with the new-app Library guide. Ran export length recheck, separate manual copy, restart, serialization and partial/unknown/personal file exclusions. Reviewed same-name conflict and retry outcomes in the storage stub log. Folder selection does not repopulate Library.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 7,
+          "evidence": "Checked the explicit Companion class and new lower task affinity against the shared session in src/android.rs and the display instructions. Ran independent panel, audio recovery, stale surface and bounded-list tests. Reviewed migration/logs/dual.log covering all 30 routes in three layouts, resizing and single-screen fallback. The website keeps physical Thor support experimental.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 8,
+          "evidence": "Checked scripts/test-device.sh syntax and its isolated romgi3ds.preview ID with the original Java Companion class. Inspected migration/check-package.py assertions for launchability, private picker and receiver, DEX classes and native alignment. Rechecked the website and guide links locally, then reviewed the supplied site and edge logs for mobile widths and five expandable help entries.",
+          "verdict": "pass",
+          "issues": []
+        },
+        {
+          "team": 9,
+          "evidence": "Compared the four documented artifacts with scripts/build-android.sh mode selection and .github/workflows/release.yml. Verified package dev.fatechopper.romgi3ds, code 14 and version 0.5.8 from the manifest. Checked the release requires both PKCS12 input paths and certificate match. Ran bash syntax checks for the scripts and build examples. The signed asset, checksum and v0.5.8 tag URLs match the release workflow.",
+          "verdict": "pass",
+          "issues": []
+        }
+      ],
+      "findings": []
+    }
+  },
+  "approvals": 90,
+  "openFindings": [],
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "releaseStatus": "Approved for publication. The signed release and its downloadable assets must also pass the GitHub publishing workflow.",
+  "ci": [
+    {
+      "run": "https://github.com/FateChopper/romgi/actions/runs/52657762430",
+      "artifact": 18203031339,
+      "digest": "sha256:6f425cfa61afa0d4db5011582cb33fcdfcaccccaae4e2913014c964bf03f0b49"
+    },
+    {
+      "run": "https://github.com/FateChopper/romgi/actions/runs/52657762433",
+      "artifact": 18202941951,
+      "digest": "sha256:135a945b4039306f0fb0b6a60957f34cc04cfcf58bd05cfd55f748fffb875678"
+    }
+  ],
+  "signingCertificateSha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+  "signedApkSha256": "fe93311754c76a1e7b74f64fee3c15347593dddfe358fd7a220dc8158183e444",
+  "recoveryTested": true,
+  "physicalThorTested": false,
+  "checks": {
+    "localTests": 133,
+    "layoutRoutes": 30,
+    "layouts": 3,
+    "folderIdentifiers": 164,
+    "zipAlignmentKiB": 16,
+    "oldPackageRejected": true,
+    "signedPayloadMatchesCi": true,
+    "emulatorScreenshots": 33
+  }
+}
