@@ -12,7 +12,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Keep the old app installed.** Android treats 0.5.8 as a separate app because it uses a new package and signing certificate. It can sit alongside 0.4.1 or Romgi3Ds Test. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android ID is `dev.fatechopper.romgi3ds`.
+**Keep the old app installed.** Android treats 0.5.8 as a separate app because it uses a new package and signing certificate. It can sit alongside 0.4.1 or Romgi3Ds Test. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
 Use this checklist once. Android keeps each app’s private data separate, so the new app starts with an empty Library, favorites and queue.
 
