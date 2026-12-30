@@ -773,10 +773,11 @@
     "6.md": "# D6 • Queue, cancellation and exports • Romgi3Ds 0.5.25\n\nReviewed the 16-file diff from parent `9bf4c49065e5270d3b4f22da41a317796735a567` to staged tree `cbf8a50a0050337f8f9e5a1cdf1f9b11750ddbef`. No unstaged changes. The candidate changes input handling and display recovery while retaining the existing queue, download, export and Android ROM writer code. No new D6 defect found. D2-525-01 passes independent retest.\n\n## Reproduction and evidence\n\nRun from the application checkout with the supplied host binaries. Candidate test executable SHA-256 `28c8fc348c93687199a5227ae138c93e5429fee12446b4951607518f0c32d7f6`.\n\n```bash\ngit diff HEAD\ngit diff --exit-code\ngit write-tree\nfor build in baseline final-tests\ndo\n  ../review/run ../review/\"$build\" backend::queue:: backend::torbox:: model::torbox_ui:: model::tests:: model::switch_ui:: view::focus_tests:: display::tests::activity_session\ndone\n../review/run ../review/final-tests stale_select_cannot_fetch uncached_retry uncached_review catalog_fetch_rejects uncached_wait_discards held_controls_cannot_export cancel_during_completion cancel_keeps_partial failed_cancel_is_visible cancel_ignores_old_request_failure_notices --test-threads=1\nbash scripts/test-rom-export.sh\n```\n\n- Baseline 108 passed. Candidate 110 passed. Serial confirmation run 10 passed, nine overlapping the larger candidate run. No failures or ignored tests in the selections. The baseline executable lacks the new stale Select regression. Its passing tests alone cannot establish the previous behavior.\n- Java reported “PASS ROM exports: source checksum, readback, cleanup, retry, conflicts, legacy”. The harness extracts the production writing methods from `android/RomFolders.java` and substitutes an in-memory provider. Private source bytes were unchanged on each attempt. Simulated corruption did not publish a file, repeated success did not duplicate it, conflicts preserved existing content, and these cases left no temporary document.\n- Tests used disposable local data, simulated timing, synthetic provider replies and local loopback fixtures. No live provider calls, real transfers, user files, physical devices or Android storage providers were exercised. Revoked grants and provider-specific cleanup failures remain outside the Java simulation.\n\n## D2-525-01 • P1 • Reporter and owner D2 • Verified fixed\n\nIn `src/torbox_ui.rs`, `stale_select_cannot_fetch_after_the_other_panel_moves_focus` arms the controls with Fetch selected, moves the other panel to Cancel or Cached only, and presses Select at (815, 569) before a controls redraw. D2 reported that the previous footer activated Fetch and exited to Downloads. An unintended whole-pack fetch could consume an account slot. Expected and observed on 0.5.25 in both runs, the pending review remained open at the new cursor with no job. Fresh Select after redraw reached Home for Cancel or Downloads for Cached only. The mock verifies navigation and pending state. No account transfer was attempted.\n\nIn `src/view.rs`, `View::input` rejects a Select target whose index differs from the cursor. An intentional direct row tap still requires a matching action, identity and press guard. The independent catalog choice and held-press tests also passed. `Model::accepts_press` retains the 200 ms delay and rejects a cloud press begun before the latest choice. `torbox_action` enables uncached access only for Fetch on a catalog target.\n\n## Queue and file protection\n\n- `src/model.rs` opens review on Resume for a cache miss. In `src/backend/queue.rs`, `can_retry_miss` checks failed cached-only state, target and size. The retry fixture rejected an active job and a changed size. It restored the original miss after a blocked ledger update. A successful retry retained the same ID and three partial bytes. Missing legacy permission defaulted to false. A failed new fetch did not reappear after unrelated saves with either full or available worker slots.\n- Late caching updates after pause, disconnect or cancel left only the initial 25% notice. Pause and disconnect retained three bytes and the approved fetch choice. Successful cancellation removed the local job and partial. Failed persistence retained both for retry. A late completion did not publish a canceled file. The UI warns that remote fetching may continue.\n- `Job::export_source` snapshots size and optional checksum. The worker tests rejected a changed length and same-size package edits, then allowed a corrected retry. Held input over completion could not trigger Export or Copy before a fresh action. Filing tests covered selection binding across restart, serialization and excluding partials, unknown platforms and personal cloud files. The Java writer checks the staged copy before renaming and compares existing content before accepting a retry.\n",
     "4.md": "# D4 • Security and privacy • Beta 0.5.25\n\nHost review against baseline 9bf4c49065e5270d3b4f22da41a317796735a567 and the changing candidate. Static Android review, synthetic titles, in-memory service doubles and isolated local files only. No live credentials, provider requests, game transfers or device execution. No new D4 ticket. The following findings retain their originating IDs.\n\n## D3-525-01 • P2 • Reporter and owner D3 • Independently confirmed and retested\n\nI extracted the Rust functions from `pub(crate) fn lookup_allowed` through the end of `normalized` in both `git show HEAD:src/grid_api.rs` and the working file into separate modules. I compiled a temporary offline stdin harness using rustc and compared each guard with the old guard on the exact normalized string. No HTTP client was involved.\n\n| Synthetic title | Old guard | Normalized value | Old guard on value | New guard |\n| --- | --- | --- | --- | --- |\n| Games/Private.zip (USA) | allow | games/private.zip | block | block |\n| Games/Private.3ds [Europe] | allow | games/private.3ds | block | block |\n| Games/Private.zip™ | allow | games/private.zip | block | block |\n| ™/private | allow | /private | block | block |\n| Games/Private.zip [Japan] | allow | games/private.zip | block | block |\n| Fate/stay night (USA) | allow | fate/stay night | allow | allow |\n| .hack//G.U. | allow | .hack//g.u. | allow | allow |\n| Game followed by newline and Title | block | game title | allow | block |\n\nExpected both checks to reject a detected path or raw control character. Previously the worker encoded a normalized path after approving the original title, risking directory and filename disclosure during connected detail lookup or refresh. The patched UI and worker share lookup_term and the worker encodes its checked result. Both the new offline empty-key regression and existing refresh privacy test passed. The path heuristic cannot distinguish every arbitrary relative name from a legitimate title.\n\n## Input and consent\n\n- **D2-525-01 • Reporter and owner D2** — In src/view.rs render Fetch on the controls panel, move focus to Cancel on the other panel, then tap the old Select footer. Independently reproduced Downloads at cursor 0 instead of TorBoxReview at cursor 2. A stale selection could authorize unwanted cloud work. After the patch, stale Select is rejected and a fresh redraw permits the intended choice. Verified both branches of stale_select_cannot_fetch_after_the_other_panel_moves_focus. Direct row and hidden panel tests passed.\n- **D2-525-02 • Reporter and owner D2** — In src/model.rs and src/view.rs queue Submit before OneScreen and deliver it after redraw. Independently reproduced delayed_editor_activation_cannot_cross_the_recovery_redraw failing on Submit with Browse instead of Search. Expected the unsubmitted buffer to survive until fresh activation. Search shares the activation path with both provider editors, so unintended submission to the selected provider is a concern. Only the synthetic Search route was exercised. Pending final retest. See D2 for priorities.\n\n## Credential and import checks\n\n- src/vault.rs separates service and smoke aliases, files and temporary files. Android uses AndroidKeyStore and AES-GCM with bounded records, internal storage, synced replacement and alias removal. Backups are disabled. Host tests verified record bounds and independent disconnect in memory. Android Keystore execution remains a device check.\n- src/backend/account.rs clears the shared key and signals the queue before storage cleanup. Failure remains retryable. src/grid_ui.rs clears the key and metadata and surfaces cleanup errors. Both workers check session ownership under the storage lock. Tests covered ended sessions, cleanup retry, hidden keys, stale queue updates and cloud-only pauses.\n- src/grid_api.rs and src/backend/torbox.rs disable API redirects. TorBox requestdl uses its own token query and disables redirect. CDN transfers use a separate request. Mock tests cover reflected keys, headers, signed URL persistence and sanitized errors.\n- src/import.rs checks the content URI and Android grant before staging. Tests covered size, cancellation, header checks, non-overwrite, cleanup and fresh visible confirmation. Obscured touch cancellation passed.\n\n## Reproduction from the checkout parent\n\nThe expanded run after the Select fix passed 107 tests, with zero failures and one optional Switch snapshot replay ignored. The separate delayed editor regression was red at initial review.\n\n```bash\nsource ./env\ncd app\n../review/run cargo test --locked --lib -- grid_api:: grid_cache:: model::grid_ui:: vault:: backend::account:: model::torbox_ui:: import:: model::catalog_ui:: disconnect stale touch:: privacy private unsafe key token browser redirect account:: tests::import_ signed backend::torbox::\n../review/run cargo test --locked --lib -- delayed_editor_activation_cannot_cross_the_recovery_redraw\n```\n",
     "10.md": "# D10 • Documentation and release communication • Beta 0.5.25\n\nReviewed the 0.5.24 base `9bf4c49065e5270d3b4f22da41a317796735a567`, the pending release and the five publication files. No new D10 defects found.\n\n- **Download and upgrade paths.** The README, guides, landing page and catalog notes label the candidate as pending. The published download remains 0.5.24 (30). Staged publication files point to 0.5.25 (31). The 0.5.24 TorBox cache choices and exact path rules remain dated to that release. Versions 0.5.8 through 0.5.13 still need manual installation. The published update instructions cover in-app checks from 0.5.14 through 0.5.24 and preserve the package and signing requirement for unpublished 0.5.23 builds. Neither set links to a 0.5.23 release.\n- **Lower screen.** Checked the guide against `Panel::recovery_deadline`, the host wake regression and the Settings cover sequence. The earlier retry depends on a previously drawing Activity pausing while the host stays active. The guide distinguishes the retry time from the time Android may take to show controls and warns that the app can return over another lower-screen app. Physical AYN Thor visibility remains unverified.\n- **Consent and privacy.** The instructions distinguish the touch footer from the controller button named Select. They cover moving from Fetch to Cached only or Cancel, delayed editor submission after One screen and a tagged path exposed by SteamGridDB search cleanup. The build guide names the offline test filters. Checked the examples and filters against the candidate source.\n\n## Local verification\n\n`git diff --check HEAD -- README.md docs/guide.md docs/build.md docs/index.html upstream.md` passed. Rendered each Markdown file with `pandoc -f gfm -t html5 --wrap=none` and parsed each result and the landing page with lxml. Resolved relative and canonical GitHub main links against each tree and required exactly one matching target per fragment. Checked the candidate manifest for 0.5.25 and version code 31. Counted the release links by exact canonical URL.\n\n| Documentation set | Local and main references | Fragments | Direct APK | SHA-256 |\n| --- | ---: | ---: | ---: | ---: |\n| Candidate | 243 | 177 | 5 at 0.5.24 | 4 at 0.5.24 |\n| After release | 243 | 177 | 5 at 0.5.25 | 4 at 0.5.25 |\n\nNo changes to styles, scripts, artwork or screenshots. External targets were checked as strings only. Browser, release, signing and deployment checks are separate. No live provider or device tests were performed by D10.\n",
-    "retest0.md": "## Integrator verification · 0.5.25 (31)\n\nI compared GitHub commit 913b8a4dcf21d25ac66493b4ca8bff166c42938e, its parent 9bf4c49065e5270d3b4f22da41a317796735a567 and tree cbf8a50a0050337f8f9e5a1cdf1f9b11750ddbef to the fresh checkout, staged diff and QA tree. Only the sixteen reviewed paths changed. I verified the five staged publication document hashes separately. GitHub returned repository ID 1516393229 and owner ID 136498979. The rename and both PRs already shipped. The previous release and checksum downloaded from GitHub matched the recorded v0.5.24 assets, package, production certificate and 16 KiB alignment. ReleaseFeed selected it from 0.5.22 and did not repeat it.\n\nI observed failing checks before correction for the covered Activity, tagged private path, stale Select footer (Downloads instead of TorBoxReview) and delayed submission (Browse instead of Search). I returned the shortened launch cooldown issue to D1. I reran all 44 standalone display tests successfully after the fix. I repeated the seven new regressions on the exact QA binary from the frozen source. All seven passed.\n\n```sh\ncd app\n../review/run ../review/final-tests stale_select_cannot_fetch delayed_editor_activation lookup_checks_the_original activity_replacement host_wake_just covered_activity\n```\n\nThe corrected schedule bounds cover recovery without giving new launches less time. Wake at 4.9 seconds no longer retires a drawing peer after only 100 ms. Direct row taps still use identity and time checks. Select now also requires matching focus, and editing checks the initial down time against layout changes. The worker now rejects a private path exposed by normalizing the title. No transfers used real provider data. Android CI, package verification and publication remain separate checks. No physical Thor or installation test.\n"
+    "retest0.md": "## Integrator verification · 0.5.25 (31)\n\nI compared GitHub commit 913b8a4dcf21d25ac66493b4ca8bff166c42938e, its parent 9bf4c49065e5270d3b4f22da41a317796735a567 and tree cbf8a50a0050337f8f9e5a1cdf1f9b11750ddbef to the fresh checkout, staged diff and QA tree. Only the sixteen reviewed paths changed. I verified the five staged publication document hashes separately. GitHub returned repository ID 1516393229 and owner ID 136498979. The rename and both PRs already shipped. The previous release and checksum downloaded from GitHub matched the recorded v0.5.24 assets, package, production certificate and 16 KiB alignment. ReleaseFeed selected it from 0.5.22 and did not repeat it.\n\nI observed failing checks before correction for the covered Activity, tagged private path, stale Select footer (Downloads instead of TorBoxReview) and delayed submission (Browse instead of Search). I returned the shortened launch cooldown issue to D1. I reran all 44 standalone display tests successfully after the fix. I repeated the seven new regressions on the exact QA binary from the frozen source. All seven passed.\n\n```sh\ncd app\n../review/run ../review/final-tests stale_select_cannot_fetch delayed_editor_activation lookup_checks_the_original activity_replacement host_wake_just covered_activity\n```\n\nThe corrected schedule bounds cover recovery without giving new launches less time. Wake at 4.9 seconds no longer retires a drawing peer after only 100 ms. Direct row taps still use identity and time checks. Select now also requires matching focus, and editing checks the initial down time against layout changes. The worker now rejects a private path exposed by normalizing the title. No transfers used real provider data. Android CI, package verification and publication remain separate checks. No physical Thor or installation test.\n",
+    "retest8.md": "## D8 • Independent CI artifact retest • 0.5.25 (31)\n\n**Pass for the unsigned ARM64 artifact and Android 13 x86_64 preview smoke run.** Candidate `913b8a4dcf21d25ac66493b4ca8bff166c42938e`, staged tree `cbf8a50a0050337f8f9e5a1cdf1f9b11750ddbef`. No new D8 finding. I checked the supplied files locally. Workflow associations are from the integrator.\n\n| Run | Artifact | Verified archive SHA-256 |\n| --- | --- | --- |\n| 52852064107 | 18281829324 | `dff221d68f73660e1f2d66f846bb4a1e468059a4df4b8fd345ed0a363247a3e2` |\n| 52852064134 | 18283308188 | `f1d2284f291c5451eb8aa4432a83dc1653174e44452a5f801e36b1e7cb63c944` |\n\nBoth ZIPs passed CRC and duplicate-name checks. Each of the 2 build files and 43 emulator files matched the extracted copy byte for byte. All 42 PNGs verified, decoded and contained nonuniform pixels. I reviewed the full contact sheet and both cover, restoration and wake pairs at original resolution.\n\n### Build check\n\n`python3 review/package.py candidate/Romgi3Ds-arm64.unsigned` passed. The 12,113,878-byte package matched its checksum file at SHA-256 `b2ad186c7ecfcf29a813b56f46756891a03851f8cafde6a983dc32f998925b78`. Verified package dev.fatechopper.romgi3ds, 0.5.25 (31), min SDK 30, target 36, NativeActivity launcher, private auxiliary components, disabled backup, 16 KiB ZIP alignment and 16 KiB alignment on all four ARM64 load segments. DEX bridges, copy method descriptor and four native exports passed. Signature absence was expected. This artifact cannot establish the published certificate or prove installation.\n\n### New cover evidence • D1-525-01\n\nIntervals below start at the Android Settings START record. Each sequence contained an independently opened Activity, Settings displayed and fully drawn, stale retirement, exactly one replacement Activity request, matching companion assignment, fresh swap and 20 Controls frames before Settings cleanup. Neither recovery attempted a Presentation.\n\n| Display | device/log.txt lines | Retirement | Replacement swap |\n| --- | --- | ---: | ---: |\n| 2 • 744 × 648 | 52–85 | 3.106 s | 4.797 s |\n| 4 • 1240 × 1080 | 174–201 | 3.252 s | 4.763 s |\n\nThese samples were earlier than the four archived 0.5.24 sequences (5.120–5.387 s to retirement, 5.773–7.596 s to swap). The logs do not timestamp Pause. The difference is descriptive only.\n\n- covered.png shows the Android Settings gear. restored.png shows the lower Browse controls and main preview.\n- thor-covered.png shows Romgi's own Settings during the transition with retry status. The Android Settings UI is indistinct in this image. Evidence for the cover comes from the script's display-specific top Activity check and Android Settings records at lines 181–186. thor-restored.png shows separate preview and controls with Reconnect selected and Activity frames on 0 and 4. The script checks the destination, top Activity and live window through a six-second stability interval.\n- The composite screenshots include a translucent virtual display over the host. The solo captures also show the inactive overlay area. These are emulator observations and cannot establish physical Thor visibility.\n\n### Routing, wake and warnings\n\n- Lines 89–124 show Presentation and return to Activity on 2, then reattachment on 3. Lines 143–178 show Presentation, Activity, Presentation and independent takeover on 4. After the cover recovery, process 6134 restored Activity on 5. Two empty R3 probes five seconds apart retained the requested switch and Presentation drew on 6 (210–235).\n- Portrait Presentation on 7 redrew after wake with the host in process 8187 (251–264). Host reconnect drew Activity, then solo restart and re-enabling dual led to Presentation followed by Activity (268–315). Activity-first process 9079 kept the original host and companion threads through wake. Fresh frames appeared at 349 and 351 with no replacement launch. Presentation then Activity drew again at 358 and 370. Both wake captures show Browse controls.\n- The log records 29 Activity input clock checks and one Presentation check, plus Keystore, updater and ROM folder smoke checks. The picker intent and host return appear at 393 and 398. No app panic, fatal exception, native fatal signal, app ANR, failed swap or rejected route was found in the supplied filtered log.\n- All 63 warning records were from ActivityTaskManager. They include Android Settings resume and pause timeouts during the first cover (65, 74–76), duplicate finish requests on detach (109, 205, 225), process cleanup during scripted force-stops, and wake-lock launch timeouts (282, 360). The relevant replacement and route transitions still produced fresh frames. These warnings do not establish an app crash or a failed recovery.\n\nReproduction used `sha256sum candidate.zip device.zip`, Python ZIP and PNG verification, the package command above, `python3 review/timing.py device`, and targeted sequence, process, warning and screenshot checks against scripts/test-device.sh. No live accounts, signing, installation or physical handheld tests were performed in this review.\n"
   },
-  "status": "Approved for Android CI",
-  "updatedUTC": "2026-12-30 22:20:59 UTC",
+  "status": "Candidate CI and package checks passed",
+  "updatedUTC": "2026-12-30 22:35:29 UTC",
   "physicalThor": false,
   "priorSigned": {
     "ok": true,
@@ -883,14 +884,130 @@
     }
   ],
   "activeFindings": [],
-  "summary": "All ten departments confirmed their nine peer reviews on the same frozen revision. All six findings passed retesting. Host QA and both document layouts passed. The signed release remains 0.5.24.",
+  "summary": "All 90 approvals, six fixes retested, no open findings. The ARM64 build and Android emulator passed. On simulated displays 2 and 4, replacement frames followed Settings launch in 4.797 s and 4.763 s. See QA limits in the evidence.",
   "host": "QA tree cbf8a50a0050337f8f9e5a1cdf1f9b11750ddbef. 241 passed plus offline Switch replay, 30 dual EGL routes, formatting, Clippy, Java and shell suites passed.",
-  "pending": "Check candidate CI and independently inspect artifacts before advancing main.",
+  "pending": "Recheck main CI before signing. Preserve the 0.5.24 links.",
   "documentHashes": "b7fae3c3c7d0cd4815625aa5daa157fc7a87211715bf8109821448680039bd7a  README.md\nd292dc1ef412c656799fd512b9b3513638e16ce02ac243366d378ac8620264b1  docs/build.md\n5b30cf8acf69d3141f88a121938289851f009f0bd6f6e3ab0b05ab8feafef910  docs/guide.md\neffd05899026ac79f4a4133075f146ea83c4702ca8212f3fad6172f3d17cd566  docs/index.html\nfbc894925fa4e0362a89c180cbc72caaa6ff08ab5ada232a25b45b2e0c433adb  upstream.md\n",
   "webValidation": [
     "page-qa 131.0.6778.0 12 [] []",
     "qa-postrelease 131.0.6778.0 12 [] []"
   ],
   "issuesResolved": 6,
-  "approvals": 90
+  "approvals": 90,
+  "candidateCI": [
+    {
+      "id": 52852064107,
+      "name": "Rust and Android",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "sha": "913b8a4dcf21d25ac66493b4ca8bff166c42938e"
+    },
+    {
+      "id": 52852064134,
+      "name": "Android display smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "sha": "913b8a4dcf21d25ac66493b4ca8bff166c42938e"
+    }
+  ],
+  "emulator": {
+    "id": 18283308188,
+    "run_id": 52852064134,
+    "name": "Android-display-check",
+    "sha256": "f1d2284f291c5451eb8aa4432a83dc1653174e44452a5f801e36b1e7cb63c944",
+    "bytes": 3927026,
+    "pngs": 42,
+    "clocks": {
+      "Activity": 29,
+      "Presentation": 1
+    },
+    "timing": {
+      "Hero": {
+        "windowsOf20": 10,
+        "medianOfMeansMs": {
+          "layout": 0.316,
+          "render": 42.0635,
+          "swap": 33.2265
+        }
+      },
+      "Controls": {
+        "windowsOf20": 22,
+        "medianOfMeansMs": {
+          "layout": 0.3765,
+          "render": 23.3545,
+          "swap": 76.3245
+        }
+      }
+    },
+    "passChecks": true
+  },
+  "candidateArtifact": {
+    "id": 18281829324,
+    "run_id": 52852064107,
+    "name": "Romgi3Ds-arm64-signing-input",
+    "sha256": "dff221d68f73660e1f2d66f846bb4a1e468059a4df4b8fd345ed0a363247a3e2",
+    "bytes": 6883176
+  },
+  "unsigned": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.unsigned",
+    "bytes": 12113878,
+    "sha256": "b2ad186c7ecfcf29a813b56f46756891a03851f8cafde6a983dc32f998925b78",
+    "checksum_verified": true,
+    "signed": false,
+    "certificate_sha256": null,
+    "signature_schemes": [],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.25",
+    "versionCode": 31,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "b491c24f8537394ff759dcbd69eab81872128bbe3fb8adc89d22617f6c0f7481",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "91fb95dae2d11ad11a89bd3bc402d649c5f9b669568e103015c60098b73821b1",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  },
+  "timing": {
+    "device": [
+      {
+        "screen": 2,
+        "retire_ms": 3106,
+        "frame_ms": 4797
+      },
+      {
+        "screen": 4,
+        "retire_ms": 3252,
+        "frame_ms": 4763
+      }
+    ]
+  }
 }
