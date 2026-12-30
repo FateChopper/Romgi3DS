@@ -6,7 +6,7 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-The signed **0.5.14 beta** (Android version code 20) is available above.
+The signed **0.5.14 beta** (Android version code 20) is available above. Notes marked **0.5.15** describe the pending source build (Android version code 21).
 
 ## Installation
 
@@ -42,6 +42,8 @@ When a newer release is available, choose **Download update**. If Android asks f
 2. In **Browse**, filter by system and region. Use **Catalog → Sources** to narrow results to one provider. Open a title and press **Y** to save it to Favorites.
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
+
+**0.5.15** · On **Review catalog**, the footer hides **A Select** on read-only rows. When adding a Switch list, press **Down** from the description to highlight **Import catalog**, or move down again to **Cancel**.
 
 **0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
 
@@ -140,7 +142,9 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
-**Wake recovery in 0.5.12** · A check while the lower panel is asleep or disconnected keeps the last working display method for that session. Wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+**Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.15** · If the lower panel was connected earlier in this session, you can press **R3** or choose **Settings → Reconnect screen** while it is asleep or disconnected. Leave **Dual screen** on. Romgi3Ds remembers to try the other method when the panel returns. **One screen** cancels the request.
 
 **0.5.13** · An automatic companion assigned to the wrong display is rejected. If Android moves the host onto its managed companion’s display, reconnect can retire that companion and look for another display. A failed periodic display lookup preserves the last known display ID. Android 13 emulator display checks passed; these changes do not establish physical Thor visibility.
 

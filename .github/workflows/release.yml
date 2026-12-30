@@ -203,17 +203,19 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.14 beta** · Android version code 20 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.15 beta** · Android version code 21 · Android 11+ · ARM64 · OpenGL ES 3
 
           **Updating from 0.5.8–0.5.13?** Older builds check the previous repository address and may need a manual update. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. The package and signing certificate are unchanged. Keep your app installed to preserve private files. Future update checks use the new address.
 
-          **Switch homebrew** · For an older list, activate it and choose **Catalog → Refresh catalog → Update catalog** to get ZIP links. In **Browse → Source**, select **Games • 4TU** or **Apps • 4TU**. Open a title to download its ZIP directly from ForTheUsers. Romgi3Ds verifies SHA-256 before completion when the source supplies it. Export the intact ZIP from Library. The app does not install homebrew.
+          **Reconnect after wake** · If Android is covering the lower screen, give Romgi3Ds focus and click **R3** or use **Settings → Reconnect screen**. When the lower panel is temporarily unavailable, the app remembers to try the other display method when it returns. Press **L3** for **One screen**.
 
-          **Find your own Switch games** · The US and UK TitleDB catalogs provide listings only. Romgi3Ds matches the exact base title ID in filenames from your Library, the ROMs folder you scan and recent ready files you choose to check in your connected TorBox account. Choose **Browse → Source → Matched games** to see matches. Review the cloud file’s name and size, then confirm separately to start a transfer.
+          **Catalog review** · The Select prompt now appears only on rows you can activate. Move to **Import catalog** or **Cancel** to choose.
+
+          **Switch catalogs** · Keep using **Browse → Source → Matched games** for your own files. To add ZIP links to older 4TU lists, choose **Catalog → Refresh catalog → Update catalog**.
 
           **Unfinished TorBox My files transfers from before 0.5.12** · Keep your old partial files. Use **TorBox → My files → Refresh** and select, review and confirm the file again. This starts a new job because the old selection lacks the exact remote filename.
 
-          **Dual displays** · Physical AYN Thor routing and lower-screen visibility remain unverified. With Romgi3Ds focused, press **L3** for **One screen** or **R3** for **Reconnect**.
+          **Dual displays** · Physical AYN Thor routing and lower-screen visibility remain unverified.
 
           **Coming from 0.4.1 or Romgi3Ds Test?** This release installs alongside the older app. Keep it installed and follow the setup guide to move your catalogs and files.
           MD

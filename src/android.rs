@@ -985,28 +985,30 @@ fn android_main(app: AndroidApp) {
                     continue;
                 }
                 retry.record_attempt(attempted);
+                if let Retry::Requested(route) = retry {
+                    log::info!("Reconnect pending: no launch attempted, next route {route:?}");
+                }
                 if !data.model.linked {
                     data.model.display_status = message;
                 }
             }
             let now = Instant::now();
             let manual = data.model.reconnect;
+            let peer = data
+                .panels
+                .values()
+                .find(|p| p.companion && !p.retired && p.frames.visible(now))
+                .map(|p| p.route);
+            retry.observe(data.model.prefs.dual, peer);
             if !data.model.prefs.dual {
                 close = Panel::disable_dual(&mut data.panels, id);
-                retry = Retry::Detect;
             } else {
-                if let Some(route) = data
-                    .panels
-                    .values()
-                    .find(|p| p.companion && !p.retired && p.frames.visible(now))
-                    .map(|p| p.route)
-                {
+                if let Some(route) = peer {
                     close = data
                         .panels
                         .get_mut(&id)
                         .unwrap()
                         .replace_presentation(route);
-                    retry = Retry::Working(route);
                 }
                 if data.panels[&id].resumed && (manual || now >= probe) {
                     replacing = data
@@ -1017,7 +1019,7 @@ fn android_main(app: AndroidApp) {
                     launch = Panel::reconnect(&mut data.panels, id, manual, now);
                     probe = now + GRACE;
                     if launch {
-                        next = retry.next(manual, data.activity_first);
+                        next = retry.begin_probe(manual, data.activity_first);
                         // The callback may be discarded after a pause or find
                         // no awake display. Only its current-generation result
                         // can consume a transport attempt.

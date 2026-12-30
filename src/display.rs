@@ -112,23 +112,41 @@ pub(crate) fn launch_candidates<E>(
 }
 
 // Keep the last transport even when a window stops drawing before the user
-// selects Reconnect. A failed launch already needs the other transport.
+// selects Reconnect. A failed launch and an explicit switch both call for
+// the alternate route, even across probes that find no awake destination.
 #[derive(Default, Clone, Copy)]
 pub(crate) enum Retry {
     #[default]
     Detect,
     Working(Route),
     Attempted(Route),
+    Requested(Route),
 }
 
 impl Retry {
-    pub fn next(self, manual: bool, activity_first: bool) -> Option<Route> {
-        match self {
+    pub fn observe(&mut self, dual: bool, peer: Option<Route>) {
+        if !dual {
+            *self = Self::Detect;
+        } else if let Some(route) = peer {
+            *self = Self::Working(route);
+        }
+    }
+
+    pub fn begin_probe(&mut self, manual: bool, activity_first: bool) -> Option<Route> {
+        // The Java callback can be dropped on pause or find a sleeping
+        // display. Latch the user's choice before queuing it. Repeated
+        // presses without a new attempt must not undo the switch.
+        if manual {
+            if let Self::Working(route) | Self::Attempted(route) = *self {
+                *self = Self::Requested(route.alternate());
+            }
+        }
+        match *self {
             // None lets Android choose by panel size. The startup preference
             // must never override a known working route or a failed attempt.
             Self::Detect => activity_first.then_some(Route::Activity),
-            Self::Working(route) if !manual => Some(route),
-            Self::Working(route) | Self::Attempted(route) => Some(route.alternate()),
+            Self::Working(route) | Self::Requested(route) => Some(route),
+            Self::Attempted(route) => Some(route.alternate()),
         }
     }
 
@@ -511,7 +529,7 @@ mod tests {
         assert_eq!(attempted, Some(Route::Activity));
         assert_eq!(calls, 12);
         assert_eq!(
-            Retry::Attempted(attempted.unwrap()).next(false, false),
+            Retry::Attempted(attempted.unwrap()).begin_probe(false, false),
             Some(Route::Presentation)
         );
     }
@@ -750,17 +768,17 @@ mod tests {
         let activity = Some(Route::Activity);
         let presentation = Some(Route::Presentation);
         for manual in [false, true] {
-            assert_eq!(Retry::Detect.next(manual, false), None);
-            assert_eq!(Retry::Detect.next(manual, true), activity);
-            let failed = Retry::Attempted(Route::Activity);
-            assert_eq!(failed.next(manual, true), presentation);
+            assert_eq!(Retry::Detect.begin_probe(manual, false), None);
+            assert_eq!(Retry::Detect.begin_probe(manual, true), activity);
+            let mut failed = Retry::Attempted(Route::Activity);
+            assert_eq!(failed.begin_probe(manual, true), presentation);
         }
-        let recovered = Retry::Working(Route::Presentation);
-        assert_eq!(recovered.next(false, true), presentation);
-        assert_eq!(recovered.next(true, true), activity);
-        let working = Retry::Working(Route::Activity);
-        assert_eq!(working.next(false, true), activity);
-        assert_eq!(working.next(true, true), presentation);
+        let mut recovered = Retry::Working(Route::Presentation);
+        assert_eq!(recovered.begin_probe(false, true), presentation);
+        assert_eq!(recovered.begin_probe(true, true), activity);
+        let mut working = Retry::Working(Route::Activity);
+        assert_eq!(working.begin_probe(false, true), activity);
+        assert_eq!(working.begin_probe(true, true), presentation);
     }
 
     #[test]
@@ -773,15 +791,21 @@ mod tests {
             peer.route = route;
             let now = Instant::now();
             peer.frames.presented(now);
-            let retry = Retry::Working(peer.route);
+            let mut retry = Retry::Working(peer.route);
             peer.frames.lost();
             assert!(!peer.frames.visible(now));
-            assert_eq!(retry.next(false, false), Some(route));
+            assert_eq!(retry.begin_probe(false, false), Some(route));
             assert!(Panel::reconnect(&mut panels, 1, true, now));
-            let attempted = retry.next(true, false).unwrap();
+            let attempted = retry.begin_probe(true, false).unwrap();
             assert_eq!(attempted, route.alternate());
-            assert_eq!(Retry::Attempted(attempted).next(true, false), Some(route));
-            assert_eq!(Retry::Attempted(attempted).next(false, false), Some(route));
+            assert_eq!(
+                Retry::Attempted(attempted).begin_probe(true, false),
+                Some(route)
+            );
+            assert_eq!(
+                Retry::Attempted(attempted).begin_probe(false, false),
+                Some(route)
+            );
         }
     }
 
@@ -798,7 +822,7 @@ mod tests {
                     (Retry::Working(route), route),
                     (Retry::Attempted(route), route.alternate()),
                 ] {
-                    assert_eq!(retry.next(false, activity_first), Some(next));
+                    assert_eq!(retry.begin_probe(false, activity_first), Some(next));
                     // The display may still be asleep or have disappeared from
                     // Android's eligible candidates. No transport is invoked.
                     retry.record_attempt(launch_candidates(
@@ -809,7 +833,7 @@ mod tests {
                             panic!("a sleeping display is not a launch candidate");
                         },
                     ));
-                    assert_eq!(retry.next(false, activity_first), Some(next));
+                    assert_eq!(retry.begin_probe(false, activity_first), Some(next));
                     // Once the display wakes, a real attempt can consume the
                     // route while a first frame is still unconfirmed.
                     let mut calls = Vec::new();
@@ -823,9 +847,73 @@ mod tests {
                         },
                     ));
                     assert_eq!(calls, [next]);
-                    assert_eq!(retry.next(false, activity_first), Some(next.alternate()));
+                    assert_eq!(
+                        retry.begin_probe(false, activity_first),
+                        Some(next.alternate())
+                    );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn manual_switch_survives_empty_probes_until_the_first_real_wake_attempt() {
+        let panel = Display {
+            id: 9,
+            width: 1240,
+            height: 1080,
+        };
+        for last in [Route::Activity, Route::Presentation] {
+            for activity_first in [false, true] {
+                let mut retry = Retry::Working(last);
+                let wanted = last.alternate();
+                for manual in [true, false, true, false] {
+                    retry.observe(true, None);
+                    let next = retry.begin_probe(manual, activity_first);
+                    assert_eq!(next, Some(wanted));
+                    retry.record_attempt(launch_candidates(
+                        [],
+                        next == Some(Route::Presentation),
+                        next.is_none(),
+                        |_, _| -> Result<bool, ()> { panic!("no display is awake") },
+                    ));
+                }
+                let next = retry.begin_probe(false, activity_first);
+                let mut calls = Vec::new();
+                retry.record_attempt(launch_candidates(
+                    [panel],
+                    next == Some(Route::Presentation),
+                    next.is_none(),
+                    |screen, route| {
+                        calls.push((screen.id, route));
+                        Ok::<_, ()>(true)
+                    },
+                ));
+                assert_eq!(calls, [(panel.id, wanted)]);
+                // Once attempted, a failed first frame permits ordinary fallback.
+                assert_eq!(retry.begin_probe(false, activity_first), Some(last));
+            }
+        }
+    }
+
+    #[test]
+    fn dropped_callback_preserves_manual_switch_until_solo_or_a_fresh_peer() {
+        for last in [Route::Activity, Route::Presentation] {
+            let mut retry = Retry::Working(last);
+            assert_eq!(retry.begin_probe(true, false), Some(last.alternate()));
+            // The UI thread discarded its callback during pause. No result arrived.
+            retry.observe(true, None);
+            assert_eq!(retry.begin_probe(false, false), Some(last.alternate()));
+
+            let mut solo = retry;
+            solo.observe(false, Some(last));
+            solo.observe(true, None);
+            assert_eq!(solo.begin_probe(false, false), None);
+            assert_eq!(solo.begin_probe(false, true), Some(Route::Activity));
+
+            retry.observe(true, Some(last));
+            assert_eq!(retry.begin_probe(false, false), Some(last));
+            assert_eq!(retry.begin_probe(true, false), Some(last.alternate()));
         }
     }
 

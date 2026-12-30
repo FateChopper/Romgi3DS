@@ -88,6 +88,13 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
+## Pending in 0.5.15
+
+The source targets Android version code **21**. The signed download above remains **0.5.14**.
+
+- **Reconnect** remembers a request to switch display methods if a previously connected lower panel is asleep or disconnected. Leave **Dual screen** on and wake the panel in the same session.
+- **Review catalog** shows **A Select** only when the highlighted row has an action.
+
 ## New in 0.5.14
 
 **0.5.14 beta** (Android version code 20) brings 4TU Games and Apps filters, verified ZIP downloads when a SHA-256 is available, and **Browse → Source → Matched games** for your own Switch files. Large collections now render only the visible rows on Switch title screens. This version checks the renamed GitHub repository for updates.

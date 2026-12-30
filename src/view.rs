@@ -997,7 +997,11 @@ impl View {
     fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());
         let switch_files = m.switch_file_screen();
-        let hide_inactive = switch_files || matches!(m.route, Route::Settings | Route::Transfer);
+        let hide_inactive = switch_files
+            || matches!(
+                m.route,
+                Route::Settings | Route::Transfer | Route::ReviewCatalog
+            );
         let x = w / 2.;
         let width = (w - 80.).min(892.);
         let has_info = matches!(
@@ -1150,9 +1154,7 @@ impl View {
                     );
                 }
             }
-            if row.action != Action::Nothing
-                || !(hide_inactive || matches!(m.route, Route::Updates | Route::ReviewCatalog))
-            {
+            if row.action != Action::Nothing || !(hide_inactive || m.route == Route::Updates) {
                 arrow(
                     p,
                     q.right_center() - vec2(26., 0.),
@@ -1490,6 +1492,42 @@ mod focus_tests {
         view.input(&mut m, &[Key::Ok], 1., 1.1);
         assert_eq!(m.route, destination);
         let root = m.root.clone();
+        drop(m);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn catalog_review_select_prompt_tracks_actionable_focus() {
+        let root = std::env::temp_dir().join(format!("romgi-review-focus-{}", std::process::id()));
+        let mut m = Model::new(root.clone());
+        m.backend.loading = false;
+        m.act(Action::Go(Route::Source));
+        m.cursor = m
+            .rows()
+            .iter()
+            .position(|row| row.label == SWITCH_CATALOGS[0].1)
+            .unwrap();
+        m.input(Key::Ok);
+        assert_eq!((m.route, m.cursor), (Route::ReviewCatalog, 0));
+        assert_eq!(m.rows()[0].action, Action::Nothing);
+
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(900., 600.));
+        for (index, actionable) in [(0, false), (1, true), (2, true)] {
+            assert_eq!(m.cursor, index);
+            let frame = ctx.run(RawInput::default(), |ctx| {
+                view.draw(ctx, &mut m, Role::Solo, rect, 1.);
+            });
+            let prompt = frame.shapes.iter().any(
+                |shape| matches!(&shape.shape, Shape::Text(text) if text.galley.text() == "Select"),
+            );
+            let target = view.hits.iter().any(|(rect, target)| {
+                rect.contains(pos2(815., 569.)) && matches!(target, TapTarget::Row(..))
+            });
+            assert_eq!((prompt, target), (actionable, actionable), "row {index}");
+            view.input(&mut m, &[Key::Down], 1., 1.);
+        }
         drop(m);
         let _ = std::fs::remove_dir_all(root);
     }

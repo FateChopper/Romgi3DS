@@ -171,15 +171,15 @@ function wait_for_presentation_window() {
 # Controller events can be processed on the next rendered frame. Wait for
 # the smoke bridge to acknowledge the action before changing focus.
 function wait_for_smoke_log() {
-  local lines
+  local lines number=${2:-1}
   for i in {1..30}; do
     lines=$(device_adb logcat -d -s Romgi:I)
-    if grep -F "$1" <<< "$lines"; then
+    if grep -F "$1" <<< "$lines" | sed -n "${number}p" | grep .; then
       return 0
     fi
     sleep 0.25
   done
-  echo "Missing smoke log: $1" >&2
+  echo "Missing smoke log #$number: $1" >&2
   return 1
 }
 function exercise_key_page() {
@@ -442,6 +442,38 @@ test "$(presentation_failures)" -eq "$presentation_errors"
 check_companion_destination "$secondary"
 test "$(companion_route_rejections)" -eq "$route_rejections"
 capture_display thor-reattached
+
+# Activity is working. Press R3 on the host while there is no destination.
+# Require both the manual probe and a later empty retry before attaching.
+attempts=$(companion_attempts)
+device_adb shell settings delete global overlay_display_devices
+wait_for_single_display
+wait_for_display_top 0 "$package" android.app.NativeActivity
+wait_for_presentation_window "$secondary" absent
+pending='Reconnect pending: no launch attempted, next route Presentation'
+pending_count=$(device_adb logcat -d -s Romgi:I | awk -v message="$pending" \
+  'index($0, message) { count++ } END { print count + 0 }')
+device_adb shell input -d 0 keyevent KEYCODE_BUTTON_THUMBR
+wait_for_smoke_log "$pending" "$((pending_count + 1))"
+wait_for_smoke_log "$pending" "$((pending_count + 2))"
+wait_for_single_display
+
+# Auto would pick Activity at this size. Only a remembered switch should
+# produce a new Presentation here, without an intervening Activity attempt.
+activities=$(frame_count '[1-9][0-9]*')
+presentations=$(frame_count '[1-9][0-9]*' "Presentation on display")
+device_adb shell settings put global overlay_display_devices 744x648/240
+wait_for_frame '[1-9][0-9]*' "$((presentations + 1))" "Presentation on display"
+secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Presentation on display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
+[[ "$secondary" =~ ^[1-9][0-9]*$ ]]
+device_adb logcat -d -s Romgi:I | grep -F "Checking display $secondary (744 x 648)"
+wait_for_presentation_window "$secondary"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(device_adb shell pidof "$package")" == "$host_pid"
+test "$(companion_attempts)" -eq "$attempts"
+test "$(frame_count '[1-9][0-9]*')" -eq "$activities"
+test "$(presentation_failures)" -eq "$presentation_errors"
+capture_display thor-detached-r3
 
 # The lower panel can report rotated dimensions after a reboot. Require
 # a new window on that exact panel, not a leftover landscape log entry.

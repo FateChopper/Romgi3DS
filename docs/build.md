@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**Pending source build 0.5.15** targets Android version code **21**. The published beta is **0.5.14**.
+
 Run commands from the repository root. The source crate and native library retain the name `romgi`. **[0.5.14 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14)** advances the Android version code from **19** to **20**. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
@@ -20,6 +22,8 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+The 0.5.15 host tests check that a manual **Reconnect** keeps the requested display method across checks that find no panel or a dropped callback. They also check that the **Review catalog** footer shows **A Select** and accepts taps only when the focused row has an action.
 
 Mock TorBox responses exercise cache-only adds, account errors and cloud retries. Tests check that a retry still identifies one ready file with the expected name and size, that disconnect pauses cloud jobs and that cancellation blocks further API calls. Input tests cover rapid presses while the download review is opening.
 
@@ -162,6 +166,8 @@ The 0.5.11 device script also checks that a non-Thor-sized simulated display sta
 The **0.5.12** script removes the simulated 1240 × 1080 display after Activity recovery. It checks that only display 0 remains, waits 13 seconds, then reattaches the panel without restarting Romgi3Ds. The new display ID may differ. The script requires one fresh companion launch, a new frame and a topmost Activity that stays visible through another retry interval, with no new Presentation frames or errors. Compare `thor-detached.png` and `thor-reattached.png` with the device log. The reviewed Android 13 emulator run passed this reconnection test. Physical Thor wake and dashboard visibility still need testing.
 
 The **0.5.13** smoke script additionally checks that the requested and assigned companion display IDs match the freshly drawn selected display at stable Activity attachment and reattachment, without wrong-destination rejection or co-located retirement diagnostics during those stable phases. It does not force Android to misroute a task or move the host. The reviewed candidate and main Android 13 emulator checks both passed these assertions; physical Thor remains unverified.
+
+The **0.5.15** script removes the display again, sends **R3** to the host and waits for two checks with no panel. It then attaches a 744 × 648 display, where **Auto** would choose Activity. The test requires a fresh Presentation frame and a visible Presentation window without another Activity launch attempt. Compare `thor-detached-r3.png` with the device log.
 
 ### Manual folder checks on Android
 
