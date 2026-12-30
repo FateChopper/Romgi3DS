@@ -777,11 +777,11 @@
     "retest8.md": "## D8 · Candidate CI artifact retest · 0.5.24 (30) · d4bf9ec495233a89722d17c3b41dbe6a0b99a603\n\n**Pass with emulator warnings.** Recomputed both supplied ZIP SHA-256 values, checked CRCs and unique member names, and compared all 45 extracted files byte for byte.\n\n| Run / artifact | Verified archive SHA-256 |\n| --- | --- |\n| 52840456066 / 18278825077 | `104a9b18f8246cae067c55d2a88cc3c82fe52812a72abb4a6aedf0db7e916ed0` |\n| 52840456250 / 18279080564 | `fa5d69706c0178a8bd10b2b609deb8b25498fb20512445a24c7f562225662dbd` |\n\n**ARM64.** The 12,117,390-byte unsigned package matched its sidecar, `a615b49d9a3f4434874d5db06c709c6f125e9973e9f9d5b233116866d3a45415`. apksigner reported the expected missing signature manifest. No signing block was present. aapt2 confirmed dev.fatechopper.romgi3ds, 0.5.24 (30), SDK 30–36 minimum/target, GLES 3 and arm64-v8a only. zipalign passed. The stored library starts at byte 16,384 and all four ELF load segments satisfy 16 KiB alignment. Native exports and DEX bridges passed review/package.py.\n\n**Emulator.** Verified and visually reviewed all 42 PNGs, including masked fields, Switch review, folder picker and return, and the 0.5.24 update screen. In device/log.txt lines 60–82 and 177–198, covering the independent window with Settings led to one stale retirement and one replacement each. Fresh frames arrived 6.501 s at 744×648 and 5.773 s at 1240×1080 after Settings launched. Both restored captures show controls back before Settings closed.\n\n- On removal of display 2, the host redrew and PID 2727 recovered on 3 (105–121). Removing 4 left solo controls in thor-detached. PID 6859 recovered via Activity on 5. Removing 5 and pressing R3 produced two empty probes, then Presentation on 6 without an intervening Activity launch (199–220).\n- At 1080×1240, wake produced fresh host and Presentation frames, followed by host reconnect to Activity (235–260). Activity-first wake redrew both displays without another launch. R3 switched to Presentation and the later solo recovery returned to Activity (316–355).\n- All 59 warnings came from ActivityTaskManager, including duplicate finish on 2, a Companion pause timeout during removal of 4 and four launch wake-lock timeouts. No app error, crash, ANR, panic or failed swap appeared in the supplied log. The three attached solo captures show recursive emulator mirroring. The workflow checks app window state separately.\n\nThis x86_64 preview cannot verify physical panel visibility, live providers or installation of the signed ARM64 release.\n",
     "retest3.md": "## D3 reporting-team retest · D3-523-04 · Pass on the frozen 0.5.24 tree\n\nThe candidate reference in `review/sha` is `d4bf9ec495233a89722d17c3b41dbe6a0b99a603`. Both `review/tree` and `review/qa.tree` contain `eded6240ae93ed5aec510448ba0911b28d167add`. I compared the Git index and working copy to that tree with `git diff --exit-code` and its `--cached` variant. Both matched. The release lead independently confirmed the commit-to-tree mapping and parent via GitHub. I tested the recorded tree directly because the candidate commit object was absent locally. The original source came from HEAD `bcac8ea5ad828f6dc00444821838668d1c3b88af`.\n\nI read each version from Git and compiled the original Rust selector, readiness, identity and size checks independently in separate disposable directories. The two TorBox source blobs were `4ece72905a73a18b6f2ebb29c2b132a005117409` and `7f124936ffdab372a56c8afd9d451788e3c9c4f3`. Both ready flags were true. Each pair below gives the result for six-byte requests `fr/sample.zip` and `Pack/fr/sample.zip`, in that order. “Reject” means the resolver returned `NO_MATCH`.\n\n| Synthetic list | 0.5.23 | 0.5.24 |\n|---|---|---|\n| ID 7 at Pack/fr/sample.zip, 7 bytes, then ID 8 at Pack/backup/fr/sample.zip, 6 bytes | 8 / reject | reject / reject |\n| Same two members in reverse order | 8 / reject | reject / reject |\n| Nested backup only | 8 / reject | reject / reject |\n| ID 8 at bare sample.zip, 6 bytes | 8 / 8 | reject / reject |\n| Correct ID 7 at Pack/fr/sample.zip, 6 bytes | 7 / 7 | 7 / 7 |\n\nAll 20 outcomes matched the predicted baseline and corrected behavior. The five incorrect selections on 0.5.23 became rejections and both positive controls retained ID 7. These are isolated synthetic selector calls. No network, provider account, signing or app edits were involved.\n"
   },
-  "status": "Signed and verified, release submission",
-  "updatedUTC": "2026-12-30T21:43:01.471Z",
+  "status": "Published, verified and closed",
+  "updatedUTC": "2026-12-30T21:51:09.096Z",
   "physicalThor": false,
-  "summary": "Signed APK verified against pinned production identity and tested main contents. Release submission pending.",
-  "pending": "Check publish/v0.5.24 branch and workflow before acting. Do not build or sign again",
+  "summary": "The [signed ARM64 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24) and [homepage](https://fatechopper.github.io/Romgi3DS/) are live. Both downloads match the tested files. The updater selected this prerelease from 0.5.22 and offered no repeat. D3-523-04 is fixed for new attempts. 0.5.23 remains withdrawn. Synthetic TorBox tests and Android emulator checks passed. No live transfer, physical Thor or on-device installation test.",
+  "pending": null,
   "issues": [
     {
       "id": "D3-523-04",
@@ -1169,5 +1169,105 @@
   "publishCommit": {
     "sha": "5e79c9286dfc0cb1ff344febdb930fda74663644",
     "tree": "162ebf79b9fa60abc6b4c832c82356985e3bff2a"
-  }
+  },
+  "live": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.apk",
+    "bytes": 12128845,
+    "sha256": "b9d73821534534f864bf53b1e50c91757b16b7854a0f50f9fc917a2b267ceef6",
+    "checksum_verified": true,
+    "signed": true,
+    "certificate_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "signature_schemes": [
+      "v3"
+    ],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.24",
+    "versionCode": 30,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "ae5b637133605281f9fcddc7413da7eca72db03273c42dff76dbb93b917f488b",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "596a7678752bcd54a858b46736f3df7fa73a9be550ed3104bcd71d9a7ae9af7a",
+      "classes.dex": "e1bac9c8da9e7263d362f23d439f1c6027ea8223c4f17775abe155db8ddefd08"
+    }
+  },
+  "releaseCI": {
+    "id": 52846055007,
+    "name": "Publish signed Android preview",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      [
+        163591550078,
+        "completed",
+        "success",
+        null
+      ],
+      [
+        163593410205,
+        "completed",
+        "success",
+        null
+      ]
+    ]
+  },
+  "published": {
+    "url": "https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24",
+    "sha": "d4bf9ec495233a89722d17c3b41dbe6a0b99a603",
+    "prerelease": true,
+    "published": "2026-12-30T21:47:26Z",
+    "assets": [
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.24/Romgi3Ds-arm64.apk",
+        "sha256": "b9d73821534534f864bf53b1e50c91757b16b7854a0f50f9fc917a2b267ceef6",
+        "bytes": 12128845
+      },
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.24/Romgi3Ds-arm64.apk.sha256",
+        "sha256": "d814f5f2bfb5f9d585e8f1a6f58f5961260d46f30ea9d26b00ca62f375bac773",
+        "bytes": 85
+      }
+    ]
+  },
+  "updater": "Verified ReleaseFeed.select live 0.5.22 to 0.5.24 and no repeat. PASS existing ReleaseFeedTest.run offline fixtures, including redirect, digest, body and size rejection\nPASS: verified v0.5.24 APK from 0.5.14 through .23, rejected repeat, truncation and altered bytes. Synthetic feed.",
+  "site": {
+    "docsMain": "9bf4c49065e5270d3b4f22da41a317796735a567",
+    "pages": "93cf90b653301b81dccba4e7de4d2b94727961de",
+    "deployment": {
+      "id": 52846992746,
+      "sha": "93cf90b653301b81dccba4e7de4d2b94727961de",
+      "conclusion": "success"
+    },
+    "result": "PASS",
+    "details": "All 12 files match the docs tree, including .nojekyll and font license. All 11 public files matched the deployed site byte for byte. Main documentation commit changed only the five reviewed documents. Android workflows path-filtered."
+  },
+  "openFindings": [],
+  "next": "PR 2 shipped in 0.5.24. Do not repeat integration. PR 1 and rename already shipped. Preserve regression tests. Continue monitoring physical Thor feedback and resume future progress toward Beta 1."
 }
