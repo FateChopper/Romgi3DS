@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.13?** Install [signed updates](docs/guide.md#future-updates) in place. The currently published signed beta is 0.5.14 (Android version code 20) and updates the same package in place. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.14?** Install the [signed 0.5.15 beta](docs/guide.md#future-updates) (Android version code 21) in place. Use **Settings → App updates → Check now** on 0.5.14 or install the signed APK manually on earlier versions. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -22,7 +22,7 @@ On a fresh install, open **Catalog**. If you already have a database, open **Cat
 | Direct database | Use **Add by address** with a v4 SQLite database or gzip archive. | Choose **Refresh catalog**. |
 | Android Files | Open a local `.db` or `.db.gz` and select **Open with → Romgi3Ds**. | Reopen the original file from Files. |
 
-Confirm **Import catalog** after checking the details. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
+Confirm **Import catalog** after checking the details. In 0.5.15, **Cancel** stays highlighted if the version check finishes while you have it selected. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
 
 The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
 

@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.14 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.15 beta APK for ARM64"></a>
   <br>
-  <strong>Published beta 0.5.14</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Published beta 0.5.15</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0515">New in 0.5.15</a> &nbsp;·&nbsp;
   <a href="#new-in-0514">New in 0.5.14</a> &nbsp;·&nbsp;
   <a href="#new-in-0513">New in 0.5.13</a> &nbsp;·&nbsp;
   <a href="#new-in-0512">New in 0.5.12</a> &nbsp;·&nbsp;
@@ -29,13 +30,13 @@
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Updating from 0.5.8 through 0.5.13?** Install the signed 0.5.14 APK above over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
+> **Updating from 0.5.8 through 0.5.13?** Install the signed 0.5.15 APK over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -44,7 +45,7 @@ The app includes no games or emulator. Only download files you have permission t
 
 ## Nintendo Switch
 
-**Beta 0.5.14** adds homebrew downloads and matches your files by title ID. [Open the Switch catalog guide](docs/guide.md#nintendo-switch-catalogs).
+Since **beta 0.5.14**, Romgi3Ds offers homebrew downloads and matches your files by title ID. [Open the Switch catalog guide](docs/guide.md#nintendo-switch-catalogs).
 
 - **Switch games • US** and **Switch games • UK** match exact base title IDs in filenames. Completed **Library** files appear automatically. Under **Browse → Source**, scan your selected ROMs folder or optionally check recent ready files in your TorBox account. Choose **Matched games** to see results. TitleDB supplies no store downloads.
 - **Switch homebrew** offers direct ZIP downloads from ForTheUsers. Refresh an existing list with **Catalog → Refresh catalog → Update catalog** to retain favorites. Filter by **Games • 4TU** or **Apps • 4TU** under **Browse → Source**. Romgi3Ds verifies SHA-256 when supplied.
@@ -88,12 +89,14 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
-## Pending in 0.5.15
+## New in 0.5.15
 
-The source targets Android version code **21**. The signed download above remains **0.5.14**.
+**0.5.15 beta** (Android version code 21) updates versions 0.5.8 through 0.5.14 in place. On 0.5.14, open **Settings → App updates → Check now**.
 
 - **Reconnect** remembers a request to switch display methods if a previously connected lower panel is asleep or disconnected. Leave **Dual screen** on and wake the panel in the same session.
 - **Review catalog** shows **A Select** only when the highlighted row has an action. If a version check finishes while **Cancel** is selected, the selection stays on **Cancel**.
+
+[Peer reviews and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15)
 
 ## New in 0.5.14
 

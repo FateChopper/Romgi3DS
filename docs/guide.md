@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.14** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14)
+**Published beta 0.5.15** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-The signed **0.5.14 beta** (Android version code 20) is available above. Notes marked **0.5.15** describe the pending source build (Android version code 21).
+Beta **0.5.15** (Android version code 21) improves [lower-screen recovery](#using-two-screens) and [catalog review](#get-started). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md)
 
 ## Installation
 
@@ -14,7 +14,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 through 0.5.13?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.14?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -28,9 +28,9 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.14 APK (Android version code 20) updates 0.5.8 through 0.5.13 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.15 APK (Android version code 21) updates 0.5.8 through 0.5.14 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
-**After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 uses the new address.
+**After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 and later use the new address.
 
 For in-app checks, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
@@ -43,7 +43,7 @@ When a newer release is available, choose **Download update**. If Android asks f
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
 
-**0.5.15** · On **Review catalog**, the footer hides **A Select** on read-only rows. If you select **Cancel** while a manifest is loading, it stays selected when the result arrives. Wait for the import option to appear before confirming. When adding a Switch list, press **Down** from the description to highlight **Import catalog**, or move down again to **Cancel**.
+**0.5.15** · On **Review catalog**, the footer hides **A Select** on read-only rows. If you highlight **Cancel** while the app checks the catalog version, it stays highlighted when the result arrives. Wait for the import option to appear before confirming. When adding a Switch list, press **Down** from the description to highlight **Import catalog**, or move down again to **Cancel**.
 
 **0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
 
@@ -55,7 +55,7 @@ Read the [catalog and storage guide](../upstream.md) for offline switching, upda
 
 ## Nintendo Switch catalogs
 
-Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalog. Choose a list, review it and select **Import catalog**. Search and favorites work offline after import. Betas 0.5.8 through 0.5.13 offer Switch listings only. The steps below apply to **0.5.14 (Android version code 20)**.
+Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalog. Choose a list, review it and select **Import catalog**. Search and favorites work offline after import. Betas 0.5.8 through 0.5.13 offer Switch listings only. The steps below apply to **0.5.14 (Android version code 20)** and later.
 
 ### Find your Switch games
 

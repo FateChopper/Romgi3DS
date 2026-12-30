@@ -2,9 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**Pending source build 0.5.15** targets Android version code **21**. The published beta is **0.5.14**.
+**[0.5.15 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15)** advances the Android version code from **20** to **21**. The reviewed source passed 191 Rust tests, a separate offline replay with synthetic Switch feeds, Clippy and dual EGL checks. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. **[0.5.14 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14)** advances the Android version code from **19** to **20**. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.14](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14), [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
@@ -23,7 +23,9 @@ cargo test --locked --lib
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
 
-The 0.5.15 host tests check that a manual **Reconnect** keeps the requested display method across checks that find no panel or a dropped callback. They also check that the **Review catalog** footer shows **A Select** and accepts taps only when the focused row has an action.
+The 0.5.15 host tests check that a manual **Reconnect** keeps the requested display method if the app finds no panel or Android drops a callback. They also check that the **A Select** control in the **Review catalog** footer appears and accepts taps only when the focused row has an action.
+
+The offline manifest tests deliver a version result between drawing the pending review and processing controller input. They check that Cancel keeps focus and that a hero frame alone cannot enable installation.
 
 Mock TorBox responses exercise cache-only adds, account errors and cloud retries. Tests check that a retry still identifies one ready file with the expected name and size, that disconnect pauses cloud jobs and that cancellation blocks further API calls. Input tests cover rapid presses while the download review is opening.
 
@@ -82,7 +84,7 @@ The script checks the NativeActivity entry point, ELF segment alignment and APK 
 | ARM64 continuous integration | `Romgi3Ds-arm64.unsigned` and checksum | `dev.fatechopper.romgi3ds` |
 | Signed ARM64 release | `Romgi3Ds-arm64.apk` | `dev.fatechopper.romgi3ds` |
 
-Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.14 release](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14) or a newer [signed release](https://github.com/FateChopper/Romgi3DS/releases).
+Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.15 release](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15) or a newer [signed release](https://github.com/FateChopper/Romgi3DS/releases).
 
 ### Release signing
 
@@ -99,7 +101,7 @@ Verify the signed APK before distribution. The [release workflow](../.github/wor
 
 ## Verify a downloaded APK
 
-For 0.5.14, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.14/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/Romgi3DS/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
+For 0.5.15, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/Romgi3DS/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
 
 ```sh
 sha256sum -c Romgi3Ds-arm64.apk.sha256
@@ -112,7 +114,7 @@ Check the certificate SHA-256 digest against the pin in [release.yml](../.github
 
 ## In-app updates in Beta 0.5.8
 
-Versions 0.5.8 through 0.5.13 check the previous address and reject the redirect after the rename. [Install a newer signed APK manually](guide.md#future-updates). Beta 0.5.14 targets `FateChopper/Romgi3DS`.
+Versions 0.5.8 through 0.5.13 check the previous address and reject the redirect after the rename. [Install a newer signed APK manually](guide.md#future-updates). Beta 0.5.14 and later target `FateChopper/Romgi3DS`.
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 
@@ -166,8 +168,6 @@ The 0.5.11 device script also checks that a non-Thor-sized simulated display sta
 The **0.5.12** script removes the simulated 1240 × 1080 display after Activity recovery. It checks that only display 0 remains, waits 13 seconds, then reattaches the panel without restarting Romgi3Ds. The new display ID may differ. The script requires one fresh companion launch, a new frame and a topmost Activity that stays visible through another retry interval, with no new Presentation frames or errors. Compare `thor-detached.png` and `thor-reattached.png` with the device log. The reviewed Android 13 emulator run passed this reconnection test. Physical Thor wake and dashboard visibility still need testing.
 
 The **0.5.13** smoke script additionally checks that the requested and assigned companion display IDs match the freshly drawn selected display at stable Activity attachment and reattachment, without wrong-destination rejection or co-located retirement diagnostics during those stable phases. It does not force Android to misroute a task or move the host. The reviewed candidate and main Android 13 emulator checks both passed these assertions; physical Thor remains unverified.
-
-The offline manifest tests deliver a version result between drawing the pending review and processing controller input. They check that Cancel keeps focus and that a hero frame alone cannot enable installation.
 
 The **0.5.15** script removes the display again, sends **R3** to the host and waits for two checks with no panel. It then attaches a 744 × 648 display, where **Auto** would choose Activity. The test requires a fresh Presentation frame and a visible Presentation window without another Activity launch attempt. Compare `thor-detached-r3.png` with the device log.
 
