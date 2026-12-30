@@ -1,21 +1,21 @@
 <p align="center">
-  <a href="https://fatechopper.github.io/romgi/"><img src="docs/ui/cover.svg" width="100%" alt="Romgi3Ds · Catalogs and downloads for Android handhelds"></a>
+  <a href="https://fatechopper.github.io/Romgi3DS/"><img src="docs/ui/cover.svg" width="100%" alt="Romgi3Ds · Catalogs and downloads for Android handhelds"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.13 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.13 beta APK for ARM64"></a>
   <br>
   <strong>Published beta 0.5.13</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/romgi/releases/tag/v0.5.13">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
 **Romgi3Ds** is a catalog and download manager for Android handhelds. Search your collection offline, save favorites and manage transfers with a controller or touchscreen. Use one display or try the experimental dual-screen layout on an AYN Thor.
 
 <p align="center">
-  <a href="https://fatechopper.github.io/romgi/">Interactive preview</a> &nbsp;·&nbsp;
+  <a href="https://fatechopper.github.io/Romgi3DS/">Interactive preview</a> &nbsp;·&nbsp;
   <a href="#get-started">Quick start</a> &nbsp;·&nbsp;
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
@@ -27,13 +27,13 @@
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Already on 0.5.8 through 0.5.12?** Keep your app and its data. Install the signed 0.5.13 APK above or use [Settings → App updates → Check now](docs/guide.md#future-updates) to update in place.
+> **Updating from 0.5.8 through 0.5.12?** Install the signed 0.5.13 APK above over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/romgi/releases/download/v0.5.13/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -81,7 +81,7 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 ## New in 0.5.13
 
-**0.5.13 beta** (Android version code 19) is signed with the permanent certificate. All 90 directed peer reviews passed. Android 13 emulator checks passed for lower-screen cover and restore, matched automatic companion launches, detachment and reattachment, both orientations, wake, touch, controller recovery and single-screen fallback. Physical AYN Thor visibility remains unverified. [Review and test evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.13.md).
+**0.5.13 beta** (Android version code 19) is signed with the permanent certificate. All 90 directed peer reviews passed. Android 13 emulator checks passed for lower-screen cover and restore, matched automatic companion launches, detachment and reattachment, both orientations, wake, touch, controller recovery and single-screen fallback. Physical AYN Thor visibility remains unverified. [Review and test evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.13.md).
 
 - **Display recovery.** Reject an automatic companion assigned to a display other than the requested one, retire a managed companion sharing the host’s display, and keep the last known display ID if a periodic lookup fails. Physical Thor behavior remains unverified.
 - **Transfer controls.** If the focused **Pause** row changes to **Save to Downloads** on completion, a controller confirmation must wait for the refreshed row to draw.
@@ -91,7 +91,7 @@ The [0.5.12 migration for older unfinished My files jobs](docs/guide.md#older-my
 
 ## New in 0.5.12
 
-**0.5.12 beta** (Android version code 18) is signed with the permanent certificate. All 90 directed peer reviews passed. Android 13 emulator checks covered both orientations, wake, lower-screen cover and restore, extended detachment and reconnection, touch, controller recovery and single-screen fallback. Physical AYN Thor verification remains outstanding. [Review and test evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.12.md).
+**0.5.12 beta** (Android version code 18) is signed with the permanent certificate. All 90 directed peer reviews passed. Android 13 emulator checks covered both orientations, wake, lower-screen cover and restore, extended detachment and reconnection, touch, controller recovery and single-screen fallback. Physical AYN Thor verification remains outstanding. [Review and test evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.12.md).
 
 - **Lower screen after sleep.** If the second display disappears, Romgi3Ds remembers how it last connected during that session. It can try that method again when the panel wakes. Visibility on a physical AYN Thor remains unverified.
 - **Refreshed lists.** If a catalog or TorBox entry changes under your finger or controller focus, wait for the new row to appear and select it again.
@@ -108,7 +108,7 @@ The [0.5.12 migration for older unfinished My files jobs](docs/guide.md#older-my
 - If a cancellation cannot be saved, the download stays in the queue with its partial file and resume information. Check app storage before retrying.
 - Startup can recover newly staged, private catalog files left by an interrupted import or refresh. Cleanup requires proof that the file is unregistered and matches a staging marker; it does not remove older unmarked numbered catalog copies.
 
-The [recovery shortcuts from 0.5.10](#new-in-0510) remain available. Android 13 emulator checks passed for cold launch, both orientations, wake, cover and restore, touch and controller recovery. Physical AYN Thor support remains experimental. [View the 90 peer reviews and emulator evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.11.md).
+The [recovery shortcuts from 0.5.10](#new-in-0510) remain available. Android 13 emulator checks passed for cold launch, both orientations, wake, cover and restore, touch and controller recovery. Physical AYN Thor support remains experimental. [View the 90 peer reviews and emulator evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.11.md).
 
 ## New in 0.5.10
 
@@ -116,11 +116,11 @@ If the lower panel is blank or covered, give Romgi3Ds controller focus and click
 
 For problems at launch, try the [startup options added in 0.5.9](#new-in-059).
 
-[View the 0.5.10 review and emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.10.md)
+[View the 0.5.10 review and emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.10.md)
 
 ## New in 0.5.9
 
-You can now [choose how the lower screen opens](#using-two-screens) without interrupting the current session. [See the emulator checks and peer review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.9.md).
+You can now [choose how the lower screen opens](#using-two-screens) without interrupting the current session. [See the emulator checks and peer review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.9.md).
 
 ## New in 0.5.8
 
@@ -130,7 +130,7 @@ You can now [choose how the lower screen opens](#using-two-screens) without inte
 | [ROMs folder](upstream.md#roms-folder-copies) | Select your internal or SD card folder once. New eligible downloads are copied into matching system folders. Your Library original stays in place. |
 | [SteamGridDB](docs/guide.md#steamgriddb-in-beta-058) | Opt in to title matching, release years and credited covers. |
 | [Get API keys](docs/guide.md#get-api-keys-in-beta-058) | Open the provider’s key page from the SteamGridDB or TorBox menu or keyboard. |
-| [App updates](docs/build.md#in-app-updates-in-beta-058) | Check for updates at startup or manually. Choose when to download and confirm installation in Android. |
+| [App updates](docs/build.md#in-app-updates-in-beta-058) | Download the signed APK from [Releases](https://github.com/FateChopper/Romgi3DS/releases) and confirm the update in Android. Keep your existing installation. |
 
 <details>
 <summary>Preview the Switch catalog and ROMs folder screens</summary>
@@ -140,17 +140,17 @@ You can now [choose how the lower screen opens](#using-two-screens) without inte
   <img src="docs/rom-folder-settings.png" width="49%" alt="Choose ROMs folder highlighted in Settings">
 </p>
 
-These screenshots come from the Android 13 emulator. [See the folder picker and display recovery checks](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md).
+These screenshots come from the Android 13 emulator. [See the folder picker and display recovery checks](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 </details>
 
 ## Build and project information
 
-[Build and test](docs/build.md) · [Complete user guide](docs/guide.md) · [0.5.8 migration review](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8-migration.md) · [Release history](https://github.com/FateChopper/romgi/releases)
+[Build and test](docs/build.md) · [Complete user guide](docs/guide.md) · [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) · [Release history](https://github.com/FateChopper/Romgi3DS/releases)
 
-[![Rust and Android build](https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Amain)
-[![Android display tests](https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=main)](https://github.com/FateChopper/romgi/actions/workflows/device.yml?query=branch%3Amain)
+[![Rust and Android build](https://github.com/FateChopper/Romgi3DS/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/FateChopper/Romgi3DS/actions/workflows/android.yml?query=branch%3Amain)
+[![Android display tests](https://github.com/FateChopper/Romgi3DS/actions/workflows/device.yml/badge.svg?branch=main)](https://github.com/FateChopper/Romgi3DS/actions/workflows/device.yml?query=branch%3Amain)
 
-Romgi3Ds is an independent Rust fork of [Christian Prado’s Romgi](https://github.com/caprado/romgi). The [original Flutter client](https://github.com/FateChopper/romgi/tree/upstream-flutter) is preserved separately. The client uses Android native APIs, SQLite and OpenGL ES.
+Romgi3Ds is an independent Rust fork of [Christian Prado’s Romgi](https://github.com/caprado/romgi). The [original Flutter client](https://github.com/FateChopper/Romgi3DS/tree/upstream-flutter) is preserved separately. The client uses Android native APIs, SQLite and OpenGL ES.
 
 [MIT license](LICENSE) · [Nunito font license](assets/OFL.txt) · [Catalog credits](upstream.md#nintendo-switch-catalogs)
