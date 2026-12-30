@@ -6,6 +6,7 @@ use std::{
 };
 
 pub(crate) const GRACE: Duration = Duration::from_secs(5);
+const RESUME_WAIT: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Display {
@@ -37,7 +38,7 @@ pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
 enum FrameState {
     Waiting,
     Ready,
-    Lost,
+    Lost { resume_deadline: Option<Instant> },
 }
 
 pub(crate) struct Frames {
@@ -62,15 +63,31 @@ impl Frames {
 
     pub fn lost(&mut self) {
         if self.state == FrameState::Ready {
-            self.state = FrameState::Lost;
+            self.state = FrameState::Lost {
+                resume_deadline: None,
+            };
         }
+    }
+
+    fn wait_for_resume(&mut self, host_resume: Instant, now: Instant) -> Option<Instant> {
+        // Android may wake the host before the lower Activity. Bound the
+        // wait from that Resume, even if the first probe runs late. Neither
+        // another host wake nor a probe may renew it without a real swap.
+        if !self.stale(host_resume) {
+            return None;
+        }
+        let FrameState::Lost { resume_deadline } = &mut self.state else {
+            return None;
+        };
+        let deadline = *resume_deadline.get_or_insert(host_resume + RESUME_WAIT);
+        (now < deadline).then_some(deadline)
     }
 
     fn resume(&mut self, now: Instant) {
         // After a long pause the host may probe before the first new swap.
         // Only a previously drawing window earns this grace period. Further
         // lifecycle events cannot restart the timer without a successful swap.
-        if self.state == FrameState::Lost {
+        if matches!(self.state, FrameState::Lost { .. }) {
             self.last = now;
             self.state = FrameState::Waiting;
         }
@@ -192,6 +209,8 @@ pub(crate) struct Panel {
     pub frames: Frames,
     pub focused: bool,
     pub resumed: bool,
+    host_resume: Option<Instant>,
+    next_probe: Option<Instant>,
     pub companion: bool,
     pub retired: bool,
     pub route: Route,
@@ -306,10 +325,18 @@ impl Panel {
     }
 
     pub fn resume(&mut self, now: Instant) {
-        if !self.resumed && self.companion && self.route == Route::Activity {
-            self.frames.resume(now);
+        if !self.resumed {
+            if !self.companion {
+                self.host_resume = Some(now);
+            } else if self.route == Route::Activity {
+                self.frames.resume(now);
+            }
         }
         self.resumed = true;
+    }
+
+    pub fn probe_due(&self, manual: bool, now: Instant) -> bool {
+        self.resumed && (manual || self.next_probe.is_none_or(|deadline| now >= deadline))
     }
 
     // A covered companion can stay STARTED with a perfectly usable surface.
@@ -363,6 +390,8 @@ impl Panel {
             return false;
         }
         let here = owner.display;
+        let host_resume = owner.host_resume;
+        let mut next_probe = now + GRACE;
         let mut empty = true;
         for (&key, other) in panels.iter_mut() {
             if key == id || other.retired {
@@ -376,6 +405,19 @@ impl Panel {
             // frames no longer count as a second screen and must not block
             // discovery. Independent owners still require manual takeover.
             if manual || other.companion && (other.display == here || other.frames.stale(now)) {
+                if !manual
+                    && other.display != here
+                    && other.route == Route::Activity
+                    && !other.resumed
+                {
+                    if let Some(deadline) =
+                        host_resume.and_then(|wake| other.frames.wait_for_resume(wake, now))
+                    {
+                        next_probe = next_probe.min(deadline);
+                        empty = false;
+                        continue;
+                    }
+                }
                 #[cfg(target_os = "android")]
                 if !manual {
                     if other.display == here {
@@ -389,6 +431,7 @@ impl Panel {
                 empty = false;
             }
         }
+        panels.get_mut(&id).unwrap().next_probe = Some(next_probe);
         empty
     }
 }
@@ -645,6 +688,100 @@ mod tests {
         assert!(!Panel::reconnect(&mut panels, 1, false, now));
         assert!(Panel::reconnect(&mut panels, 1, false, now + GRACE));
         assert!(panels[&2].retired);
+    }
+
+    #[test]
+    fn host_first_wake_keeps_the_paused_activity_until_resume_and_a_real_swap() {
+        for automatic in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 9, automatic);
+            let before = Instant::now();
+            let wake = before + 2 * GRACE;
+            for panel in panels.values_mut() {
+                panel.frames.presented(before);
+                panel.resumed = false;
+                assert!(!panel.update_visibility(false));
+            }
+            let host = panels.get_mut(&1).unwrap();
+            host.resume(wake);
+            host.frames.presented(wake);
+            assert!(!Panel::reconnect(&mut panels, 1, false, wake));
+            assert!(!panels[&2].retired);
+            assert!(panels[&2].frames.stale(wake));
+            assert!(!panels[&2].audible(wake));
+            assert!(!panels[&1].linked(&panels, wake));
+            let resume = wake + Duration::from_millis(750);
+            panels.get_mut(&2).unwrap().resume(resume);
+            let check = wake + Duration::from_secs(1);
+            assert!(!Panel::reconnect(&mut panels, 1, false, check));
+            assert!(!panels[&2].audible(check));
+            assert!(!panels[&1].linked(&panels, check));
+            assert!(panels.get_mut(&2).unwrap().frames.presented(check));
+            assert!(panels[&2].audible(check));
+            assert!(panels[&1].linked(&panels, check));
+        }
+    }
+
+    #[test]
+    fn host_first_wait_is_bounded_even_across_repeated_resumes() {
+        for manual in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 9, true);
+            let before = Instant::now();
+            let wake = before + 2 * GRACE;
+            let peer = panels.get_mut(&2).unwrap();
+            peer.frames.presented(before);
+            peer.resumed = false;
+            assert!(!peer.update_visibility(true));
+            let host = panels.get_mut(&1).unwrap();
+            host.resumed = false;
+            host.resume(wake);
+            let midway = wake + Duration::from_millis(500);
+            assert!(!Panel::reconnect(&mut panels, 1, false, midway));
+            let host = panels.get_mut(&1).unwrap();
+            host.resume(midway);
+            host.resumed = false;
+            host.resume(midway);
+            let deadline = wake + Duration::from_secs(1);
+            assert!(!panels[&1].probe_due(false, deadline - Duration::from_millis(1)));
+            assert!(panels[&1].probe_due(false, deadline));
+            assert!(panels[&1].probe_due(true, midway));
+            let probe = if manual { midway } else { deadline };
+            assert!(Panel::reconnect(&mut panels, 1, manual, probe));
+            assert!(panels[&2].retired);
+        }
+    }
+
+    #[test]
+    fn host_first_wait_excludes_moved_undrawn_and_presentation_peers() {
+        for (moved, drew, route) in [
+            (true, true, Route::Activity),
+            (false, false, Route::Activity),
+            (false, true, Route::Presentation),
+        ] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 9, true);
+            let before = Instant::now();
+            let wake = before + 2 * GRACE;
+            let peer = panels.get_mut(&2).unwrap();
+            peer.route = route;
+            if drew {
+                peer.frames.presented(before);
+            }
+            peer.resumed = false;
+            assert!(!peer.update_visibility(false));
+            let host = panels.get_mut(&1).unwrap();
+            host.resumed = false;
+            host.resume(wake);
+            if moved {
+                host.display = 9;
+            }
+            assert!(Panel::reconnect(&mut panels, 1, false, wake));
+            assert!(panels[&2].retired);
+        }
     }
 
     #[test]

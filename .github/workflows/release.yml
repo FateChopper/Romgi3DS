@@ -203,15 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.18 beta** · Android version code 24 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.19 beta** · Android version code 25 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Updating from 0.5.14 through 0.5.17?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.18?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 
-          **Touch under an overlay** · If Android reports that another window covers the point under your finger, Romgi3Ds cancels the tap or swipe on either screen. Even if the overlay disappears before you lift your finger, start the gesture again. Partial coverage elsewhere alone leaves the gesture intact. Controller input is unchanged.
+          **Waking both screens** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. Controls stay on one screen until a fresh frame arrives. Press **R3** to skip the wait. Physical AYN Thor visibility remains unverified.
 
-          **Lower-screen tests** · The Android emulator test now waits while another app’s overlay sits above the lower window. Display recovery in the app is unchanged. Physical AYN Thor routing and visibility remain unverified.
+          **Taps when controls move** · Lift your finger and tap again after a lower-screen disconnect, **One screen**, **Swap screens** or **Reconnect**. For example, releasing over **Done** after the controls move won’t submit your search.
 
           **Unfinished TorBox My files transfers from before 0.5.12** · Keep your old partial files. Use **TorBox → My files → Refresh** and select, review and confirm the file again. This starts a new job because the old selection lacks the exact remote filename.
 

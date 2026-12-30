@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#0519-candidate">0.5.19 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0518">New in 0.5.18</a> &nbsp;·&nbsp;
   <a href="#new-in-0517">New in 0.5.17</a> &nbsp;·&nbsp;
   <a href="#new-in-0516">New in 0.5.16</a> &nbsp;·&nbsp;
@@ -91,6 +92,13 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## 0.5.19 candidate
+
+**0.5.19 beta** (Android version code 25) is pending release. The signed download above is 0.5.18.
+
+- **Waking both screens.** If the main screen wakes first after a long pause, Romgi3Ds gives the lower Activity up to one second to resume before trying to replace it. [Reconnect with R3](docs/guide.md#using-two-screens) to skip the wait. Physical AYN Thor visibility remains unverified.
+- **Taps when controls move.** If the lower screen disconnects while you’re holding a finger on the preview, lifting it over **Done** won’t submit your search. [Tap again](docs/guide.md#controls) in the new layout.
 
 ## New in 0.5.18
 

@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.19 candidate** (Android version code 25) changes how [the lower screen wakes](#using-two-screens) and how [taps work when controls move](#controls). Release is pending. The signed download above is 0.5.18.
+
 Beta **0.5.18** (Android version code 24) changes how [touch works under an overlay](#controls) and adds a [lower-screen test](build.md#android-emulator). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.18.md)
 
 Beta **0.5.17** (Android version code 23) changes how [taps after a resize](#controls) work and adds an [Activity wake test](build.md#android-emulator). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.17.md)
@@ -160,6 +162,8 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
+**0.5.19 candidate** · If the main screen wakes first after a long pause, Romgi3Ds gives a previously working lower Activity up to one second to resume before trying to replace it. The controls stay on one screen until the lower panel draws again. Press **R3** to skip the wait.
+
 **0.5.16** · When a previously working lower Activity resumes after a pause, give it five seconds to draw again. Automatic recovery waits during that interval. Controls stay on one screen until a fresh frame arrives. You can still press **R3** to reconnect immediately.
 
 **0.5.15** · If the lower panel was connected earlier in this session, you can press **R3** or choose **Settings → Reconnect screen** while it is asleep or disconnected. Leave **Dual screen** on. Romgi3Ds remembers to try the other method when the panel returns. **One screen** cancels the request.
@@ -189,6 +193,8 @@ If Android pauses the lower activity, the main panel regains the controls while 
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.19 candidate** · Lift your finger and tap again after a lower-screen disconnect, **One screen**, **Swap screens** or **Reconnect**. For example, if **Done** moves under your finger, lifting it won’t submit your search. Your text stays in the editor.
 
 **Since 0.5.18**, if Android reports that another window covers the spot you’re touching, Romgi3Ds cancels the tap or swipe on either screen. For example, if that happens while you hold **Download**, lifting your finger after the overlay disappears won’t confirm the transfer. Check the file and size, then tap again. An overlay elsewhere on the screen alone won’t cancel a gesture. Controller input is unchanged.
 

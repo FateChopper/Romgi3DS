@@ -3,9 +3,7 @@ mod folders;
 mod presentation;
 use crate::{
     audio::Audio,
-    display::{
-        destinations, launch_candidates, ActivityLaunch, Display, Panel, Retry, Route, GRACE,
-    },
+    display::{destinations, launch_candidates, ActivityLaunch, Display, Panel, Retry, Route},
     graphics::Surface,
     model::{ApiProvider, Key, Model, Role},
     touch::{gesture, track, Touch},
@@ -784,7 +782,6 @@ fn android_main(app: AndroidApp) {
     let mut rate: Option<bool> = None;
     let mut started = false;
     let mut active = false;
-    let mut probe = Instant::now();
     let mut retry_surface = Instant::now();
     let mut retry = Retry::Detect;
     let (result_tx, result_rx) = std::sync::mpsc::channel::<(usize, String, Option<Route>)>();
@@ -1003,14 +1000,13 @@ fn android_main(app: AndroidApp) {
                         .unwrap()
                         .replace_presentation(route);
                 }
-                if data.panels[&id].resumed && (manual || now >= probe) {
+                if data.panels[&id].probe_due(manual, now) {
                     replacing = data
                         .panels
                         .values()
                         .any(|p| p.companion && p.route == Route::Activity);
                     data.model.reconnect = false;
                     launch = Panel::reconnect(&mut data.panels, id, manual, now);
-                    probe = now + GRACE;
                     if launch {
                         next = retry.begin_probe(manual, data.activity_first);
                         // The callback may be discarded after a pause or find

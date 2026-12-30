@@ -2658,6 +2658,62 @@ mod tests {
     }
 
     #[test]
+    fn held_tap_cannot_submit_after_panel_loss_swap_or_reconnect() {
+        use crate::view::View;
+        const ORIGIN: i64 = 10_000_000_000;
+        for action in [
+            None,
+            Some(Action::OneScreen),
+            Some(Action::Swap),
+            Some(Action::Reconnect),
+        ] {
+            let mut m = fixture();
+            m.linked = true;
+            m.set_input_origin(Some(ORIGIN));
+            m.go(Route::Search);
+            m.input(Key::Char('z'));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let mut frame = |m: &mut Model, role, t, keys: &[Key]| {
+                view.input(m, keys, 1., t);
+                let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                    view.draw(ctx, m, role, rect, t);
+                });
+            };
+            // Reconnect can replace the peer without changing our role.
+            let reconnect = action == Some(Action::Reconnect);
+            let before = if reconnect {
+                Role::Controls
+            } else {
+                Role::Hero
+            };
+            frame(&mut m, before, 1., &[]);
+            let done = Key::Tap(810., 467.);
+            let held = done.pressed_at(ORIGIN + 1_100_000_000);
+            if let Some(action) = action {
+                m.act(action);
+            }
+            if action.is_none() || !m.prefs.dual {
+                m.linked = false;
+                m.reset_panel_review();
+            }
+            let after = if m.linked { Role::Controls } else { Role::Solo };
+            frame(&mut m, after, 1.2, &[]);
+            frame(&mut m, after, 1.5, &[]);
+            frame(&mut m, after, 1.6, &[held]);
+            assert_eq!(m.route, Route::Search, "{action:?}");
+            assert!(m.query.is_empty());
+            assert_eq!(m.edit, "z");
+            let fresh = done.pressed_at(ORIGIN + 1_650_000_000);
+            frame(&mut m, after, 1.7, &[]);
+            frame(&mut m, after, 1.8, &[fresh]);
+            assert_eq!(m.route, Route::Browse);
+            assert_eq!(m.query, "z");
+        }
+    }
+
+    #[test]
     fn stick_recovery_preserves_keypad_focus_text_and_history() {
         let mut m = fixture();
         m.prefs.swap = true;

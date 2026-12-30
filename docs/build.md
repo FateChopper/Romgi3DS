@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.18 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18)** advances the Android version code from **23** to **24**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.18.md)
+**0.5.19 candidate** advances the Android version code from **24** to **25**. Release is pending. The signed APK and checksum below are for 0.5.18.
+
+**[0.5.18 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18)** advanced the Android version code from **23** to **24**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.18.md)
 
 **[0.5.17 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17)** advanced the Android version code from **22** to **23**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.17.md)
 
@@ -28,6 +30,16 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To reproduce the **0.5.19** wake and input checks offline, run these tests with simulated times.
+
+```sh
+cargo test --locked --lib host_first
+cargo test --locked --lib held_tap
+```
+
+- **Host wakes first.** The [display tests](../src/display.rs) pause both screens for ten seconds, then wake the host. A previously working Activity on a separate display has one second from that point to resume. Repeated probes and resume events cannot extend that deadline. A manual reconnect bypasses it. If the Activity resumes in time, it gets the existing five seconds to redraw. Only a fresh frame can restore the link. A Presentation or a window that never drew gets no extra wait.
+- **Held tap.** The [Search test](../src/model.rs) holds a tap across panel loss, **One screen**, **Swap screens** or **Reconnect**. Releasing over **Done** after two redraws must leave the edit intact. A fresh tap must submit it. The check relies on the Android input clock mapping.
 
 To check **0.5.18** touch handling and the lower-screen test offline, run these commands. The Java test needs JDK 11 or newer.
 

@@ -258,7 +258,7 @@ pub struct View {
     focused_row: Option<(usize, Action, Option<RowIdentity>)>,
     first_row: usize,
     serial: u64,
-    resized_at: Option<f64>,
+    layout_changed_at: Option<f64>,
     hit_layout: Option<PanelLayout>,
     drawing_layout: Option<PanelLayout>,
 }
@@ -281,7 +281,7 @@ impl View {
             focused_row: None,
             first_row: 0,
             serial: 0,
-            resized_at: None,
+            layout_changed_at: None,
             hit_layout: None,
             drawing_layout: None,
         }
@@ -292,7 +292,7 @@ impl View {
         self.drawing_layout = Some(layout);
         let stale_layout = self.hit_layout.is_some_and(|last| last != layout);
         if self.hit_layout != Some(layout) {
-            self.hits.clear();
+            self.retire_hits(t);
         }
         // A stick click can arrive alongside a tap or A/Start on an
         // already armed review. Handle only the first shortcut in the batch.
@@ -316,8 +316,8 @@ impl View {
             let (k, down_ns) = match k {
                 Key::TimedTap(x, y, ns) => {
                     // Android delivers taps on release, possibly several
-                    // redraws after a press on the previous panel geometry.
-                    if let (Some(down), Some(since)) = (m.press_time(ns), self.resized_at) {
+                    // redraws after a press on the previous panel layout.
+                    if let (Some(down), Some(since)) = (m.press_time(ns), self.layout_changed_at) {
                         if down < since {
                             continue;
                         }
@@ -385,12 +385,17 @@ impl View {
     fn hit(&mut self, r: Rect, a: Action) {
         self.hits.push((r, TapTarget::Button(a)))
     }
+    fn retire_hits(&mut self, t: f64) {
+        self.hits.clear();
+        // A role change can put a different control under a held finger
+        // even when the surface size stays the same.
+        if self.hit_layout.is_some() {
+            self.layout_changed_at = Some(t);
+        }
+    }
     pub fn clear_resized_hits(&mut self, old: [u32; 2], new: [u32; 2], t: f64) {
         if old != new {
-            self.hits.clear();
-            if self.hit_layout.is_some() {
-                self.resized_at = Some(t);
-            }
+            self.retire_hits(t);
         }
     }
     pub fn move_targets(&mut self, offset: f32, opacity: f32) {
