@@ -249,6 +249,7 @@ pub fn check_routes(captures: Option<&Path>) {
     for (index, state) in [(0, State::Paused), (2, State::Complete)] {
         let game = m.backend.games[index].clone();
         let link = Link {
+            sha256: None,
             target: None,
             name: game.title.clone(),
             filename: format!("{}.zip", game.slug),

@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 mod catalog_ui;
 #[path = "grid_ui.rs"]
 mod grid_ui;
+#[path = "switch_ui.rs"]
+mod switch_ui;
 use grid_ui::GridUi;
+pub(crate) use switch_ui::SwitchFiles;
 #[path = "torbox_ui.rs"]
 mod torbox_ui;
 #[path = "update_ui.rs"]
@@ -137,6 +140,10 @@ pub enum Action {
     Edit,
     Catalog(CatalogAction),
     Cloud(TorBoxAction),
+    ScanSwitch,
+    CheckSwitchFiles,
+    MatchedSwitch,
+    SwitchCloud(usize),
     Open(usize),
     Link(usize),
     Job(u64),
@@ -218,6 +225,13 @@ pub struct RowWindow {
     pub items: Vec<Row>,
 }
 impl RowWindow {
+    fn start(first: usize, cursor: usize, count: usize, total: usize) -> usize {
+        first
+            .min(cursor)
+            .max(cursor.saturating_add(1).saturating_sub(count))
+            .min(total.saturating_sub(count))
+    }
+
     pub fn get(&self, index: usize) -> Option<&Row> {
         self.items.get(index.checked_sub(self.start)?)
     }
@@ -263,6 +277,9 @@ pub struct Model {
     pub(crate) folder_busy: bool,
     pub(crate) folder_ready: bool,
     pub(crate) folder_status: String,
+    pub(crate) scan_switch_folder: bool,
+    pub(crate) scanning_switch: bool,
+    switch_files: Option<Result<SwitchFiles, String>>,
 }
 impl Model {
     pub fn new(root: PathBuf) -> Self {
@@ -314,12 +331,23 @@ impl Model {
             folder_busy: false,
             folder_ready: false,
             folder_status: "Choose your ROMs folder".into(),
+            scan_switch_folder: false,
+            scanning_switch: false,
+            switch_files: None,
         }
     }
     pub fn poll(&mut self) {
         let revision = self.backend.catalog_revision;
         let slot = self.backend.slot;
+        let checking = self.backend.account.busy;
+        let saved = self.backend.switch_library.len();
         self.backend.poll();
+        if self.backend.matched_switch_only()
+            && ((checking && !self.backend.account.busy)
+                || saved != self.backend.switch_library.len())
+        {
+            self.apply_switch_filter();
+        }
         self.poll_catalog(revision, slot);
         self.grid
             .poll((self.route == Route::Game).then_some(self.game.title.as_str()));
@@ -445,7 +473,7 @@ impl Model {
                 .and_then(|i| b.sources.get(i))
                 .map(|source| &source.id),
             Link(i) => return b.links.get(i).cloned().map(RowIdentity::Link),
-            Cloud(TorBoxAction::Select(i)) => {
+            SwitchCloud(i) | Cloud(TorBoxAction::Select(i)) => {
                 return b.account.files.get(i).cloned().map(RowIdentity::Link)
             }
             _ => None,
@@ -456,6 +484,9 @@ impl Model {
     fn large_window(&self, first: usize, cursor: usize, count: usize) -> Option<RowWindow> {
         let b = &self.backend;
         let total = match self.route {
+            Route::Game => {
+                return Some(self.switch_window(self.switch_title_id()?, first, cursor, count))
+            }
             Route::Platform => b.platforms.len() + 1,
             Route::Region => b.regions.len() + 1,
             Route::Favorite => self.prefs.stars.len().max(1),
@@ -463,10 +494,7 @@ impl Model {
             Route::Library => b.completed.len().max(1),
             _ => return None,
         };
-        let start = first
-            .min(cursor)
-            .max(cursor.saturating_add(1).saturating_sub(count))
-            .min(total.saturating_sub(count));
+        let start = RowWindow::start(first, cursor, count, total);
         let items = (start..start.saturating_add(count).min(total))
             .map(|i| match self.route {
                 Route::Platform | Route::Region => {
@@ -612,6 +640,53 @@ impl Model {
         }
     }
 
+    fn game_save_row(&self) -> Row {
+        let mut row = Row::new(
+            if self.starred() {
+                "Remove from favorites"
+            } else {
+                "Add to favorites"
+            },
+            &self.game.platform,
+            4,
+            Action::Save,
+        );
+        row.art = self.cover(&self.game).to_owned();
+        row
+    }
+
+    fn game_link_row(&self, i: usize) -> Row {
+        let b = &self.backend;
+        let link = &b.links[i];
+        if link.target.is_some() {
+            Row::new(
+                format!("TorBox   •   {}", link.filename),
+                if b.account.connected {
+                    format!("Cached files only   •   {}", bytes(link.size))
+                } else {
+                    "Connect your TorBox account".into()
+                },
+                26,
+                Action::Link(i),
+            )
+        } else {
+            Row::new(
+                &link.name,
+                if b.source == crate::backend::SWITCH_HOMEBREW {
+                    if link.sha256.is_some() {
+                        "4TU   •   Direct ZIP   •   SHA-256".to_owned()
+                    } else {
+                        "4TU   •   Direct ZIP".to_owned()
+                    }
+                } else {
+                    format!("Direct download   •   {}", bytes(link.size))
+                },
+                2,
+                Action::Link(i),
+            )
+        }
+    }
+
     pub fn rows(&self) -> Vec<Row> {
         use Action::*;
         use Route::*;
@@ -678,17 +753,10 @@ impl Model {
                 return self.large_window(0, 0, usize::MAX).unwrap().items;
             }
             Game => {
-                rows.push(Row::new(
-                    if self.starred() {
-                        "Remove from favorites"
-                    } else {
-                        "Add to favorites"
-                    },
-                    &self.game.platform,
-                    4,
-                    Save,
-                ));
-                rows[0].art = self.cover(&self.game).to_owned();
+                if let Some(id) = self.switch_title_id() {
+                    return self.switch_window(id, 0, 0, usize::MAX).items;
+                }
+                rows.push(self.game_save_row());
                 if !crate::backend::belongs_to(&self.game.slug, b.slot) {
                     rows.push(Row::new(
                         "Open saved catalogs",
@@ -699,28 +767,27 @@ impl Model {
                     rows.push(self.metadata_row());
                     return rows;
                 }
-                for (i, link) in b.links.iter().enumerate() {
-                    if link.target.is_some() {
+                rows.extend((0..b.links.len()).map(|i| self.game_link_row(i)));
+                if !b.details_busy
+                    && b.links.is_empty()
+                    && b.source == crate::backend::SWITCH_HOMEBREW
+                {
+                    if !b.sources.iter().any(|source| source.links.unwrap_or(0) > 0) {
                         rows.push(Row::new(
-                            format!("TorBox   •   {}", link.filename),
-                            if b.account.connected {
-                                format!("Cached files only   •   {}", bytes(link.size))
-                            } else {
-                                "Connect your TorBox account".into()
-                            },
-                            26,
-                            Link(i),
+                            "Refresh Switch homebrew",
+                            "Update the list to get download links",
+                            2,
+                            Catalog(CatalogAction::CheckCurrent),
                         ));
                     } else {
                         rows.push(Row::new(
-                            &link.name,
-                            format!("Direct download   •   {}", bytes(link.size)),
-                            2,
-                            Link(i),
-                        ))
+                            "No compatible files",
+                            "Check the source filter or refresh the list",
+                            5,
+                            Go(Source),
+                        ));
                     }
-                }
-                if !b.details_busy && b.links.is_empty() {
+                } else if !b.details_busy && b.links.is_empty() {
                     let (label, hint, target) = if catalog_ui::switch_catalog(&b.source).is_some() {
                         (
                             "Metadata only",
@@ -1172,6 +1239,7 @@ impl Model {
             Edit => self.go(Route::EditSource),
             Catalog(action) => self.catalog_action(action),
             Cloud(action) => self.torbox_action(action),
+            ScanSwitch | CheckSwitchFiles | MatchedSwitch | SwitchCloud(_) => self.switch_action(a),
             CheckUpdates | ApplyUpdate(_) | AutoUpdates => self.update_action(a),
             GetKeys(provider) => {
                 if self.key_provider() == Some(provider) && self.key_page.is_none() {
@@ -1348,6 +1416,7 @@ impl Model {
             }
             ChooseFolder | DisconnectFolder => {
                 let eligible = self.route == Route::Settings
+                    || (a == ChooseFolder && self.switch_file_screen())
                     || (self.route == Route::Transfer
                         && a == ChooseFolder
                         && self

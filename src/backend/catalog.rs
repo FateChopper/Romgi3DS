@@ -26,16 +26,34 @@ fn is_switch(id: &str) -> bool {
 
 const MAX_BYTES: u64 = 1024 * 1024 * 1024;
 const INVALID: &str = "This isn't a readable Romgi v4 catalog.";
-const LINKS: &str = "
+// Only catalogs that ship the optional digest column opt into this extension.
+// The SQL fragment is fixed locally, never read from a database.
+fn direct_links_sql(conn: &Connection) -> String {
+    let (digest, check) = if conn.prepare("SELECT romgi_sha256 FROM links").is_ok() {
+        // SQLite text substr() stops at NUL. Keep the whole digest and skip
+        // malformed rows without hiding valid links for the same entry.
+        (
+            "l.romgi_sha256",
+            "AND (l.romgi_sha256 IS NULL OR
+                 (typeof(l.romgi_sha256)='text' AND length(l.romgi_sha256)=64
+                  AND instr(l.romgi_sha256,char(0))=0
+                  AND l.romgi_sha256 NOT GLOB '*[^0-9A-Fa-f]*'))",
+        )
+    } else {
+        ("NULL", "")
+    };
+    format!("
     SELECT substr(coalesce(l.name,''),1,256), substr(l.url,1,8193),
-           substr(coalesce(l.filename,''),1,512), max(cast(coalesce(l.size,0) as integer),0)
+           substr(coalesce(l.filename,''),1,512), max(cast(coalesce(l.size,0) as integer),0), {digest}
     FROM links l LEFT JOIN sources s ON l.source_id=s.id
     WHERE l.entry=?1 AND (?2='' OR l.source_id=?2) AND l.url LIKE 'https://%'
       AND coalesce(l.requires_auth,0)=0 AND coalesce(s.auth_required,0)=0
       AND coalesce(l.torrent_infohash,'')=''
       AND lower(coalesce(l.type,'game')) IN ('game','rom','download','')
       AND lower(coalesce(l.format,'')) NOT IN ('rap','zrif','rif','torrent','key')
-    LIMIT 128";
+      {check}
+    LIMIT 128")
+}
 
 // Pack URLs can point at an entire torrent, or may be missing altogether.
 // Only retain a public file's hash, exact relative path and expected byte count.
@@ -66,7 +84,7 @@ pub struct SourceInfo {
 
 // Existing favorites have plain slugs. Reserve slot 0 for those, and escape any
 // literal that would otherwise parse as a different store's identifier.
-fn raw_slug(value: &str, slot: u64) -> Option<&str> {
+pub(crate) fn raw_slug(value: &str, slot: u64) -> Option<&str> {
     if let Some((id, slug)) = value.strip_prefix("rg::").and_then(|v| v.split_once("::")) {
         return (id.parse::<u64>().ok() == Some(slot)).then_some(slug);
     }
@@ -185,6 +203,7 @@ struct Catalog {
     fts: bool,
     region_index: bool,
     pack_files: bool,
+    direct_links: String,
 }
 
 impl Catalog {
@@ -198,6 +217,7 @@ impl Catalog {
             fts: false,
             region_index: false,
             pack_files: false,
+            direct_links: String::new(),
         };
         db.deadline(10, None);
         let conn = &db.conn;
@@ -213,7 +233,8 @@ impl Catalog {
         }
         conn.prepare("SELECT slug,title,platform,boxart_url FROM entries")?;
         conn.prepare("SELECT entry,region FROM regions_entries JOIN regions r ON r.id=region")?;
-        conn.prepare(LINKS)?;
+        db.direct_links = direct_links_sql(conn);
+        conn.prepare(&db.direct_links)?;
         db.pack_files = conn.prepare(PACK_FILES).is_ok();
         db.fts = conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='entries_fts' AND sql LIKE 'CREATE VIRTUAL TABLE%USING fts4%')",
@@ -309,6 +330,15 @@ impl Catalog {
                 }
             }
         }
+        // One bound array works for large folders without hitting SQLite's
+        // variable limit. Apply it before pagination, including the FTS branch.
+        if let Some(ids) = &q.switch_files {
+            values.push(ids.clone());
+            search = format!(
+                "({search}) AND e.slug IN (SELECT value FROM json_each(?{}))",
+                values.len()
+            );
+        }
         let provider = if q.provider.is_empty() {
             "?3=''"
         } else {
@@ -394,7 +424,7 @@ impl Catalog {
         let Some(slug) = raw_slug(slug, self.slot) else {
             return Ok(Vec::new());
         };
-        let mut stmt = self.conn.prepare(LINKS)?;
+        let mut stmt = self.conn.prepare(&self.direct_links)?;
         let rows = stmt.query_map([slug, provider], |r| {
             Ok(Link {
                 name: r.get(0)?,
@@ -402,6 +432,7 @@ impl Catalog {
                 filename: r.get(2)?,
                 size: r.get(3)?,
                 target: None,
+                sha256: r.get(4)?,
             })
         })?;
         let mut links = Vec::new();

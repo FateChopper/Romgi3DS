@@ -17,7 +17,7 @@ public final class ReleaseFeedTest {
 
     private static JSONObject release(String tag) throws Exception {
         String name = tag.startsWith("test-") ? "Romgi3Ds-Test-arm64.apk" : "Romgi3Ds-arm64.apk";
-        String link = "https://github.com/FateChopper/romgi/releases/download/" + tag + "/" + name;
+        String link = "https://github.com/FateChopper/Romgi3DS/releases/download/" + tag + "/" + name;
         JSONObject asset = new JSONObject().put("name", name).put("state", "uploaded")
                 .put("digest", "sha256:" + SHA).put("size", 3).put("browser_download_url", link);
         return new JSONObject().put("tag_name", tag).put("draft", false)
@@ -74,6 +74,9 @@ public final class ReleaseFeedTest {
         require(ReleaseFeed.select(APP, "0.5.8", cutover) == null);
         reject(() -> ReleaseFeed.select("dev.fatechopper.romgi", "0.4.1", cutover));
         reject(() -> ReleaseFeed.select("dev.fatechopper.romgi.preview", "0.5.1", cutover));
+        JSONArray renamed = new JSONArray().put(release("v0.5.13")).put(release("v0.5.14"));
+        require("0.5.14".equals(ReleaseFeed.select(APP, "0.5.13", renamed).version));
+        require(ReleaseFeed.select(APP, "0.5.14", renamed) == null);
         ReleaseFeed.Release next = ReleaseFeed.select(APP, "0.5.8", releases);
         require("0.5.10".equals(next.version) && next.size == 3 && SHA.equals(next.sha256));
         require(ReleaseFeed.select(APP, "0.5.10", releases) == null);
@@ -93,6 +96,7 @@ public final class ReleaseFeedTest {
         badAsset("digest", "sha256:0123");
         badAsset("digest", null);
         badAsset("browser_download_url", "https://github.com/other/romgi/releases/download/v0.6.1/Romgi3Ds-arm64.apk");
+        badAsset("browser_download_url", "https://github.com/FateChopper/romgi/releases/download/v0.6.1/Romgi3Ds-arm64.apk");
         String cdn = "release-assets.githubusercontent.com";
         ReleaseFeed.assetRedirect("https://" + cdn + "/a");
         reject(() -> ReleaseFeed.assetRedirect("http://" + cdn + "/a"));

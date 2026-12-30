@@ -1,7 +1,8 @@
-//! One folder grant for both panels. The host owns the picker and a single
-//! background copier. Android keeps the grant URI out of the Rust job store.
+//! One folder grant for both panels. The host owns the picker, background
+//! copier and read-only scans. Android keeps the grant URI out of Rust.
 use super::*;
 use crate::backend::Filing;
+use crate::model::SwitchFiles;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 const SERVICE: &str = "dev.fatechopper.romgi.RomFolders";
@@ -69,13 +70,85 @@ impl CopyTask {
     }
 }
 
+const SCAN_FAILED: &str = "Could not scan the ROMs folder.";
+
+fn switch_names(app: &AndroidApp, selection: u64) -> Result<Vec<String>, String> {
+    let response = with_activity(app, |env, host| {
+        let class = app_class(env, host, SERVICE)?;
+        let result = env
+            .call_static_method(
+                class,
+                "scanSwitch",
+                "(Landroid/content/Context;J)Ljava/lang/String;",
+                &[host.into(), (selection as i64).into()],
+            )?
+            .l()?;
+        let text = JString::from(result);
+        let status = String::from(env.get_string(&text)?);
+        Ok(status)
+    })
+    .ok_or(SCAN_FAILED)?;
+    match response.split_once('|') {
+        Some(("ok", names)) => Ok(names.lines().map(String::from).collect()),
+        Some(("error", message)) => Err(message.into()),
+        _ => Err(SCAN_FAILED.into()),
+    }
+}
+
+#[derive(Default)]
+pub(super) struct SwitchScan {
+    selection: Option<u64>,
+    task: Option<Receiver<Result<SwitchFiles, String>>>,
+}
+
+impl SwitchScan {
+    fn select(&mut self, model: &mut Model, selection: Option<u64>) {
+        if self.selection != selection {
+            self.selection = selection;
+            // Drop the receiver before a previous selection's worker can
+            // publish stale names, even if Android is still closing a cursor.
+            self.task = None;
+            model.scan_switch_folder = false;
+            model.scanning_switch = false;
+            model.set_switch_files(None);
+        }
+    }
+
+    pub(super) fn poll(&mut self, app: &AndroidApp, model: &mut Model) {
+        if std::mem::take(&mut model.scan_switch_folder) && self.task.is_none() {
+            let Some(id) = self.selection else {
+                model.scanning_switch = false;
+                model.set_switch_files(Some(Err("Choose your ROMs folder first.".into())));
+                return;
+            };
+            let (tx, rx) = channel();
+            self.task = Some(rx);
+            let host = app.clone();
+            let _ = std::thread::Builder::new()
+                .name("romgi-switch".into())
+                .spawn(move || {
+                    let _ = tx.send(switch_names(&host, id).map(SwitchFiles::from));
+                });
+        }
+        let Some(rx) = &self.task else { return };
+        let result = match rx.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Disconnected) => Err(SCAN_FAILED.into()),
+            Err(TryRecvError::Empty) => return,
+        };
+        self.task = None;
+        model.scanning_switch = false;
+        model.set_switch_files(Some(result));
+    }
+}
+
 pub(super) fn service(app: &AndroidApp, op: i32) -> String {
     service_action(app, SERVICE, op).unwrap_or_else(|| "error|Folder service unavailable".into())
 }
 
 // A loading state must not clear pending work on cold start. Only a settled
 // response or a deliberate disconnect changes the queue's selection.
-pub(super) fn apply(model: &mut Model, op: i32, status: &str) -> bool {
+pub(super) fn apply(model: &mut Model, scan: &mut SwitchScan, op: i32, status: &str) -> bool {
     let (state, text) = status
         .split_once('|')
         .unwrap_or(("error", "Folder unavailable"));
@@ -85,7 +158,9 @@ pub(super) fn apply(model: &mut Model, op: i32, status: &str) -> bool {
         (state == "ready" && token > 0 && !name.is_empty()).then_some((token as u64, name))
     });
     if !busy || op == 2 {
-        model.backend.set_filing_enabled(selection.map(|v| v.0));
+        let id = selection.map(|v| v.0);
+        scan.select(model, id);
+        model.backend.set_filing_enabled(id);
     }
     let ready = selection.is_some();
     let message = selection.map_or(text, |(_, name)| name);

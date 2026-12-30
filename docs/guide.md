@@ -4,7 +4,7 @@
 
 **Published beta 0.5.13** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13)
 
-[Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
+[Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
 The signed **0.5.13 beta** (Android version code 19) is available above.
 
@@ -30,7 +30,11 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 The signed 0.5.13 APK (Android version code 19) updates 0.5.8 through 0.5.12 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
-**Use a manual update on versions 0.5.8 through 0.5.13.** These builds check the old repository address and cannot follow the redirect. Open [GitHub Releases](https://github.com/FateChopper/Romgi3DS/releases), choose a newer beta and download `Romgi3Ds-arm64.apk`. Open the file and confirm **Update** in Android. If you already have the newest version, no action is needed.
+**After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. When a newer signed release is available, download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. The 0.5.14 source build uses the new address.
+
+For in-app checks, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
+
+When a newer release is available, choose **Download update**. If Android asks for permission to install apps from Romgi3Ds, allow it, return and choose **Continue installation**. Confirm the update in Android. The app only downloads an APK when you request it.
 
 ## Get started
 
@@ -45,11 +49,29 @@ The signed 0.5.13 APK (Android version code 19) updates 0.5.8 through 0.5.12 in 
 
 Read the [catalog and storage guide](../upstream.md) for offline switching, updates, file limits and recovery.
 
-## Nintendo Switch catalogs in Beta 0.5.8
+<a id="nintendo-switch-catalogs-in-beta-058"></a>
 
-Open **Catalog** (or **Catalog → Saved catalogs** if you already have one). Choose **Switch games • US** or **Switch games • UK** for English TitleDB listings, about 100 MB each. **Switch homebrew** lists community apps from ForTheUsers (4TU).
+## Nintendo Switch catalogs
 
-Review **Metadata only**, then choose **Import catalog** to download the list. All three lists support offline search and favorites. They contain no game files, homebrew packages or download links. See [Switch sources and licenses](../upstream.md#nintendo-switch-catalogs).
+Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalog. Choose a list, review it and select **Import catalog**. Search and favorites work offline after import. Betas 0.5.8 through the published 0.5.13 offer Switch listings only. The steps below apply to **0.5.14 (Android version code 20, under review)**.
+
+### Find your Switch games
+
+1. Import **Switch games • US** or **Switch games • UK**. These English TitleDB lists are about 100 MB each. They provide game information without store downloads.
+2. Completed Switch files in **Library** are matched automatically. Open **Browse → Source** to check either or both additional locations.
+   - **Scan ROMs folder** checks filenames in the folder you granted through **Settings → Choose ROMs folder** and its immediate Switch subfolders, including `Nintendo Switch`, `Switch`, `NX` and `NSW`. The scan lists matches as **On device**. It does not open games or add them to Library. Run it again after changing files.
+   - **Check my TorBox files** is optional and looks at recent ready files in [your connected account](#connect-torbox). Review a matched file’s name and size before confirming a transfer.
+3. Use **Browse → Source → Matched games** to narrow the list. Choose **All sources** to see the full regional list again.
+
+**Missing a match?** Use exactly one 16-digit hexadecimal ID in the filename. It must match the base **Title ID** in game details and stand alone, for example `Example [0100ABCDEF123000].nsp`. Supported extensions are `.nsp`, `.nsz`, `.xci` and `.xcz`. A game name alone, an update or DLC ID, or a ZIP containing the game will not match.
+
+### Download Switch homebrew
+
+1. Import **Switch homebrew**. If you have an older copy, activate it and choose **Catalog → Refresh catalog → Update catalog** to get the ZIP links. Refresh the same catalog to keep your favorites. Removing and reimporting creates a separate catalog.
+2. Open **Browse → Source** and choose **Games • 4TU** or **Apps • 4TU**. Open a title with a **Download** row and select it to queue the ZIP directly from ForTheUsers. Some listings have no download. No TorBox account is required.
+3. Check progress in **Downloads**. When ForTheUsers supplies a SHA-256 checksum, Romgi3Ds verifies it before marking the transfer complete. Legacy revisions without SHA-256 have no publisher checksum verification. Use **Library → File details → Save to Downloads** to export the intact ZIP. Romgi3Ds does not install it.
+
+[Switch sources and licenses](../upstream.md#nintendo-switch-catalogs)
 
 ## Copy downloads to a ROMs folder in Beta 0.5.8
 

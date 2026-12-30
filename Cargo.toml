@@ -1,6 +1,6 @@
 [package]
 name = "romgi"
-version = "0.5.13"
+version = "0.5.14"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -21,6 +21,7 @@ lewton = "0.10"
 image = { version = "0.25", default-features = false, features = ["png","jpeg","webp"] }
 ureq = {version="3.6", default-features=false, features=["rustls-no-provider","rustls-webpki-roots"]}
 rustls={version="0.23",default-features=false,features=["ring","std","tls12"]}
+ring = "0.17"
 rusqlite={version="0.37",features=["bundled","limits","hooks"]}
 url="2"
 serde={version="1",features=["derive"]}

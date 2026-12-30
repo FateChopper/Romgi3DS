@@ -25,8 +25,8 @@ final class ReleaseFeed {
     // is eligible for updates, never a legacy or emulator package.
     private static final String APP = "dev.fatechopper.romgi3ds";
     private static final String API =
-            "https://api.github.com/repos/FateChopper/romgi/releases?per_page=100&page=";
-    private static final String ASSETS = "https://github.com/FateChopper/romgi/releases/download/";
+            "https://api.github.com/repos/FateChopper/Romgi3DS/releases?per_page=100&page=";
+    private static final String ASSETS = "https://github.com/FateChopper/Romgi3DS/releases/download/";
     private static final String NUMBER = "(?:0|[1-9][0-9]{0,8})";
     private static final Pattern VERSION = Pattern.compile(NUMBER + "\\." + NUMBER + "\\." + NUMBER);
     private static final int MAX_APK = 64 * 1024 * 1024;

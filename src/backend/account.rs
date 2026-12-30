@@ -194,6 +194,7 @@ fn cloud_link(file: torbox::CloudFile) -> Option<Link> {
     // derive the safe local filename from the same validated leaf.
     let filename = torbox::valid_cloud_name(&file.name)?;
     queue::validated(Link {
+        sha256: None,
         target: Some(Target::Cloud {
             torrent: file.torrent,
             file: file.file,
@@ -299,4 +300,53 @@ fn unreadable_key_can_be_removed_after_a_failed_cleanup() {
         assert!(!account.connected && keys.read().unwrap().is_none());
     }
     assert_eq!(account.status, "Disconnected");
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+#[test]
+fn switch_cloud_index_expires_when_a_refresh_replaces_the_file_list() {
+    use std::time::{Duration, Instant};
+    let root = std::env::temp_dir().join(format!("switch-cloud-{}", std::process::id()));
+    let mut b = super::Backend::new(root.clone());
+    // Drain the initial library snapshot so it cannot hide stale account data.
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while !b.queue_loaded || b.account.busy {
+        assert!(Instant::now() < deadline);
+        b.poll();
+        thread::sleep(Duration::from_millis(5));
+    }
+    let (commands, requests) = mpsc::channel();
+    let (updates, replies) = mpsc::channel();
+    b.account.commands = commands;
+    b.account.updates = replies;
+    b.account.connected = true;
+    let file = |id, title| {
+        cloud_link(torbox::CloudFile {
+            torrent: 1,
+            file: id,
+            size: 12,
+            name: format!("Example [{title}].xci"),
+        })
+        .unwrap()
+    };
+    let old = "0100ABCDEF123000";
+    let new = "0100ABCDEF124000";
+    b.account.files = vec![file(1, old), file(2, old)];
+    assert_eq!(b.switch_cloud_matches(old).unwrap(), &[0, 1]);
+    b.account.refresh();
+    assert!(matches!(requests.try_recv(), Ok(Command::Files)));
+    assert!(b.account.busy && b.switch_cloud_matches(old).is_none());
+    updates
+        .send(Update {
+            connected: true,
+            cleanup_needed: false,
+            status: "Ready",
+            files: vec![file(3, new)],
+        })
+        .unwrap();
+    b.poll();
+    assert!(!b.account.busy && b.switch_cloud_matches(old).is_none());
+    assert_eq!(b.switch_cloud_matches(new).unwrap(), &[0]);
+    drop(b);
+    let _ = std::fs::remove_dir_all(root);
 }

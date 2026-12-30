@@ -39,7 +39,7 @@
             <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.13/Romgi3Ds-arm64.apk.sha256">SHA-256</a>
             <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/build.md#verify-a-downloaded-apk">Verify APK</a>
           </p>
-          <p class="note" style="margin-top:1rem"><strong>On 0.5.8 through 0.5.12?</strong> Use the APK above to update in place.<br>Keep 0.4.1 or Test installed if you use either. <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/guide.md#moving-from-an-older-app">See the one-time setup guide</a>.</p>
+          <p class="note" style="margin-top:1rem"><strong>On 0.5.8 through 0.5.12?</strong> Install this APK in place. <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/guide.md#future-updates">Updating after the rename</a><br>Keep 0.4.1 or Test installed if you use either. <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/guide.md#moving-from-an-older-app">See the one-time setup guide</a>.</p>
         </section>
         <figure class="demo">
           <div class="stage">
@@ -83,7 +83,7 @@
           <p>Lost the controls on your lower screen? With Romgi3Ds focused, click the left stick (<b>L3</b>) to bring them back to the main display. Click the right stick (<b>R3</b>) to reconnect.</p>
           <ul>
             <li>Remember how the lower screen connected before sleep, and protect selections when a list refreshes.</li>
-            <li>Import Switch US, UK and homebrew metadata for offline search. The lists contain no game downloads.</li>
+            <li>Import Switch US, UK and homebrew metadata for offline search. Beta 0.5.13 provides listings only.</li>
             <li>Pick a ROMs folder on your device or SD card. New eligible downloads copy into system folders, with originals kept in Library.</li>
             <li>Match titles with SteamGridDB and open provider key pages from Settings.</li>
           </ul>
@@ -102,6 +102,11 @@
         <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/guide.md">Open the full guide</a>
       </div>
       <div class="questions">
+        <details>
+          <summary>What’s changing for Switch?</summary>
+          <p>Beta 0.5.13 includes offline listings and favorites. <b>0.5.14 (Android version code 20) is under review.</b> In the source build, refresh Switch homebrew to keep favorites and find Games or Apps with direct ZIP downloads from 4TU. Romgi3Ds verifies SHA-256 when supplied.</p>
+          <p>The US and UK lists match exact base title IDs in filenames from Library, a scan of your ROMs folder or an optional check of recent ready TorBox files. TitleDB supplies no store downloads. <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/guide.md#nintendo-switch-catalogs">Read the Switch guide</a>.</p>
+        </details>
         <details>
           <summary>Why do I see two Romgi3Ds icons?</summary>
           <p>Since 0.5.8, Romgi3Ds uses a new Android app ID and signing certificate. Keep your old installation. Its private files, favorites, queue and API keys stay there. In the app with the navy border, import your catalogs again, save favorites and reconnect your accounts. Follow the <a href="https://github.com/FateChopper/Romgi3DS/blob/main/docs/guide.md#moving-from-an-older-app">one-time setup guide</a> to copy your files.</p>

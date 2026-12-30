@@ -49,6 +49,7 @@ struct Session {
     export: Option<std::sync::mpsc::Receiver<String>>,
     opening: Option<crate::import::Task>,
     filing: Option<folders::CopyTask>,
+    switch_scan: folders::SwitchScan,
 }
 impl Session {
     fn audio(&mut self) {
@@ -749,6 +750,7 @@ fn android_main(app: AndroidApp) {
                 export: None,
                 opening: None,
                 filing: None,
+                switch_scan: folders::SwitchScan::default(),
             }
         });
         // Files launches a standard Activity with a transient grant.
@@ -1046,6 +1048,9 @@ fn android_main(app: AndroidApp) {
                 .pending_folder
                 .take()
                 .or_else(|| folder_poll.filter(|t| Instant::now() >= *t).map(|_| 0));
+            if folder_op.is_none() {
+                data.switch_scan.poll(&app, &mut data.model);
+            }
             if folder_op.is_none() && data.model.folder_ready && data.filing.is_none() {
                 if let Some(job) = data.model.backend.next_filing() {
                     data.filing = Some(folders::CopyTask::start(&app, job));
@@ -1064,7 +1069,7 @@ fn android_main(app: AndroidApp) {
             let result = folders::service(&app, command);
             let mut session = mutex.lock().unwrap();
             let data = session.as_mut().unwrap();
-            folder_poll = folders::apply(&mut data.model, command, &result)
+            folder_poll = folders::apply(&mut data.model, &mut data.switch_scan, command, &result)
                 .then(|| Instant::now() + Duration::from_millis(300));
         }
         if let Some(op) = op {

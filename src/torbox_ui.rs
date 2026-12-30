@@ -260,6 +260,7 @@ impl Model {
         if account.busy || !(account.connected || action == Disconnect && account.cleanup_needed) {
             return;
         }
+        let had_files = !account.files.is_empty();
         match action {
             Check => self.backend.account.check(),
             Disconnect if self.route == Route::TorBoxDisconnect => {
@@ -303,6 +304,12 @@ impl Model {
                 }
             }
             _ => {}
+        }
+        // Account requests clear the last listing immediately. Retire its
+        // matches even if the user returns to Browse before the reply.
+        if had_files && self.backend.account.files.is_empty() && self.backend.matched_switch_only()
+        {
+            self.apply_switch_filter();
         }
     }
 }

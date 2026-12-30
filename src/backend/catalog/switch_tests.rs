@@ -40,6 +40,7 @@ fn filter(platform: &str) -> Query {
         text: String::new(),
         region: String::new(),
         provider: String::new(),
+        switch_files: None,
         offset: 0,
         limit: 16,
     }
@@ -107,4 +108,56 @@ fn switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases() {
     assert_eq!(games[0].platform, "nSw");
     assert_eq!(games[0].slug, saved);
     assert_eq!(reopened.links(&saved, "live").unwrap()[0].filename, "a.zip");
+}
+
+#[test]
+fn switch_file_filter_limits_whole_search_before_paging() {
+    for fts in [true, false] {
+        let dir = Folder::new();
+        mixed(&dir.0.join("catalog.db"), fts);
+        let (db, _) = Registry::initial(&dir.0).unwrap();
+        let mut q = filter(SWITCH);
+        q.text = "Lake".into();
+        q.limit = 1;
+        q.switch_files = Some(r#"["c","f","h"]"#.into());
+        let first = db.page(&q).unwrap();
+        assert_eq!(
+            first.iter().map(|g| g.slug.as_str()).collect::<Vec<_>>(),
+            ["f", "c"]
+        );
+        q.offset = 1;
+        assert_eq!(db.page(&q).unwrap()[0].slug, "c");
+        q.offset = 0;
+        q.switch_files = Some("[]".into());
+        assert!(db.page(&q).unwrap().is_empty());
+    }
+}
+
+#[test]
+fn direct_links_ignore_malformed_digests_without_losing_valid_siblings() {
+    let dir = Folder::new();
+    let path = dir.0.join("catalog.db");
+    mixed(&path, false);
+    let conn = Connection::open(&path).unwrap();
+    conn.execute_batch("ALTER TABLE links ADD COLUMN romgi_sha256 TEXT")
+        .unwrap();
+    let hash = "AB".repeat(32);
+    conn.execute(
+        "INSERT INTO links(entry,source_id,url,filename,romgi_sha256) VALUES
+         ('a','live','https://example.org/b.zip','b.zip',?1),
+         ('a','live','https://example.org/c.zip','c.zip',?2),
+         ('a','live','https://example.org/d.zip','d.zip',cast(?1 AS blob))",
+        [&hash, &format!("{hash}\0junk")],
+    )
+    .unwrap();
+    drop(conn);
+    let (db, _) = Registry::initial(&dir.0).unwrap();
+    let links = db.links("a", "live").unwrap();
+    assert_eq!(links.len(), 2);
+    assert!(links
+        .iter()
+        .any(|l| l.filename == "a.zip" && l.sha256.is_none()));
+    assert!(links
+        .iter()
+        .any(|l| l.filename == "b.zip" && l.sha256 == Some("ab".repeat(32))));
 }

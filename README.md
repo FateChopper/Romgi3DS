@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://fatechopper.github.io/Romgi3DS/">Interactive preview</a> &nbsp;·&nbsp;
   <a href="#get-started">Quick start</a> &nbsp;·&nbsp;
+  <a href="#nintendo-switch">Switch</a> &nbsp;·&nbsp;
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
@@ -39,6 +40,13 @@
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
 
 The app includes no games or emulator. Only download files you have permission to use. [Catalogs, storage and transfer recovery](upstream.md)
+
+## Nintendo Switch
+
+**0.5.14 (Android version code 20) is under review.** The published 0.5.13 APK supports offline search and favorites for all three Switch lists. The [Switch catalog guide](docs/guide.md#nintendo-switch-catalogs) covers these additions in the source build.
+
+- **Switch games • US** and **Switch games • UK** match exact base title IDs in filenames. Completed **Library** files appear automatically. Under **Browse → Source**, scan your selected ROMs folder or optionally check recent ready files in your TorBox account. Choose **Matched games** to see results. TitleDB supplies no store downloads.
+- **Switch homebrew** offers direct ZIP downloads from ForTheUsers. Refresh an existing list with **Catalog → Refresh catalog → Update catalog** to retain favorites. Filter by **Games • 4TU** or **Apps • 4TU** under **Browse → Source**. Romgi3Ds verifies SHA-256 when supplied.
 
 ## Using two screens
 
@@ -126,11 +134,11 @@ You can now [choose how the lower screen opens](#using-two-screens) without inte
 
 | Feature | How it works in 0.5.8 |
 | --- | --- |
-| [Nintendo Switch catalogs](upstream.md#nintendo-switch-catalogs) | Browse US, UK and homebrew metadata offline. The lists contain no game files or download links. |
+| [Nintendo Switch catalogs](upstream.md#nintendo-switch-catalogs) | Browse US, UK and homebrew metadata offline. In 0.5.8 these lists supplied metadata only. |
 | [ROMs folder](upstream.md#roms-folder-copies) | Select your internal or SD card folder once. New eligible downloads are copied into matching system folders. Your Library original stays in place. |
 | [SteamGridDB](docs/guide.md#steamgriddb-in-beta-058) | Opt in to title matching, release years and credited covers. |
 | [Get API keys](docs/guide.md#get-api-keys-in-beta-058) | Open the provider’s key page from the SteamGridDB or TorBox menu or keyboard. |
-| [App updates](docs/build.md#in-app-updates-in-beta-058) | Download the signed APK from [Releases](https://github.com/FateChopper/Romgi3DS/releases) and confirm the update in Android. Keep your existing installation. |
+| [App updates](docs/build.md#in-app-updates-in-beta-058) | Automatic and manual checks debuted in 0.5.8. See [updates after the rename](docs/guide.md#future-updates). |
 
 <details>
 <summary>Preview the Switch catalog and ROMs folder screens</summary>

@@ -399,7 +399,13 @@ impl View {
         let rows = m.window(
             self.first_row,
             m.cursor,
-            if role == Role::Hero { 1 } else { 5 },
+            if role == Role::Hero {
+                1
+            } else if m.route == Route::Game {
+                4
+            } else {
+                5
+            },
         );
         if !m.editing() {
             m.cursor = m.cursor.min(rows.total.saturating_sub(1))
@@ -990,6 +996,8 @@ impl View {
     }
     fn list(&mut self, p: &Painter, m: &Model, r: Rect, rows: &RowWindow, t: f32, slide: f32) {
         let (w, h) = (r.width(), r.height());
+        let switch_files = m.switch_file_screen();
+        let hide_inactive = switch_files || matches!(m.route, Route::Settings | Route::Transfer);
         let x = w / 2.;
         let width = (w - 80.).min(892.);
         let has_info = matches!(
@@ -1143,10 +1151,7 @@ impl View {
                 }
             }
             if row.action != Action::Nothing
-                || !matches!(
-                    m.route,
-                    Route::Updates | Route::ReviewCatalog | Route::Transfer | Route::Settings
-                )
+                || !(hide_inactive || matches!(m.route, Route::Updates | Route::ReviewCatalog))
             {
                 arrow(
                     p,
@@ -1213,6 +1218,8 @@ impl View {
             } else {
                 "Use a catalog you trust.".into()
             }
+        } else if m.route == Route::CatalogSources && switch_files {
+            "Matches use the title ID in each filename.".into()
         } else if m.route == Route::CatalogSources {
             "Status comes from the saved catalog.".into()
         } else if m.route == Route::ReviewCatalog {
@@ -1255,9 +1262,7 @@ impl View {
                 ),
             ),
         ] {
-            if matches!(m.route, Route::Settings | Route::Transfer)
-                && matches!(target, TapTarget::Row(_, Action::Nothing, _))
-            {
+            if hide_inactive && matches!(target, TapTarget::Row(_, Action::Nothing, _)) {
                 continue;
             }
             let q = box_at(x + sign * (width / 2. - 45.), h - 31., 106., 45.);
@@ -1440,6 +1445,128 @@ fn floating_tile(
         mesh.add_triangle(0, (i + 1) as u32, ((i + 1) % points.len() + 1) as u32);
     }
     p.add(mesh);
+}
+
+#[cfg(test)]
+mod focus_tests {
+    use super::*;
+    use crate::backend::{Link, Target, SWITCH_CATALOGS, SWITCH_HOMEBREW};
+
+    fn game(source: &str, slug: &str) -> Model {
+        let root = std::env::temp_dir().join(format!("romgi-focus-{}-{slug}", std::process::id()));
+        let mut m = Model::new(root);
+        m.backend.available = true;
+        m.backend.source = source.into();
+        m.game.slug = slug.into();
+        m.game.platform = "Nintendo Switch".into();
+        m.act(Action::Go(Route::Game));
+        m
+    }
+
+    fn assert_replacement_requires_redraw(
+        mut m: Model,
+        replace: impl FnOnce(&mut Model),
+        expected: Action,
+        destination: Route,
+    ) {
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let draw = |view: &mut View, m: &mut Model| {
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                let rect = Rect::from_min_size(Pos2::ZERO, vec2(900., 600.));
+                view.draw(ctx, m, Role::Solo, rect, 1.);
+            });
+        };
+        draw(&mut view, &mut m);
+        let before = m.rows()[m.cursor].action;
+        assert!(m.row_identity(before).is_none());
+        replace(&mut m);
+        assert_eq!(m.rows()[m.cursor].action, expected);
+        for key in [Key::Ok, Key::Submit] {
+            view.input(&mut m, &[key], 1., 1.);
+            assert_eq!(m.route, Route::Game);
+        }
+        draw(&mut view, &mut m);
+        view.input(&mut m, &[Key::Ok], 1., 1.1);
+        assert_eq!(m.route, destination);
+        let root = m.root.clone();
+        drop(m);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn switch_file_information_has_no_select_prompt() {
+        let mut m = game(SWITCH_CATALOGS[0].0, "0100ABCDEF124000");
+        m.folder_ready = true;
+        m.set_switch_files(Some(Ok(
+            vec!["Example [0100abcdef124000].xci".into()].into()
+        )));
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        for (index, actionable) in [(1, false), (2, false), (3, true)] {
+            m.cursor = index;
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                let rect = Rect::from_min_size(Pos2::ZERO, vec2(900., 600.));
+                view.draw(ctx, &mut m, Role::Solo, rect, 1.);
+            });
+            let select = view.hits.iter().any(|(rect, target)| {
+                rect.contains(pos2(815., 569.)) && matches!(target, TapTarget::Row(..))
+            });
+            assert_eq!(select, actionable, "row {index}");
+        }
+    }
+
+    #[test]
+    fn homebrew_download_replacing_metadata_requires_redraw() {
+        let mut m = game(SWITCH_HOMEBREW, "sample");
+        m.backend.details_busy = true;
+        m.cursor = 1;
+        assert_replacement_requires_redraw(
+            m,
+            |m| {
+                m.backend.details_busy = false;
+                // No URL: even an accepted selection cannot issue a request.
+                m.backend.links.push(Link {
+                    name: "Download sample.zip".into(),
+                    ..Link::default()
+                });
+            },
+            Action::Link(0),
+            Route::Downloads,
+        );
+    }
+
+    #[test]
+    fn switch_match_replacing_busy_torbox_shortcut_requires_redraw() {
+        let mut m = game(SWITCH_CATALOGS[0].0, "0100ABCDEF123000");
+        m.backend.account.connected = true;
+        m.backend.account.busy = true;
+        m.cursor = m
+            .rows()
+            .iter()
+            .position(|row| row.action == Action::Go(Route::TorBox))
+            .unwrap();
+        assert_replacement_requires_redraw(
+            m,
+            |m| {
+                let name = format!("Sample [{}].xci", m.game.slug);
+                m.backend.account.busy = false;
+                m.backend.account.files.push(Link {
+                    name: name.clone(),
+                    filename: name.clone(),
+                    size: 12,
+                    target: Some(Target::Cloud {
+                        torrent: 1,
+                        file: 2,
+                        remote_name: Some(name),
+                    }),
+                    ..Link::default()
+                });
+            },
+            Action::SwitchCloud(0),
+            Route::TorBoxReview,
+        );
+    }
 }
 
 #[cfg(test)]

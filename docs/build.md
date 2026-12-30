@@ -6,7 +6,7 @@ Run commands from the repository root. The source crate and native library retai
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
-**0.5.13:** The signed APK and matching checksum use the same production app ID and permanent signing certificate.
+**0.5.14 (Android version code 20) is under review.** The published signed beta remains 0.5.13 (code 19). The repository rename does not change the application ID or signing requirements. Physical AYN Thor behavior remains unverified.
 
 ## Host checks
 
@@ -49,7 +49,7 @@ The reviewed release passed 166 standard Rust tests, one explicit offline metada
 
 ### Switch and ROMs folder checks
 
-The offline tests cover the three [Switch imports](../upstream.md#nintendo-switch-catalogs), cancellation before download, catalog refresh, system aliases and the absence of downloadable files. Queue tests cover one copy at a time, restart recovery for the same folder and explicit retries. They also check that connecting a new folder leaves older games alone.
+The offline tests cover the three [Switch imports](../upstream.md#nintendo-switch-catalogs), cancellation before download, catalog refresh, system aliases and title ID matching. Regional lists contain no game downloads. Homebrew tests check ZIP links, source filters, legacy revision identifiers and SHA-256 verification on fresh and resumed transfers. Queue tests cover one copy at a time, restart recovery for the same folder and explicit retries. They also check that connecting a new folder leaves older games alone.
 
 To replay local metadata snapshots, put the TitleDB US and UK English files and the 4TU Switch catalog in one directory as `US.json`, `GB.json` and `HB.json`, respectively. The optional test reads these files locally, indexes each catalog and checks for download targets.
 
@@ -108,7 +108,7 @@ Check the certificate SHA-256 digest against the pin in [release.yml](../.github
 
 ## In-app updates in Beta 0.5.8
 
-> **After the repository rename** the updater in 0.5.8 through 0.5.13 still requests the old release feed. It rejects the redirect before it can check for updates. [Install newer releases manually](guide.md#future-updates). The following describes the original update flow.
+Versions 0.5.8 through 0.5.13 check the previous address and reject the redirect after the rename. [Install a newer signed APK manually](guide.md#future-updates) when available. The 0.5.14 source targets `FateChopper/Romgi3DS`.
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 

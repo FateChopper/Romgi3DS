@@ -1077,7 +1077,7 @@ dependencies = [
 
 [[package]]
 name = "romgi"
-version = "0.5.13"
+version = "0.5.14"
 dependencies = [
  "android-activity",
  "android_logger",
@@ -1092,6 +1092,7 @@ dependencies = [
  "libloading",
  "log",
  "ndk",
+ "ring",
  "rusqlite",
  "rustls",
  "serde",
