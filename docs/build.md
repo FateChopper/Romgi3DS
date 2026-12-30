@@ -49,7 +49,7 @@ The candidate adds targeted synthetic regressions. Display model tests reject a 
 
 ### Switch and ROMs folder checks
 
-The offline tests cover the three [Switch imports](../upstream.md#nintendo-switch-catalogs), cancellation before download, catalog refresh, system aliases and the absence of downloadable files. Queue tests cover one copy at a time, restart recovery for the same folder and explicit retries. They also check that connecting a new folder leaves older games alone.
+The offline tests cover the three [Switch imports](../upstream.md#nintendo-switch-catalogs), cancellation before download, catalog refresh, system aliases and title ID matching. Regional lists contain no game downloads. Homebrew tests check ZIP links, source filters, legacy revision identifiers and SHA-256 verification on fresh and resumed transfers. Queue tests cover one copy at a time, restart recovery for the same folder and explicit retries. They also check that connecting a new folder leaves older games alone.
 
 To replay local metadata snapshots, put the TitleDB US and UK English files and the 4TU Switch catalog in one directory as `US.json`, `GB.json` and `HB.json`, respectively. The optional test reads these files locally, indexes each catalog and checks for download targets.
 

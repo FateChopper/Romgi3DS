@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://fatechopper.github.io/romgi/">Interactive preview</a> &nbsp;·&nbsp;
   <a href="#get-started">Quick start</a> &nbsp;·&nbsp;
+  <a href="#nintendo-switch">Switch</a> &nbsp;·&nbsp;
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
@@ -39,6 +40,13 @@
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
 
 The app includes no games or emulator. Only download files you have permission to use. [Catalogs, storage and transfer recovery](upstream.md)
+
+## Nintendo Switch
+
+The [Switch catalog guide](docs/guide.md#nintendo-switch-catalogs) covers the new file matching and homebrew downloads in this source build. The published 0.5.12 APK has listings only.
+
+- **Switch games • US** and **Switch games • UK** match TitleDB listings to files in your selected Android ROMs folder or recent ready files in your TorBox account. Open **Browse → Source → Matched games** to see matches. TitleDB supplies no store downloads.
+- **Switch homebrew** offers individual ZIP downloads from ForTheUsers. If you already imported the list, activate it and choose **Catalog → Refresh catalog → Update catalog**. Use **Browse → Source** to filter games or apps.
 
 ## Using two screens
 

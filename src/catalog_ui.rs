@@ -110,6 +110,12 @@ impl Model {
 
     pub(super) fn filter_name(&self) -> &str {
         let b = &self.backend;
+        if b.matched_switch_only() {
+            return "Matched games";
+        }
+        if self.retail_switch() {
+            return "All games • Match my files";
+        }
         b.sources
             .iter()
             .find(|s| s.id == b.filter_id())
@@ -300,6 +306,16 @@ impl Model {
                     5,
                     Catalog(Filter(0)),
                 ));
+                if self.retail_switch() {
+                    rows.push(Row::new(
+                        "Matched games",
+                        "Only games found in your files",
+                        11,
+                        Action::MatchedSwitch,
+                    ));
+                    self.switch_file_rows(&mut rows, None);
+                    return rows;
+                }
                 for (i, s) in b.sources.iter().enumerate() {
                     let status = match s.status.as_str() {
                         "ok" => "OK",
@@ -333,14 +349,28 @@ impl Model {
                 if let Some((_, subtitle)) = switch_catalog(&c.target) {
                     // Enter on a non-actionable row so repeated A presses cannot
                     // start a large transfer before the user reads the review.
-                    rows.push(Row::new("Metadata only", subtitle, 11, Nothing));
+                    let homebrew = c.target == crate::backend::SWITCH_HOMEBREW;
+                    rows.push(Row::new(
+                        if homebrew {
+                            "Homebrew downloads"
+                        } else {
+                            "Switch game listings"
+                        },
+                        subtitle,
+                        11,
+                        Nothing,
+                    ));
                     rows.push(Row::new(
                         if b.available && b.source == c.target {
                             "Update catalog"
                         } else {
                             "Import catalog"
                         },
-                        "Download the list without game files",
+                        if homebrew {
+                            "Choose individual ZIPs in Browse"
+                        } else {
+                            "Match your own files by title ID"
+                        },
                         2,
                         Catalog(Install),
                     ));
@@ -601,6 +631,9 @@ mod tests {
             if !m.backend.busy
                 && !m.backend.loading
                 && !m.backend.details_busy
+                // The queue worker writes its initial snapshot independently.
+                // Wait for that write before a test can remove its directory.
+                && (m.backend.queue_loaded || m.backend.queue_error)
                 && m.catalog.preview.is_none()
             {
                 break;
@@ -646,7 +679,14 @@ mod tests {
             assert_eq!(m.catalog_heading(), name);
             assert!(m.catalog.preview.is_none() && m.catalog.summary.is_none());
             let review = m.rows();
-            assert_eq!(review[0].label, "Metadata only");
+            assert_eq!(
+                review[0].label,
+                if i == 2 {
+                    "Homebrew downloads"
+                } else {
+                    "Switch game listings"
+                }
+            );
             assert_eq!(review[0].hint, subtitle);
             assert!(subtitle.contains(if i == 2 { "16 MiB" } else { "100 MB" }));
             assert_eq!(review[1].label, "Import catalog");
@@ -703,8 +743,16 @@ mod tests {
                 .any(|r| r.action == Action::Catalog(CatalogAction::CheckSwitch(i))));
             m.input(Key::Back);
             m.act(Action::Go(Game));
-            assert_eq!(m.rows()[1].label, "Metadata only");
-            assert_eq!(m.rows()[1].action, Action::Go(Catalogs));
+            if i == 2 {
+                assert_eq!(m.rows()[1].label, "Refresh Switch homebrew");
+                assert_eq!(
+                    m.rows()[1].action,
+                    Action::Catalog(CatalogAction::CheckCurrent)
+                );
+            } else {
+                assert_eq!(m.rows()[1].label, "Metadata only");
+                assert_eq!(m.rows()[1].action, Action::Go(Catalogs));
+            }
             m.backend.source = lookalike;
             assert_eq!(m.rows()[1].label, "No compatible files");
             m.input(Key::Back);

@@ -4,7 +4,7 @@
 
 **Published beta 0.5.12** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/romgi/releases/download/v0.5.12/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/romgi/releases/tag/v0.5.12)
 
-[Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs-in-beta-058) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
+[Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
 The signed **0.5.12 beta** (Android version code 18) is available above.
 
@@ -47,11 +47,29 @@ When a newer release is available, choose **Download update**. If Android asks f
 
 Read the [catalog and storage guide](../upstream.md) for offline switching, updates, file limits and recovery.
 
-## Nintendo Switch catalogs in Beta 0.5.8
+<a id="nintendo-switch-catalogs-in-beta-058"></a>
 
-Open **Catalog** (or **Catalog → Saved catalogs** if you already have one). Choose **Switch games • US** or **Switch games • UK** for English TitleDB listings, about 100 MB each. **Switch homebrew** lists community apps from ForTheUsers (4TU).
+## Nintendo Switch catalogs
 
-Review **Metadata only**, then choose **Import catalog** to download the list. All three lists support offline search and favorites. They contain no game files, homebrew packages or download links. See [Switch sources and licenses](../upstream.md#nintendo-switch-catalogs).
+Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalog. Choose a list, review it and select **Import catalog**. Search and favorites work offline after import. Betas 0.5.8 through 0.5.12 offered listings only. The steps below apply to the new source build.
+
+### Find your Switch games
+
+1. Import **Switch games • US** or **Switch games • UK**. These English TitleDB lists are about 100 MB each. They provide game information without store downloads.
+2. Completed Switch files in **Library** are matched automatically. Open **Browse → Source** to check either or both additional locations.
+   - **Scan ROMs folder** checks filenames in the folder you granted through **Settings → Choose ROMs folder** and its immediate Switch subfolders, including `Nintendo Switch`, `Switch`, `NX` and `NSW`. The scan does not open or extract games.
+   - **Check my TorBox files** looks at recent ready files in [your connected account](#connect-torbox). Review a matched file’s name and size before confirming a transfer.
+3. Use **Browse → Source → Matched games** to narrow the list. Choose **All sources** to see the full regional list again.
+
+**Missing a match?** The filename needs the exact 16-digit hexadecimal base title ID as a separate token, for example `Example [0100ABCDEF123000].nsp`. Supported extensions are `.nsp`, `.nsz`, `.xci` and `.xcz`. A game name alone, an update or DLC ID, or a ZIP containing the game will not match.
+
+### Download Switch homebrew
+
+1. Import **Switch homebrew**. If you have an older copy, activate it and choose **Catalog → Refresh catalog → Update catalog** to get the ZIP links.
+2. Open **Browse → Source** and choose **Games • 4TU** or **Apps • 4TU**. Open a title and select its **Download** row to queue that ZIP. No TorBox account is required.
+3. Check progress in **Downloads**. When ForTheUsers supplies a SHA-256 checksum, Romgi3Ds verifies it before marking the transfer complete. Use **Library → File details → Save to Downloads** to export the intact ZIP. Romgi3Ds does not install it.
+
+[Switch sources and licenses](../upstream.md#nintendo-switch-catalogs)
 
 ## Copy downloads to a ROMs folder in Beta 0.5.8
 

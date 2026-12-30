@@ -28,17 +28,24 @@ The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old a
 
 ## Nintendo Switch catalogs
 
-Open **Catalog** on a fresh install or **Catalog → Saved catalogs** with a catalog active. Each list is a separate saved catalog. Opening the **Metadata only** review makes no request to the source. Choose **Import catalog** to start, or **Cancel** to keep the current catalog.
+Open **Catalog** on a fresh install or **Catalog → Saved catalogs** with a catalog active. Each list is a separate saved catalog. Opening its review makes no request to the source. Choose **Import catalog** to fetch the list, or **Cancel** to keep the current catalog. No game files transfer during import.
 
-| List | What it contains | Download |
+| List | What it contains | Catalog download |
 | --- | --- | --- |
 | **Switch games • US** | US English titles from TitleDB | About 100 MB |
 | **Switch games • UK** | UK English titles from TitleDB | About 100 MB |
-| **Switch homebrew** | Community app names from [ForTheUsers (4TU)](https://fortheusers.org/) | Up to 16 MiB |
+| **Switch homebrew** | Community games and apps from [ForTheUsers (4TU)](https://fortheusers.org/) | Up to 16 MiB |
 
 Romgi3Ds filters the MIT-licensed data from [blawar/titledb](https://github.com/blawar/titledb) for original Switch base titles, skipping updates, DLC, marked demos and Switch 2 entries. Each regional feed has a 128 MiB limit. For homebrew, Romgi3Ds extracts package IDs and titles from the [4TU Switch catalog](https://switch.cdn.fortheusers.org/repo.json) and indexes them locally. This adapted metadata is credited to ForTheUsers under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-All three imports provide **metadata only**. They supply no game or app downloads. After import, choose **Browse Nintendo Switch**, use **X** to search and press **Y** in title details to save a favorite. Search and favorites work offline. To refresh the active list, choose **Catalog → Refresh catalog → Update catalog**. Allow space for both database copies and indexes while updating.
+After import, choose **Browse Nintendo Switch**, use **X** to search and press **Y** in title details to save a favorite. Search and favorites work offline. To refresh the active list, choose **Catalog → Refresh catalog → Update catalog**. Allow space for both database copies and indexes while updating.
+
+Betas 0.5.8 through 0.5.12 provided listings only. This source build adds [file matching and homebrew downloads](docs/guide.md#nintendo-switch-catalogs).
+
+- **Regional lists.** TitleDB provides listings and artwork, with no store downloads. Open **Browse → Source** and choose **Scan ROMs folder** or **Check my TorBox files**. **Matched games** filters the active list by the exact base title ID in a filename such as `Example [0100ABCDEF123000].xci`. The ID must be a separate 16-digit hexadecimal token. Supported files end in `.nsp`, `.nsz`, `.xci` or `.xcz`.
+- **Local matches.** The scan checks names in the [selected Android ROMs folder](#roms-folder-copies) and its immediate Switch subfolders, including `Nintendo Switch`, `Switch`, `NX` and `NSW`. It does not read game contents or unpack archives. If a folder is too large, narrow the selection. The scan limits are 16 Switch subfolders, 32,768 directory entries and 4,096 eligible files.
+- **TorBox matches.** The optional check compares names from recent ready [My files](#torbox-transfers) entries in your account. Selecting a match opens a review before download.
+- **Homebrew.** Refresh an older **Switch homebrew** list to get package links. Choose **Games • 4TU** or **Apps • 4TU** under **Browse → Source**. Each available package downloads directly from 4TU as a ZIP. When 4TU supplies SHA-256, Romgi3Ds checks the downloaded ZIP against it. Archives remain intact in Library.
 
 ## Find a source
 
@@ -73,7 +80,7 @@ The app encrypts the saved API key in private storage using Android Keystore. It
 
 Each new **My files** selection records the exact final component of the remote filename, including punctuation, alongside the torrent and file IDs. For example, `sample!.zip` and `sample?.zip` can both save as `sample.zip`. Romgi3Ds checks the original name before requesting a link on the first attempt and each retry. A change to that name blocks the transfer even if the local name, IDs and size still match.
 
-**Planned 0.5.13 (under review):** If a ready account file changes size but retains the same IDs and original name, refreshing the list and explicitly reviewing and confirming the new size can start a distinct private job without removing the old partial, validator or completed file. The old job cannot retry against the different size. Exact duplicates are still blocked; direct and catalog duplicate rules are unchanged.
+**Planned 0.5.13 (under review):** If a ready account file changes size but retains the same IDs and original name, refreshing the list and explicitly reviewing and confirming the new size can start a distinct private job without removing the old partial, validator or completed file. The old job cannot retry against the different size. Exact duplicates are still blocked. Homebrew packages with a different SHA-256 or legacy revision are treated as new versions.
 
 **Exception to normal queue recovery below.** Incomplete **My files** jobs saved before 0.5.12 lack this original name. They keep their partial bytes and resume validator, but cannot requeue or resume. [Refresh and select again](docs/guide.md#older-my-files-downloads) to start a separate download from zero. Completed Library files, catalog packs and direct downloads are unaffected.
 

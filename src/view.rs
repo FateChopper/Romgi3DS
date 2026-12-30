@@ -1443,6 +1443,106 @@ fn floating_tile(
 }
 
 #[cfg(test)]
+mod focus_tests {
+    use super::*;
+    use crate::backend::{Link, Target, SWITCH_CATALOGS, SWITCH_HOMEBREW};
+
+    fn game(source: &str, slug: &str) -> Model {
+        let root = std::env::temp_dir().join(format!("romgi-focus-{}-{slug}", std::process::id()));
+        let mut m = Model::new(root);
+        m.backend.available = true;
+        m.backend.source = source.into();
+        m.game.slug = slug.into();
+        m.game.platform = "Nintendo Switch".into();
+        m.act(Action::Go(Route::Game));
+        m
+    }
+
+    fn assert_replacement_requires_redraw(
+        mut m: Model,
+        replace: impl FnOnce(&mut Model),
+        expected: Action,
+        destination: Route,
+    ) {
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let draw = |view: &mut View, m: &mut Model| {
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                let rect = Rect::from_min_size(Pos2::ZERO, vec2(900., 600.));
+                view.draw(ctx, m, Role::Solo, rect, 1.);
+            });
+        };
+        draw(&mut view, &mut m);
+        let before = m.rows()[m.cursor].action;
+        assert!(m.row_identity(before).is_none());
+        replace(&mut m);
+        assert_eq!(m.rows()[m.cursor].action, expected);
+        for key in [Key::Ok, Key::Submit] {
+            view.input(&mut m, &[key], 1., 1.);
+            assert_eq!(m.route, Route::Game);
+        }
+        draw(&mut view, &mut m);
+        view.input(&mut m, &[Key::Ok], 1., 1.1);
+        assert_eq!(m.route, destination);
+        let root = m.root.clone();
+        drop(m);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn homebrew_download_replacing_metadata_requires_redraw() {
+        let mut m = game(SWITCH_HOMEBREW, "sample");
+        m.backend.details_busy = true;
+        m.cursor = 1;
+        assert_replacement_requires_redraw(
+            m,
+            |m| {
+                m.backend.details_busy = false;
+                // No URL: even an accepted selection cannot issue a request.
+                m.backend.links.push(Link {
+                    name: "Download sample.zip".into(),
+                    ..Link::default()
+                });
+            },
+            Action::Link(0),
+            Route::Downloads,
+        );
+    }
+
+    #[test]
+    fn switch_match_replacing_busy_torbox_shortcut_requires_redraw() {
+        let mut m = game(SWITCH_CATALOGS[0].0, "0100ABCDEF123000");
+        m.backend.account.connected = true;
+        m.backend.account.busy = true;
+        m.cursor = m
+            .rows()
+            .iter()
+            .position(|row| row.action == Action::Go(Route::TorBox))
+            .unwrap();
+        assert_replacement_requires_redraw(
+            m,
+            |m| {
+                let name = format!("Sample [{}].xci", m.game.slug);
+                m.backend.account.busy = false;
+                m.backend.account.files.push(Link {
+                    name: name.clone(),
+                    filename: name.clone(),
+                    size: 12,
+                    target: Some(Target::Cloud {
+                        torrent: 1,
+                        file: 2,
+                        remote_name: Some(name),
+                    }),
+                    ..Link::default()
+                });
+            },
+            Action::SwitchCloud(0),
+            Route::TorBoxReview,
+        );
+    }
+}
+
+#[cfg(test)]
 mod scrollbar_tests {
     use super::scrollbar_index;
 

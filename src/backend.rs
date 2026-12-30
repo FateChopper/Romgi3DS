@@ -20,6 +20,7 @@ mod catalog;
 
 // Built-in feeds are identified by their exact canonical URL. Other addresses
 // continue through the existing v4 database or manifest importer.
+pub(crate) const SWITCH_HOMEBREW: &str = "https://switch.cdn.fortheusers.org/repo.json";
 pub(crate) const SWITCH_CATALOGS: [(&str, &str, &str); 3] = [
     (
         "https://raw.githubusercontent.com/blawar/titledb/master/US.en.json",
@@ -32,11 +33,46 @@ pub(crate) const SWITCH_CATALOGS: [(&str, &str, &str); 3] = [
         "TitleDB • UK English • About 100 MB",
     ),
     (
-        "https://switch.cdn.fortheusers.org/repo.json",
+        SWITCH_HOMEBREW,
         "Switch homebrew",
-        "4TU • Community apps • Up to 16 MiB",
+        "4TU • Games and apps • Up to 16 MiB",
     ),
 ];
+pub(crate) fn switch_base_id(id: &str) -> bool {
+    id.len() == 16
+        && id.starts_with("01")
+        && id.ends_with("000")
+        && id.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+// A filename is only a hint of ownership. Never guess from a title, use a
+// directory name, or interpret a second ID as the base game for a bundle.
+pub(crate) fn switch_file_id(name: &str) -> Option<&str> {
+    let (stem, ext) = name.rsplit_once('.')?;
+    if stem.contains(['/', '\\'])
+        || !["nsp", "nsz", "xci", "xcz"]
+            .iter()
+            .any(|e| ext.eq_ignore_ascii_case(e))
+    {
+        return None;
+    }
+    let mut ids = stem
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| s.len() == 16 && s.bytes().all(|b| b.is_ascii_hexdigit()));
+    let id = ids.next()?;
+    (switch_base_id(id) && ids.next().is_none()).then_some(id)
+}
+
+pub(crate) fn switch_cloud_id(link: &Link) -> Option<&str> {
+    match &link.target {
+        Some(Target::Cloud {
+            remote_name: Some(name),
+            ..
+        }) if *name == link.name => switch_file_id(name),
+        _ => None,
+    }
+}
+
 mod torbox;
 pub(crate) use account::Account;
 type Keys = Arc<std::sync::RwLock<Option<String>>>;
@@ -57,6 +93,7 @@ pub(crate) enum Target {
     },
 }
 mod queue;
+pub(crate) use catalog::raw_slug;
 pub use catalog::{belongs_to, preview, Manifest, SourceInfo};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,6 +107,8 @@ pub struct Game {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<Target>,
     pub name: String,
@@ -133,6 +172,7 @@ pub struct Backend {
     pub catalog_error: bool,
     pub jobs: Vec<Job>,
     pub(crate) completed: Vec<usize>,
+    pub(crate) switch_library: std::collections::BTreeMap<String, Vec<usize>>,
     pub(crate) queue_loaded: bool,
     pub(crate) queue_error: bool,
     cancel_request: u64,
@@ -159,6 +199,7 @@ struct Query {
     platform: String,
     region: String,
     provider: String,
+    switch_files: Option<String>,
     offset: usize,
     limit: usize,
 }
@@ -255,6 +296,7 @@ impl Backend {
             catalog_error: false,
             jobs: Vec::new(),
             completed: Vec::new(),
+            switch_library: Default::default(),
             queue_loaded: false,
             queue_error: false,
             cancel_request: 0,
@@ -272,6 +314,7 @@ impl Backend {
                 platform: String::new(),
                 region: String::new(),
                 provider: String::new(),
+                switch_files: None,
                 offset: 0,
                 limit: 24,
             },
@@ -288,13 +331,28 @@ impl Backend {
     // update byte counts in place and cannot invalidate the completed index.
     pub(crate) fn index_library(&mut self) {
         self.completed.clear();
-        self.completed.extend(
-            self.jobs
-                .iter()
-                .enumerate()
-                .rev()
-                .filter_map(|(i, job)| (job.state == State::Complete).then_some(i)),
-        );
+        self.switch_library.clear();
+        for (i, job) in self.jobs.iter().enumerate().rev() {
+            if job.state != State::Complete {
+                continue;
+            }
+            self.completed.push(i);
+            let id = match &job.link.target {
+                Some(Target::Cloud {
+                    remote_name: Some(_),
+                    ..
+                }) => switch_cloud_id(&job.link),
+                // Completed legacy jobs have only their verified local leaf.
+                // This is an offline match, never a remote transfer identity.
+                _ => switch_file_id(&job.link.filename),
+            };
+            if let Some(id) = id {
+                self.switch_library
+                    .entry(id.to_ascii_uppercase())
+                    .or_default()
+                    .push(i);
+            }
+        }
     }
 
     pub fn poll(&mut self) {
@@ -314,6 +372,7 @@ impl Backend {
                                 self.query.platform.clear();
                                 self.query.region.clear();
                                 self.query.text.clear();
+                                self.query.switch_files = None;
                             }
                             if switched || !data.sources.iter().any(|s| s.id == self.query.provider)
                             {
@@ -446,6 +505,31 @@ impl Backend {
     }
 
     pub fn filter_source(&mut self, provider: String) {
+        self.set_filter(provider, None);
+    }
+
+    pub(crate) fn filter_switch_files<'a>(&mut self, local: impl Iterator<Item = &'a str>) {
+        let mut ids: Vec<_> = local.collect();
+        ids.extend(self.switch_library.keys().map(String::as_str));
+        let cloud: Vec<_> = self
+            .account
+            .files
+            .iter()
+            .filter(|_| self.account.connected && !self.account.busy)
+            .filter_map(switch_cloud_id)
+            .map(str::to_ascii_uppercase)
+            .collect();
+        ids.extend(cloud.iter().map(String::as_str));
+        let json = serde_json::to_string(&ids).unwrap();
+        self.set_filter(String::new(), Some(json));
+    }
+
+    pub(crate) fn matched_switch_only(&self) -> bool {
+        self.query.switch_files.is_some()
+    }
+
+    fn set_filter(&mut self, provider: String, files: Option<String>) {
+        self.query.switch_files = files;
         self.selection += 1;
         self.details_busy = false;
         self.links.clear();
@@ -473,6 +557,7 @@ impl Backend {
             platform,
             region,
             provider: std::mem::take(&mut self.query.provider),
+            switch_files: self.query.switch_files.take(),
             offset: offset.min(i32::MAX as usize),
             limit: limit.clamp(1, 200),
         };

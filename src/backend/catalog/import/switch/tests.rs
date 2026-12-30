@@ -38,6 +38,7 @@ fn switch_regions_import_only_original_base_titles_and_never_file_urls() {
         assert_eq!((source.entries, source.links), (Some(1), Some(0)));
         let hits = db
             .page(&Query {
+                switch_files: None,
                 offset: 0,
                 limit: 10,
                 text: "riv".into(),
@@ -88,8 +89,8 @@ fn switch_homebrew_reopens_offline_with_no_download_targets() {
     let (db, meta) = Registry::initial(&dir.0).unwrap();
     assert_eq!(meta.regions, ["World"]);
     assert_eq!(meta.total, 2);
-    assert_eq!(meta.sources[0].id, "4tu");
-    assert!(db.links("sky", "4tu").unwrap().is_empty());
+    assert_eq!(meta.sources[0].id, "4tu-apps");
+    assert!(db.links("sky", "4tu-apps").unwrap().is_empty());
     assert_eq!(
         db.conn
             .query_row("SELECT title FROM entries WHERE slug='demo'", [], |r| {
@@ -129,19 +130,180 @@ fn switch_snapshot_replay() {
         index(&path).unwrap();
         let (db, meta) = Registry::initial(&dir.0).unwrap();
         assert!(meta.total > 100);
-        assert_eq!(meta.sources[0].entries, Some(meta.total as u64));
-        let bad: usize = db
+        let mut titles = 0;
+        let mut downloads = 0;
+        for source in &meta.sources {
+            titles += source.entries.unwrap();
+            let count = source.links.unwrap();
+            if name == "HB" {
+                assert!(matches!(source.id.as_str(), "4tu-apps" | "4tu-games"));
+            } else {
+                assert_eq!(count, 0);
+            }
+            downloads += count;
+        }
+        assert_eq!(titles, meta.total as u64);
+        // Check the whole snapshot without opening a network connection. A
+        // bare-name fixture may legitimately have no published packages.
+        let (files, bad): (u64, u64) = db
             .conn
             .query_row(
-                "SELECT COUNT(*) FROM links WHERE url IS NOT NULL OR torrent_infohash IS NOT NULL",
+                "SELECT count(url), count(*) FILTER (WHERE torrent_infohash IS NOT NULL OR
+                 (url IS NOT NULL AND (
+                    source_id NOT IN ('4tu-apps','4tu-games') OR
+                    type IS NOT 'download' OR format IS NOT 'zip' OR
+                    filename IS NOT (entry || '.zip') OR
+                    url IS NOT ('https://switch.cdn.fortheusers.org/zips/' || filename ||
+                        CASE WHEN romgi_sha256 IS NULL THEN '?v=' || substr(url,-32) ELSE '' END) OR
+                    (romgi_sha256 IS NULL AND substr(url,-32) GLOB '*[^0-9a-f]*')
+                 ))) FROM links",
                 [],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .unwrap();
+        assert_eq!(files, downloads);
         assert_eq!(bad, 0);
         println!(
-            "{name} snapshot: {len} bytes, {} titles, {bad} downloadable links",
+            "{name} snapshot: {len} bytes, {} titles, {downloads} downloadable links",
             meta.total
         );
     }
+}
+
+#[test]
+fn switch_homebrew_games_open_offline_with_their_own_downloads() {
+    // 4TU's documented schema, with a synthetic ZIP checksum and rounded KiB.
+    let input = br#"{"packages":[
+        {"name":"2048","title":"2048","category":"game","filesize":892,"version":"1.2.0",
+         "sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+         "url":"https://example.org/landing","binary":"/switch/2048.nro"},
+        {"name":"tool","title":"Tool","category":"tool","md5":"00000000000000000000000000000000"},
+        {"name":"2048","title":"Duplicate","category":"tool"},
+        {"name":"unsafe/../id","title":"Bad","category":"game","md5":"00000000000000000000000000000000"}
+    ]}"#;
+    let (dir, path) = fixture(2, input, None).unwrap();
+    index(&path).unwrap();
+    let (db, meta) = Registry::initial(&dir.0).unwrap();
+    let games = db
+        .page(&Query {
+            switch_files: None,
+            platform: "Nintendo Switch".into(),
+            provider: "4tu-games".into(),
+            region: "World".into(),
+            limit: 16,
+            offset: 0,
+            text: String::new(),
+        })
+        .unwrap();
+    assert_eq!(games.len(), 1);
+    assert_eq!(
+        games[0].art,
+        "https://switch.cdn.fortheusers.org/packages/2048/icon.png"
+    );
+    let links = db.links(&games[0].slug, "4tu-games").unwrap();
+    assert_eq!(links.len(), 1);
+    assert_eq!(
+        links[0].url,
+        "https://switch.cdn.fortheusers.org/zips/2048.zip"
+    );
+    assert_eq!(links[0].filename, "2048.zip");
+    assert_eq!(links[0].size, 0);
+    assert!(links[0].target.is_none());
+    assert_eq!(
+        links[0].sha256.as_deref(),
+        Some("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    );
+    assert_eq!(db.links("2048", "").unwrap(), links);
+    assert!(db.links("2048", "4tu-apps").unwrap().is_empty());
+    assert!(db.links("unsafe/../id", "").unwrap().is_empty());
+    // The old "4tu" filter included games and apps. It must retire when
+    // this same slot is refreshed, so users see both new sources.
+    assert!(!meta.sources.iter().any(|source| source.id == "4tu"));
+    let games_source = meta.sources.iter().find(|s| s.id == "4tu-games").unwrap();
+    assert_eq!(
+        (games_source.entries, games_source.links),
+        (Some(1), Some(1))
+    );
+    assert_eq!(
+        db.links("tool", "4tu-apps").unwrap()[0].filename,
+        "tool.zip"
+    );
+}
+
+#[test]
+fn switch_homebrew_rejects_bad_ids_and_never_downgrades_a_bad_checksum() {
+    let md5 = "ab".repeat(16);
+    let mut packages = vec![
+        serde_json::json!({"name":"bad-sha","sha256":"0".repeat(63), "md5":md5}),
+        serde_json::json!({"name":"nonhex","sha256":"G".repeat(64), "md5":md5}),
+        serde_json::json!({"name":"bad-md5","md5":"g".repeat(32)}),
+        serde_json::json!({"name":"bare","url":"https://example.org/stale.zip"}),
+        serde_json::json!({"name":"bare","md5":md5,"category":"game"}),
+        serde_json::json!({"name":"ok-1.0_test","title":"First","md5":md5,
+            "url":"https://example.org/untrusted.zip","binary":"../../other.nro",
+            "iconUrl":"https://example.org/untrusted.png"}),
+        serde_json::json!({"name":"ok-1.0_test","title":"Second","category":"game","sha256":"ab".repeat(32)}),
+    ];
+    for bad in [
+        "../bad",
+        "ab..cd",
+        "/path",
+        "a/b",
+        "a\\b",
+        "id#url",
+        "id?q",
+        "id%2fother",
+        "abc\n",
+        ".hidden",
+        "https://example.org",
+        &"a".repeat(161),
+    ] {
+        packages.push(serde_json::json!({"name":bad,"md5":md5}));
+    }
+    let input = serde_json::to_vec(&serde_json::json!({"packages":packages})).unwrap();
+    let (dir, path) = fixture(2, &input, None).unwrap();
+    index(&path).unwrap();
+    let (db, meta) = Registry::initial(&dir.0).unwrap();
+    assert_eq!(meta.total, 5);
+    assert_eq!(meta.sources.len(), 1);
+    assert_eq!(meta.sources[0].links, Some(1));
+    for slug in ["bad-sha", "nonhex", "bad-md5", "bare"] {
+        assert!(db.links(slug, "").unwrap().is_empty());
+    }
+    let links = db.links("ok-1.0_test", "").unwrap();
+    assert_eq!(links.len(), 1);
+    assert_eq!(
+        links[0].url,
+        format!("https://switch.cdn.fortheusers.org/zips/ok-1.0_test.zip?v={md5}")
+    );
+    assert!(links[0].sha256.is_none());
+}
+
+#[test]
+fn retail_switch_lists_use_only_recognized_storefront_images() {
+    let icon = format!(
+        "https://img-eshop.cdn.nintendo.net/i/{}.jpg",
+        "ab".repeat(32)
+    );
+    let input = serde_json::json!({
+        "a":{"id":"0100ABC123450000","name":"Lake","iconUrl":icon},
+        "b":{"id":"0100ABC123452000","name":"Sun","iconUrl":format!("{icon}?secret=value")},
+        "c":{"id":"0100ABC123453000","name":"Valley","iconUrl":icon.replace(".net/",".net.example.org/")}
+    }).to_string();
+    let (_dir, path) = fixture(0, input.as_bytes(), None).unwrap();
+    let (db, _) = Catalog::open(&path, SWITCH_CATALOGS[0].0.into()).unwrap();
+    let page = db
+        .page(&Query {
+            switch_files: None,
+            platform: "Nintendo Switch".into(),
+            provider: String::new(),
+            region: "US".into(),
+            text: String::new(),
+            offset: 0,
+            limit: 16,
+        })
+        .unwrap();
+    assert_eq!(page[0].art, icon);
+    assert!(page[1].art.is_empty() && page[2].art.is_empty());
+    assert!(db.links(&page[0].slug, "").unwrap().is_empty());
 }

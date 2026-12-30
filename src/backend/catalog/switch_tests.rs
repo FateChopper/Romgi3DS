@@ -40,6 +40,7 @@ fn filter(platform: &str) -> Query {
         text: String::new(),
         region: String::new(),
         provider: String::new(),
+        switch_files: None,
         offset: 0,
         limit: 16,
     }
@@ -107,4 +108,27 @@ fn switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases() {
     assert_eq!(games[0].platform, "nSw");
     assert_eq!(games[0].slug, saved);
     assert_eq!(reopened.links(&saved, "live").unwrap()[0].filename, "a.zip");
+}
+
+#[test]
+fn switch_file_filter_limits_whole_search_before_paging() {
+    for fts in [true, false] {
+        let dir = Folder::new();
+        mixed(&dir.0.join("catalog.db"), fts);
+        let (db, _) = Registry::initial(&dir.0).unwrap();
+        let mut q = filter(SWITCH);
+        q.text = "Lake".into();
+        q.limit = 1;
+        q.switch_files = Some(r#"["c","f","h"]"#.into());
+        let first = db.page(&q).unwrap();
+        assert_eq!(
+            first.iter().map(|g| g.slug.as_str()).collect::<Vec<_>>(),
+            ["f", "c"]
+        );
+        q.offset = 1;
+        assert_eq!(db.page(&q).unwrap()[0].slug, "c");
+        q.offset = 0;
+        q.switch_files = Some("[]".into());
+        assert!(db.page(&q).unwrap().is_empty());
+    }
 }

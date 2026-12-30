@@ -25,6 +25,7 @@ import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -334,6 +335,23 @@ public final class RomFolders {
             return ALIASES.getOrDefault(key, "");
         }
 
+        static boolean scanFolder(boolean atRoot, String name) {
+            return atRoot && group("switch").equals(group(key(name)));
+        }
+
+        static boolean switchFile(String name) {
+            if (name == null || name.length() <= 4 || name.length() > 255 || name.startsWith(".")
+                    || !name.equals(name.trim()) || name.contains("/") || name.contains("\\")
+                    || name.contains(":") || name.contains("..")) return false;
+            String suffix = name.substring(name.length() - 4).toLowerCase(Locale.ROOT);
+            if (!suffix.equals(".nsp") && !suffix.equals(".nsz")
+                    && !suffix.equals(".xci") && !suffix.equals(".xcz")) return false;
+            return name.codePoints().noneMatch(c -> Character.isISOControl(c)
+                    || Character.getType(c) == Character.FORMAT
+                    || Character.getType(c) == Character.SURROGATE
+                    || c == 0x2028 || c == 0x2029);
+        }
+
         // Prefer a single exact folder. Never pick an arbitrary alias from a tie.
         static final class Match {
             final String exact;
@@ -369,7 +387,18 @@ public final class RomFolders {
                     && new Match("switch", true).take("Nintendo Switch")
                     && new Match("NX", true).take("Nintendo-Switch")
                     && new Match("nsw", true).take("Switch")
-                    && group(key("NSW")).startsWith("switch ");
+                    && group(key("NSW")).startsWith("switch ")
+                    && scanFolder(true, "Switch") && scanFolder(true, "Nintendo Switch")
+                    && scanFolder(true, "NX") && scanFolder(true, "NSW")
+                    && !scanFolder(true, "NES") && !scanFolder(false, "Switch")
+                    && !scanFolder(true, "../Switch")
+                    && switchFile("Game [0100abcdef123000].NSP") && switchFile("Game.nsz")
+                    && switchFile("Game.xci") && switchFile("遊び.XcZ")
+                    && !switchFile(".nsp") && !switchFile(".hidden.xci")
+                    && !switchFile("Game.nsp.zip") && !switchFile("Homebrew.nro")
+                    && !switchFile("../Game.xci") && !switchFile("folder\\game.nsp")
+                    && !switchFile("folder:game.nsp") && !switchFile("game..nsp")
+                    && !switchFile("Game\nbad.xcz") && !switchFile("Game\u202e.nsz");
         }
     }
 
@@ -413,6 +442,54 @@ public final class RomFolders {
         if (target != selected) throw new IOException();
     }
 
+    private static void checkListing(Cursor cursor) throws IOException {
+        if (cursor == null || cursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING)
+                || cursor.getExtras().containsKey(DocumentsContract.EXTRA_ERROR)) throw new IOException();
+    }
+
+    // Called by the Rust scan worker. Only display names cross JNI. Rules.switchFile
+    // rejects line breaks, so each returned line is exactly one complete filename.
+    public static String scanSwitch(Context context, long selectionId) {
+        Target target = selected;
+        if (target == null || target.id != selectionId) return "error|Folder selection changed";
+        try {
+            ContentResolver resolver = context.getApplicationContext().getContentResolver();
+            if (!granted(resolver, target.tree)) return LOST;
+            ArrayList<Uri> folders = new ArrayList<>();
+            folders.add(root(target.tree));
+            int entries = 0, files = 0;
+            StringBuilder names = new StringBuilder("ok|");
+            for (int i = 0; i < folders.size(); i++) {
+                active(target);
+                Uri parent = folders.get(i);
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(
+                        target.tree, DocumentsContract.getDocumentId(parent));
+                try (Cursor cursor = resolver.query(children, COLUMNS, null, null, null)) {
+                    checkListing(cursor);
+                    while (cursor.moveToNext()) {
+                        active(target);
+                        if (++entries > 32768) return "error|Over 32,768 entries. Choose a smaller folder.";
+                        String name = cursor.getString(1);
+                        if (Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
+                            if (Rules.scanFolder(i == 0, name)) {
+                                if (folders.size() > 16) return "error|Over 16 Switch folders. Narrow the selection.";
+                                folders.add(new Entry(parent, cursor).uri);
+                            }
+                        } else if ((cursor.getInt(3) & (Document.FLAG_VIRTUAL_DOCUMENT
+                                | Document.FLAG_PARTIAL)) == 0 && Rules.switchFile(name)) {
+                            if (++files > 4096) return "error|Over 4,096 Switch files. Choose a smaller folder.";
+                            names.append(name).append('\n');
+                        }
+                    }
+                }
+            }
+            active(target);
+            return names.toString();
+        } catch (Exception e) {
+            return "error|Could not scan. Check folder access.";
+        }
+    }
+
     private static Entry find(ContentResolver resolver, Target target, Uri parent, String name,
                               boolean folder) throws IOException {
         active(target);
@@ -421,8 +498,7 @@ public final class RomFolders {
         Rules.Match match = new Rules.Match(name, folder);
         Entry result = null;
         try (Cursor cursor = resolver.query(children, COLUMNS, null, null, null)) {
-            if (cursor == null || cursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING)
-                    || cursor.getExtras().containsKey(DocumentsContract.EXTRA_ERROR)) throw new IOException();
+            checkListing(cursor);
             while (cursor.moveToNext()) {
                 active(target);
                 String candidate = cursor.getString(1);

@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 mod catalog_ui;
 #[path = "grid_ui.rs"]
 mod grid_ui;
+#[path = "switch_ui.rs"]
+mod switch_ui;
 use grid_ui::GridUi;
+pub(crate) use switch_ui::SwitchFiles;
 #[path = "torbox_ui.rs"]
 mod torbox_ui;
 #[path = "update_ui.rs"]
@@ -137,6 +140,10 @@ pub enum Action {
     Edit,
     Catalog(CatalogAction),
     Cloud(TorBoxAction),
+    ScanSwitch,
+    CheckSwitchFiles,
+    MatchedSwitch,
+    SwitchCloud(usize),
     Open(usize),
     Link(usize),
     Job(u64),
@@ -263,6 +270,9 @@ pub struct Model {
     pub(crate) folder_busy: bool,
     pub(crate) folder_ready: bool,
     pub(crate) folder_status: String,
+    pub(crate) scan_switch_folder: bool,
+    pub(crate) scanning_switch: bool,
+    switch_files: Option<Result<SwitchFiles, String>>,
 }
 impl Model {
     pub fn new(root: PathBuf) -> Self {
@@ -314,12 +324,23 @@ impl Model {
             folder_busy: false,
             folder_ready: false,
             folder_status: "Choose your ROMs folder".into(),
+            scan_switch_folder: false,
+            scanning_switch: false,
+            switch_files: None,
         }
     }
     pub fn poll(&mut self) {
         let revision = self.backend.catalog_revision;
         let slot = self.backend.slot;
+        let checking = self.backend.account.busy;
+        let saved = self.backend.switch_library.len();
         self.backend.poll();
+        if self.backend.matched_switch_only()
+            && ((checking && !self.backend.account.busy)
+                || saved != self.backend.switch_library.len())
+        {
+            self.apply_switch_filter();
+        }
         self.poll_catalog(revision, slot);
         self.grid
             .poll((self.route == Route::Game).then_some(self.game.title.as_str()));
@@ -445,7 +466,7 @@ impl Model {
                 .and_then(|i| b.sources.get(i))
                 .map(|source| &source.id),
             Link(i) => return b.links.get(i).cloned().map(RowIdentity::Link),
-            Cloud(TorBoxAction::Select(i)) => {
+            SwitchCloud(i) | Cloud(TorBoxAction::Select(i)) => {
                 return b.account.files.get(i).cloned().map(RowIdentity::Link)
             }
             _ => None,
@@ -714,13 +735,42 @@ impl Model {
                     } else {
                         rows.push(Row::new(
                             &link.name,
-                            format!("Direct download   •   {}", bytes(link.size)),
+                            if b.source == crate::backend::SWITCH_HOMEBREW {
+                                if link.sha256.is_some() {
+                                    "4TU   •   Direct ZIP   •   SHA-256".to_owned()
+                                } else {
+                                    "4TU   •   Direct ZIP".to_owned()
+                                }
+                            } else {
+                                format!("Direct download   •   {}", bytes(link.size))
+                            },
                             2,
                             Link(i),
                         ))
                     }
                 }
-                if !b.details_busy && b.links.is_empty() {
+                if !b.details_busy
+                    && b.links.is_empty()
+                    && b.source == crate::backend::SWITCH_HOMEBREW
+                {
+                    if !b.sources.iter().any(|source| source.links.unwrap_or(0) > 0) {
+                        rows.push(Row::new(
+                            "Refresh Switch homebrew",
+                            "Update the list to get download links",
+                            2,
+                            Catalog(CatalogAction::CheckCurrent),
+                        ));
+                    } else {
+                        rows.push(Row::new(
+                            "No compatible files",
+                            "Check the source filter or refresh the list",
+                            5,
+                            Go(Source),
+                        ));
+                    }
+                } else if let Some(id) = self.switch_title_id() {
+                    self.switch_file_rows(&mut rows, Some(id));
+                } else if !b.details_busy && b.links.is_empty() {
                     let (label, hint, target) = if catalog_ui::switch_catalog(&b.source).is_some() {
                         (
                             "Metadata only",
@@ -1172,6 +1222,7 @@ impl Model {
             Edit => self.go(Route::EditSource),
             Catalog(action) => self.catalog_action(action),
             Cloud(action) => self.torbox_action(action),
+            ScanSwitch | CheckSwitchFiles | MatchedSwitch | SwitchCloud(_) => self.switch_action(a),
             CheckUpdates | ApplyUpdate(_) | AutoUpdates => self.update_action(a),
             GetKeys(provider) => {
                 if self.key_provider() == Some(provider) && self.key_page.is_none() {
@@ -1348,6 +1399,7 @@ impl Model {
             }
             ChooseFolder | DisconnectFolder => {
                 let eligible = self.route == Route::Settings
+                    || (a == ChooseFolder && self.switch_file_screen())
                     || (self.route == Route::Transfer
                         && a == ChooseFolder
                         && self

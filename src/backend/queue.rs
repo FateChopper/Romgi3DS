@@ -59,10 +59,14 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 
 impl Job {
     pub(crate) fn same_download(&self, link: &Link) -> bool {
-        if self.link.url == link.url && self.link.target == link.target {
+        // A 4TU package can be updated in place at its original URL.
+        if self.link.url == link.url
+            && self.link.target == link.target
+            && self.link.sha256 == link.sha256
+        {
             // My files resolves an exact remote name, IDs and byte size.
             // A new reviewed size is a different selection: keep the old
-            // private job, but don't block a fresh one. Direct and catalog
+            // private job, but don't block a fresh one. Other direct and catalog
             // downloads retain their existing deduplication semantics.
             return !matches!(self.link.target, Some(Target::Cloud { .. }))
                 || self.link.size == link.size;
@@ -147,6 +151,13 @@ fn legacy_cloud_selection(link: &Link) -> bool {
 pub(crate) fn validated(mut link: Link) -> Option<Link> {
     if link.size > MAX_GAME {
         return None;
+    }
+    if let Some(hash) = &mut link.sha256 {
+        if link.target.is_some() || hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return None;
+        }
+        hash.make_ascii_lowercase();
     }
     if let Some(target) = &mut link.target {
         if !link.url.is_empty() || link.size == 0 {
@@ -879,6 +890,36 @@ fn transfer(
     }
     out.sync_all()
         .map_err(|_| "Couldn't finish saving the file.")?;
+    if let Some(expected) = &job.link.sha256 {
+        // Verify the whole staged file on the transfer worker, including any
+        // bytes saved before a pause or process restart. Only finish() publishes.
+        drop(out);
+        let mut file = File::open(&tmp).map_err(|_| "Can't verify the saved file.")?;
+        let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
+        loop {
+            if stopped.load(Ordering::Acquire) {
+                return Err("Paused");
+            }
+            let n = file
+                .read(&mut buf)
+                .map_err(|_| "Can't verify the saved file.")?;
+            if n == 0 {
+                break;
+            }
+            digest.update(&buf[..n]);
+        }
+        let actual: String = digest
+            .finish()
+            .as_ref()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        if !actual.eq_ignore_ascii_case(expected) {
+            drop(file);
+            clear_partial(path);
+            return Err("Package checksum mismatch. Refresh the catalog and try again.");
+        }
+    }
     Ok(done)
 }
 
@@ -904,6 +945,7 @@ mod tests {
                 url: "https://example.org/data.zip".into(),
                 size: 6,
                 target: None,
+                sha256: None,
             },
             done: 0,
             total: 6,
@@ -1157,6 +1199,40 @@ mod tests {
     }
 
     #[test]
+    fn package_checksum_covers_the_entire_resumed_file_before_publication() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        job.link.size = 0;
+        job.total = 0;
+        // SHA-256 of the known six-byte response "abcdef".
+        job.link.sha256 =
+            Some("bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721".into());
+        let part = partial(&job.path);
+        let sidecar = validator(&job.path);
+        let resume = "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-5/6\r\nContent-Length: 3\r\n\r\ndef";
+        fs::write(&part, b"XYZ").unwrap();
+        fs::write(&sidecar, b"\"test\"").unwrap();
+        assert!(local_transfer(&job, resume).is_err());
+        assert!(!part.exists() && !sidecar.exists() && !job.path.exists());
+
+        fs::write(&part, b"abc").unwrap();
+        fs::write(&sidecar, b"\"test\"").unwrap();
+        assert_eq!(local_transfer(&job, resume), Ok(6));
+        assert_eq!(fs::read(&part).unwrap(), b"abcdef");
+
+        // A server ignoring Range must not include any old bytes in the digest.
+        fs::write(&part, b"XYZ").unwrap();
+        let fresh = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabcdef";
+        assert_eq!(local_transfer(&job, fresh), Ok(6));
+        assert_eq!(fs::read(&part).unwrap(), b"abcdef");
+        fs::write(&part, b"abc").unwrap();
+        fs::write(&sidecar, b"\"test\"").unwrap();
+        let bad = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabcdex";
+        assert!(local_transfer(&job, bad).is_err());
+        assert!(!part.exists() && !sidecar.exists() && !job.path.exists());
+    }
+
+    #[test]
     fn resume_validates_ranges_and_restarts_if_ignored() {
         let folder = Folder::new();
         let job = fixture(&folder.0);
@@ -1330,6 +1406,40 @@ mod tests {
         save(&ledger, &serde_json::to_vec(&[&job]).unwrap()).unwrap();
         fs::remove_file(job.path).unwrap();
         assert_eq!(restore(&folder.0).unwrap()[0].state, State::Failed);
+    }
+
+    #[test]
+    fn package_checksum_identifies_revisions_and_is_only_valid_for_direct_files() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        for bad in ["".into(), "0".repeat(63), "0".repeat(65), "g".repeat(64)] {
+            assert!(validated(Link {
+                sha256: Some(bad),
+                ..job.link.clone()
+            })
+            .is_none());
+        }
+        let checksum = Some("AB".repeat(32));
+        assert!(validated(Link {
+            sha256: checksum.clone(),
+            ..cloud(1)
+        })
+        .is_none());
+        let old = job.link.clone();
+        job.link = validated(Link {
+            sha256: checksum,
+            ..old.clone()
+        })
+        .unwrap();
+        assert_eq!(job.link.sha256, Some("ab".repeat(32)));
+        assert!(job.same_download(&job.link));
+        assert!(!job.same_download(&old));
+        assert!(!job.same_download(&Link {
+            sha256: Some("12".repeat(32)),
+            ..old
+        }));
+        save_queue(&folder.0, std::slice::from_ref(&job), MAX_QUEUE_BYTES).unwrap();
+        assert_eq!(restore(&folder.0).unwrap()[0].link, job.link);
     }
 
     #[test]
