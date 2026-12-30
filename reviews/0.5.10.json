@@ -1,0 +1,1084 @@
+{
+  "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+  "completed": 90,
+  "passed": 90,
+  "matrix": [
+    [
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "",
+      "pass"
+    ],
+    [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      ""
+    ]
+  ],
+  "findings": [],
+  "audit": [
+    {
+      "reviewer": 1,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "In src/view.rs the first recovery key takes the input batch before any review acknowledgement. The shared recovery_id invalidates both panels even when dual mode stays on. Reran stick_reconnect_retires_both_hit_maps_even_when_still_linked and stick_recovery_preserves_keypad_focus_text_and_history successfully.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran src/torbox_ui.rs stick_recovery_preempts_an_armed_cloud_download_in_either_order and hidden_cloud_review_cannot_authorize_the_replacement_panel. Both passed. A controller shortcut leaves the cloud job pending until a replacement controls frame and separate confirmation. The provider_links_use_the_correct_editor_and_keep_keyboard_focus test passed too.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Verified the corrected Key::Next guard in src/view.rs checks m.editing() on a stale panel. Reran stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation and src/update_ui.rs hidden_update_requires_a_fresh_confirmation_after_recovery. Both passed for the masked editor or update handoff they cover.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran src/model.rs lower_screen_startup_defaults_to_auto_and_persists_without_reconnecting and src/catalog_ui.rs only_a_confirmed_private_copy_can_be_installed. Both passed. A legacy preference file preserves swap and volume, startup changes wait for restart, and display actions do not authorize an Android Files import. Reviewed d5-replay.log for three 128-title offline snapshots.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "In src/android.rs filing stays with the host session while managed companions retire. Reran src/backend/queue.rs filing_is_durable_serial_and_bound_to_the_selected_folder and model completed_games_keep_export_and_offer_a_separate_manual_folder_copy using an isolated temporary directory. Both passed. Recovery does not send an export or folder command.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran src/display.rs paused_companion_cannot_keep_a_covered_surface_linked and audio_tracks_failed_swaps_retirement_and_recovery_across_panels. Both passed. Focus loss alone retains the second display, pause expires its frames and a retired peer cannot keep audio active. Reviewed egl.txt for the 30-route resize and fallback check.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "scripts/test-device.sh passed bash -n. Traced the L3 check through attached-display history, host presence and Presentation absence across six seconds, longer than the five-second grace period. R3 counts only a new frame on that display and checks the corresponding visible Activity or Presentation. Device execution remains separate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Parsed AndroidManifest.xml, Cargo.toml and Cargo.lock and confirmed 0.5.10, code 16 and the companion class with package-specific .lower task affinity. Checked review/package.py for the corresponding binary manifest, NativeActivity and three Presentation JNI export assertions. No APK or signer claim.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 1,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran review/release-copy.py successfully. README.md, docs/guide.md, docs/build.md and the release workflow agree on left/right stick clicks, app focus, persistent solo mode and reconnect from solo. The guide requires a separate review confirmation and the build guide distinguishes emulator coverage from physical Thor validation.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Matched src/android.rs ButtonThumbl and ButtonThumbr to ndk 0.9.0 event.rs and checked repeat_count filtering precedes the queue. R1 retains Next. Reran manual_switch_retires_old_window_and_invalidates_late_surface_callbacks to check the previous panel cannot rejoin after a switch.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran src/backend/torbox.rs match_by_path_and_size_or_fail_closed and src/torbox_ui.rs hidden_cloud_review_cannot_authorize_the_replacement_panel. An ambiguous file cannot resolve by basename and the new controls require a fresh visible review before a pending cloud selection can start.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Traced D4-D2-01 from R1 to Next and Model::submit. The corrected src/view.rs stale-layout check covers R1 in editors. Reran the masked Done-key regression for both providers, src/vault.rs independent disconnect and the hidden update confirmation test. Back plus R1 still navigates Settings.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran switch_snapshot_replay in src/backend/catalog/import/switch/tests.rs against the three synthetic fixtures. US, GB and HB produced 128 titles each and no downloadable links. Reran persistence_and_saved_games and lower_screen_startup_defaults_to_auto_and_persists_without_reconnecting to check favorites, saved swap and startup choices survive preference writes.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran src/backend/queue.rs filing_is_durable_serial_and_bound_to_the_selected_folder with review/run-host-tests.sh using a private TMPDIR. Reran the folder Settings stale-tap test. A stale selection cannot change a newly connected folder and the App updates row keeps its index.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reviewed review/egl.txt for dual_test coverage of all 30 routes in three layouts, live resizing, role swap and solo fallback. Reran src/display.rs audio_tracks_failed_swaps_retirement_and_recovery_across_panels to verify retired controls do not keep sound active after host frame loss.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "bash -n passed for scripts/test-device.sh. Traced the L3 and R3 assertions from display 0 through check_single_screen and wait_for_frame. A visible host, attached secondary, six-second wait and unchanged launch count establish solo. Recovery requires a new frame and matching lower window, beyond a host screenshot.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared AndroidManifest.xml version 0.5.10 code 16 with Cargo.toml, Cargo.lock and review/package.py. Package and lower activity affinity remain consistent. Reran invalid_or_non_newer_status_never_offers_a_download in src/update_ui.rs, which checks the UI against the compiled crate version. Binary verification is a separate gate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 2,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared README.md, docs/guide.md and docs/build.md with controller focus, persisted One screen, Reconnect from solo and renewed confirmation behavior. Reran review/release-copy.py. Previous notes failed the code 16 check under --reproduce and corrected workflow notes passed. The guide keeps the available 0.5.9 download distinct from 0.5.10.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/android.rs maps ButtonThumbl/r before text conversion and consumes repeated presses. I traced these through Key::recovery_action and reran stick_recovery_preserves_keypad_focus_text_and_history for both provider editors. Neither shortcut requests a key page.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/view.rs gives the first recovery event priority over A, Start and taps. In the final host binary, stick_recovery_preempts_an_armed_cloud_download_in_either_order and hidden_cloud_review_cannot_authorize_the_replacement_panel passed, including the fresh 200 ms review delay.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "D4-D2-01 fixed. src/view.rs filters stale Key::Next when editing. I reran stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation for TorBox and SteamGridDB, masked-key tests, vault separation tests and hidden_update_requires_a_fresh_confirmation_after_recovery. All passed.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/backend/catalog/import/switch.rs writes metadata without file targets. Replayed review/fixtures using the final host binary with isolated temporary storage. US, GB and HB each yielded 128 titles and zero downloadable links. The v4 public-pack test passed separately for stable TorBox references.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/backend/queue.rs resolves cloud jobs with a fresh link. Reran cloud_resume_requires_matching_validator_before_appending, cloud_resume_metadata_omits_signed_urls, disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and the personal cloud filing exclusion. All passed.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared review/egl.txt against src/capture.rs. Its 30-route pass covers TorBoxReview with a synthetic catalog target and both provider key screens across Controls, Hero and Solo. Reran preferred_cover_keeps_the_correct_original_for_each_screen and rapid_confirmation_waits_for_the_controls_frame_on_either_display successfully.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "scripts/test-device.sh passed bash -n. I checked exercise_key_page waits for distinct TorBox and SteamGridDB smoke acknowledgments without launching a browser. L3 requires the overlay to remain absent across the retry interval and R3 needs a new frame and matching visible window. Host stale-panel tests passed. Device execution is separate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "AndroidManifest.xml retains dev.fatechopper.romgi3ds, INTERNET and disabled backup. Cargo.toml and Cargo.lock match version 0.5.10. I ran review/package.py against the previous mainbuild.zip and confirmed rejection at the 0.5.9 code 15 manifest check. Production and smoke vault isolation tests passed.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 3,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared docs/guide.md and .github/workflows/release.yml with the passing TorBox and update review tests. Both tell users to confirm separately after L3/R3. I reproduced D9-D10-01 with review/release-copy.py --reproduce and verified the corrected 0.5.10 code 16 release text passes.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "In src/android.rs Input::drain, the two thumb clicks map directly to recovery before character fallback and repeats are consumed. I reran disabling_dual_retires_peers_before_the_next_worker_frame and verified rejected launch tokens on both routes, preventing an old panel from rejoining.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "D4-D2-01 closed. I reproduced Settings instead of TorBoxKey with pre-view.rs. The frozen src/view.rs filters stale Next while editing. I reran stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation for both masked providers and hidden_update_requires_a_fresh_confirmation_after_recovery for download and permission retry. All passed.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I reran errors_and_redirects_never_return_server_text in src/backend/torbox.rs and rejects_unexpected_hosts_paths_and_invalid_replies in src/grid_api.rs. TorBox error replies containing a synthetic key stay out of displayed errors. Grid rejects unexpected hosts. The armed cloud review test also left the queue empty during recovery.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I reviewed review/d5-replay.log with 128 titles and zero download links in each US, GB and HB fixture. I reran switch_regions_import_only_original_base_titles_and_never_file_urls plus all five src/import.rs tests. Catalog staging rejects oversized, redirected and path-escaping input. Recovery persists Prefs without the editor buffer.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "In src/backend/queue.rs the cloud validator drops a token-bearing URL and a reflected token. I reran cloud_resume_metadata_omits_signed_urls and stick_recovery_preempts_an_armed_cloud_download_in_either_order. Neither input order enqueued a job and the resume metadata test kept signed URLs out.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I checked review/egl.txt for all 30 routes in three layouts and src/view.rs for masked key rendering. I reran manual_switch_retires_old_window_and_invalidates_late_surface_callbacks and stick_reconnect_retires_both_hit_maps_even_when_still_linked. Old panels cannot reuse stale touch targets even when link status stays true.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I checked scripts/test-device.sh with bash -n and traced the two L3 absence checks and R3 fresh-frame condition. A missing window dump cannot prove retirement because absence requires a visible owned primary window. R3 checks the matching visible route on the same display. Device execution remains separate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I checked the staged AndroidManifest.xml, Cargo.toml and Cargo.lock version-only changes against review/package.py. Version 0.5.10 code 16 keeps backup disabled, private installer receiver, same package and same two permissions. The manifest comparison in release-copy.py passed. APK contents and signer remain separate checks.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 4,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I reran review/release-copy.py against the staged index. D9-D10-01 passed for 0.5.9 code 15 to 0.5.10 code 16 with workflow logic unchanged. The notes and docs/guide.md require separate confirmation after recovery, matching the passing hidden cloud and update tests. The guide retains the signature-conflict warning against uninstalling.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/android.rs maps thumb clicks separately from L1/R1 paging and X/Y search and favorite controls, consuming repeated recovery presses. Reviewed switch_reviews_are_offline_and_controller_cancel_restores_focus and the device key sequence for coexistence with catalog controls.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/model.rs keeps recovery_id outside Prefs and dispatches recovery before editor handling. stick_recovery_preserves_keypad_focus_text_and_history covers Search and EditSource without losing text or cursor. persistence_and_saved_games verifies favorite slugs on reopen.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/torbox_ui.rs catalog_requires_connection_and_explicit_review_before_enqueuing gates a catalog pack behind connection and review. stick_recovery_preempts_an_armed_cloud_download_in_either_order leaves no jobs. The offline Switch replay independently found zero targets across 384 synthetic records.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked D4-D2-01 in src/view.rs against Model::input. The stale Key::Next guard covers editing, including EditSource, while R1 remains available for paging. stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation passed for both masked editor routes.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/backend/queue.rs filing_uses_the_same_folder_as_the_private_source_after_restart checks the nx catalog alias and original private game path after queue recovery. filing_skips_partial_files_unknown_systems_and_personal_cloud_files excludes incomplete and unclassified records.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/capture.rs explicitly exercises Browse, Favorite, EditSource, ReviewCatalog and RemoveCatalog. review/egl.txt reports 30 routes in three layouts plus live resizing and solo fallback. The host large_lists_format_only_the_requested_window_without_changing_indices case checks selection in a 4096-item favorites list.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "scripts/test-device.sh passed bash -n. Checked L3 absence on both sides of check_single_screen and R3 fresh-frame count with route-specific window checks on the same display. This tests that a panel exists for catalog interaction. It does not assert catalog contents or physical routing.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "AndroidManifest.xml retains dev.fatechopper.romgi3ds while advancing code 15 to 16. Cargo.toml, Cargo.lock and review/package.py agree on 0.5.10. Reviewed upgrade_offline_switch_and_remove_leave_original_files_intact for slot-zero favorites and local originals. Certificate verification remains separate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 5,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared docs/guide.md and upstream.md in-place guidance for 0.5.8 and 0.5.9 with separate 0.4.1/Test migration and unchanged catalog storage. Reran review/release-copy.py. Prior notes failed D9-D10-01 as expected and corrected 0.5.10 code 16 notes passed.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 6,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Matched src/android.rs ButtonThumbl/r to checksum-verified ndk 0.9.0 event.rs. Both recovery keys consume repeated downs before dispatch and are separate from A/Start. Reran disabling_dual_retires_peers_before_the_next_worker_frame to check that an old panel loses control of transfer rows.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Traced src/view.rs input and src/model.rs recovery_id through the first-shortcut return and subsequent stale-layout guard. Stale taps, A and Start cannot activate a job or its Cancel row on the replaced panel. Reran stick_reconnect_retires_both_hit_maps_even_when_still_linked and the stale R1 editor regression, both passed.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked src/backend/torbox.rs cached-only add and file selection against match_by_path_and_size_or_fail_closed. Reran that test and src/torbox_ui.rs stick_recovery_preempts_an_armed_cloud_download_in_either_order. An armed cloud item stays pending with an empty job list for either shortcut order.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reviewed src/vault.rs credential separation and src/update_ui.rs confirmation after recovery. Reran the production/smoke separation, hidden update and D4-D2-01 stale R1 tests. An old editor cannot submit a replacement transfer credential, and a recovery batch cannot start the updater or retry installation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Replayed src/backend/catalog/import/switch/tests.rs switch_snapshot_replay in a private TMPDIR. US, GB and HB each yielded 128 titles and zero URL or torrent targets. The two lower_screen_startup tests also passed, covering legacy settings without creating jobs or forcing a reconnect.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reviewed src/art.rs pending cover handling and src/display.rs panel visibility. Reran scroll_cancels_queued_covers_and_discards_hidden_replies plus stalled-panel and audio-retirement tests. Old cover completions are discarded independently from download jobs while Library views move between panels.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked scripts/test-device.sh with bash -n and traced L3 absence checks across the retry delay, R3 fresh frame counting and matching window checks. The subsequent ROM folder smoke test restarts solo and checks DocumentsUI focus plus OPEN_DOCUMENT_TREE before cancelling the picker. Script review only, no device execution.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared AndroidManifest.xml with HEAD and both Cargo files. Version 0.5.10 code 16 retains dev.fatechopper.romgi3ds and existing permissions. Reviewed review/package.py binary manifest assertion and reran restore_keeps_paused_data_and_reconciles_library. Package continuity supports in-place data retention pending separate signer verification.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 6,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared docs/guide.md and README.md with the release.yml notes. They retain the 0.5.9 download until publication, warn against uninstalling private files and require separate TorBox confirmation. Reran review/release-copy.py successfully and --reproduce rejected old 0.5.9/code 15 notes against code 16.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 7,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked src/android.rs against ndk-0.9.0/src/event.rs. Both thumb presses map to recovery and consume repeats before queuing, avoiding repeated launches. The manual-switch and paused-companion tests passed, including rejection of late surface callbacks. Session audio still depends on a focused, resumed panel with live frames.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "In src/view.rs and src/model.rs, the first stick shortcut ends batch processing and increments recovery_id even when the link stays up. Reran stick_reconnect_retires_both_hit_maps_even_when_still_linked and the keypad history test. Both passed without resetting editor focus or triggering a stale refresh-rate change.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Traced src/grid_ui.rs cover lookup into src/view.rs fallback. The per-screen original-cover and refresh-failure tests passed. A failed refresh retains cached art and the renderer can recover the original URL by row, avoiding an extra copy for every visible game. The armed TorBox batch test passed with no queued job.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked the D4-D2-01 correction in src/view.rs and reran stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation. R1 cannot submit an editor from the previous layout, while list navigation remains responsive. Both masked-key tests and the update confirmation test passed after recovery.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reviewed review/d5-replay.log for three synthetic 128-title imports without download links. Reran lower_screen_startup defaults and repeated-tap cases plus large_lists_format_only_the_requested_window_without_changing_indices. The 4096-favorite fixture formats five controls rows or one preview row with stable indices, and startup preferences do not force a live reconnect.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Independently ran review/test-host-isolation.sh for D7-D6-01. The old path reproduced AlreadyExists. Both isolated runs passed the invalid-queue and startup-preference tests, cleaned distinct directories and preserved the original markers and settings. This removes stale preferences as a source of false display-state failures.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Ran bash -n on scripts/test-device.sh and traced its L3 and R3 checks against the first-frame logs in src/android.rs and presentation.rs. L3 requires a visible host, lower window absence and stable launch counts over six seconds. R3 requires a new frame on that display and a visible window matching the route. These checks cover liveness only.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Matched AndroidManifest.xml 0.5.10 code 16 with both Cargo files and checked the unchanged lower task affinity. review/package.py rejected the older code-15 build.zip. It also checks the three Presentation JNI exports and excludes the device-smoke timing string, protecting display startup and keeping instrumentation out of production. Final APK verification remains separate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 7,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reran review/release-copy.py. Previous notes failed the code-16 check and the revised notes passed. Compared docs/build.md with src/graphics.rs and the passing panel timing test. The guide accurately limits the 20-frame sample to one linked role and size and leaves sustained refresh, physical panel routing and audio checks to hardware.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I checked src/android.rs against ndk 0.9.0 event.rs and the device script. Both THUMBL and THUMBR map to their respective recovery actions and consume repeated Down events before queuing. The host tests for delayed companions and retiring peers before the next worker frame passed. Hardware event delivery remains unverified.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "In src/model.rs and src/view.rs I traced the first recovery action through the batch and the recovery_id change on both panels. stick_reconnect_retires_both_hit_maps_even_when_still_linked passed, including a leading A, a conflicting shortcut, stale Swap and a second fresh batch. The keypad test also read the saved dual setting back from disk.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I reviewed src/backend/torbox.rs and src/torbox_ui.rs against the offline retry and confirmation regressions. cloud_retry_rechecks_member_before_issuing_a_download_link verifies a fresh member lookup, match_by_path_and_size_or_fail_closed rejects ambiguous names and both mixed shortcut orders leave an armed download pending with zero jobs. All passed in my rerun.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I compared review/pre-view.rs with src/view.rs for D4-D2-01. The corrected Key::Next guard covers a stale editor while retaining Settings paging. The final regression passed for both masked providers, as did vault separation and hidden_update_requires_a_fresh_confirmation_after_recovery, which checks immediate rejection and a later deliberate action.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I reran switch_snapshot_replay separately with review/fixtures. The converter and index checks in src/backend/catalog/import/switch/tests.rs passed for US, GB and HB, checking source counts and excluding URL and torrent targets. I also reviewed the passing failed-refresh test in src/backend/tests.rs that restores the prior source and selected result.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I examined the isolated host runner and reviewed src/backend/queue.rs tests for partial writes and folder selection. With a fresh TMPDIR, cloud_resume_requires_matching_validator_before_appending preserved the original prefix on missing or incorrect ETags. The durable serial filing, invalid saved queue and export length checks passed as well.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I ran examples/dual_test.rs and checked src/capture.rs for actual frame assertions. The EGL workers swapped roles and fell back to the main display. All 30 routes passed in three layouts, with foreground pixel checks during and after transitions. The separate stable timing sample and audio retirement tests passed. This does not measure physical refresh rate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I cross-checked AndroidManifest.xml version 0.5.10 code 16 and the unchanged application ID against Cargo.toml, Cargo.lock and review/package.py. Replaying ../../mainbuild.zip from app correctly failed the binary manifest check at version 0.5.9 code 15. The locked host suite passed. New APK and signer verification are separate gates.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 8,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "I reran review/release-copy.py with --reproduce and confirmed D9-D10-01 rejected the previous 0.5.9 code 15 notes. The final workflow passed the 0.5.10 code 16 check with no changes outside the notes. docs/build.md names both new captures correctly, and the README and guide distinguish controller focus and confirmation from hardware validation.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked src/android.rs against ndk-0.9.0/src/event.rs in the local crate. ButtonThumbl/r map directly to Android THUMBL/R and repeated presses are consumed without adding a JNI dependency. Reran queued_display_actions_require_the_current_owner_and_generation successfully for stale host work.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/view.rs handles the first recovery key before row confirmation. src/model.rs increments recovery_id even when R3 keeps the same layout. Reran stick_reconnect_retires_both_hit_maps_even_when_still_linked and stick_recovery_preserves_keypad_focus_text_and_history. Both passed without changes to the persisted preference schema.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reviewed src/backend/torbox.rs cached-only requests and selection by path and size. Reran match_by_path_and_size_or_fail_closed and src/torbox_ui.rs stick_recovery_preempts_an_armed_cloud_download_in_either_order. Both passed. Recovery leaves the review pending with no queued transfer and requires no new provider permissions.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "D4-D2-01 is fixed in src/view.rs. The stale R1 guard checks editing() and allows normal list paging. Reran the masked editor stale R1 test and src/update_ui.rs hidden_update_requires_a_fresh_confirmation_after_recovery. Both passed, including denial of early download and installer retry operations under existing install permissions.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "src/model.rs persists changes to dual separately from the transient recovery_id. Reran lower_screen_startup_defaults_to_auto_and_persists_without_reconnecting successfully. Checked replay.txt for 128 synthetic titles per US, GB and HB feed, zero download links. No import format or app data namespace changed in this upgrade.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Inspected src/backend/queue.rs validator and folder binding tests. Reran filing_is_durable_serial_and_bound_to_the_selected_folder with an isolated TMPDIR and it passed. Verified unchanged package and storage permissions in AndroidManifest.xml. Recovery needs no new folder grant or path migration.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reviewed examples/dual_test.rs and final EGL output covering 30 routes in three layouts, resizing, swap and single-screen fallback. Reran audio_tracks_failed_swaps_retirement_and_recovery_across_panels successfully. The release retains its existing GL requirement and audio dependencies. Host checks do not establish device performance.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "bash -n passed for scripts/test-device.sh. Checked L3 against check_single_screen and the absence check requiring a visible main host. R3 counts new frames on the same display and matches an activity or Presentation window. The script still targets the preview ID and x86_64 APK, keeping the ARM64 release separate.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 9,
+      "owner": 10,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Reproduced D9-D10-01 with release-copy.py --reproduce and reran the positive check on the frozen tree. The .github/workflows/release.yml notes now match 0.5.10 code 16, with unchanged signing and publishing logic. README.md and docs/guide.md retain live 0.5.9 links until publication and describe in-place updates.",
+      "verdict": "pass",
+      "detail": ""
+    },
+    {
+      "reviewer": 10,
+      "owner": 1,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Verified the local ndk 0.9.0 crate against Cargo.lock and traced both THUMBL/THUMBR constants into src/android.rs. The Down branch consumes repeated stick clicks while preserving L1/R1 paging. These match the guide's controller table and the key events in scripts/test-device.sh.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 2,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Read src/model.rs recovery_action and src/view.rs find_map. Only the first shortcut in a batch runs, routing into the same saved actions as touch. The passing stick_reconnect_retires_both_hit_maps_even_when_still_linked case covers mixed A, R3, L3, Start and tap inputs behind the guide's selection guarantee.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 3,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked src/backend/torbox.rs cached, select and check_member for the documented cache-only, unique ready file checks. The passing src/torbox_ui.rs stick_recovery_preempts_an_armed_cloud_download_in_either_order test leaves the pending review intact and jobs empty with a tap before or after recovery. Separate confirmation remains accurate.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 4,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Compared the stale editor guard in src/view.rs with the new src/model.rs regression. R1 is blocked on an old provider keyboard and pages again after Back. Both provider cases passed in review/tests.txt, along with hidden_update_requires_a_fresh_confirmation_after_recovery covering download and installer retry. The guide correctly requires renewed confirmation.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 5,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Read the Switch tests in src/backend/catalog/import/switch/tests.rs and review/d5-replay.log. Synthetic US, GB and HB snapshots each yielded 128 titles and zero downloadable links. The startup default and persistence tests in review/d5-preferences.log support retaining Auto and the distinct One screen setting in upgrade instructions.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 6,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Checked src/backend/queue.rs filing_is_durable_serial_and_bound_to_the_selected_folder. The old completed job stays untouched and queued copies resume only for the matching folder. The passing disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files and export length checks agree with the documented Library and disconnect behavior.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 7,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Inspected examples/dual_test.rs and src/capture.rs check_routes for Hero, Controls and Solo layouts. The Settings check taps Swap from the preview and restores the original roles. The passing shared cover decode and audio retirement cases in review/tests.txt support the build guide's resource claims without implying physical Thor performance.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 8,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Ran bash -n on scripts/test-device.sh. The L3 sequence checks window absence on the attached panel before and after the retry wait. R3 requires an increased frame count on that ID with matching activity or Presentation visibility. Both thor-l3-single.png and thor-r3-reconnect.png names in docs/build.md match capture_display.",
+      "verdict": "pass"
+    },
+    {
+      "reviewer": 10,
+      "owner": 9,
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "evidence": "Confirmed AndroidManifest.xml, Cargo.toml and Cargo.lock agree on 0.5.10 and Android code 16 with unchanged package. Replayed review/package.py against the old mainbuild.zip and observed rejection of 0.5.9 code 15. The staged release-copy check passed. All nine preview APK and checksum references use the expected v0.5.10 tag and filenames.",
+      "verdict": "pass"
+    }
+  ],
+  "version": "0.5.10",
+  "code": 16,
+  "base": "10924123dce9b4e48097668f3def72c61b7ae552",
+  "tree": "cc7b969d2ddb51b1ec2e7ae81758cf5448563138",
+  "package": "dev.fatechopper.romgi3ds",
+  "certificateSha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+  "status": "90/90 reviews passed, with all three findings resolved. Candidate CI and ARM64 input verification passed. Main verification, signing and publication are pending.",
+  "updated": "2026-12-30 04:16:05 UTC",
+  "departments": [
+    "Lifecycle",
+    "Interface",
+    "API",
+    "Security",
+    "Catalogs",
+    "Queue",
+    "Performance",
+    "QA",
+    "Android build",
+    "Documentation"
+  ],
+  "outputs": [
+    "D1 src/android.rs maps L3/R3 ButtonThumbl/r (verified ndk 0.9 Cargo.lock) and consumes repeats. Host still retires stale panels, resumes and retries on first frame.",
+    "D2 src/model.rs,view.rs,torbox_ui.rs,update_ui.rs reuses recovery actions, exclusive batches and guards stale hit maps. Stick tests and 48 model cases passed before final rerun. D4-D2-01 stale R1 editor submission reproduced and patched in final diff.",
+    "D3 41 targeted synthetic API cases passed, checked cached-only exact matches, fresh TorBox review, provider key URLs, stale grid data.",
+    "D4 tested vault separation, masked editors and update safety, reviewed imports. Reported stale R1 and independently reproduced using pre-view.rs. Check corrected guard.",
+    "D5 checked catalog recovery and preference migration. review/d5-replay.log synthetic US UK 4TU 128 entries each no links plus 29 tests.",
+    "D6 queue 20, folder/export/confirmation 7, stick 3 and 3 overlapping filing tests. Private originals, pause, validator and grant checks. Isolate host TMPDIR per command to avoid reused PID fixtures (D7-D6-01 local runner).",
+    "D7 host dual EGL passed 30 routes in three layouts, 43 targeted cases incl visibility, cover and audio. Timings evaluated separately on CI.",
+    "D8 scripts/test-device.sh verifies L3 closes Presentation then R3 restores from solo. 10 simulated cases rejected eight false recoveries. Final QA suite separate.",
+    "D9 AndroidManifest.xml Cargo.toml lockfile 0.5.10 code 16, verified old package rejected by review/package.py. Signer and published bytes separate gates.",
+    "D10 README guide build upstream and release notes. D9-D10-01 mismatched prior release notes corrected. D9 independently reran review/release-copy.py --reproduce and positive case. Existing links remain 059 until publication."
+  ],
+  "ownerRetests": [
+    {
+      "id": "D4-D2-01",
+      "reporter": 4,
+      "owner": 2,
+      "path": "src/view.rs and src/model.rs",
+      "priority": "high",
+      "risk": "Unintended masked credential submission from a stale panel",
+      "reproduction": "Focus Done with a single locally invalid character. Use L3 in the TorBox editor or R3 in the SteamGridDB editor, then send Next from the other view before redraw.",
+      "actual": "Prior view returned to Settings",
+      "expected": "Editor and typed text stay put. Normal list paging still works.",
+      "patch": "Guard Key::Next when editing on a stale layout. Test stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation",
+      "ownerResult": "D2 reproduced Settings vs TorBoxKey on prior view, then cargo test --locked --lib stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation passed, model:: 48 passed.",
+      "reporterResult": "D4 independently ran the regression against the prior view (failed) and a fresh fixed binary (21 selected passes). A shared target initially reused the negative control. The full final suite ran with an independent clean target.",
+      "prior": "fff3683fa3ffc8b3509adeec4de30eb67a69aa57",
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "status": "resolved"
+    },
+    {
+      "id": "D9-D10-01",
+      "reporter": 9,
+      "owner": 10,
+      "path": ".github/workflows/release.yml notes",
+      "priority": "medium",
+      "risk": "Incorrect update instructions",
+      "reproduction": "Compare old release notes with new manifest using release-copy.py --reproduce",
+      "actual": "0.5.9 code 15",
+      "expected": "0.5.10 code 16 and L3/R3 guidance",
+      "patch": "Changed only the release notes heredoc.",
+      "ownerResult": "D10 old heading failed, python3 release-copy.py passed. Shell and link checks passed.",
+      "reporterResult": "D9 confirmed --reproduce exited 1, positive check exited 0, no workflow changes outside notes.",
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "status": "resolved"
+    },
+    {
+      "id": "D7-D6-01",
+      "reporter": 7,
+      "owner": 6,
+      "path": "Local host test runner and src/backend/tests.rs:15",
+      "priority": "medium",
+      "risk": "False test failures in shared temporary directories with reused process IDs",
+      "reproduction": "Run test-host-isolation.sh against the test binary with a deliberately occupied PID fixture.",
+      "actual": "invalid_queue_does_not_replace_or_delete_saved_data hit AlreadyExists",
+      "expected": "Tests receive empty private fixture directories, preserving other fixtures",
+      "patch": "Added run-host-tests.sh and test-host-isolation.sh to the review evidence. Use fresh TMPDIR and a separate Cargo target for independent checkouts.",
+      "ownerResult": "D6 reproduced exit 101 without isolation, two 2/2 runs with isolation and 139 full passes, checked cleanup and exit propagation.",
+      "reporterResult": "D7 independently reproduced the control and passed both retests. Markers and preferences unchanged.",
+      "sha": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+      "status": "resolved"
+    }
+  ],
+  "suggestions": [
+    "Profile rendering on real hardware.",
+    "Consider safe recovery of interrupted provider .part files without removing unrelated content."
+  ],
+  "ci": {
+    "build": {
+      "id": 52676133391,
+      "job": 163018867889,
+      "conclusion": "success",
+      "artifact": {
+        "id": 18210292011,
+        "digest": "sha256:bb623cf63747db2f04e186e9526a7e429727affba137f029d1f01bad546e5c67"
+      },
+      "inputSha256": "bd0b39f18614d81105696a77697e86a96fe3d9a81fbc754c0d964d6f0c705f2f"
+    },
+    "device": {
+      "id": 52676133492,
+      "job": 163018888598,
+      "conclusion": "success",
+      "artifact": {
+        "id": 18209862781,
+        "digest": "sha256:5bf4eeb1334dd818167a1171a3d065e488573f3b7e3d799da9fee3c4ddb22775"
+      }
+    }
+  },
+  "tests": [
+    "art::tests::checks_redirects_and_direct_urls",
+    "art::tests::failed_flight_does_not_prevent_later_retries_or_mix_distinct_urls",
+    "art::tests::both_panels_share_only_the_in_flight_decode",
+    "art::tests::return_to_an_in_flight_cover_reuses_the_original_fetch",
+    "art::tests::scroll_cancels_queued_covers_and_discards_hidden_replies",
+    "art::tests::visible_cover_survives_queue_pressure_and_skipped_work_retries_next_pass",
+    "backend::account::ended_session_cannot_replace_or_clear_a_newer_key",
+    "backend::account::unreadable_key_can_be_removed_after_a_failed_cleanup",
+    "audio::tests::gain_is_stereo_aligned_and_reversible",
+    "backend::catalog::import::switch::tests::switch_homebrew_reopens_offline_with_no_download_targets",
+    "backend::catalog::import::switch::tests::switch_regions_import_only_original_base_titles_and_never_file_urls",
+    "backend::catalog::import::switch::tests::switch_regions_skip_new_hardware_editions_before_reserving_the_title_id",
+    "backend::catalog::import::switch::tests::switch_rejects_empty_truncated_oversized_and_trailing_data",
+    "audio::tests::soundtrack_is_stereo_and_loops_on_the_exact_frame",
+    "backend::queue::tests::cancel_during_completion_never_publishes_partial_file",
+    "backend::queue::tests::cloud_resume_metadata_omits_signed_urls",
+    "backend::catalog::switch_tests::switch_aliases_group_on_open_and_compose_with_search_and_paging",
+    "backend::queue::tests::disconnect_pauses_only_cloud_jobs_and_preserves_distinct_files",
+    "backend::queue::tests::cloud_resume_requires_matching_validator_before_appending",
+    "backend::queue::tests::exhausted_id_space_cannot_reuse_an_existing_job",
+    "backend::queue::tests::filing_skips_partial_files_unknown_systems_and_personal_cloud_files",
+    "backend::queue::tests::filing_uses_the_same_folder_as_the_private_source_after_restart",
+    "backend::queue::tests::invalid_queue_does_not_replace_or_delete_saved_data",
+    "backend::queue::tests::missing_key_pauses_restored_jobs_and_rejects_new_ones",
+    "backend::catalog::switch_tests::switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases",
+    "backend::queue::tests::pack_targets_reject_traversal_bad_hashes_and_signed_urls",
+    "backend::queue::tests::rejects_credentials_traversal_and_non_direct_links",
+    "backend::queue::tests::oversized_update_keeps_the_last_readable_queue",
+    "backend::queue::tests::restore_keeps_paused_data_and_reconciles_library",
+    "backend::queue::tests::restore_recovers_resume_offset_when_saved_total_is_stale",
+    "backend::queue::tests::filing_is_durable_serial_and_bound_to_the_selected_folder",
+    "backend::queue::tests::signed_cdn_transfer_does_not_send_bearer_or_save_reflected_link",
+    "backend::queue::tests::resume_validates_ranges_and_restarts_if_ignored",
+    "backend::tests::direct_catalog_without_file_paths_still_opens",
+    "art::tests::decode_preserves_aspect_ratio_and_rejects_bad_data",
+    "backend::tests::active_source_applies_to_details_and_clears_previous_results",
+    "backend::tests::interrupted_import_cleanup_keeps_installed_active_and_unrelated_files",
+    "backend::tests::explicit_manifest_checks_size_schema_count_and_persists_version",
+    "backend::tests::legacy_default_now_offers_manifest_checks_without_network",
+    "backend::tests::preview_reads_only_small_manifests_and_never_opens_archive",
+    "backend::tests::import_gzip_and_filter_paged_results_and_links",
+    "backend::tests::failed_refresh_preserves_catalog_and_literal_search_is_safe",
+    "backend::tests::rejects_views_and_retains_previous_catalog",
+    "backend::tests::missing_active_copy_falls_back_to_another_local_catalog",
+    "backend::torbox::tests::cancellation_between_requests_skips_followup_and_link_generation",
+    "backend::torbox::tests::cloud_list_hides_ambiguous_ids_even_when_one_copy_is_unsafe",
+    "backend::torbox::tests::cloud_retry_rechecks_member_before_issuing_a_download_link",
+    "backend::torbox::tests::errors_and_redirects_never_return_server_text",
+    "backend::torbox::tests::match_by_path_and_size_or_fail_closed",
+    "backend::torbox::tests::member_ids_must_be_unique_and_ready_for_both_transfer_types",
+    "backend::torbox::tests::rejects_permalinks_insecure_urls_and_echoed_credentials",
+    "backend::torbox::tests::verify_list_and_download_only_ready_files",
+    "display::tests::activity_first_only_overrides_initial_detection",
+    "display::tests::audio_tracks_failed_swaps_retirement_and_recovery_across_panels",
+    "display::tests::delayed_companion_cannot_claim_a_new_launch",
+    "display::tests::disabled_dual_mode_and_busy_import_preserve_existing_window",
+    "display::tests::disabling_dual_preserves_independent_owners_and_their_close_requests",
+    "display::tests::disabling_dual_retires_peers_before_the_next_worker_frame",
+    "display::tests::independent_activity_cancels_pending_launch_even_after_it_leaves",
+    "display::tests::independent_activity_clears_the_previous_overlay_once",
+    "display::tests::launcher_replaces_hidden_owner_but_neither_misrouting_nor_home_revives_it",
+    "display::tests::manual_switch_retires_old_window_and_invalidates_late_surface_callbacks",
+    "display::tests::one_preview_even_without_display_zero_and_when_opened_from_below",
+    "display::tests::only_a_resumed_activity_companion_needs_a_fresh_frame_after_pause",
+    "display::tests::paused_companion_cannot_keep_a_covered_surface_linked",
+    "display::tests::prefer_handheld_over_external_screen_in_either_orientation",
+    "display::tests::queued_display_actions_require_the_current_owner_and_generation",
+    "display::tests::reconnect_after_lost_frame_switches_once_while_auto_retries_last_success",
+    "display::tests::rejected_activity_does_not_cancel_pending_launch",
+    "display::tests::stopped_failed_and_stalled_panels_allow_recovery",
+    "display::tests::unrelated_launcher_start_and_covered_secondary_recover_on_the_same_display",
+    "graphics::panel_timing_reports_only_one_stable_linked_sample",
+    "grid_api::tests::exact_match_does_not_guess_at_editions_or_ambiguous_names",
+    "backend::tests::source_priority_recorded_health_and_infix_search_compose_with_filters",
+    "grid_api::tests::rejects_unexpected_hosts_paths_and_invalid_replies",
+    "grid_api::tests::public_portrait_and_artist_only",
+    "grid_cache::tests::replacement_preserves_every_other_title_and_only_new_titles_evict",
+    "import::tests::header_not_extension_decides_the_format",
+    "import::tests::path_components_and_control_characters_cannot_escape",
+    "import::tests::rejects_oversize_cancelled_and_redirected_copies",
+    "grid_cache::tests::round_trip_revalidates_modified_records_and_clears_temporary_file",
+    "import::tests::stale_copy_cleanup_only_removes_staged_regular_files",
+    "import::tests::stable_identity_never_overwrites_a_pending_file",
+    "model::catalog_ui::tests::only_a_confirmed_private_copy_can_be_installed",
+    "backend::tests::v4_pack_files_are_public_filtered_and_keep_only_stable_targets",
+    "model::catalog_ui::tests::saved_catalog_actions_keep_the_active_copy_safe",
+    "model::catalog_ui::tests::switch_labels_refresh_and_metadata_guidance_require_exact_urls",
+    "model::catalog_ui::tests::switch_reviews_are_offline_and_controller_cancel_restores_focus",
+    "model::grid_ui::tests::deduplicates_lookups_and_keeps_mismatched_results_off_the_current_game",
+    "model::grid_ui::tests::grid_settings_offer_the_provider_link_without_moving_existing_actions",
+    "model::grid_ui::tests::late_reply_loses_storage_access_when_its_session_ends",
+    "model::grid_ui::tests::masked_grid_key_never_reaches_history_or_search",
+    "model::grid_ui::tests::paths_and_signed_links_stay_local_even_on_refresh",
+    "model::grid_ui::tests::preferred_cover_keeps_the_correct_original_for_each_screen",
+    "model::grid_ui::tests::refresh_retains_cached_cover_on_failure_and_honors_a_title_only_update",
+    "model::tests::browser_failure_reaches_both_keyboards_without_exposing_the_key",
+    "model::tests::busy_folder_shows_progress_and_rejects_stale_choices",
+    "model::tests::completed_games_keep_export_and_offer_a_separate_manual_folder_copy",
+    "backend::tests::upgrade_offline_switch_and_remove_leave_original_files_intact",
+    "model::tests::every_tile_opens_and_returns_with_focus_and_a_new_transition",
+    "model::tests::export_checks_completed_length_again_when_worker_opens_file",
+    "model::tests::edits_commit_only_on_submit",
+    "model::catalog_ui::tests::check_full_catalog_offline",
+    "model::tests::folder_settings_append_without_moving_updates_and_reject_stale_taps",
+    "model::tests::large_lists_format_only_the_requested_window_without_changing_indices",
+    "model::tests::lower_screen_startup_defaults_to_auto_and_persists_without_reconnecting",
+    "model::tests::hero_one_screen_preserves_input_and_stays_off_until_reconnect",
+    "model::tests::panels_negotiate_independently",
+    "model::tests::persistence_and_saved_games",
+    "model::tests::hero_reconnect_keeps_the_active_editor_and_expires_on_unlink",
+    "model::tests::restored_volume_stays_in_range_without_discarding_other_settings",
+    "model::tests::lower_screen_startup_rejects_repeated_taps_on_the_old_value",
+    "model::catalog_ui::tests::refresh_drops_only_filters_missing_from_the_new_catalog",
+    "model::tests::stick_recovery_preserves_keypad_focus_text_and_history",
+    "model::tests::stick_reconnect_retires_both_hit_maps_even_when_still_linked",
+    "model::tests::subroutes_back_confirm_and_no_catalog",
+    "model::tests::provider_links_use_the_correct_editor_and_keep_keyboard_focus",
+    "model::torbox_ui::tests::catalog_requires_connection_and_explicit_review_before_enqueuing",
+    "model::torbox_ui::tests::cloud_selection_uses_stable_ids_and_returns_to_the_correct_page",
+    "model::tests::stick_recovery_blocks_stale_r1_submission_but_keeps_list_navigation",
+    "model::torbox_ui::tests::disconnect_requires_confirmation_and_forgets_the_saved_key",
+    "model::torbox_ui::tests::back_and_reopen_require_a_fresh_review_even_for_the_same_file",
+    "model::torbox_ui::tests::key_editor_never_displays_or_reuses_a_secret",
+    "model::torbox_ui::tests::inaccessible_key_can_be_removed_only_after_confirmation",
+    "model::tests::swapping_retires_both_panels_old_tap_targets",
+    "model::torbox_ui::tests::torbox_settings_offer_the_provider_link_without_moving_existing_actions",
+    "model::torbox_ui::tests::rapid_confirmation_waits_for_the_controls_frame_on_either_display",
+    "model::update_ui::tests::invalid_or_non_newer_status_never_offers_a_download",
+    "model::update_ui::tests::settings_positions_manual_retry_and_persisted_opt_out",
+    "model::torbox_ui::tests::stick_recovery_preempts_an_armed_cloud_download_in_either_order",
+    "vault::tests::grid_and_torbox_disconnect_independently_without_disk_storage",
+    "vault::tests::host_is_session_only_and_invalid_replacements_leave_the_key_alone",
+    "vault::tests::production_and_smoke_credentials_have_distinct_aliases_files_and_temp_files",
+    "vault::tests::rejects_missing_iv_tag_payload_and_oversize_records",
+    "view::scrollbar_tests::edges_and_shared_boundaries_pick_the_correct_row",
+    "view::scrollbar_tests::row_centers_map_back_to_their_indices_even_on_long_lists",
+    "model::torbox_ui::tests::hidden_cloud_review_cannot_authorize_the_replacement_panel",
+    "model::update_ui::tests::update_and_permission_retry_each_require_a_fresh_visible_action",
+    "model::update_ui::tests::hidden_update_requires_a_fresh_confirmation_after_recovery"
+  ],
+  "emulator": "Android CI passed on the reviewed commit. Settings covered the lower activity on display 4, then a fresh companion and controls returned. Cold launch, both orientations, wake, controller and touch reconnect, single-screen restart, Activity first, and fallback passed. L3 closed the Presentation on attached display 5 and left host 0 visible through the retry interval. Android mirrors the host inside an empty emulator overlay, visible in the L3 capture. R3 launched one visible companion with a first frame after 776 ms. The host task stayed on top. Twenty-frame means for layout, render and swap were 0.136/49.541/34.741 ms for Hero before recovery and 0.290/16.334/74.008 ms for Controls after R3. These include waits. The picker suggested Download/Roms and cancellation returned to Settings. Provider self-tests passed. Physical SD card copying was not tested.",
+  "snapshot": "On the frozen build, the optional offline replay passed separately with 128 synthetic titles per feed (US, UK, 4TU), zero download links.",
+  "limitations": "Android 13 x86_64 emulator and host EGL. No physical Thor or physical upgrade. No live transfers or account credentials."
+}
