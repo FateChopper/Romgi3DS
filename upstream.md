@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.14?** Install the [signed 0.5.15 beta](docs/guide.md#future-updates) (Android version code 21) in place. Use **Settings → App updates → Check now** on 0.5.14 or install the signed APK manually on earlier versions. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.15?** Install the [signed 0.5.16 beta](docs/guide.md#future-updates) (Android version code 22) in place. Use **Settings → App updates → Check now** on 0.5.14 or 0.5.15. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -22,7 +22,7 @@ On a fresh install, open **Catalog**. If you already have a database, open **Cat
 | Direct database | Use **Add by address** with a v4 SQLite database or gzip archive. | Choose **Refresh catalog**. |
 | Android Files | Open a local `.db` or `.db.gz` and select **Open with → Romgi3Ds**. | Reopen the original file from Files. |
 
-Confirm **Import catalog** after checking the details. In 0.5.15, **Cancel** stays highlighted if the version check finishes while you have it selected. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
+Confirm **Import catalog** after checking the details. Since 0.5.16, **Import catalog** requires a fresh press after the version check. Since 0.5.15, **Cancel** stays highlighted if the version check finishes while you have it selected. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
 
 The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
 
@@ -42,7 +42,7 @@ After import, choose **Browse Nintendo Switch**, use **X** to search and press *
 
 Betas 0.5.8 through 0.5.13 provide Switch listings only. **0.5.14 (Android version code 20)** adds [file matching and homebrew downloads](docs/guide.md#nintendo-switch-catalogs).
 
-- **Regional lists.** TitleDB provides listings and artwork, with no store downloads. Open **Browse → Source** and choose **Scan ROMs folder** or **Check my TorBox files**. **Matched games** filters the active list by the exact base title ID in a filename such as `Example [0100ABCDEF123000].xci`. Include only one separate 16-digit hexadecimal ID. Completed **Library** files match automatically. Supported files end in `.nsp`, `.nsz`, `.xci` or `.xcz`.
+- **Regional lists.** TitleDB provides listings and artwork, with no store downloads. Open **Browse → Source** and choose **Scan ROMs folder** or **Check my TorBox files**. **Matched games** filters the active list by the exact base title ID in a filename such as `Example [0100ABCDEF123000].xci`. Include only one separate 16-digit hexadecimal ID. Since 0.5.16, adjacent letters or numbers in any script prevent a match. Completed **Library** files match automatically. Supported files end in `.nsp`, `.nsz`, `.xci` or `.xcz`.
 - **Local matches.** The scan checks names in the [selected Android ROMs folder](#roms-folder-copies) and its immediate Switch subfolders, including `Nintendo Switch`, `Switch`, `NX` and `NSW`. It does not read game contents or unpack archives. If a folder is too large, narrow the selection. The scan limits are 16 Switch subfolders, 32,768 directory entries and 4,096 eligible files.
 - **TorBox matches.** The optional check compares names from recent ready [My files](#torbox-transfers) entries in your account. Selecting a match opens a review before download.
 - **Homebrew.** Refresh the existing **Switch homebrew** list to keep its favorites and get package links. Choose **Games • 4TU** or **Apps • 4TU** under **Browse → Source**. Each available package downloads directly from 4TU as a ZIP. When 4TU supplies SHA-256, Romgi3Ds checks the downloaded ZIP against it. A legacy MD5 value identifies a revision only. It provides no integrity check. Listings without a usable link remain searchable. A changed SHA-256 or legacy revision permits a separate download. Archives remain intact in Library.
@@ -66,6 +66,8 @@ A favorite belongs to the catalog where you saved it. Refreshing the same addres
 ## TorBox transfers
 
 [Connect TorBox in Settings](README.md#connect-torbox) to browse recent completed torrents or use compatible catalog entries. Your account plan, service limits and cached file availability still apply.
+
+**0.5.16** · Check the filename and size, then confirm **Download** with a fresh tap or button press. A press begun before the review appears or during its first 200 ms cannot start a transfer. This applies to My files, catalog links and matched Switch files.
 
 - **My files** requests up to 100 recent torrents and shows up to 250 eligible files. Use **Refresh** to check again. Torrent and file IDs distinguish similar filenames. Entries flagged as infected or packaged as a whole-torrent ZIP are skipped.
 - **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. After confirmation, Romgi3Ds asks TorBox to add the torrent only if cached. No uncached torrent starts. A cached pack can appear in your TorBox account even if file matching later fails.

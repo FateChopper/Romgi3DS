@@ -2,11 +2,11 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**0.5.16 beta** (Android version code 22) is pending release. The signed APK and checksum linked below are for **0.5.15**.
+**[0.5.16 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16)** advances the Android version code from **21** to **22**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.16.md)
 
 **[0.5.15 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15)** advanced the Android version code from **20** to **21**. The reviewed source passed 191 Rust tests, a separate offline replay with synthetic Switch feeds, Clippy and dual EGL checks. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.14](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14), [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.15](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15), [0.5.14](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14), [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
@@ -96,7 +96,7 @@ The script checks the NativeActivity entry point, ELF segment alignment and APK 
 | ARM64 continuous integration | `Romgi3Ds-arm64.unsigned` and checksum | `dev.fatechopper.romgi3ds` |
 | Signed ARM64 release | `Romgi3Ds-arm64.apk` | `dev.fatechopper.romgi3ds` |
 
-Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.15 release](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15) or a newer [signed release](https://github.com/FateChopper/Romgi3DS/releases).
+Development builds use a separate signing identity. The unsigned CI output cannot be installed. For a handheld, use the [signed 0.5.16 release](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16) or a newer [signed release](https://github.com/FateChopper/Romgi3DS/releases).
 
 ### Release signing
 
@@ -113,7 +113,7 @@ Verify the signed APK before distribution. The [release workflow](../.github/wor
 
 ## Verify a downloaded APK
 
-For 0.5.15, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.15/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/Romgi3DS/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
+For 0.5.16, download [Romgi3Ds-arm64.apk](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.16/Romgi3Ds-arm64.apk) and [Romgi3Ds-arm64.apk.sha256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.16/Romgi3Ds-arm64.apk.sha256). For later versions, get both files from the same [release](https://github.com/FateChopper/Romgi3DS/releases). On Linux with Android Build Tools installed, run these commands in the download folder.
 
 ```sh
 sha256sum -c Romgi3Ds-arm64.apk.sha256
