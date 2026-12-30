@@ -20,6 +20,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#planned-0513">Planned 0.5.13</a> &nbsp;·&nbsp;
   <a href="#new-in-0512">New in 0.5.12</a> &nbsp;·&nbsp;
   <a href="#new-in-0511">New in 0.5.11</a> &nbsp;·&nbsp;
   <a href="#new-in-0510">New in 0.5.10</a> &nbsp;·&nbsp;
@@ -77,6 +78,16 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## Planned 0.5.13
+
+**0.5.13** (Android version code 19) is a source candidate under review, not a published APK. The verified download above remains 0.5.12.
+
+- **Display recovery.** Reject an automatic companion assigned to a display other than the requested one, retire a managed companion sharing the host’s display, and keep the last known display ID if a periodic lookup fails. Physical Thor behavior remains unverified.
+- **Transfer controls.** If the focused **Pause** row changes to **Save to Downloads** on completion, a controller confirmation must wait for the refreshed row to draw.
+- **TorBox.** Reject returned download URLs containing the API key even when percent-escaped. If a ready My files selection changes size, refreshing and explicitly confirming a new job can keep the previous partial or completed file intact; unchanged duplicates stay blocked.
+
+The [0.5.12 migration for older unfinished My files jobs](docs/guide.md#older-my-files-downloads) still applies.
 
 ## New in 0.5.12
 

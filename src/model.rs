@@ -1640,6 +1640,68 @@ mod tests {
     }
 
     #[test]
+    fn completed_transfer_requires_redraw_before_controller_exports() {
+        use crate::{backend::Job, view::View};
+        let mut m = fixture();
+        m.linked = true;
+        let path = m.root.join("sample.zip");
+        fs::write(&path, b"sample").unwrap();
+        m.backend.jobs = vec![Job {
+            id: 8,
+            game: Game {
+                title: "Synthetic job".into(),
+                ..Game::default()
+            },
+            link: Default::default(),
+            done: 3,
+            total: 6,
+            state: State::Downloading,
+            error: String::new(),
+            filing: None,
+            path: path.clone(),
+        }];
+        m.go(Route::Downloads);
+        m.input(Key::Ok);
+        assert_eq!((m.route, m.job, m.cursor), (Route::Transfer, 8, 0));
+        assert_eq!(m.rows()[0].action, Action::Pause);
+        let (upper, lower) = (egui::Context::default(), egui::Context::default());
+        let (mut hero, mut controls) = (View::new(&upper), View::new(&lower));
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let draw = |view: &mut View, ctx: &egui::Context, m: &mut Model, role| {
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, role, rect, 1.);
+            });
+        };
+        draw(&mut hero, &upper, &mut m, Role::Hero);
+        draw(&mut controls, &lower, &mut m, Role::Controls);
+        let serial = m.serial;
+        // Simulate the published queue snapshot on download completion.
+        // Neither the worker nor the system export UI is invoked by this test.
+        m.backend.jobs[0].done = 6;
+        m.backend.jobs[0].state = State::Complete;
+        assert_eq!(m.serial, serial);
+        assert_eq!(m.rows()[0].action, Action::Export);
+        let tap = Key::Tap(450., 235.);
+        controls.input(&mut m, &[tap], 1., 1.);
+        assert!(m.export.is_none(), "stale Pause tap exported the file");
+        controls.input(&mut m, &[Key::Ok, Key::Submit], 1., 1.01);
+        assert!(
+            m.export.is_none(),
+            "stale Pause controller exported the file"
+        );
+        hero.input(&mut m, &[Key::Submit], 1., 1.02);
+        assert!(
+            m.export.is_none(),
+            "stale hero controller exported the file"
+        );
+        draw(&mut controls, &lower, &mut m, Role::Controls);
+        controls.input(&mut m, &[Key::Ok], 1., 1.1);
+        assert_eq!(m.export.take(), Some((path, 6)));
+        controls.input(&mut m, &[Key::Back], 1., 1.2);
+        assert_eq!((m.route, m.cursor), (Route::Downloads, 0));
+    }
+
+    #[test]
     fn failed_cancel_is_visible_and_retry_clears_the_error() {
         use crate::{
             backend::{Job, Link},

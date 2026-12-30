@@ -141,6 +141,14 @@ impl Retry {
     }
 }
 
+/// Private companion launch identity carried by the Android Intent. The
+/// requested display is separate from the display Android actually assigns.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct ActivityLaunch {
+    pub id: usize,
+    pub display: i32,
+}
+
 #[derive(Default)]
 pub(crate) struct Panel {
     pub display: i32,
@@ -194,18 +202,23 @@ impl Panel {
     pub fn attach_activity(
         panels: &mut HashMap<usize, Self>,
         display: i32,
-        launch: Option<usize>,
+        launch: Option<ActivityLaunch>,
         dual: bool,
         busy_import: bool,
     ) -> Self {
         let mut panel = Self::attach(panels, display, launch.is_some(), dual, busy_import);
-        if launch.is_some() {
+        if let Some(launch) = launch {
             // A task queued before Reconnect can arrive before the new
             // Presentation's first surface. It no longer owns this display.
-            panel.activity_launch = launch;
+            panel.activity_launch = Some(launch.id);
+            // The requested destination can disappear while Android is
+            // starting the task. A matching generation on the wrong screen
+            // is not the selected companion; never let it claim the role.
             panel.retired |= !dual
+                || launch.display != display
+                || launch.display < 0
                 || !panels.values().any(|owner| {
-                    !owner.retired && !owner.companion && owner.activity_launch == launch
+                    !owner.retired && !owner.companion && owner.activity_launch == Some(launch.id)
                 });
         } else if !panel.retired && panel.companion {
             // The launcher supplied the second window. Cancel any queued
@@ -305,6 +318,7 @@ impl Panel {
         if owner.retired || owner.companion || !owner.resumed {
             return false;
         }
+        let here = owner.display;
         let mut empty = true;
         for (&key, other) in panels.iter_mut() {
             if key == id || other.retired {
@@ -313,10 +327,18 @@ impl Panel {
             // An explicit reconnect also reconciles independent windows
             // launched while dual mode was off. Never revive a background
             // owner just because the other display still has a visible task.
-            if manual || other.companion && other.frames.stale(now) {
+            // Android can move the host into a live companion's display
+            // when the original panel disappears. That companion's fresh
+            // frames no longer count as a second screen and must not block
+            // discovery. Independent owners still require manual takeover.
+            if manual || other.companion && (other.display == here || other.frames.stale(now)) {
                 #[cfg(target_os = "android")]
                 if !manual {
-                    log::info!("Retiring stale window on display {}", other.display);
+                    if other.display == here {
+                        log::info!("Retiring companion sharing the host's display {here}");
+                    } else {
+                        log::info!("Retiring stale window on display {}", other.display);
+                    }
                 }
                 other.retired = true;
             } else {
@@ -645,10 +667,22 @@ mod tests {
             assert!(!panels[&1].linked(&panels, now));
             assert!(!panels[&1].accepts(11));
             assert!(!panels[&1].owns_launch(11));
-            let late = Panel::attach_activity(&mut panels, 4, Some(11), true, false);
+            let late = Panel::attach_activity(
+                &mut panels,
+                4,
+                Some(ActivityLaunch { id: 11, display: 4 }),
+                true,
+                false,
+            );
             assert!(late.retired);
             panels.get_mut(&1).unwrap().activity_launch = Some(12);
-            let fresh = Panel::attach_activity(&mut panels, 4, Some(12), true, false);
+            let fresh = Panel::attach_activity(
+                &mut panels,
+                4,
+                Some(ActivityLaunch { id: 12, display: 4 }),
+                true,
+                false,
+            );
             assert!(!fresh.retired);
         }
     }
@@ -830,9 +864,21 @@ mod tests {
         let mut panels = HashMap::new();
         add(&mut panels, 1, 0, false);
         panels.get_mut(&1).unwrap().activity_launch = Some(3);
-        let late = Panel::attach_activity(&mut panels, 4, Some(2), true, false);
+        let late = Panel::attach_activity(
+            &mut panels,
+            4,
+            Some(ActivityLaunch { id: 2, display: 4 }),
+            true,
+            false,
+        );
         assert!(late.retired);
-        let mut current = Panel::attach_activity(&mut panels, 4, Some(3), true, false);
+        let mut current = Panel::attach_activity(
+            &mut panels,
+            4,
+            Some(ActivityLaunch { id: 3, display: 4 }),
+            true,
+            false,
+        );
         assert!(!current.retired);
         current.frames.presented(Instant::now());
         panels.insert(4, current);
@@ -844,6 +890,54 @@ mod tests {
         panels.insert(6, manual);
         let _owner = Panel::attach_activity(&mut panels, 0, None, true, false);
         assert!(!panels[&6].retired);
+    }
+
+    #[test]
+    fn current_companion_launch_cannot_claim_an_unrequested_display() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        panels.get_mut(&1).unwrap().activity_launch = Some(11);
+        let launch = ActivityLaunch { id: 11, display: 9 };
+        // Android can ignore a launch destination which vanished while its
+        // task was queued. A third (live) display is not the selected panel.
+        let wrong = Panel::attach_activity(&mut panels, 4, Some(launch), true, false);
+        assert!(wrong.retired);
+        assert!(panels[&1].owns_launch(11));
+        let correct = Panel::attach_activity(&mut panels, 9, Some(launch), true, false);
+        assert!(!correct.retired && correct.companion);
+
+        // A stale task must never displace a launcher-opened activity.
+        let independent = Panel::attach_activity(&mut panels, 4, None, true, false);
+        panels.insert(2, independent);
+        let wrong = Panel::attach_activity(&mut panels, 4, Some(launch), true, false);
+        assert!(wrong.retired && !panels[&2].retired);
+        // Missing target extra (e.g. old task replay) is also untrusted.
+        let unknown = ActivityLaunch {
+            id: 12,
+            display: -1,
+        };
+        panels.get_mut(&1).unwrap().activity_launch = Some(12);
+        let wrong = Panel::attach_activity(&mut panels, 9, Some(unknown), true, false);
+        assert!(wrong.retired);
+    }
+
+    #[test]
+    fn companion_on_moved_host_display_cannot_block_reconnect() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 9, false);
+        add(&mut panels, 2, 0, true);
+        let now = Instant::now();
+        for panel in panels.values_mut() {
+            panel.frames.presented(now);
+        }
+        assert!(panels[&1].linked(&panels, now));
+        // A host started on the lower display, and Android moved it to
+        // the surviving primary display. The companion may still swap.
+        panels.get_mut(&1).unwrap().display = 0;
+        assert!(!panels[&1].linked(&panels, now));
+        assert!(panels[&2].frames.visible(now));
+        assert!(Panel::reconnect(&mut panels, 1, false, now));
+        assert!(panels[&2].retired && !panels[&1].retired);
     }
 
     #[test]
@@ -864,12 +958,24 @@ mod tests {
             assert!(!panels[&1].owns_launch(11));
             panels.remove(&2);
 
-            let late = Panel::attach_activity(&mut panels, 4, Some(11), true, false);
+            let late = Panel::attach_activity(
+                &mut panels,
+                4,
+                Some(ActivityLaunch { id: 11, display: 4 }),
+                true,
+                false,
+            );
             assert!(late.retired);
             let owner = panels.get_mut(&1).unwrap();
             owner.activity_launch = Some(12);
             owner.request = None;
-            let fresh = Panel::attach_activity(&mut panels, 4, Some(12), true, false);
+            let fresh = Panel::attach_activity(
+                &mut panels,
+                4,
+                Some(ActivityLaunch { id: 12, display: 4 }),
+                true,
+                false,
+            );
             assert!(!fresh.retired);
         }
     }
@@ -883,7 +989,13 @@ mod tests {
         owner.request = Some(11);
         let rejected = Panel::attach_activity(&mut panels, 0, None, true, true);
         assert!(rejected.retired && panels[&1].can_launch(0, 11, Some(11)));
-        let stale = Panel::attach_activity(&mut panels, 4, Some(10), true, false);
+        let stale = Panel::attach_activity(
+            &mut panels,
+            4,
+            Some(ActivityLaunch { id: 10, display: 4 }),
+            true,
+            false,
+        );
         assert!(stale.retired && panels[&1].accepts(11));
     }
 

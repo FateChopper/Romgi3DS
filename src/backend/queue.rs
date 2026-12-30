@@ -60,7 +60,12 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 impl Job {
     pub(crate) fn same_download(&self, link: &Link) -> bool {
         if self.link.url == link.url && self.link.target == link.target {
-            return true;
+            // My files resolves an exact remote name, IDs and byte size.
+            // A new reviewed size is a different selection: keep the old
+            // private job, but don't block a fresh one. Direct and catalog
+            // downloads retain their existing deduplication semantics.
+            return !matches!(self.link.target, Some(Target::Cloud { .. }))
+                || self.link.size == link.size;
         }
         // A fresh exact selection may replace an ambiguous *incomplete*
         // legacy job without discarding its partial. But do not re-download
@@ -1597,6 +1602,126 @@ mod tests {
         assert!(!fs::read_to_string(path)
             .unwrap()
             .contains("synthetic-test-key"));
+    }
+
+    #[test]
+    fn fresh_cloud_size_change_does_not_require_discarding_private_files() {
+        let folder = Folder::new();
+        let mut jobs = Vec::new();
+        for (file, id, state) in [(0, 8, State::Failed), (1, 9, State::Complete)] {
+            let mut job = fixture(&folder.0);
+            job.id = id;
+            job.link = cloud(file);
+            job.game.platform = "TorBox".into();
+            job.state = state;
+            job.path = destination(&folder.0, &job);
+            fs::create_dir_all(job.path.parent().unwrap()).unwrap();
+            if state == State::Complete {
+                job.done = 6;
+                fs::write(&job.path, b"abcdef").unwrap();
+            } else {
+                job.done = 3;
+                job.error = "File changed".into();
+                fs::write(partial(&job.path), b"abc").unwrap();
+                fs::write(validator(&job.path), b"\"01234567\"").unwrap();
+            }
+            jobs.push(job);
+        }
+        let old_paths: Vec<_> = jobs.iter().map(|job| job.path.clone()).collect();
+        save_queue(&folder.0, &jobs, MAX_QUEUE_BYTES).unwrap();
+        let jobs = restore(&folder.0).unwrap();
+        // Keep both download slots occupied: fresh reviewed selections and
+        // duplicate rejection exercise the real ledger without any requests.
+        let active = [100_u64, 101].map(|id| {
+            (
+                id,
+                Slot {
+                    stopped: Arc::new(AtomicBool::new(false)),
+                    path: folder.0.join(format!("reserved-{id}")),
+                },
+            )
+        });
+        let (cmd, actions) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        let mut queue = Queue {
+            root: folder.0.clone(),
+            jobs,
+            active: HashMap::from(active),
+            tx,
+            replies: cmd.clone(),
+            http: http(),
+            keys: Arc::new(std::sync::RwLock::new(Some("synthetic-test-key".into()))),
+            filing_selection: None,
+            copying: None,
+        };
+        for file in [0, 1] {
+            let original = cloud(file);
+            let fresh = Link {
+                size: 9,
+                ..original.clone()
+            };
+            // Both the Model review and the worker use same_download.
+            assert!(queue.jobs.iter().any(|job| job.same_download(&original)));
+            assert!(
+                !queue.jobs.iter().any(|job| job.same_download(&fresh)),
+                "changed-size review must not be blocked by the old private job"
+            );
+            let game = Game {
+                platform: "TorBox".into(),
+                ..Game::default()
+            };
+            cmd.send(Action::Add(game.clone(), Box::new(fresh.clone())))
+                .unwrap();
+            cmd.send(Action::Add(game.clone(), Box::new(fresh)))
+                .unwrap();
+            cmd.send(Action::Add(game, Box::new(original))).unwrap();
+        }
+        cmd.send(Action::Disconnect).unwrap();
+        cmd.send(Action::Stop).unwrap();
+        dispatch(&mut queue, actions);
+        let duplicate_count = rx
+            .try_iter()
+            .filter(|n| {
+                matches!(
+                    n, Notice::Status(text) if text == "Already in Downloads or Library."
+                )
+            })
+            .count();
+        assert_eq!(duplicate_count, 4);
+        let restored = restore(&folder.0).unwrap();
+        assert_eq!(restored.len(), 4);
+        assert_eq!(restored[0].state, State::Failed);
+        assert_eq!(restored[1].state, State::Complete);
+        assert_eq!(fs::read(partial(&old_paths[0])).unwrap(), b"abc");
+        assert_eq!(fs::read(validator(&old_paths[0])).unwrap(), b"\"01234567\"");
+        assert_eq!(fs::read(&old_paths[1]).unwrap(), b"abcdef");
+        for (new, old) in restored[2..].iter().zip(&old_paths) {
+            assert_ne!(&new.path, old);
+            assert_eq!(new.state, State::Paused);
+            assert_eq!((new.done, new.total, new.link.size), (0, 9, 9));
+            assert!(!new.path.exists());
+        }
+
+        // Catalog and direct duplicate semantics remain unchanged.
+        let mut direct = fixture(&folder.0);
+        let changed = Link {
+            size: 9,
+            ..direct.link.clone()
+        };
+        assert!(direct.same_download(&changed));
+        direct.link = Link {
+            target: Some(Target::Catalog {
+                hash: "a".repeat(40),
+                path: "data.zip".into(),
+            }),
+            url: String::new(),
+            ..direct.link.clone()
+        };
+        let changed = Link {
+            size: 9,
+            ..direct.link.clone()
+        };
+        assert!(direct.same_download(&changed));
     }
 
     #[test]

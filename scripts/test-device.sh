@@ -75,6 +75,26 @@ function frame_count() {
 function companion_attempts() {
   device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
 }
+# An ordinary attachment must neither reject its requested display nor
+# retire a companion as co-located. Snapshot this count only in stable
+# attachment phases, not across a disconnect where Android can move a task.
+function companion_route_rejections() {
+  device_adb logcat -d -s Romgi:I | awk '/Rejecting companion launch requested on display|Retiring companion sharing the host.s display/ { count++ } END { print count + 0 }'
+}
+function check_companion_destination() {
+  # The most recent automatic launch must have requested the display that
+  # actually acquired a fresh frame. An independent NativeActivity starts
+  # with companion=false, so it cannot satisfy the arrival check.
+  local lines requested assigned
+  lines=$(device_adb logcat -d -s Romgi:I)
+  requested=$(sed -nE 's/.*Opening the companion window on display ([0-9]+)$/\1/p' <<< "$lines" | tail -1)
+  assigned=$(sed -nE 's/.*Native window on display ([0-9]+), companion=true$/\1/p' <<< "$lines" | tail -1)
+  if [[ "$requested" != "$1" || "$assigned" != "$1" ]]; then
+    echo "Expected automatic launch and assignment on display $1, got request=$requested assignment=$assigned" >&2
+    return 1
+  fi
+  echo "Companion requested and assigned display $1"
+}
 # Require an actual one-display inventory, not merely a deleted setting.
 # Android 13 reports logical displays as anchored "Display N:" headings.
 function wait_for_single_display() {
@@ -219,6 +239,7 @@ sleep 2
 capture_display search
 device_adb shell input keyevent KEYCODE_BACK
 attempts=$(companion_attempts)
+route_rejections=$(companion_route_rejections)
 device_adb shell settings put global overlay_display_devices 744x648/240
 wait_for_frame '[1-9][0-9]*'
 secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
@@ -227,6 +248,8 @@ wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
+check_companion_destination "$secondary"
+test "$(companion_route_rejections)" -eq "$route_rejections"
 capture_display dual
 
 # Simulate a handheld launcher starting a second copy independently, without
@@ -399,6 +422,7 @@ capture_display thor-detached
 # Re-create the same geometry. The display ID can change, so require a new
 # Activity frame on the current panel and a live, topmost companion there.
 previous=$(frame_count '[1-9][0-9]*')
+route_rejections=$(companion_route_rejections)
 device_adb shell settings put global overlay_display_devices 1240x1080/369
 wait_for_frame '[1-9][0-9]*' "$((previous + 1))"
 secondary=$(device_adb logcat -d -s Romgi:I | sed -nE 's/.*Display ([1-9][0-9]*) presented first frame.*/\1/p' | tail -1)
@@ -415,6 +439,8 @@ test "$(device_adb shell pidof "$package")" == "$host_pid"
 test "$(companion_attempts)" -eq "$((attempts + 1))"
 test "$(frame_count '[1-9][0-9]*' "Presentation on display")" -eq "$presentations"
 test "$(presentation_failures)" -eq "$presentation_errors"
+check_companion_destination "$secondary"
+test "$(companion_route_rejections)" -eq "$route_rejections"
 capture_display thor-reattached
 
 # The lower panel can report rotated dimensions after a reboot. Require

@@ -43,6 +43,8 @@ When a newer release is available, choose **Download update**. If Android asks f
 
 **0.5.11 reliability fixes:** If cancelling a download reports a storage error, the app keeps the queue entry, partial file and resume information. Check app storage and try cancelling again. After an interrupted new import or refresh, the next startup can remove a private catalog candidate only when its staging marker confirms the file identity and the saved catalog list does not reference it. Saved catalogs and older unmarked numbered copies are excluded from this cleanup.
 
+**Planned 0.5.13 (under review):** If a transfer finishes while **Pause** is focused, wait for **Save to Downloads** to appear before confirming with the controller. An old Pause press must not request an export.
+
 Read the [catalog and storage guide](../upstream.md) for offline switching, updates, file limits and recovery.
 
 ## Nintendo Switch catalogs in Beta 0.5.8
@@ -86,6 +88,8 @@ If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox 
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](../upstream.md#torbox-transfers).
 
+**Planned 0.5.13 (under review):** A returned download URL that echoes the API key, including percent-escaped forms, is rejected. If a ready file changes size but keeps the same original filename and IDs, use **Refresh**, review the current size and explicitly confirm a separate job. The previous partial or completed file stays intact. The old job cannot resume against the changed size, and an unchanged exact duplicate is still blocked.
+
 ### Older My files downloads
 
 **Since 0.5.12.** This applies only to unfinished **TorBox → My files** jobs created before 0.5.12. Completed files stay available in **Library**. Direct HTTPS and catalog downloads, including cached TorBox packs, keep their usual recovery steps.
@@ -117,6 +121,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery in 0.5.12** · A check while the lower panel is asleep or disconnected keeps the last working display method for that session. Wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**Planned 0.5.13 (under review)** · An automatic companion assigned to the wrong display is rejected. If Android moves the host onto its managed companion’s display, reconnect can retire that companion and look for another display. A failed periodic display lookup preserves the last known display ID. These changes do not establish physical Thor visibility; the verified release remains 0.5.12.
 
 **Lower screen startup in 0.5.9** · Leave **Auto** selected if the controls appear normally. If the Thor dashboard keeps covering them at launch, try these steps.
 

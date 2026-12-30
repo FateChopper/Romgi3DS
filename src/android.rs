@@ -3,7 +3,9 @@ mod folders;
 mod presentation;
 use crate::{
     audio::Audio,
-    display::{destinations, launch_candidates, Display, Panel, Retry, Route, GRACE},
+    display::{
+        destinations, launch_candidates, ActivityLaunch, Display, Panel, Retry, Route, GRACE,
+    },
     graphics::Surface,
     model::{ApiProvider, Key, Model, Role},
 };
@@ -208,12 +210,20 @@ fn key_page(app: &AndroidApp, provider: ApiProvider) -> bool {
     .unwrap_or(false)
 }
 
-fn display_info(app: &AndroidApp) -> (i32, Option<usize>) {
+// A transient Java lookup failure during a display transition is not evidence
+// that Android moved the activity to display 0.
+fn activity_display(app: &AndroidApp) -> Option<i32> {
     with_activity(app, |e, a| {
         let d = e
             .call_method(a, "getDisplay", "()Landroid/view/Display;", &[])?
             .l()?;
-        let id = e.call_method(&d, "getDisplayId", "()I", &[])?.i()?;
+        e.call_method(&d, "getDisplayId", "()I", &[])?.i()
+    })
+    .filter(|id| *id >= 0)
+}
+
+fn display_info(app: &AndroidApp) -> (i32, Option<ActivityLaunch>) {
+    let launch = with_activity(app, |e, a| {
         let intent = e
             .call_method(a, "getIntent", "()Landroid/content/Intent;", &[])?
             .l()?;
@@ -228,21 +238,48 @@ fn display_info(app: &AndroidApp) -> (i32, Option<usize>) {
             .z()?;
         let launch = if other {
             let key = e.new_string("romgi.launch")?;
-            Some(
-                e.call_method(
-                    intent,
+            let id = e
+                .call_method(
+                    &intent,
                     "getLongExtra",
                     "(Ljava/lang/String;J)J",
                     &[(&key).into(), JValue::Long(0)],
                 )?
-                .j()? as usize,
-            )
+                .j()? as usize;
+            let key = e.new_string("romgi.destination")?;
+            let display = e
+                .call_method(
+                    &intent,
+                    "getIntExtra",
+                    "(Ljava/lang/String;I)I",
+                    &[(&key).into(), JValue::Int(-1)],
+                )?
+                .i()?;
+            Some(ActivityLaunch { id, display })
         } else {
             None
         };
-        Ok((id, launch))
+        Ok(launch)
     })
-    .unwrap_or((0, None))
+    .flatten()
+    .or_else(|| {
+        // Companion is a private class, never an independent launcher task.
+        // On failed/missing Intent data reject its stale identity, instead of
+        // accidentally accepting it as an ordinary host on display 0.
+        let private = with_activity(app, |e, a| {
+            let class = e.get_object_class(a)?;
+            let name = JString::from(
+                e.call_method(class, "getName", "()Ljava/lang/String;", &[])?
+                    .l()?,
+            );
+            let name = String::from(e.get_string(&name)?);
+            Ok(name == "dev.fatechopper.romgi.Companion")
+        })
+        .unwrap_or(false);
+        private.then_some(ActivityLaunch { id: 0, display: -1 })
+    });
+    let display = activity_display(app).unwrap_or(if launch.is_some() { -1 } else { 0 });
+    (display, launch)
 }
 // Request a mode at the panel's native resolution. In particular, never
 // request 120 from a 60 Hz companion just because the main panel supports it.
@@ -339,6 +376,13 @@ fn launch_activity(
         "putExtra",
         "(Ljava/lang/String;J)Landroid/content/Intent;",
         &[(&key).into(), JValue::Long(launch_id as i64)],
+    )?;
+    let key = e.new_string("romgi.destination")?;
+    e.call_method(
+        &intent,
+        "putExtra",
+        "(Ljava/lang/String;I)Landroid/content/Intent;",
+        &[(&key).into(), dest.into()],
     )?;
     let activity_service = e.new_string("activity")?;
     let activity_manager = e
@@ -680,6 +724,14 @@ fn android_main(app: AndroidApp) {
     const OPENED: &[u8] = b"romgi.opened.1";
     let mut consumed = false;
     log::info!("Native window on display {display}, companion={companion}");
+    if let Some(launch) = launch_id {
+        if launch.display != display || launch.display < 0 {
+            log::warn!(
+                "Rejecting companion launch requested on display {} but assigned display {display}",
+                launch.display
+            );
+        }
+    }
     let companion = {
         let mut lock = mutex.lock().unwrap();
         let data = lock.get_or_insert_with(|| {
@@ -842,12 +894,13 @@ fn android_main(app: AndroidApp) {
         let mut moved = false;
         if !finishing && Instant::now() >= verify_panel {
             verify_panel = Instant::now() + Duration::from_secs(1);
-            let (now, _) = display_info(&app);
-            if now != display {
-                log::info!("Window moved from display {display} to {now}");
-                display = now;
-                rate = None;
-                moved = true;
+            if let Some(now) = activity_display(&app) {
+                if now != display {
+                    log::info!("Window moved from display {display} to {now}");
+                    display = now;
+                    rate = None;
+                    moved = true;
+                }
             }
         }
         let mut lock = mutex.lock().unwrap();

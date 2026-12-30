@@ -6,6 +6,8 @@ Run commands from the repository root. The source crate and native library retai
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
+**Planned 0.5.13:** The source candidate advances the version code to **19** with the same production app ID and permanent signing certificate requirement. It remains under review; the current signed APK and checksum links below still refer to 0.5.12.
+
 ## Host checks
 
 Use a current stable Rust toolchain with rustfmt and Clippy. The SQLite and TLS dependencies also need a C compiler and build tools.
@@ -36,6 +38,14 @@ The signed release targets Android version code **18**. The reviewed source pass
 - Display tests check that a probe with no eligible panel preserves the last working method or the last actual attempt. A failed launch can still switch methods on retry.
 - Input tests replace a visible catalog filter or cloud file at the same list position. A previous tap or focused confirmation must not activate its replacement before redraw. Progress updates alone must leave a download selectable.
 - Synthetic TorBox replies change the punctuation in a remote filename while keeping the local name unchanged. The client must stop before requesting a link. Queue fixtures cover [older My files jobs](guide.md#older-my-files-downloads), including preservation of partial bytes, validators and completed copies.
+
+### Planned 0.5.13 checks
+
+The candidate adds targeted synthetic regressions. Display model tests reject a current automatic launch assigned to the wrong display and permit reconnect after the host and a managed companion become co-located. The Android lookup path also preserves the last known display ID on a transient periodic lookup failure; host model tests alone do not exercise that JNI path.
+
+- Input checks replace a focused **Pause** row with **Save to Downloads** before redraw. Stale touch and controller confirmation must not export; a new rendered confirmation may request export.
+- Mock TorBox link responses reject raw and percent-escaped API keys, including in the URL path and query parameter names or values, while ordinary opaque links remain allowed.
+- Queue checks create explicitly reviewed jobs for a changed-size My files selection, preserving the old partial and validator or complete file. Exact duplicates remain blocked, and the older unfinished My files migration is unchanged.
 
 ### Switch and ROMs folder checks
 
@@ -148,6 +158,8 @@ The 0.5.10 test sends **L3** (`KEYCODE_BUTTON_THUMBL`) to display 0 with the low
 The 0.5.11 device script also checks that a non-Thor-sized simulated display stays on the Activity route after automatic recovery and reattachment, that a linked Activity can switch to Presentation with **R3**, and that recovery from **L3** to **R3** stays on a visible lower window beyond a retry interval. It checks display IDs, top activities or Presentation windows, and launch/frame counts separately. The Android 13 emulator checks passed on the reviewed release commit. [See the review and device evidence](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.11.md).
 
 The **0.5.12** script removes the simulated 1240 × 1080 display after Activity recovery. It checks that only display 0 remains, waits 13 seconds, then reattaches the panel without restarting Romgi3Ds. The new display ID may differ. The script requires one fresh companion launch, a new frame and a topmost Activity that stays visible through another retry interval, with no new Presentation frames or errors. Compare `thor-detached.png` and `thor-reattached.png` with the device log. The reviewed Android 13 emulator run passed this reconnection test. Physical Thor wake and dashboard visibility still need testing.
+
+The **planned 0.5.13** smoke script additionally checks that the requested and assigned companion display IDs match the freshly drawn selected display at stable Activity attachment and reattachment, without wrong-destination rejection or co-located retirement diagnostics during those stable phases. It does not force Android to misroute a task or move the host. Candidate review and device validation are separate from the published 0.5.12 evidence; physical Thor remains unverified.
 
 ### Manual folder checks on Android
 

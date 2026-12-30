@@ -255,7 +255,7 @@ impl PanelLayout {
 pub struct View {
     art: Art,
     hits: Vec<(Rect, TapTarget)>,
-    focused_row: Option<(usize, Action, RowIdentity)>,
+    focused_row: Option<(usize, Action, Option<RowIdentity>)>,
     first_row: usize,
     serial: u64,
     hit_layout: Option<PanelLayout>,
@@ -328,13 +328,13 @@ impl View {
                 continue;
             }
             // The controller can act on the focus rendered on either panel.
-            // Do not accept a replacement at that same index until redrawn.
-            // Moving focus intentionally (including D-pad + A in one batch)
-            // keeps the existing controller navigation behavior.
+            // Reject both an action change (e.g. Pause becoming Export) and
+            // a new identity at the same index until redrawn. Moving focus
+            // intentionally (including D-pad + A in a batch) still works.
             if matches!(k, Key::Ok | Key::Submit)
                 && self.serial == m.serial
                 && self.focused_row.as_ref().is_some_and(|(i, a, identity)| {
-                    *i == m.cursor && !row_matches(m, *i, *a, Some(identity))
+                    *i == m.cursor && !row_matches(m, *i, *a, identity.as_ref())
                 })
             {
                 continue;
@@ -404,10 +404,9 @@ impl View {
         if !m.editing() {
             m.cursor = m.cursor.min(rows.total.saturating_sub(1))
         }
-        self.focused_row = rows.get(m.cursor).and_then(|row| {
-            m.row_identity(row.action)
-                .map(|identity| (m.cursor, row.action, identity))
-        });
+        self.focused_row = rows
+            .get(m.cursor)
+            .map(|row| (m.cursor, row.action, m.row_identity(row.action)));
         let time = if m.prefs.reduce { 0. } else { t as f32 };
         let slide = if m.prefs.reduce {
             0.

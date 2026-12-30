@@ -207,6 +207,34 @@ fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> R
     reply.data.filter(|_| reply.success).ok_or(INVALID)
 }
 
+// Reject the same bearer in any URL component, including percent-encoded
+// path bytes or query parameter names. A separate GET with no Authorization
+// header is still credentialed if its request target contains the API key.
+fn contains_bearer(input: &str, key: &str) -> bool {
+    if input.contains(key) {
+        return true;
+    }
+    if !input.contains('%') {
+        return false;
+    }
+    let mut remaining = input.as_bytes();
+    let mut decoded = Vec::with_capacity(remaining.len());
+    while let Some((&byte, rest)) = remaining.split_first() {
+        if let [b'%', hi, lo, tail @ ..] = remaining {
+            if let (Some(hi), Some(lo)) = ((*hi as char).to_digit(16), (*lo as char).to_digit(16)) {
+                decoded.push((16 * hi + lo) as u8);
+                remaining = tail;
+                continue;
+            }
+        }
+        decoded.push(byte);
+        remaining = rest;
+    }
+    decoded
+        .windows(key.len())
+        .any(|part| part == key.as_bytes())
+}
+
 struct Client<'a> {
     key: &'a str,
     http: Agent,
@@ -402,9 +430,14 @@ impl<'a> Client<'a> {
 
     fn cdn_url(&self, link: String) -> Reply<String> {
         let url = https(&link).ok_or(INVALID)?;
-        if url.host_str() == Some("api.torbox.app")
-            || link.contains(self.key)
-            || url.query_pairs().any(|(_, v)| v.contains(self.key))
+        if url
+            .host_str()
+            .is_some_and(|host| host.trim_end_matches('.') == "api.torbox.app")
+            || contains_bearer(&link, self.key)
+            || contains_bearer(url.as_str(), self.key)
+            || url
+                .query_pairs()
+                .any(|(name, value)| name.contains(self.key) || value.contains(self.key))
         {
             return Err(INVALID);
         }
@@ -803,6 +836,61 @@ mod tests {
         let client = Client::new(KEY).unwrap();
         assert_eq!(client.http.config().max_redirects(), 0);
         assert!(client.http.config().https_only());
+    }
+
+    #[test]
+    fn requestdl_rejects_encoded_bearer_in_cdn_url() {
+        // Every request is intercepted, including the download-link reply.
+        // A successful resolve hands that URL to the standalone CDN GET.
+        // It must not include the API credential even in percent-encoded form.
+        for (link, allowed) in [
+            ("https://cdn.example.org/file/test%2Dkey%2Dnot-real", false),
+            (
+                "https://cdn.example.org/file?test%2dkey%2dnot-real=ignored",
+                false,
+            ),
+            (
+                "https://cdn.example.org/file?token=%74est-key-not-real",
+                false,
+            ),
+            ("https://api.torbox.app./v1/api/torrents/requestdl", false),
+            (
+                "https://cdn.example.org/file%20sample?token=other%2Dopaque",
+                true,
+            ),
+            (LINK, true),
+        ] {
+            let http = Agent::config_builder()
+                .middleware(move |req: Request<SendBody>, _: MiddlewareNext| {
+                    let data = match req.uri().path() {
+                        "/v1/api/torrents/myitem" => pack(),
+                        "/v1/api/torrents/requestdl" => {
+                            assert_eq!(req.uri().query(), Some("token=test-key-not-real&torrent_id=13&file_id=0&redirect=false"));
+                            json!(link)
+                        }
+                        _ => panic!("Unexpected TorBox endpoint"),
+                    };
+                    response(200, json!({"success": true, "data": data}))
+                })
+                .build()
+                .into();
+            let client = Client { key: KEY, http };
+            let target = Target::Cloud {
+                torrent: 13,
+                file: 0,
+                remote_name: Some("sample.zip".into()),
+            };
+            let expected = if allowed {
+                Ok(link.into())
+            } else {
+                Err(INVALID)
+            };
+            assert_eq!(
+                client.resolve(&target, 6, "sample.zip", &|| false),
+                expected,
+                "Synthetic requestdl reply: {link}"
+            );
+        }
     }
 
     #[test]
