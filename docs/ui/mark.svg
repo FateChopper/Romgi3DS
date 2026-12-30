@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" fill="none" stroke="#ED7414" stroke-linecap="round" stroke-linejoin="round">
+ <title>Romgi3Ds</title>
+ <rect x="3" y="3" width="102" height="102" rx="27" fill="#ee7408" stroke="none"/>
+ <rect x="4" y="4" width="100" height="98" rx="26" fill="#ffa20e" stroke="none"/>
+ <rect x="10" y="10" width="88" height="86" rx="20" fill="#fffef5" stroke="none"/>
+ <path stroke-width="6.3" d="M28 41H80L84 80Q84 83 81 83H27Q24 83 24 80ZM39 41C39 18 69 18 69 41"/>
+ <path stroke-width="6.4" d="M44 57v.5M64 57v.5"/>
+ <path stroke-width="4.3" d="M44 65Q54 75 64 65"/>
+</svg>

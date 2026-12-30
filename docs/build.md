@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-058` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-058) targets **Beta 0.5.8** (Android version code **14**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate. Signing 0.5.8 is blocked until the original signing key is available.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The [reviewed source](https://github.com/FateChopper/romgi/tree/0f99265172b79bdf788683a4829422258f69e6c5) for **Beta 0.5.8** (Android version code **14**) is on `main`. [Review results and emulator captures](https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md) are available. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate. Signing 0.5.8 is blocked until the original signing key is available.
 
 ## Host checks
 

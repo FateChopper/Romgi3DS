@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9e9">
+  <meta name="description" content="Download Romgi3Ds for Android handhelds. Browse imported catalogs offline, save favorites and manage transfers by touch or controller.">
+  <title>Romgi3Ds — Catalogs and downloads for Android handhelds</title>
+  <link rel="icon" href="ui/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="ui/Nunito_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="ui/site.css">
+  <script defer src="ui/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header id="top">
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#top"><img width="42" height="42" src="ui/mark.svg" alt="">Romgi3Ds</a>
+      <a href="#start">Setup</a>
+      <a href="#preview">What’s next</a>
+      <a href="#help">Help</a>
+      <a class="repo" href="https://github.com/FateChopper/romgi">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="content">
+    <div class="hero">
+      <div class="wrap intro">
+        <section class="lead" aria-labelledby="headline">
+          <h1 id="headline">Your library,<br>in your hands.</h1>
+          <p>Browse game catalogs offline, save favorites and manage downloads on your Android handheld. Use touch or a controller, with experimental dual-screen support on the AYN Thor.</p>
+          <div class="cta">
+            <a class="download" href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk">
+              <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></svg>
+              Download APK
+            </a>
+            <div class="version"><strong>Beta 0.4.1</strong><span>Android 11+ · ARM64 · OpenGL ES 3</span></div>
+          </div>
+          <p class="links"><a href="https://github.com/FateChopper/romgi/releases/tag/v0.4.1">Release notes</a>
+            <a href="https://github.com/FateChopper/romgi/releases/download/v0.4.1/Romgi3Ds-arm64.apk.sha256">SHA-256</a>
+            <a href="https://github.com/FateChopper/romgi/blob/main/docs/build.md#verify-a-downloaded-apk">Verify APK</a>
+          </p>
+        </section>
+        <figure class="demo">
+          <div class="stage">
+            <span class="star" aria-hidden="true"></span><span class="star" aria-hidden="true"></span>
+            <div class="handheld" id="screens">
+              <div class="lid">
+                <img id="upper" src="Hero-1920-home.webp" alt="Upper display with the Browse preview and smiling bag" width="1920" height="1080" fetchpriority="high">
+              </div>
+              <div class="base">
+                <div class="side" aria-hidden="true"><span class="stick"></span><span class="dpad"></span></div>
+                <img id="lower" src="Controls-1240-home.webp" alt="Lower display showing the Browse carousel and search bar" width="1240" height="1080" fetchpriority="high">
+                <div class="side" aria-hidden="true"><span class="keys"></span><span class="stick"></span></div>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <span id="demo-caption" aria-live="polite">Browse preview</span>
+            <div class="modes" role="group" aria-label="Preview an app screen" hidden>
+              <button type="button" aria-controls="screens" data-mode="home" aria-pressed="true">Browse</button>
+              <button type="button" aria-controls="screens" data-mode="options" aria-pressed="false">Settings</button>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <section class="wrap start" id="start" aria-labelledby="start-title">
+      <h2 id="start-title">Your first catalog</h2>
+      <ol class="steps">
+        <li><h3>Install the signed beta</h3><p>Open the APK and confirm in Android. Updating from 0.3.0 or 0.4.0? Install over the original app to keep your data.</p></li>
+        <li><h3>Choose a source</h3><p>Open <b>Catalog → Romgi catalog</b>. Check the size and select <b>Import catalog</b>. You can also <a href="https://github.com/FateChopper/romgi/blob/main/upstream.md#add-a-catalog">import a v4 database</a>.</p></li>
+        <li><h3>Find a title</h3><p>Filter by system or region in <b>Browse</b>. Press <kbd>X</kbd> to search and <kbd>Y</kbd> in title details to save a favorite. Follow file transfers in <b>Downloads</b>.</p></li>
+      </ol>
+      <p class="note">Romgi3Ds includes no games or emulator. Only download files you have permission to use.</p>
+    </section>
+
+    <section class="preview" id="preview" aria-labelledby="preview-title">
+      <div class="wrap split">
+        <div>
+          <h2 id="preview-title">Inside 0.5.8</h2>
+          <p><strong>Reviewed source only.</strong> The next APK needs the original signing key. Keep your current installation while you wait.</p>
+          <ul>
+            <li>Import Switch US, UK and homebrew metadata for offline search. The lists contain no game downloads.</li>
+            <li>Pick a ROMs folder on your device or SD card. Eligible downloads copy into the right system folder.</li>
+            <li>Match titles with SteamGridDB, open provider key pages and check for app updates from Settings.</li>
+          </ul>
+          <a href="https://github.com/FateChopper/romgi/blob/chatgpt/review-records/reviews/0.5.8.md">View tests and screenshots</a>
+        </div>
+        <figure>
+          <img src="rom-folder-settings.png" alt="The Choose ROMs folder action in Settings" width="640" height="320" loading="lazy">
+          <figcaption>Android 13 emulator · 0.5.8</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap help" id="help" aria-labelledby="help-title">
+      <div>
+        <h2 id="help-title">Quick help</h2>
+        <a href="https://github.com/FateChopper/romgi/blob/main/docs/guide.md">Open the full guide</a>
+      </div>
+      <div class="questions">
+        <details>
+          <summary>Why does the Thor’s lower screen show Android?</summary>
+          <p>The Android dashboard can cover the lower window even if both displays report frames. Wake both panels, dismiss the dashboard and select <b>Settings → Reconnect screen</b>. Wait ten seconds, then <a href="https://github.com/FateChopper/romgi/blob/main/docs/build.md#lower-screen-troubleshooting">check the display status</a>. Dual screen remains experimental on the AYN Thor. The previews above use app renders.</p>
+        </details>
+        <details>
+          <summary>Where are my downloaded files?</summary>
+          <p>Completed transfers are in <b>Library</b>. In 0.4.1, open <b>File details → Save to Downloads</b> for a shared copy in <code>Downloads/Romgi</code>. Automatic system folders are a <a href="#preview">0.5.8 feature</a>.</p>
+        </details>
+        <details>
+          <summary>Do I need a TorBox account?</summary>
+          <p>No. Catalog browsing and direct HTTPS downloads work without a TorBox account. To use your own ready files, <a href="https://github.com/FateChopper/romgi#connect-torbox">connect TorBox</a> in Settings.</p>
+        </details>
+        <details>
+          <summary>Android says the signatures don’t match. What now?</summary>
+          <p>Keep the installed app. Uninstalling can erase your catalogs, favorites and files. <a href="https://github.com/FateChopper/romgi/blob/main/docs/build.md#verify-a-downloaded-apk">Verify the package and signature</a> before trying again. The separate Test app uses a different identity.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>Romgi3Ds is an independent Rust fork of <a href="https://github.com/caprado/romgi">Romgi</a>.</span>
+      <a href="https://github.com/FateChopper/romgi/blob/main/docs/build.md">Build from source</a>
+      <a href="https://github.com/FateChopper/romgi/blob/main/LICENSE">MIT license</a>
+      <a href="ui/OFL.txt">Nunito</a>
+    </div>
+  </footer>
+</body>
+</html>

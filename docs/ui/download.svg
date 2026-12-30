@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 60">
+  <title>Download the signed Android ARM64 APK</title>
+  <rect x="1" y="1" width="358" height="58" rx="17" fill="#bb5105" stroke="#fff1cd" stroke-width="2"/>
+  <rect x="2" y="2" width="356" height="53" rx="16" fill="#ffb632"/>
+  <path d="M34 16v17m-8-7 8 8 8-8M22 35v4q0 2 2 2h20q2 0 2-2v-4" stroke="#122544" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="146" y="36" font-family="Nunito,Arial,sans-serif" font-size="21" font-weight="700" fill="#122544" text-anchor="middle">Download APK</text>
+  <path d="M237 14V44" stroke="#b65c15"/>
+  <text x="295" y="35" font-family="Nunito,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#122544">ARM64</text>
+</svg>
