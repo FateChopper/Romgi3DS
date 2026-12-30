@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.20?** Install the [signed 0.5.21 beta](docs/guide.md#future-updates) (Android version code 27) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.20. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.21?** Install the [signed 0.5.22 beta](docs/guide.md#future-updates) (Android version code 28) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.21. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -105,6 +105,7 @@ In Android’s picker, choose internal storage or your SD card, then open or cre
 
 - **New downloads.** The app copies completed catalog ROMs, disc images and archives in supported formats (for example, `.gba`, `.chd` and `.zip`) into their system folders. Catalog transfers can use direct HTTPS or TorBox. Personal **TorBox → My files** transfers, partial files and unknown systems are skipped. The app keeps the original in **Library**. Budget space for a second full copy, even on the same drive.
 - **Folder matching.** A single matching name wins regardless of case. Otherwise the app can reuse a recognized alias, such as `Game Boy Advance` for `gba`. If neither exists, it creates the system folder, for example `gba`. If several aliases match without an exact match, the app stops. Resolve the ambiguity before retrying.
+- **File integrity.** Since 0.5.22, when the original download includes a catalog SHA-256 checksum, Romgi3Ds checks it again before saving to Downloads, filing a new ROM or accepting a duplicate. [What to do if a file changed](docs/guide.md#checking-a-file-copy).
 - **Duplicates and conflicts.** For a matching filename the app checks file length and SHA-256. Identical contents produce **Already filed**. Different contents stop the copy without overwriting the existing file. Resolve a name conflict in Android Files and retry. A new copy is verified before it receives its final name.
 - **Earlier downloads in this app and retries.** Selecting a folder does not copy the whole Library. Open an eligible item in **Library → File details → Copy to ROMs folder**. If prompted to choose a folder here, select it first and then choose **Copy to ROMs folder**. For a failed copy, check free space, card availability and folder access. **Save to Downloads** remains a separate option.
 - **Change folders.** Choose **Settings → Disconnect ROMs folder**, then **Choose ROMs folder**. Disconnecting leaves your downloads and previously copied games intact. If Android revokes access, select the folder again.
