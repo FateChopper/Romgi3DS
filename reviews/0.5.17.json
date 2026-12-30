@@ -1,0 +1,151 @@
+{
+  "version": "0.5.17",
+  "versionCode": 23,
+  "base": "7e4bbd950aee3903034acea2620f294841fbffc0",
+  "branch": "chatgpt/review-0517",
+  "sha": null,
+  "completed": 0,
+  "passed": 0,
+  "findings": [],
+  "matrix": [
+    [
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "",
+      "pending"
+    ],
+    [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      ""
+    ]
+  ],
+  "audit": [],
+  "outputs": {},
+  "status": "Investigation and regression tests",
+  "updatedUTC": "2026-12-30T13:03:57.635Z",
+  "physicalThor": false,
+  "summary": "The 0.5.16 release remains current. Testing a held touch across multiple resized frames and a second sleep and wake with the Activity attached. No release in progress.",
+  "activeFindings": [
+    {
+      "id": "D2-517-01",
+      "owner": 2,
+      "reporter": 2,
+      "priority": "P2",
+      "path": "src/graphics.rs and src/view.rs",
+      "reproduction": "Hold Dual screen at (276,122) on 960x540 Settings, resize to 640x320, redraw three times, release.",
+      "expected": "Ignore the previous layout touch and accept a fresh press.",
+      "actual": "Suspected unintended Swap screens change. Regression in progress.",
+      "risk": "Wrong selection on layout change and accidental blocking of fresh taps."
+    }
+  ]
+}
