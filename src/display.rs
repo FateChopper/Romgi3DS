@@ -245,6 +245,19 @@ impl Panel {
                 .any(|p| !p.retired && p.display != self.display && p.frames.visible(now))
     }
 
+    // The host can re-enable dual mode before the companion sees it off.
+    // Retire peers under the session lock, keeping independent owners alive.
+    // Each host must dismiss its own Java window on its own UI callback.
+    pub fn disable_dual(panels: &mut HashMap<usize, Self>, id: usize) -> bool {
+        for panel in panels.values_mut() {
+            panel.activity_launch = None;
+            if panel.companion {
+                panel.retired = true;
+            }
+        }
+        panels.get_mut(&id).unwrap().request.take().is_some()
+    }
+
     pub fn reconnect(
         panels: &mut HashMap<usize, Self>,
         id: usize,
@@ -453,6 +466,50 @@ mod tests {
         assert!(panels[&1].retired && !panels[&4].companion);
         assert!(Panel::reconnect(&mut panels, 4, true, later));
         assert!(panels[&3].retired && !panels[&4].retired);
+    }
+
+    #[test]
+    fn disabling_dual_retires_peers_before_the_next_worker_frame() {
+        for route in [Route::Activity, Route::Presentation] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 4, true);
+            let now = Instant::now();
+            let owner = panels.get_mut(&1).unwrap();
+            owner.activity_launch = Some(11);
+            owner.request = (route == Route::Presentation).then_some(11);
+            owner.frames.presented(now);
+            let peer = panels.get_mut(&2).unwrap();
+            peer.route = route;
+            peer.frames.presented(now);
+            assert!(panels[&1].linked(&panels, now));
+            let close = Panel::disable_dual(&mut panels, 1);
+            assert_eq!(close, route == Route::Presentation);
+            assert!(!Panel::disable_dual(&mut panels, 1));
+            assert!(panels[&2].retired && !panels[&2].audible(now));
+            assert!(!panels[&1].linked(&panels, now));
+            assert!(!panels[&1].accepts(11));
+            assert!(!panels[&1].owns_launch(11));
+            let late = Panel::attach_activity(&mut panels, 4, Some(11), true, false);
+            assert!(late.retired);
+            panels.get_mut(&1).unwrap().activity_launch = Some(12);
+            let fresh = Panel::attach_activity(&mut panels, 4, Some(12), true, false);
+            assert!(!fresh.retired);
+        }
+    }
+
+    #[test]
+    fn disabling_dual_preserves_independent_owners_and_their_close_requests() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        let mut other = Panel::attach_activity(&mut panels, 4, None, false, false);
+        other.activity_launch = Some(15);
+        other.request = Some(15);
+        panels.insert(2, other);
+        assert!(!Panel::disable_dual(&mut panels, 1));
+        assert!(!panels[&2].retired && !panels[&2].accepts(15));
+        assert!(Panel::disable_dual(&mut panels, 2));
+        assert!(!Panel::disable_dual(&mut panels, 2));
     }
 
     #[test]

@@ -138,6 +138,7 @@ pub enum Action {
     Toggle,
     Swap,
     Dual,
+    OneScreen,
     Reconnect,
     GridRefresh,
     GridForget,
@@ -1120,6 +1121,13 @@ impl Model {
                 self.back();
                 self.grid.disconnect();
             }
+            OneScreen => {
+                self.reconnect = false;
+                if self.prefs.dual {
+                    self.prefs.dual = false;
+                    self.persist();
+                }
+            }
             Reconnect => {
                 if !self.prefs.dual {
                     self.prefs.dual = true;
@@ -1516,6 +1524,45 @@ mod tests {
         assert!(!m.reconnect);
         m.input(Key::Back);
         assert_eq!(m.route, Route::Home);
+    }
+
+    #[test]
+    fn hero_one_screen_preserves_input_and_stays_off_until_reconnect() {
+        use crate::view::View;
+        for width in [686., 1080.] {
+            let mut m = fixture();
+            m.linked = true;
+            m.reconnect = true;
+            m.go(Route::Search);
+            m.input(Key::Char('A'));
+            m.input(Key::Right);
+            let ctx = egui::Context::default();
+            let mut top = View::new(&ctx);
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 540.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                top.draw(ctx, &mut m, Role::Hero, rect, 1.);
+            });
+            let solo = Key::Tap((width - 240.) * 2., 1028.);
+            let reconnect = Key::Tap((width - 80.) * 2., 1028.);
+            top.input(&mut m, &[solo, solo, reconnect], 2., 1.);
+            top.input(&mut m, &[reconnect], 2., 1.01);
+            assert!(!m.prefs.dual && !m.reconnect);
+            assert_eq!((m.route, m.cursor), (Route::Search, 1));
+            assert_eq!(m.edit, "A");
+            m.input(Key::Back);
+            assert_eq!(m.route, Route::Home);
+
+            let root = m.root.clone();
+            drop(m);
+            let mut m = Model::new(root.clone());
+            assert!(!m.prefs.dual);
+            m.go(Route::Settings);
+            m.cursor = 4;
+            m.input(Key::Ok);
+            assert!(m.prefs.dual && m.reconnect);
+            drop(m);
+            assert!(Model::new(root).prefs.dual);
+        }
     }
 
     #[test]

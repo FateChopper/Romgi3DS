@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/romgi/actions)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-056` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-056) targets **Beta 0.5.6** (Android version code **12**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The [`chatgpt/review-057` branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-057) targets **Beta 0.5.7** (Android version code **13**) and is under review. The [official release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) remains **0.4.1**. Updates must use the original package, `dev.fatechopper.romgi`, and the original signing certificate.
 
 ## Host checks
 
@@ -49,7 +49,7 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 
 Check the certificate SHA-256 digest against the pin in [release.yml](../.github/workflows/release.yml). Expect `dev.fatechopper.romgi`, `arm64-v8a` and a version matching the release tag. Only install a newer release signed by the original publisher. If verification fails, keep the current installation.
 
-## In-app updates in Beta 0.5.6
+## In-app updates in Beta 0.5.7
 
 On ARM64, **Settings → App updates** checks published GitHub releases, including betas. **Automatic checks** is on by default and checks at startup if at least 12 hours have passed since the previous attempt. **Check now** bypasses that interval. Both checks fetch release information only.
 
@@ -92,6 +92,8 @@ A second cold launch uses a portrait 1080 × 1240 display. The test puts the emu
 
 After wake, the test taps **Reconnect** at the bottom right of the preview on display 0. It requires one new companion launch, a fresh frame on the same lower display and both activities on top of their respective displays. Compare `thor-host-reconnect.png` with `thor-wake.png`. Separate smoke assertions check that public Thor-sized displays can try a Presentation without the presentation flag, while private displays remain excluded from this window path.
 
+With the simulated lower panel still attached, the test taps **One screen** on the main display. It checks that the lower activity closes and stays closed through a retry interval and a process restart. The controller then turns **Dual screen** back on. A fresh frame and a visible Presentation must appear on the same display. Compare `thor-single.png`, `thor-single-restart.png` and `thor-dual-return.png`.
+
 ## Optional full catalog check
 
 The normal test suite uses a small synthetic v4 catalog. To check a larger catalog, use an existing local `version.json` with its matching `romdb.db.gz` in the same folder. Every listed source needs at least one entry. Allow room for the expanded database and indexes.
@@ -107,7 +109,7 @@ The test imports into temporary storage, verifies title counts and each source f
 
 Open **Settings → Reconnect screen** with both panels on. Wait ten seconds and read the smaller line below the button. The numbers identify displays and can change when a screen wakes up.
 
-The table describes the 0.5.6 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
+The table describes the 0.5.7 candidate. The signed 0.4.1 beta uses a separate activity and may show different wording.
 
 <p align="center">
   <img src="reconnect.webp" width="460" alt="Romgi3Ds 0.4.1 Settings menu showing Reconnect screen below TorBox and its display status">
@@ -118,13 +120,15 @@ The table describes the 0.5.6 candidate. The signed 0.4.1 beta uses a separate a
 | No second display detected, or display asleep | Wake both panels and try **Reconnect screen** again. |
 | Android blocked display, or Android launch failed | Android declined the launch or the activity could not start. If your launcher supports it, open Romgi3Ds on the lower panel while keeping the main window open. |
 | Activity or Presentation waiting on a display | The app requested the second window and is waiting for its first frame. The main panel can still handle input. |
-| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. In 0.5.6, tap **Reconnect** at the bottom right of the preview to switch display methods or **Swap screens** at the bottom left to recover controls. If Android remains visible, record which panel and which display IDs appear in the status. |
+| Activity or Presentation • Frames on … | Both windows presented a frame. Dismiss the Thor dashboard if it covers the lower window. Tap **One screen** on the preview to recover controls on the main display, or **Reconnect** to try another display method. If Android remains visible, record which panel and which display IDs appear in the status. |
 
 The [0.4.1 Android 13 emulator check](https://github.com/FateChopper/romgi/actions/runs/52516224039) confirmed that Romgi3Ds returned to the front of the same simulated display after Android Settings covered it. The screenshot above comes from the app renderer. Physical AYN Thor testing is still needed.
 
 ## Display behavior and hardware checks
 
 The main activity and its companion share one model and one audio stream. Each has an independent EGL context and swap interval. On cold start, a 1240 × 1080 panel in either orientation gets priority. The app first tries a touchable Presentation there to keep controller focus on the host. If Android rejects this window, it immediately tries a companion activity. Other panel sizes start with the activity. If the first method never draws, the next attempt switches methods where supported. Manual **Reconnect screen** tries the alternate method even if the last working window stopped drawing. Automatic retries can reuse the last working method. The app waits for a successful frame before treating a display as connected.
+
+**One screen** saves the same preference as turning off **Dual screen**. The host retires managed lower windows and invalidates pending launches before those windows can rejoin. **Settings → Reconnect screen** turns dual mode back on.
 
 When Android pauses a companion activity, Romgi3Ds drops queued input and restores single-screen controls. The companion must resume and draw a fresh frame to rejoin. Losing focus alone leaves it connected. After a screen swap, a panel still showing the previous layout ignores taps and confirmation presses while keeping Back and navigation available.
 

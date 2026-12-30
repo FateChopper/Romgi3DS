@@ -364,12 +364,12 @@ capture_display thor-wake
 # Recover using only the host after wake. Aim at the centre of the Hero
 # footer's rightmost button, away from the simulated lower display overlay.
 # Use the rotated screenshot dimensions and the logical scale in graphics.rs.
-read -r tap_x tap_y < <(python3 - <<'PY'
+read -r tap_x tap_y single_x < <(python3 - <<'PY'
 import struct
 with open("captures/device/thor-wake.png", "rb") as image:
     w, h = struct.unpack(">II", image.read(24)[16:24])
 scale = min(h / 540, w / 686)
-print(round(w - 80 * scale), round(h - 26 * scale))
+print(round(w - 80 * scale), round(h - 26 * scale), round(w - 240 * scale))
 PY
 )
 previous=$(frame_count "$secondary")
@@ -380,6 +380,60 @@ wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
 capture_display thor-host-reconnect
+
+# The lower window may still report frames behind a dashboard. Use only
+# the host's One screen button. Keep the same virtual display attached.
+function wait_for_single_screen() {
+  local dump
+  for i in {1..30}; do
+    dump=$(device_adb shell dumpsys activity activities)
+    if awk -v id="#$secondary" -v app=" $package/" '
+      $1 == "Display" && $2 ~ /^#[0-9]+$/ {
+        lower = ($2 == id)
+        if (lower) attached = 1
+      }
+      lower && /Hist[[:space:]]+#[0-9]+: ActivityRecord/ && index($0, app) { busy = 1 }
+      END { exit !(attached && !busy) }
+    ' <<< "$dump"; then
+      echo "Display $secondary attached without a Romgi activity"
+      return 0
+    fi
+    sleep 0.25
+  done
+  printf '%s\n' "$dump" > captures/device/activities.txt
+  return 1
+}
+function check_single_screen() {
+  # A new Presentation would bypass the activity history check.
+  sleep 6
+  wait_for_single_screen
+  wait_for_display_top 0 "$package" android.app.NativeActivity
+  test "$(companion_attempts)" -eq "$attempts"
+  test "$(frame_count "$secondary" "Presentation on display")" -eq "$previous"
+}
+attempts=$(companion_attempts)
+previous=$(frame_count "$secondary" "Presentation on display")
+device_adb shell input -d 0 tap "$single_x" "$tap_y"
+wait_for_single_screen
+check_single_screen
+capture_display thor-single
+
+# A process restart must respect the saved setting. Re-enable Dual screen
+# from Settings with the controller and require a new, visible Presentation.
+device_adb shell am force-stop "$package"
+primary=$(frame_count 0)
+device_adb shell am start --display 0 -n "$package/android.app.NativeActivity"
+wait_for_frame 0 "$((primary + 1))"
+check_single_screen
+capture_display thor-single-restart
+device_adb shell input -d 0 keyevent KEYCODE_DPAD_LEFT KEYCODE_BUTTON_A
+sleep 1
+device_adb shell input -d 0 keyevent KEYCODE_BUTTON_A
+wait_for_frame "$secondary" "$((previous + 1))" "Presentation on display"
+wait_for_presentation_window "$secondary"
+wait_for_display_top 0 "$package" android.app.NativeActivity
+test "$(companion_attempts)" -eq "$attempts"
+capture_display thor-dual-return
 if device_adb logcat -d -s RustStdoutStderr:V Romgi:V | grep -E 'pixels_per_point .* changed|Android request failed|panicked at'; then
   exit 1
 fi

@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Freview-056"><img src="https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=chatgpt%2Freview-056" alt="Rust and Android build status"></a>
-  <a href="https://github.com/FateChopper/romgi/actions/workflows/device.yml?query=branch%3Achatgpt%2Freview-056"><img src="https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=chatgpt%2Freview-056" alt="Android emulator display test status"></a>
+  <a href="https://github.com/FateChopper/romgi/actions/workflows/android.yml?query=branch%3Achatgpt%2Freview-057"><img src="https://github.com/FateChopper/romgi/actions/workflows/android.yml/badge.svg?branch=chatgpt%2Freview-057" alt="Rust and Android build status"></a>
+  <a href="https://github.com/FateChopper/romgi/actions/workflows/device.yml?query=branch%3Achatgpt%2Freview-057"><img src="https://github.com/FateChopper/romgi/actions/workflows/device.yml/badge.svg?branch=chatgpt%2Freview-057" alt="Android emulator display test status"></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Beta 0.5.6 (code 12) is under review.** The badges track [the review branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-056). The official release is still **0.4.1**. Wait for a signed GitHub release to update your existing app in place.
+> **Beta 0.5.7 (code 13) is under review.** The badges track [the review branch](https://github.com/FateChopper/romgi/tree/chatgpt/review-057). The official release is still **0.4.1**. Wait for a signed GitHub release to update your existing app in place.
 >
 > **Dual screen is experimental on the AYN Thor.** If the lower panel stays blank or shows Android, [check the display status or switch to one screen](#using-two-screens). Physical Thor verification is still needed.
 
@@ -31,7 +31,7 @@
 
 Install the [signed release](https://github.com/FateChopper/romgi/releases/tag/v0.4.1) over an older official build to keep your catalogs, favorites and downloads. If Android reports a signature conflict, **keep the installed app** and [verify the APK](docs/build.md#verify-a-downloaded-apk). Uninstalling erases local data.
 
-**In the 0.5.6 candidate**, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
+**In the 0.5.7 candidate**, open **Settings → App updates**. By default, the app checks GitHub at startup at most once every 12 hours. Choose **Check now** to check sooner, even if you have turned off **Automatic checks**.
 
 When a newer release is available, choose **Download update**. If Android asks for permission to install apps from Romgi3Ds, allow it, return and choose **Continue installation**. Confirm the update in Android. The app only downloads an APK when you request it.
 
@@ -44,11 +44,11 @@ When a newer release is available, choose **Download update**. If Android asks f
 
 Read the [catalog and storage guide](upstream.md) for offline switching, updates, file limits and recovery.
 
-## Get API keys in Beta 0.5.6
+## Get API keys in Beta 0.5.7
 
 Open **Settings → TorBox** or **Settings → SteamGridDB**. Choose **Get API keys** in either menu or above the key-entry keyboard to open that provider’s page in your browser. On a controller, press **Up** from the top row of keys, then **A**. Copy your key and return to the app to paste it.
 
-## SteamGridDB in Beta 0.5.6
+## SteamGridDB in Beta 0.5.7
 
 Use **Settings → SteamGridDB → Enter API key** to paste your [own SteamGridDB key](https://www.steamgriddb.com/profile/preferences/api). The app checks it with a fixed search for “Portal”. It saves each provider’s API key in an encrypted private file. Android Keystore holds separate encryption keys for SteamGridDB and TorBox. **Disconnect** removes the saved key and cached matches.
 
@@ -69,7 +69,7 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | **Browse → Title → TorBox** | Confirming adds the torrent to your account only if TorBox already has it cached. Romgi3Ds checks the path and size, then requests just the selected file. If the file is ambiguous or unavailable, the transfer stops. |
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
-If Beta 0.5.6 cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
+If Beta 0.5.7 cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](upstream.md#torbox-transfers).
 
@@ -77,12 +77,19 @@ Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfe
 
 Turn on both panels before launching the app. From **Browse** on the main menu, press **Left** once and **A** to open **Settings / Other**.
 
-- Turn on **Dual screen**. If the lower panel still shows Android, dismiss the Thor dashboard, choose **Reconnect screen**, wait ten seconds and [check the display status](docs/build.md#lower-screen-troubleshooting). Even if both displays report frames, Android may still cover the lower window.
-- In **Beta 0.5.6**, if Android pauses the lower activity, controls return to the main panel while the app retries. If the controls are still hidden, tap **Reconnect** at the bottom right of the preview. You can also tap **Swap screens** at the bottom left to bring the controls onto the visible panel.
-- If your launcher lets you open Romgi3Ds directly on the lower panel, leave the main window open and launch the app there. In **Beta 0.5.6**, that window takes priority over an automatic launch still waiting to run.
-- Reconnect tries the other display method when available. On a public 1240 × 1080 or 1080 × 1240 panel, Romgi3Ds now tries a touchable window even if Android omits the presentation flag. If Android refuses the window, the app tries a separate activity.
-- Turn **Dual screen** off to keep everything on the main display. This also lets you run a different app on the lower panel without Romgi3Ds trying to bring its controls back.
-- Choose **Swap screens** to exchange the preview and controls. In **Beta 0.5.6**, a second press on the other panel while it still shows the old layout won’t undo the swap. **Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
+Turn on **Dual screen**. If the lower panel still shows Android, dismiss the Thor dashboard, choose **Reconnect screen** and wait ten seconds. [Check the display status](docs/build.md#lower-screen-troubleshooting). Android can cover the lower window even when both displays report frames.
+
+**In the 0.5.7 candidate**, use the buttons along the bottom of the preview if you cannot reach the controls.
+
+| Button | What it does |
+| --- | --- |
+| **One screen** | Brings the controls back to the main display and saves that choice across restarts. Choose **Settings → Reconnect screen** to use both panels again. |
+| **Reconnect** | Tries the other display method when available. |
+| **Swap screens** | Exchanges the preview and controls while keeping both screens active. |
+
+If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
+
+**Refresh rate** requests up to 120 Hz or 60 Hz. The device chooses the actual mode.
 
 <details>
 <summary>See the Browse menu on both displays</summary>
@@ -94,7 +101,7 @@ Turn on both panels before launching the app. From **Browse** on the main menu, 
 
 </details>
 
-The screenshots come from the app’s offscreen renderer and predate the new **Reconnect** button. The TorBox review uses a sample file.
+The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
 

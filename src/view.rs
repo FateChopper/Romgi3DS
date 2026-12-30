@@ -898,10 +898,11 @@ impl View {
             "Connect a catalog to browse games".into()
         };
         // A system dashboard can cover the controls while EGL still swaps.
-        // Offer both recovery actions without requiring the hidden Settings row.
+        // Keep recovery available without relying on the hidden Settings row.
         let swap = Rect::from_min_max(b.min, pos2(185., h));
         let reconnect = Rect::from_min_max(pos2(w - 160., b.top()), b.max);
-        let catalog = Rect::from_min_max(swap.right_top(), reconnect.left_bottom());
+        let solo = reconnect.translate(vec2(-160., 0.));
+        let catalog = Rect::from_min_max(swap.right_top(), solo.left_bottom());
         symbol(p, 14, box_at(28., h - 26., 28., 28.), TEAL);
         label(p, pos2(50., h - 26.), LEFT, "Swap screens", 18., TEAL, 127.);
         p.vline(
@@ -910,22 +911,22 @@ impl View {
             Stroke::new(1.3_f32, dark(79)),
         );
         self.hit(swap, Action::Swap);
-        label(
-            p,
-            catalog.center(),
-            MIDDLE,
-            &status,
-            21.,
-            INK,
-            catalog.width() - 90.,
-        );
+        let title = if catalog.width() < 370. {
+            "Catalog"
+        } else {
+            &status
+        };
+        let max = catalog.width() - 90.;
+        label(p, catalog.center(), MIDDLE, title, 21., INK, max);
         arrow(p, catalog.right_center() - vec2(23., 0.), 1., PRINT);
         self.hit(catalog, Action::Go(Route::Source));
-        p.vline(
-            reconnect.left(),
-            h - 41.0..=h - 11.0,
-            Stroke::new(1.3_f32, dark(79)),
-        );
+        for x in [solo.left(), reconnect.left()] {
+            p.vline(x, h - 41.0..=h - 11.0, Stroke::new(1.3_f32, dark(79)));
+        }
+        rim(p, box_at(w - 293., h - 26., 24., 17.), 4, 2., TEAL);
+        let text = pos2(w - 271., h - 26.);
+        label(p, text, LEFT, "One screen", 18., TEAL, 106.);
+        self.hit(solo, Action::OneScreen);
         symbol(p, 13, box_at(w - 133., h - 26., 28., 28.), TEAL);
         label(
             p,

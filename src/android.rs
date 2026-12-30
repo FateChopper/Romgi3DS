@@ -858,9 +858,7 @@ fn android_main(app: AndroidApp) {
             let now = Instant::now();
             let manual = data.model.reconnect;
             if !data.model.prefs.dual {
-                let owner = data.panels.get_mut(&id).unwrap();
-                owner.activity_launch = None;
-                close = owner.request.take().is_some();
+                close = Panel::disable_dual(&mut data.panels, id);
                 retry = Retry::Detect;
             } else {
                 if let Some(route) = data
