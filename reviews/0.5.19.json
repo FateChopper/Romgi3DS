@@ -777,10 +777,10 @@
     "retest1.md": "# D1 · Android timing review\n\n**No failed recovery requirement or confirmed lifecycle regression.** I agree with review/retest8.md. The two ActivityTaskManager warnings warrant tracking. The filtered log cannot identify their causes. The device script is byte-identical to 0.5.18.\n\n- **15:22:37.733** · Android reported a pause timeout for the preview NativeActivity 652 ms after the scripted Settings launch. Neither prior log contains this warning. It is a real missed pause deadline, with no callback trace to attribute the delay. Display 4 retired one stale window at 15:22:44.019 and one replacement drew at 15:22:45.110, before Settings was stopped. Settings launch to restored frame took 8.029 s versus 9.488 s and 8.024 s in r518/device and r518/maindevice. The script requires one replacement, foreground and window checks again after six seconds, and a live host. It continued past those checks.\n- **15:26:21.724** · The launch wake-lock warning names no package. Display 7 had already drawn the R3 Presentation at 15:26:12.461. Both prior runs logged the same warning after that switch at 14:22:30.585 and 14:36:34.285. After the scripted L3 and R3 sequence an Activity drew at 15:26:36.183 in the same process.\n\nNeither warning occurred during the seven-second sleep test. The candidate retained both rendering threads and made zero replacement requests on wake, within the allowed zero or one. The 816 ms gap measures first frames only. Resume times, execution of the one-second deferral and physical Thor behavior remain unverified. No app ANR or fatal error appears in the supplied filtered log.\n",
     "retest8.md": "# D8 · Android candidate retest\n\n**Pass for the supplied Android CI evidence.** The supplied candidate ID is `b7f14ba51ad12341bc359394be85eeced9fab9b2`. I reconfirmed staged tree `a74e5f9fe0bcab8edc0c3d3342d35c9c4d69b2fa`, the unchanged 11-file diff and a clean unstaged diff. I reviewed downloaded artifacts offline. The archives themselves do not establish the association with a GitHub run or commit.\n\n## Packaging and evidence integrity\n\nBoth ZIPs passed CRC checks. Every member matched the extracted bytes, including two candidate files, 42 distinct PNGs and the device log. All images decoded with nonuniform pixels. I inspected the contact sheet and selected full captures for coverage, recovery, startup setting, wake and controller changes.\n\n- `candidate.zip` SHA-256 `e64a9713d1277c45393f3e003a5cd086e223721d0f481c7491d67d5cf7c6e3e9`\n- `device.zip` SHA-256 `38b82749f67ac71156730898dd0ca9b1fb3e8ad1d623ee8f6d02e2bba8e9ec63`\n- `Romgi3Ds-arm64.unsigned` SHA-256 `879ef77a8b3b6dd808a80ed15fa26defaff91ef54d8bec9a14df71f3e21220b6`, 12,095,306 bytes. Both `sha256sum -c` and `review/run python3 review/package.py candidate/Romgi3Ds-arm64.unsigned` verified the sidecar. Unsigned status, package dev.fatechopper.romgi3ds, 0.5.19/code 25, SDK 30/36, manifest flags, permissions, components, single arm64-v8a library, four 16 KiB ELF load alignments, ZIP alignment, native exports and DEX bridges passed. The smoke test class was absent.\n\n## Wake, recovery and input\n\n- **D1-519-01.** The seven-second sleep test in scripts/test-device.sh permits up to one new Companion request. I counted **zero** on this wake. In device/log.txt, PID 8998 retained host thread 9022 and peer thread 9038 across sleep. New frames appeared at 15:25:50.505 on display 0 and 15:25:51.321 on display 7, 816 ms apart. This measures frame order only. Resume timestamps and the exact wait branch are absent. The next route change was the scripted R3 switch to Presentation at 15:26:12.461. The earlier three-second Presentation sleep also returned fresh frames, at 15:24:20.288 and 15:24:21.781.\n- Across all phases I counted ten companion requests, ten corresponding Android starts and ten matching native assignments, on displays 2, 3, 4, 5 and 7. Two independent NativeActivity starts were separately adopted on displays 2 and 4. No rejected assignments or Presentation failures appeared. Settings covered each of those two independent windows. Exactly one stale retirement and one replacement occurred per covered window. Fresh frames returned at 15:20:57.238 and 15:22:45.110 before Settings was stopped. Both covered/restored image pairs match that sequence.\n- Display 4 at 1240 × 1080 initially used Presentation. Controller navigation selected Reconnect and opened an Activity. A directed lower-panel A returned to Presentation. Reattachment on display 5 preserved the last working Activity route. Detached R3 logged two empty probes before a Presentation on display 6 at 744 × 648. The rotated 1080 × 1240 display 7 supported Presentation, host touch Reconnect and One screen, persistence after restart, Activity-first startup and R3/L3/R3 route changes. Captures of single-screen mode include recursive emulator mirroring. The script checks app window absence separately.\n- **D2-519-01.** I counted 29 Activity and one Presentation input-clock confirmations. The lower Presentation tap at (372,460) preceded a fresh Activity frame on display 2. This corroborates timestamp delivery. The held Search tap through a role change remains verified by the host regressions only.\n- The captured log includes successful Keystore, update and ROMs folder self-checks, the offline US Switch review and manual update check. The picker opened via OPEN_DOCUMENT_TREE and returned to Settings after cancellation.\n\n## Frames and warnings\n\nI counted 12 host, 13 secondary Activity and eight Presentation first-frame markers. Median values across per-window averages in milliseconds follow. Each window sampled 20 frames.\n\n| Role | Windows | Layout | Render | Swap |\n| --- | ---: | ---: | ---: | ---: |\n| Hero | 10 | 0.759 | 32.158 | 24.895 |\n| Controls | 21 | 0.574 | 20.665 | 66.914 |\n\nThe filtered log contains 56 ActivityTaskManager warnings. These include one NativeActivity pause timeout at 15:22:37.733 during Settings coverage, two Settings top-resumed state loss timeouts and one launch wake-lock timeout at 15:26:21.724 after the R3 Presentation switch. Recovery and later frames appear in the log. Other warnings include configuration, task removal around scripted force-stops and launch bookkeeping. No Romgi warnings, fatal exception, native fatal signal, panic, app ANR or Android request failure appeared in this log. The timeout causes remain unresolved.\n\nThe device workflow uses an API 33 x86_64 preview with synthetic events and simulated displays. The screenshots are composites. These checks cannot verify physical AYN Thor routing, hardware touch, audio output, device frame rate, signed ARM64 installation, real folder writes or provider transfers. Signing and release provenance require separate verification.\n"
   },
-  "status": "Signed and verified, release submission",
-  "updatedUTC": "2026-12-30T15:48:21.684Z",
+  "status": "Published, verified and closed",
+  "updatedUTC": "2026-12-30T15:57:12.137Z",
   "physicalThor": false,
-  "summary": "Signed APK verified against pinned production identity and tested main contents. Release submission pending.",
+  "summary": "Signed [0.5.19 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19) verified by public download and in-app release selection. Both fixes passed independent retests and 90/90 reviews. Both CI runs restored the covered display and woke the Activity with zero replacements. See the evidence for emulator timing warnings. Physical Thor visibility and on-device upgrades remain unverified. [APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.19/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.19/Romgi3Ds-arm64.apk.sha256)",
   "issues": [
     {
       "id": "D1-519-01",
@@ -831,7 +831,7 @@
     "javaListener": 10
   },
   "webValidation": "Chromium tested README and homepage at six widths from 320 to 1440 px, preview switching, fallback, links and layout. Candidate and isolated publication copy passed with zero warnings or errors. First browser session for publication copy stalled. Repeated in fresh work directory.",
-  "pending": "Check publish/v0.5.19 branch and workflow before acting. Do not build or sign again",
+  "pending": null,
   "approvals": 90,
   "candidateCI": [
     {
@@ -1124,5 +1124,105 @@
   "publishCommit": {
     "sha": "efe033d7eb98332b749a7aebf3dfc3e77f971ab5",
     "tree": "e40e8d060b7a88f7c73b897474248169bd892777"
-  }
+  },
+  "live": {
+    "ok": true,
+    "file": "Romgi3Ds-arm64.apk",
+    "bytes": 12108365,
+    "sha256": "353076068f0b3274d8b43e5d8850011c123dd97fc3e994a85d1b8202d44a449a",
+    "checksum_verified": true,
+    "signed": true,
+    "certificate_sha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
+    "signature_schemes": [
+      "v3"
+    ],
+    "package": "dev.fatechopper.romgi3ds",
+    "versionName": "0.5.19",
+    "versionCode": 25,
+    "minSdk": 30,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "zipalign_kib": 16,
+    "elf_load_alignments": [
+      16384,
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate",
+      "Java_dev_fatechopper_romgi_PanelPresentation_attach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_detach",
+      "Java_dev_fatechopper_romgi_PanelPresentation_gesture"
+    ],
+    "dex_bridges": [
+      "Companion",
+      "PanelPresentation",
+      "RomFolders",
+      "RomFolders$Picker",
+      "AppUpdate",
+      "AppUpdate$Result",
+      "ReleaseFeed",
+      "ReleaseFeed$Release"
+    ],
+    "payload_sha256": {
+      "AndroidManifest.xml": "dc1b8677e818e2971eaf85917b23869ce2b67069b80f3628d2440c8d8b39268f",
+      "res/drawable/icon.xml": "698e447401f1dc1888515ec5eeede86135db0e6477617623fb8709c02b2e457d",
+      "resources.arsc": "bba5cda3a5e4c63dcc04dbabb5530548bbd0ec52dc0a9e0501f31177b91a7cbb",
+      "lib/arm64-v8a/libromgi.so": "95db6eb1cea8338dd97004a69ea370c2d0dfe15d85aee9584e9906f7334cc488",
+      "classes.dex": "b16ca5c7df0054b8f64bcf28c828223c3cfd8264d2d76df1df237c61348db0f0"
+    }
+  },
+  "releaseCI": {
+    "id": 52784612823,
+    "name": "Publish signed Android preview",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      [
+        163382009215,
+        "completed",
+        "success",
+        null
+      ],
+      [
+        163384522639,
+        "completed",
+        "success",
+        null
+      ]
+    ]
+  },
+  "published": {
+    "url": "https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19",
+    "sha": "b7f14ba51ad12341bc359394be85eeced9fab9b2",
+    "prerelease": true,
+    "published": "2026-12-30T15:53:25Z",
+    "assets": [
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.19/Romgi3Ds-arm64.apk",
+        "sha256": "353076068f0b3274d8b43e5d8850011c123dd97fc3e994a85d1b8202d44a449a",
+        "bytes": 12108365
+      },
+      {
+        "url": "https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.19/Romgi3Ds-arm64.apk.sha256",
+        "sha256": "57544b07ed3695d2aa6a1efd31370391827b68a11782899b85fa0f2d92cbf89d",
+        "bytes": 85
+      }
+    ]
+  },
+  "updater": "Verified ReleaseFeed.select live 0.5.18 to 0.5.19 and no repeat",
+  "site": {
+    "docsMain": "eeb3e26ce881f84ed7227d9fcb4581b57071f0c7",
+    "pages": "6c1639b47eb1a387e18f908e79f0c4778f9dbba2",
+    "deployment": {
+      "id": 52785779161,
+      "sha": "6c1639b47eb1a387e18f908e79f0c4778f9dbba2",
+      "conclusion": "success"
+    },
+    "result": "PASS",
+    "details": "All 11 served assets matched local files byte-for-byte. The root contains these assets and .nojekyll, only index.html changed."
+  },
+  "openFindings": [],
+  "next": "Use reviewed source b7f14ba and later published docs on main. Preserve shipped Switch and rename work. Investigate Android task-manager timing under overlays and physical Thor lower-panel visibility. Both emulator runs recovered from coverage and required zero replacement launches after the seven-second sleep."
 }
