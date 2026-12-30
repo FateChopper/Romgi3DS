@@ -835,8 +835,8 @@
   "tree": "cc7b969d2ddb51b1ec2e7ae81758cf5448563138",
   "package": "dev.fatechopper.romgi3ds",
   "certificateSha256": "6b60d2e455b737b17aa0ef4226c1109eedf52b6ff5cd2dc73380001ae41e59dd",
-  "status": "Both main workflows and all 90 reviews passed. Signed APK verified locally. GitHub publication pending.",
-  "updated": "2026-12-30 04:26:24 UTC",
+  "status": "Signed 0.5.10 is published. Both GitHub assets match the tested files byte for byte. All 90 reviews, main CI and release checks passed. The live homepage links to the verified update.",
+  "updated": "2026-12-30 04:31:13 UTC",
   "departments": [
     "Lifecycle",
     "Interface",
@@ -1113,13 +1113,50 @@
   "submission": "8694be986419f62b12bc67b459c1bc1cf2299860",
   "publishCI": {
     "id": 52678877999,
-    "conclusion": null,
+    "conclusion": "success",
     "jobs": [
       {
         "id": 163027841636,
         "name": "verify",
-        "conclusion": null
+        "conclusion": "success"
+      },
+      {
+        "id": 163028918668,
+        "name": "publish",
+        "conclusion": "success"
       }
     ]
+  },
+  "release": {
+    "apk": "5e9cb42313f498a6ee2f96e22f5f73e493557e4942c031cc03d0cffcc14d2807",
+    "checksum": "d5bcdd51c3a40b44273870d9072e219a3a207b978a50329ab5d6a9c2d9895b0f",
+    "size": 12005965,
+    "checksumSize": 85,
+    "releaseId": 503423475,
+    "published": "2026-12-30T04:29:00Z",
+    "source": "c0f9580ca191f29b2ddeeefce49d36b7f7cc0fa2",
+    "submission": "8694be986419f62b12bc67b459c1bc1cf2299860",
+    "job": {
+      "id": 52678877999,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 163027841636,
+          "name": "verify",
+          "conclusion": "success"
+        },
+        {
+          "id": 163028918668,
+          "name": "publish",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "site": {
+    "docs": "ab73bdd16d30552c4ecb3a349b61c6c1b962146b",
+    "pages": "a11d27167efe2420c78ae25931d4cf069846a761",
+    "run": 52679360114,
+    "status": "Verified 12-file site tree, public assets and homepage. Checked README and homepage at six widths from 320 to 1440 pixels. Documentation changes only after signed publication."
   }
 }
