@@ -776,10 +776,10 @@
     "retest0.md": "Integrator: git write-tree matched the remote GitHub commit tree. The base matched main 7e4bbd950aee3903034acea2620f294841fbffc0. The reviewed 0.5.16 public APK and checksum matched GitHub and the independent production certificate. The rename and merged Switch PR were already present. No duplicate integration.\nbash review/suite.sh passed formatting, whitespace, shell syntax, all-target Clippy -D warnings, 203 host tests, optional synthetic snapshot and dual EGL. The D2 and D7 red and green evidence is independently reproduced by QA for the fix. The clock guard is scoped to a live View with known event origin. The Android test checks app windows and top activities. Other applications' arbitrary floating windows are outside the assertion. This does not establish physical visibility. Android CI, package and deployment checks are separate. The five publication files in public-docs are staged for use only after the release links work.\n",
     "retest8.md": "## D8 · Emulator evidence for 0.5.17\n\n**Pass for the recorded emulator cases.** I reviewed the supplied Android 13 preview run for candidate `95442c3d0a11954f073075df06bd621223457f39` (tree `e5aa88917b699a3a18cc65946d38fae6316f2dfc`). This supplements the earlier host review. I checked the 42 PNGs for integrity, inspected the contact sheet and individual return and wake captures, and matched the events in `device/log.txt` to `scripts/test-device.sh`. Times below use the device log clock.\n\n| Case | Evidence |\n| --- | --- |\n| Display 2, 744 × 648 | Android Settings started at 13:14:48.296. After the stale window retired, one companion opened on display 2 and presented at 13:14:56.942. Settings was removed at 13:15:08.186. The gear in `covered.png` gives way to Browse controls in `restored.png`. |\n| Display 4, 1240 × 1080 | Settings started at 13:16:33.790 over the independently launched lower Activity. One replacement opened on display 4 and presented at 13:16:44.761, before Settings removal at 13:16:55.872. `thor-covered.png` shows the gear. `thor-restored.png` shows Reconnect selected with Activity frames on 0 and 4. |\n| Activity wake, display 7, 1080 × 1240 | PID 9320 launched the companion once at startup. Displays 0 and 7 presented at 13:19:22.392 and 13:19:23.041. The same threads presented again at 13:19:49.960 and 13:19:50.553, with zero wake replacements. `thor-activity-first.png` and `thor-activity-wake.png` both show Browse and the host preview. The first Presentation in this process followed the R3 switch at 13:20:11.550. |\n\nNeither Settings return logged a Presentation frame before Settings removal. The separate Presentation wake in PID 8215 produced fresh host and lower frames at 13:18:18.882 and 13:18:19.783. Across the log I counted 24 Activity and eight Presentation first-frame events, ten companion requests and ten companion assignments. I found no app panic, fatal exception, fatal signal, app ANR, rejected destination or failed swap. ActivityTaskManager emitted timeout warnings, including two wake-lock warnings outside the Activity wake interval.\n\n**Limits.** The script checks sleep state on both sides of a seven-second wait and repeats the Activity route checks after six seconds. The filtered log omits the raw power and window dumps. The captures are composites from an emulator with a simulated overlay. They establish the recorded returns from Android Settings, while another package’s floating window could still obscure the app. Physical AYN Thor visibility, touch across a live resize and device frame pacing remain unverified.\n"
   },
-  "status": "Signed release verified, checking Pages",
-  "updatedUTC": "2026-12-30T13:49:05.166Z",
+  "status": "Published, verified and closed",
+  "updatedUTC": "2026-12-30T13:50:20.606Z",
   "physicalThor": false,
-  "summary": "[Signed 0.5.17](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17) downloaded and verified. 90/90 passes. No open findings. D2-517-01 independently retested. Android emulator passed. Physical Thor remains unverified.",
+  "summary": "[Signed 0.5.17 ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.17/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.17/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17) · [Website](https://fatechopper.github.io/Romgi3DS/)\n\n90/90 passes. D2-517-01 fixed and independently retested. No open review findings. A press begun before a live resize can no longer change Swap screens on release. The Android emulator now checks Activity-first wake as well as Presentation wake. Both candidate and main passed the Android and Rust workflows. All 203 host tests, the synthetic Switch replay, and 30 dual EGL routes in three layouts passed.\n\nThe downloaded APK matched the signed file byte for byte. The updater selected 0.5.17 from 0.5.16 and offered no repeat. Pages deployed and all 11 served files matched the checked site.\n\nAndroid Settings coverage and recovery passed on simulated displays. Android logged timeout warnings outside the Activity wake interval. Third-party overlays, physical Thor visibility, touch during a real resize and installation on hardware remain unverified.",
   "issues": [
     {
       "id": "D2-517-01",
@@ -840,7 +840,7 @@
       ]
     }
   ],
-  "pending": "Only check deployment and live assets",
+  "pending": null,
   "webValidation": "Both staged and candidate README and homepage passed headless Chromium at 320, 390, 768, 820, 1024 and 1440 pixels. All 12 site files accounted for including font license and .nojekyll.",
   "approvals": 90,
   "unsigned": {
@@ -1181,5 +1181,19 @@
       }
     ]
   },
-  "updater": "Verified ReleaseFeed.select live 0.5.16 to 0.5.17 and no repeat"
+  "updater": "Verified ReleaseFeed.select live 0.5.16 to 0.5.17 and no repeat",
+  "site": {
+    "docsMain": "785fb5e7646ea255a6a2be64f22dc16019163587",
+    "pages": "aaff7eb59eb7114b2f2041603a6a549b0f127bee",
+    "deployment": {
+      "id": 52763285439,
+      "sha": "aaff7eb59eb7114b2f2041603a6a549b0f127bee",
+      "conclusion": "success"
+    },
+    "result": "PASS",
+    "url": "https://fatechopper.github.io/Romgi3DS/",
+    "details": "All 11 served files exactly matched staged site via canonical URLs without cache overrides. Preserved .nojekyll and OFL.txt. Only index.html changed on gh-pages."
+  },
+  "openFindings": [],
+  "next": "Inspect newest release first. Do not rebuild 0.5.17 or reapply PR 1 or the rename. Prioritize Thor visibility with a dashboard overlay. Physical device behavior remains unverified."
 }
