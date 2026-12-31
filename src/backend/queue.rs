@@ -12,6 +12,7 @@ const MAX_QUEUE_BYTES: usize = 64 * 1024 * 1024;
 const PARALLEL: usize = 2;
 const CONNECT: &str = "Connect TorBox in Settings before downloading.";
 const UNKNOWN_PACK_STATUS: &str = "Check TorBox. Pack status unknown.";
+const UNSAVED_TIMEOUT: &str = "Timeout not saved. May retry on restart.";
 const UNSAVED_PAUSE: &str = "Pause not saved. May resume on restart.";
 
 fn component(name: &str) -> String {
@@ -60,8 +61,11 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 }
 
 impl Job {
-    pub(crate) fn pause_unsaved(&self) -> bool {
-        self.state == State::Paused && self.error == UNSAVED_PAUSE
+    pub(crate) fn stop_unsaved(&self) -> bool {
+        matches!(
+            (self.state, self.error.as_str()),
+            (State::Paused, UNSAVED_PAUSE) | (State::Failed, UNSAVED_TIMEOUT)
+        )
     }
 
     fn pause(&mut self) {
@@ -595,9 +599,15 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                         let _ = queue.tx.send(Notice::Status(CONNECT.into()));
                         continue;
                     }
+                    // A failed Resume must not hide a restart warning.
+                    let previous = job.stop_unsaved().then(|| job.clone());
                     job.state = State::Queued;
                     job.filing = queue.filing_selection.filter(|_| job.rom_candidate());
                     job.error.clear();
+                    if let Some(previous) = previous {
+                        queue.publish(Change::Retry(&previous));
+                        continue;
+                    }
                 }
             }
             Action::Cancel(id, request) => {
@@ -628,21 +638,25 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
 }
 
 impl Queue {
-    // A pause takes effect in memory even if storage is full. Only warn for
-    // pauses that have not yet been saved. A successful write, including a
-    // cancellation of another job, must clear the warning on disk and in UI.
+    // A pause or idle timeout can leave a Downloading record on disk.
+    // Save the durable result. Keep the restart warning in memory only
+    // until a write succeeds, including cancellation of an unrelated job.
     fn persist(&mut self) -> io::Result<()> {
         let mut pending = Vec::new();
         for (index, job) in self.jobs.iter_mut().enumerate() {
-            if job.pause_unsaved() {
-                job.error.clear();
-                pending.push(index);
+            if job.stop_unsaved() {
+                let durable = if job.state == State::Paused {
+                    String::new()
+                } else {
+                    torbox::FETCH_TIMEOUT.into()
+                };
+                pending.push((index, std::mem::replace(&mut job.error, durable)));
             }
         }
         let result = save_queue(&self.root, &self.jobs, MAX_QUEUE_BYTES);
         if result.is_err() {
-            for index in pending {
-                self.jobs[index].error = UNSAVED_PAUSE.into();
+            for (index, warning) in pending {
+                self.jobs[index].error = warning;
             }
         }
         result
@@ -692,7 +706,11 @@ impl Queue {
             }
             Err(e) => {
                 job.state = State::Failed;
-                job.error = e.into();
+                job.error = if e == torbox::FETCH_TIMEOUT {
+                    UNSAVED_TIMEOUT.into()
+                } else {
+                    e.into()
+                };
             }
         }
     }
@@ -2321,6 +2339,88 @@ mod tests {
         let date = "Tue, 29 Dec 2026 10:00:00 GMT";
         assert_eq!(cloud_validator(tag, date, url), tag);
         assert_eq!(cloud_validator("W/\"weak\"", date, url), date);
+    }
+
+    #[test]
+    fn unsaved_timeout_must_warn_before_fetch_can_resume_on_restart() {
+        let timeout = "TorBox made no progress for 30 minutes. Try Resume later.";
+        for blocked in [false, true] {
+            let folder = Folder::new();
+            let mut job = game_job(&folder.0, 8);
+            job.link.url.clear();
+            job.link.allow_uncached = true;
+            job.link.target = Some(Target::Catalog {
+                hash: "a".repeat(40),
+                path: format!("pack/{}", job.link.filename),
+            });
+            fs::write(partial(&job.path), b"abc").unwrap();
+            let (tx, notices) = mpsc::channel();
+            let (cmd, actions) = mpsc::channel();
+            let mut queue = Queue {
+                root: folder.0.clone(),
+                jobs: vec![job.clone()],
+                active: HashMap::from([(
+                    job.id,
+                    Slot {
+                        stopped: Arc::new(AtomicBool::new(false)),
+                        path: job.path.clone(),
+                    },
+                )]),
+                tx,
+                replies: cmd.clone(),
+                http: http(),
+                keys: Arc::new(std::sync::RwLock::new(Some("test-key".into()))),
+                filing_selection: None,
+                copying: None,
+            };
+            save_queue(&folder.0, &queue.jobs, MAX_QUEUE_BYTES).unwrap();
+            if blocked {
+                fs::create_dir(folder.0.join("queue.json.new")).unwrap();
+            }
+            cmd.send(Action::Finished(job.id, Err(timeout))).unwrap();
+            cmd.send(Action::Stop).unwrap();
+            dispatch(&mut queue, actions);
+            let latest = notices
+                .try_iter()
+                .filter_map(|n| match n {
+                    Notice::Jobs(snapshot) => Some(snapshot),
+                    _ => None,
+                })
+                .last()
+                .unwrap()
+                .remove(0);
+            let restored = restore(&folder.0).unwrap().remove(0);
+            assert_eq!(latest.state, State::Failed);
+            assert!(restored.link.allow_uncached);
+            assert_eq!(restored.done, 3);
+            eprintln!(
+                "blocked={blocked} live={:?} error={:?} restored={:?} fetch={} done={}",
+                latest.state,
+                latest.error,
+                restored.state,
+                restored.link.allow_uncached,
+                restored.done
+            );
+            if !blocked {
+                assert_eq!(restored.state, State::Failed);
+                assert_eq!(restored.error, timeout);
+            } else {
+                assert_eq!(restored.state, State::Queued);
+                assert_eq!(latest.error, "Timeout not saved. May retry on restart.");
+                let (cmd, actions) = mpsc::channel();
+                cmd.send(Action::Resume(job.id)).unwrap();
+                cmd.send(Action::Stop).unwrap();
+                dispatch(&mut queue, actions);
+                assert_eq!(queue.jobs[0].error, latest.error);
+                fs::remove_dir(folder.0.join("queue.json.new")).unwrap();
+                queue.publish(Change::Update);
+                assert_eq!(queue.jobs[0].error, timeout);
+                let saved = restore(&folder.0).unwrap().remove(0);
+                assert_eq!(saved.state, State::Failed);
+                assert_eq!(saved.error, timeout);
+                assert_eq!(saved.done, 3);
+            }
+        }
     }
 
     #[test]

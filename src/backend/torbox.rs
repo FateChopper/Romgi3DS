@@ -3,7 +3,10 @@
 //! https://api-docs.torbox.app/docs/torrents
 use super::{https, queue, Target};
 use serde::{de::DeserializeOwned, Deserialize};
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 use ureq::{http::Response, Agent, Body};
 
 const API: &str = "https://api.torbox.app/v1/api";
@@ -13,6 +16,7 @@ const NOT_READY: &str = "File unavailable on TorBox. Try again later.";
 const NO_MATCH: &str = "No unique TorBox file matches this catalog entry.";
 pub(super) const NOT_CACHED: &str = "Not cached. TorBox did not add this pack.";
 pub(super) const LEGACY_CLOUD: &str = "Old TorBox selection. Refresh My files and select again.";
+pub(super) const FETCH_TIMEOUT: &str = "TorBox made no progress for 30 minutes. Try Resume later.";
 const NETWORK: &str = "Can't reach TorBox. Check your connection.";
 const BUSY: &str = "TorBox limit reached. Try again later.";
 const OFFLINE: &str = "TorBox is unavailable. Try again later.";
@@ -521,25 +525,40 @@ impl<'a> Client<'a> {
         path: &str,
         size: u64,
         cancelled: &dyn Fn() -> bool,
+        wait: impl FnMut(Duration, u8) -> Reply<()>,
+    ) -> Reply<String> {
+        self.fetch_with_clock(hash, path, size, cancelled, wait, Instant::now)
+    }
+
+    fn fetch_with_clock(
+        &self,
+        hash: &str,
+        path: &str,
+        size: u64,
+        cancelled: &dyn Fn() -> bool,
         mut wait: impl FnMut(Duration, u8) -> Reply<()>,
+        now: impl Fn() -> Instant,
     ) -> Reply<String> {
         let added = self.add(hash, false, cancelled)?;
         let mut id = added.torrent_id;
         let mut details = added.details;
         let mut best = 0.0_f64;
         let mut delay = Duration::from_secs(2);
-        let mut idle = Duration::ZERO;
         let timeout = Duration::from_secs(30 * 60);
+        let mut deadline = now() + timeout;
+        let remaining = |deadline: Instant| {
+            deadline
+                .checked_duration_since(now())
+                .filter(|left| !left.is_zero())
+                .ok_or(FETCH_TIMEOUT)
+        };
         loop {
             if cancelled() {
                 return Err("Paused");
             }
             // The previous wait may have spent the entire idle budget.
             // Don't let a new poll turn an expired attempt into a download.
-            if idle >= timeout {
-                return Err("TorBox made no progress for 30 minutes. Try Resume later.");
-            }
-            let start = std::time::Instant::now();
+            remaining(deadline)?;
             let reply = if let Some(item) = details.take() {
                 Ok(Some(item))
             } else if let Some(id) = id {
@@ -560,6 +579,12 @@ impl<'a> Client<'a> {
                     Ok(Some(item))
                 })
             };
+            // The lookup itself can exhaust the budget. A late reply cannot
+            // restart the timer or authorize a download.
+            if cancelled() {
+                return Err("Paused");
+            }
+            remaining(deadline)?;
             match reply {
                 Ok(Some(item)) => {
                     if id.is_some_and(|expected| item.id != expected)
@@ -572,20 +597,20 @@ impl<'a> Client<'a> {
                         return Err("TorBox could not fetch this pack. Check your account.");
                     }
                     if !item.ready_files().is_empty() {
-                        return self.request_link(item.id, item.select(path, size)?, cancelled);
+                        let file = item.select(path, size)?;
+                        remaining(deadline)?;
+                        return self.request_link(item.id, file, cancelled);
                     }
                     if let Some(progress) = item.progress.filter(|p| *p > best && *p <= 1.) {
                         best = progress;
-                        idle = Duration::ZERO;
+                        deadline = now() + timeout;
                     }
                 }
                 Ok(None) | Err(NETWORK | OFFLINE) => {}
                 Err(BUSY) => delay = Duration::from_secs(30),
                 Err(error) => return Err(error),
             }
-            let pause = delay.min(timeout - idle);
-            wait(pause, (best * 100.) as u8)?;
-            idle += start.elapsed().max(pause);
+            wait(delay.min(remaining(deadline)?), (best * 100.) as u8)?;
             delay = (delay * 2).min(Duration::from_secs(30));
         }
     }
@@ -807,15 +832,22 @@ mod tests {
                 Ok(())
             });
         assert_eq!(result, Err("Paused"));
-        let mut elapsed = Duration::ZERO;
-        let result =
-            pending_client("timeout").fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, _| {
+        let start = Instant::now();
+        let elapsed = std::cell::Cell::new(Duration::ZERO);
+        let result = pending_client("timeout").fetch_with_clock(
+            HASH,
+            "fr/sample.zip",
+            6,
+            &|| false,
+            |delay, _| {
                 assert!(delay.as_secs() <= 30);
-                elapsed += delay;
+                elapsed.set(elapsed.get() + delay);
                 Ok(())
-            });
+            },
+            || start + elapsed.get(),
+        );
         assert!(result.unwrap_err().contains("30 minutes"));
-        assert_eq!(elapsed, Duration::from_secs(1800));
+        assert_eq!(elapsed.get(), Duration::from_secs(1800));
     }
 
     #[test]
@@ -844,15 +876,75 @@ mod tests {
                 .build()
                 .into(),
         };
-        let result = client.fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, _| {
-            elapsed.fetch_add(delay.as_secs(), Ordering::SeqCst);
-            Ok(())
-        });
+        let start = Instant::now();
+        let result = client.fetch_with_clock(
+            HASH,
+            "fr/sample.zip",
+            6,
+            &|| false,
+            |delay, _| {
+                elapsed.fetch_add(delay.as_secs(), Ordering::SeqCst);
+                Ok(())
+            },
+            || start + Duration::from_secs(elapsed.load(Ordering::SeqCst)),
+        );
         assert_eq!(elapsed.load(Ordering::SeqCst), 1800);
         assert_eq!(
             result,
             Err("TorBox made no progress for 30 minutes. Try Resume later.")
         );
+    }
+
+    #[test]
+    fn uncached_deadline_applies_to_in_flight_lookups() {
+        use std::sync::{
+            atomic::{AtomicU64, Ordering},
+            Arc,
+        };
+        let timeout = Err("TorBox made no progress for 30 minutes. Try Resume later.");
+        for (latency, expected) in [(29, Ok(LINK.into())), (30, timeout.clone()), (31, timeout)] {
+            let elapsed = Arc::new(AtomicU64::new(0));
+            let clock = elapsed.clone();
+            let client = Client {
+                key: KEY,
+                http: Agent::config_builder()
+                    .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                        match req.uri().path() {
+                            "/v1/api/torrents/createtorrent" => response(
+                                200,
+                                json!({"success": true, "data": {"hash": HASH, "torrent_id": 13}}),
+                            ),
+                            "/v1/api/torrents/myitem" => {
+                                if clock.load(Ordering::SeqCst) < 1770 {
+                                    return response(200, json!({"success": true, "data": null}));
+                                }
+                                assert_eq!(clock.fetch_add(latency, Ordering::SeqCst), 1770);
+                                mock(req, next)
+                            }
+                            "/v1/api/torrents/requestdl" => {
+                                assert!(clock.load(Ordering::SeqCst) < 1800, "late requestdl");
+                                mock(req, next)
+                            }
+                            _ => panic!("unexpected request"),
+                        }
+                    })
+                    .build()
+                    .into(),
+            };
+            let start = Instant::now();
+            let result = client.fetch_with_clock(
+                HASH,
+                "fr/sample.zip",
+                6,
+                &|| false,
+                |delay, _| {
+                    elapsed.fetch_add(delay.as_secs(), Ordering::SeqCst);
+                    Ok(())
+                },
+                || start + Duration::from_secs(elapsed.load(Ordering::SeqCst)),
+            );
+            assert_eq!(result, expected, "lookup took {latency}s");
+        }
     }
 
     #[test]

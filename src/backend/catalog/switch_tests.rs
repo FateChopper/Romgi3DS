@@ -118,7 +118,7 @@ fn switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases() {
     mixed(&input, true);
     let (legacy, _) = Registry::initial(&dir.0).unwrap();
     let (tx, _rx) = mpsc::channel();
-    let (db, meta) = Registry::import(&dir.0, source.clone(), &tx).unwrap();
+    let (db, meta) = Registry::import(&dir.0, source.clone(), None, &tx).unwrap();
     let saved = db.page(&filter(SWITCH)).unwrap()[0].slug.clone();
     assert!(belongs_to(&saved, meta.slot));
     assert!(legacy.links(&saved, "").unwrap().is_empty());
@@ -128,7 +128,7 @@ fn switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases() {
         .unwrap()
         .execute("UPDATE entries SET platform='nSw' WHERE slug='a'", [])
         .unwrap();
-    Registry::import(&dir.0, source, &tx).unwrap();
+    Registry::import(&dir.0, source, None, &tx).unwrap();
     fs::remove_file(input).unwrap();
     let (reopened, current) = Registry::initial(&dir.0).unwrap();
     assert_eq!(current.slot, meta.slot);

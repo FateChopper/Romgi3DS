@@ -117,7 +117,10 @@ pub(super) fn run(
     let _ = tx.send(apply(&mut db, Registry::initial(&root)));
     for command in requests {
         let event = match command {
-            Request::Import(source) => apply(&mut db, Registry::import(&root, source, &tx)),
+            Request::Import(source, reviewed) => apply(
+                &mut db,
+                Registry::import(&root, source, reviewed.as_ref(), &tx),
+            ),
             Request::Switch(source) => apply(&mut db, Registry::change(&root, source, false)),
             Request::Remove(source) => apply(&mut db, Registry::change(&root, source, true)),
             Request::Search(id, query) => {
@@ -151,8 +154,13 @@ pub(super) fn run(
     }
 }
 
-fn install(tmp: &Path, source: &str, tx: &Sender<Notice>) -> Result<(Catalog, Metadata), String> {
-    let manifest = import::stage(source, tmp, tx)?;
+fn install(
+    tmp: &Path,
+    source: &str,
+    reviewed: Option<&Manifest>,
+    tx: &Sender<Notice>,
+) -> Result<(Catalog, Metadata), String> {
+    let manifest = import::stage(source, reviewed, tmp, tx)?;
     let _ = tx.send(Notice::ImportProgress("Checking catalog…".into()));
 
     // Check an immutable candidate before atomically replacing the current database.

@@ -260,6 +260,7 @@ pub struct View {
     first_row: usize,
     serial: u64,
     layout_changed_at: Option<f64>,
+    panel_changed_at: Option<f64>,
     resized_controls: bool,
     hit_layout: Option<PanelLayout>,
     drawing_layout: Option<PanelLayout>,
@@ -284,6 +285,7 @@ impl View {
             first_row: 0,
             serial: 0,
             layout_changed_at: None,
+            panel_changed_at: None,
             resized_controls: false,
             hit_layout: None,
             drawing_layout: None,
@@ -303,6 +305,9 @@ impl View {
         let layout = PanelLayout::current(m);
         self.drawing_layout = Some(layout);
         let stale_layout = self.hit_layout.is_some_and(|last| last != layout);
+        if stale_layout {
+            self.panel_changed_at = Some(t);
+        }
         if self.hit_layout != Some(layout) {
             self.retire_hits(t);
         }
@@ -337,18 +342,18 @@ impl View {
                 Key::TimedNext(ns) => (Key::Next, Some(ns), None),
                 _ => (k, None, None),
             };
-            // Taps, queued editor presses and R1 repeats can arrive several
-            // redraws after their original down event on the old layout.
-            if matches!(k, Key::Tap(..))
-                || (m.editing() && matches!(k, Key::Ok | Key::Submit | Key::Next))
-            {
-                if let (Some(down), Some(since)) = (
-                    down_ns.and_then(|ns| m.press_time(ns)),
-                    self.layout_changed_at,
-                ) {
-                    if down < since {
-                        continue;
-                    }
+            // Late controller activations must not reverse a swap or one-screen
+            // recovery after redraw. A resize alone only retires taps and
+            // editor activations. R1 remains available for list navigation.
+            let since = match k {
+                Key::Tap(..) => self.layout_changed_at,
+                Key::Ok | Key::Submit | Key::Next if m.editing() => self.layout_changed_at,
+                Key::Ok | Key::Submit => self.panel_changed_at,
+                _ => None,
+            };
+            if let (Some(down), Some(since)) = (down_ns.and_then(|ns| m.press_time(ns)), since) {
+                if down < since {
+                    continue;
                 }
             }
             // The other panel can receive the second press in a separate

@@ -150,9 +150,12 @@ fn lookup_term(title: &str) -> Option<String> {
         return None;
     }
     let term = normalized(title).filter(|term| safe_title(term))?;
-    // Stacked region tags can still hide a filename extension. Strip the
-    // remaining tags only for this check, keeping the exact search term.
-    let mut base = term.as_str();
+    // A bare query or fragment and stacked region tags can hide a filename
+    // extension. Check the path separately without changing the search term.
+    let mut base = match term.split_once(['?', '#']) {
+        Some((path, _)) if path.contains('/') => path.trim_end(),
+        _ => term.as_str(),
+    };
     while let Some(shorter) = strip_region(base) {
         base = shorter;
     }
@@ -346,6 +349,31 @@ mod tests {
 
     const COVER: &str =
         "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/1234567890abcdef1234567890abcdef.png";
+
+    #[test]
+    fn filename_queries_stay_local() {
+        for title in [
+            "Games/Private.zip?download",
+            "Games/Private.3ds?",
+            "Games/Private.zip™?download#file",
+        ] {
+            // An empty key prevents transport even if the guard regresses.
+            assert_eq!(lookup("", title), Err(NO_MATCH), "{title:?}");
+            assert!(!lookup_allowed(title), "{title:?}");
+        }
+    }
+
+    #[test]
+    fn filename_fragments_stay_local() {
+        for title in ["Games/Private.zip#private", "Games/Private.ZIP#"] {
+            assert_eq!(lookup("", title), Err(NO_MATCH), "{title:?}");
+            assert!(!lookup_allowed(title), "{title:?}");
+        }
+        for title in ["Fate/stay night", "Red/Blue?", "Red/Blue #2", "Who? Me!"] {
+            assert!(lookup_allowed(title), "{title:?}");
+            assert_eq!(lookup("", title), Err(BAD_KEY), "{title:?}");
+        }
+    }
 
     #[test]
     fn encoded_paths_and_signed_links_stay_local() {

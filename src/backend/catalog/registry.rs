@@ -296,6 +296,7 @@ impl Registry {
     pub(super) fn import(
         root: &Path,
         source: String,
+        reviewed: Option<&Manifest>,
         tx: &Sender<Notice>,
     ) -> Result<(Catalog, Metadata), String> {
         if source.is_empty() || source.len() > 8192 || source.chars().any(char::is_control) {
@@ -333,7 +334,7 @@ impl Registry {
         if tmp.exists() {
             return Err("Catalog staging file is already in use.".into());
         }
-        let imported = install(&tmp, &source, tx).and_then(|ready| {
+        let imported = install(&tmp, &source, reviewed, tx).and_then(|ready| {
             // Publish only after a marker durably identifies the candidate.
             // Never remove an existing marker on a create failure.
             fs::hard_link(&tmp, &marker).map_err(|_| "Can't stage catalog publication.")?;

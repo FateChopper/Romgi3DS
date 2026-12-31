@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**0.5.31 candidate** (Android version code 37) is under review. The [host checks](#host-checks) cover this source version. The signed download remains 0.5.30.
+
 **[0.5.30 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.30)** uses Android version code 36. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.30.md)
 
 **[0.5.29 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.29)** uses Android version code 35. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.29.md)
@@ -52,6 +54,19 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.31** offline, fetch the locked dependencies first. These tests use simulated displays, timed input, local catalog files and mock provider replies.
+
+```sh
+cargo test --offline --locked --lib -- revoked_presentation_on_another_display queued_controller_press_cannot_reverse
+cargo test --offline --locked --lib -- changed_manifest_requires_another_review unsaved_timeout
+cargo test --offline --locked --lib -- uncached_deadline_applies_to_in_flight filename_queries_stay_local filename_fragments_stay_local
+```
+
+- **Displays and controls.** Replace a Presentation on display 4 with an Activity on display 9. The host should use one screen until the Activity draws, and again if it pauses. A delayed **A** or **Submit** from the old layout must leave **One screen** and **Swap screens** in effect. Physical AYN Thor visibility remains unverified.
+- **Catalogs.** Change the version, size, uncompressed size, title count or minimum reader version in `version.json` after preview. Expect a request to review again before the app opens the archive. Check that the previous catalog remains available and a fresh review succeeds.
+- **Queue.** Block a queue write at the TorBox timeout. Check for a warning that the job may retry on restart. A saved timeout must keep the job stopped until **Resume**.
+- **Providers.** Simulate a ready TorBox reply one second before the 30-minute idle limit, at the limit and one second later. Only the first may request a download link. Reject `Games/Private.zip?download` and `Games/Private.zip#private` locally before checking the SteamGridDB key.
 
 To check **0.5.30** offline after fetching the locked dependencies, run these tests with simulated displays, timed input, local files and mock provider replies.
 
@@ -345,6 +360,8 @@ A separate cold launch with a 1240 × 1080 secondary display must produce a visi
 Next, the test opens Romgi3Ds directly on the lower panel over the existing Presentation. It checks for a fresh activity frame and verifies that the Presentation disappeared. After six seconds, the lower activity and the original host must still be on top of their displays with no additional automatic launch. See `thor-independent.png` and `log.txt`.
 
 The test then covers that activity with Android Settings while the 1240 × 1080 display stays attached. It requires a fresh frame and exactly one companion launch on the same display. After six seconds, both activities must still be on top with no leftover Presentation. The test captures `thor-covered.png` and `thor-restored.png` before closing Settings. The script discovers the display ID at runtime.
+
+In **0.5.31**, both Settings cover checks require a new retirement message for the exact display after the script records its initial count and before the replacement Activity launch. An older message, a different display ID or a retirement after launch fails the check. Run `bash scripts/test-panel-window.sh` on the host to check the log parser with synthetic records.
 
 In **0.5.25**, both Settings cover checks count frames before launching Settings. Check the log for retirement of the stale window and a fresh frame on the same display. The requested and assigned companion display IDs must agree. Compare the restored captures with the window checks. A successful frame alone cannot establish that the controls are visible on physical AYN Thor hardware.
 

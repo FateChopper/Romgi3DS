@@ -644,7 +644,7 @@ impl Model {
                         20,
                         Action::Job(job.id),
                     );
-                    if job.pause_unsaved() {
+                    if job.stop_unsaved() {
                         r.hint.clone_from(&job.error);
                     } else if let Some(percent) = b.caching.get(&job.id) {
                         r.hint = caching_status(*percent);
@@ -908,7 +908,7 @@ impl Model {
                             if j.link.target.is_some() && !b.account.connected =>
                         {
                             let mut row = self.torbox_shortcut();
-                            if j.pause_unsaved() {
+                            if j.stop_unsaved() {
                                 row.hint.clone_from(&j.error);
                             }
                             rows.push(row)
@@ -1882,7 +1882,7 @@ mod tests {
             assert!(!m.backend.catalog_error, "{}", m.backend.status);
         };
         let address = path.to_string_lossy().into_owned();
-        m.backend.refresh(address.clone());
+        m.backend.refresh(address.clone(), None);
         wait(&mut m);
         let ctx = egui::Context::default();
         let (mut view, mut hero) = (View::new(&ctx), View::new(&ctx));
@@ -2626,6 +2626,32 @@ mod tests {
     }
 
     #[test]
+    fn unsaved_timeout_is_visible_in_downloads_and_file_details() {
+        let (mut m, _) = completed_export(b"abcdef", None);
+        let warning = "Timeout not saved. May retry on restart.";
+        let job = &mut m.backend.jobs[0];
+        job.state = State::Failed;
+        job.done = 3;
+        job.error = warning.into();
+        job.link.allow_uncached = true;
+        job.link.target = Some(crate::backend::Target::Catalog {
+            hash: "a".repeat(40),
+            path: "pack/export.zip".into(),
+        });
+        m.backend.account.connected = true;
+        assert_eq!(m.rows()[0].action, Action::Resume);
+        assert_eq!(m.rows()[0].hint, warning);
+        m.backend.account.connected = false;
+        assert_eq!(m.rows()[0].action, Action::Go(Route::TorBox));
+        assert_eq!(m.rows()[0].hint, warning);
+        m.go(Route::Downloads);
+        assert_eq!(m.rows()[0].hint, warning);
+        m.backend.jobs[0].error =
+            "TorBox made no progress for 30 minutes. Try Resume later.".into();
+        assert!(m.rows()[0].hint.contains("Failed"));
+    }
+
+    #[test]
     fn queue_fetch_shows_remote_progress_and_warns_before_local_cancel() {
         let (mut m, _) = completed_export(b"abcdef", None);
         m.backend.jobs[0].state = State::Downloading;
@@ -3265,6 +3291,45 @@ mod tests {
             assert!(m.prefs.dual && m.reconnect);
             drop(m);
             assert!(Model::new(root).prefs.dual);
+        }
+    }
+
+    #[test]
+    fn queued_controller_press_cannot_reverse_a_redrawn_panel_change() {
+        use crate::view::View;
+        const ORIGIN: i64 = 10_000_000_000;
+        for key in [Key::Ok, Key::Submit] {
+            for (row, change, after) in [(0, Key::OneScreen, Role::Solo), (1, Key::Ok, Role::Hero)]
+            {
+                let mut m = fixture();
+                m.linked = true;
+                m.set_input_origin(Some(ORIGIN));
+                m.go(Route::Settings);
+                m.cursor = row;
+                let ctx = egui::Context::default();
+                let mut view = View::new(&ctx);
+                let mut frame = |m: &mut Model, role, time, keys: &[Key]| {
+                    view.input(m, keys, 1., time);
+                    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+                    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                        view.draw(ctx, m, role, rect, time);
+                    });
+                };
+                frame(&mut m, Role::Controls, 1., &[]);
+                let queued = key.pressed_at(ORIGIN + 1_100_000_000);
+                frame(&mut m, Role::Controls, 1.2, &[change]);
+                m.linked = m.prefs.dual;
+                frame(&mut m, after, 1.3, &[]);
+                frame(&mut m, after, 1.4, &[]);
+                frame(&mut m, after, 1.5, &[queued]);
+                assert_eq!((m.prefs.dual, m.prefs.swap), (row == 1, row == 1));
+                assert!(!m.reconnect);
+                let fresh = key.pressed_at(ORIGIN + 1_550_000_000);
+                frame(&mut m, after, 1.6, &[fresh]);
+                assert!(m.prefs.dual && !m.prefs.swap);
+                frame(&mut m, after, 1.7, &[Key::Back]);
+                assert_eq!(m.route, Route::Home);
+            }
         }
     }
 

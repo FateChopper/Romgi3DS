@@ -5,7 +5,7 @@ mod switch;
 
 /// A version.json denotes only the fixed sibling romdb.db.gz, never arbitrary
 /// URLs supplied through JSON. Direct database and gzip addresses remain valid.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct Manifest {
     pub version: String,
     schema_version: u32,
@@ -139,6 +139,7 @@ pub fn preview(source: &str) -> Result<Manifest, String> {
 
 pub(super) fn stage(
     source: &str,
+    reviewed: Option<&Manifest>,
     tmp: &Path,
     tx: &Sender<Notice>,
 ) -> Result<Option<Manifest>, String> {
@@ -156,6 +157,11 @@ pub(super) fn stage(
     } else {
         None
     };
+    // A publisher may replace version.json while the review is on screen.
+    // Compare every validated field before opening even the first archive byte.
+    if manifest.as_ref() != reviewed {
+        return Err("Catalog details changed. Review the catalog again.".into());
+    }
     let (reader, length) = open(sibling.as_deref().unwrap_or(source))?;
     let expected = manifest.as_ref().map(|m| m.size).or(length);
     if expected.is_some_and(|size| size > MAX_BYTES || length.is_some_and(|n| n != size)) {

@@ -75,6 +75,12 @@ function frame_count() {
   device_adb logcat -d -s Romgi:I | awk -v pattern="${2:-Display} $1 presented first frame" \
     '$0 ~ pattern { count++ } END { print count + 0 }'
 }
+function retirement_count() {
+  device_adb logcat -d -s Romgi:I | awk -v display="$1" '
+    $0 ~ ("Retiring stale window on display " display "$") { count++ }
+    END { print count + 0 }
+  '
+}
 function companion_attempts() {
   device_adb logcat -d -s Romgi:I | awk '/Opening the companion window on display/ { count++ } END { print count + 0 }'
 }
@@ -234,10 +240,10 @@ capture_display independent
 attempts=$(companion_attempts)
 presentations=$(frame_count "$secondary" "Presentation on display")
 previous=$(frame_count "$secondary")
+retirements=$(retirement_count "$secondary")
 device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
 wait_for_display_top "$secondary" com.android.settings
 capture_display covered
-wait_for_smoke_log "Retiring stale window on display $secondary"
 wait_for_frame "$secondary" "$((previous + 1))"
 wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
@@ -249,7 +255,7 @@ wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
-check_companion_destination "$secondary" "$presentations"
+check_companion_destination "$secondary" "$presentations" "$retirements"
 capture_display restored
 device_adb shell am force-stop com.android.settings
 
@@ -359,10 +365,10 @@ capture_display thor-independent
 attempts=$(companion_attempts)
 presentations=$(frame_count "$secondary" "Presentation on display")
 previous=$(frame_count "$secondary")
+retirements=$(retirement_count "$secondary")
 device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
 wait_for_display_top "$secondary" com.android.settings
 capture_display thor-covered
-wait_for_smoke_log "Retiring stale window on display $secondary"
 wait_for_frame "$secondary" "$((previous + 1))"
 wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
@@ -372,7 +378,7 @@ wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
-check_companion_destination "$secondary" "$presentations"
+check_companion_destination "$secondary" "$presentations" "$retirements"
 capture_display thor-restored
 device_adb shell am force-stop com.android.settings
 

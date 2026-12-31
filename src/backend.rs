@@ -197,7 +197,7 @@ pub struct Backend {
     query: Query,
     generation: Arc<AtomicU64>,
     selection: u64,
-    pending: Option<String>,
+    pending: Option<(String, Option<Manifest>)>,
 }
 
 #[derive(Clone)]
@@ -212,7 +212,7 @@ struct Query {
 }
 
 enum Request {
-    Import(String),
+    Import(String, Option<Manifest>),
     Switch(String),
     Remove(String),
     Search(u64, Query),
@@ -458,8 +458,8 @@ impl Backend {
                             }
                         }
                     }
-                    if let Some(source) = self.pending.take() {
-                        self.refresh(source);
+                    if let Some((source, reviewed)) = self.pending.take() {
+                        self.refresh(source, reviewed);
                     }
                 }
                 Notice::Results(id, result) if id == self.generation.load(Ordering::Relaxed) => {
@@ -530,13 +530,13 @@ impl Backend {
 
     /// Accept a local path or HTTPS URL to a v4 SQLite database, optionally gzipped.
     /// No background fetches until explicitly requested, even on restart.
-    pub fn refresh(&mut self, source: String) {
+    pub fn refresh(&mut self, source: String, reviewed: Option<Manifest>) {
         if self.loading {
-            self.pending = Some(source);
+            self.pending = Some((source, reviewed));
             return;
         }
         self.catalog_change(
-            Request::Import(source.trim().to_owned()),
+            Request::Import(source.trim().to_owned(), reviewed),
             "Importing catalog…",
         );
     }

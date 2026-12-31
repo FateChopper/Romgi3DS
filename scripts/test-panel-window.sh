@@ -46,11 +46,14 @@ function panel_window_state() {
 
 # A retired companion and its replacement can use the same display. Require
 # a new assignment and a subsequent first frame for the latest request.
-# During Activity recovery even a short-lived Presentation is unexpected.
+# During recovery, require a new retirement before the request and reject
+# even a short-lived Presentation. Both baselines are taken before cover.
 function companion_route_state() {
-  awk -v display="$1" -v before="${2:-}" '
+  awk -v display="$1" -v before="${2:-}" -v retired_before="${3:-}" '
+    $0 ~ ("Retiring stale window on display " display "$") { retirements++ }
     /Opening the companion window on display [0-9]+$/ {
       requested = $NF
+      fresh_retirement = (retirements + 0 > retired_before + 0)
       assigned = ""
       drew = 0
     }
@@ -63,6 +66,7 @@ function companion_route_state() {
     $0 ~ ("Presentation on display " display " presented first frame$") { presentations++ }
     END {
       if (requested != display) print "wrong or missing request"
+      else if (retired_before != "" && !fresh_retirement) print "missing fresh retirement before launch"
       else if (assigned != display) print "wrong or missing assignment"
       else if (!drew) print "missing frame after assignment"
       else if (before != "" && presentations + 0 != before) print "Presentation count changed"
@@ -121,26 +125,32 @@ function test_panel_window() (
   check "overlay between routes" obscured "$(fixture 0 7 "$app" BASE_APPLICATION)" \
     "$(fixture 1 7 "$foreign" 2038)" "$panel"
   function check_route() {
-    local expected=$1 baseline=$2 state
-    shift 2
-    state=$(printf '%s\n' "$@" | companion_route_state 7 "$baseline")
+    local expected=$1 baseline=$2 retired=$3 state
+    shift 3
+    state=$(printf '%s\n' "$@" | companion_route_state 7 "$baseline" "$retired")
     count=$((count + 1))
     if [[ "$state" != "$expected" ]]; then
       echo "Companion check failed, expected $expected, got $state" >&2
       failures=$((failures + 1))
     fi
   }
+  local retire="Retiring stale window on display 7"
   local launch="Opening the companion window on display 7"
   local assigned="Native window on display 7, companion=true"
   local frame="Display 7 presented first frame"
   local shown="Presentation on display 7 presented first frame"
-  check_route activity "" "$launch" "$assigned" "$frame"
-  check_route "wrong or missing request" 0 "${launch}0" "$assigned" "$frame"
-  check_route "wrong or missing assignment" 0 "$launch" "$assigned" "$frame" "$launch" "$frame"
-  check_route "wrong or missing assignment" 0 "$launch" "${assigned/true/false}" "$frame"
-  check_route "missing frame after assignment" 0 "$launch" "$frame" "$assigned" "${frame/7/70}"
-  check_route activity 1 "$shown" "$launch" "$assigned" "${shown/7/70}" "$frame"
-  check_route "Presentation count changed" 0 "$shown" "$launch" "$assigned" "$frame"
+  check_route activity "" "" "$launch" "$assigned" "$frame"
+  check_route "wrong or missing request" 0 "" "${launch}0" "$assigned" "$frame"
+  check_route "wrong or missing assignment" 0 "" "$launch" "$assigned" "$frame" "$launch" "$frame"
+  check_route "wrong or missing assignment" 0 "" "$launch" "${assigned/true/false}" "$frame"
+  check_route "missing frame after assignment" 0 "" "$launch" "$frame" "$assigned" "${frame/7/70}"
+  check_route activity 1 "" "$shown" "$launch" "$assigned" "${shown/7/70}" "$frame"
+  check_route "Presentation count changed" 0 "" "$shown" "$launch" "$assigned" "$frame"
+  check_route activity 0 0 "$retire" "$launch" "$assigned" "$frame"
+  check_route activity 0 1 "$retire" "$retire" "$launch" "$assigned" "$frame"
+  check_route "missing fresh retirement before launch" 0 1 "$retire" "$launch" "$assigned" "$frame"
+  check_route "missing fresh retirement before launch" 0 0 "${retire}0" "$launch" "$assigned" "$frame"
+  check_route "missing fresh retirement before launch" 0 0 "$launch" "$assigned" "$frame" "$retire"
   echo "Panel window checks: $count run, $failures failed"
   test "$failures" -eq 0
 )

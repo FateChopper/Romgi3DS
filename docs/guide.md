@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.31 candidate** (Android version code 37) is under review. It changes [catalog reviews](#get-started), [lower screen recovery](#using-two-screens), [controller input](#controls), [TorBox timeouts](#torbox-catalog-downloads) and [cover searches](#steamgriddb-in-beta-058).
+
 **0.5.30 beta** (Android version code 36) changes [cancellation and catalog removal](#controls), [unsaved pauses](#get-started), [wake recovery](#using-two-screens), [TorBox checks](#torbox-catalog-downloads) and [cover searches](#steamgriddb-in-beta-058). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.30.md)
 
 **0.5.29 beta** (Android version code 35) changes [screen selection on reconnect](#using-two-screens), [TorBox confirmation and failed packs](#connect-torbox) and [cover searches](#steamgriddb-in-beta-058). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.29.md)
@@ -75,6 +77,8 @@ When a newer release is available, choose **Download update**. If Android asks f
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
 
+**0.5.31** · If the [v4 catalog manifest](../upstream.md#add-a-catalog) changes after you review it, Romgi3Ds stops before downloading the database. Open the catalog source again, check the version, size and title count, then confirm. You can keep using your existing catalog if an update stops.
+
 **0.5.30** · “Pause not saved. May resume on restart.” means the transfer has stopped on this device. This warning appears in **Downloads** and **File details**. Check available storage before closing the app. Until the queue saves and the warning clears, the transfer may restart when you reopen Romgi3Ds.
 
 **0.5.26** · In a custom v4 catalog, Romgi3Ds skips entries whose IDs (`slug`) are empty, exceed 512 characters or contain a NUL character. Malformed download and cover URLs containing a NUL character are ignored. Other entries stay available. Check older favorites saved under shortened IDs, as the app can’t tell which entry you meant.
@@ -141,6 +145,8 @@ Use **Settings → SteamGridDB → Enter API key** to paste your [own SteamGridD
 
 When connected, opening a game without a cached match can send its title to SteamGridDB. The app skips titles that look like paths or links, including common relative paths and encoded URLs. Keep private information out of catalog titles. A single exact match can supply a name, release year, verification status, game ID, and a portrait cover with artist credit. Browse, favorites and the queue reuse matching covers. If the new image fails to load, the original catalog artwork is used when available. The app keeps up to 256 matches on this device. The catalog and download identifiers stay unchanged. Choose the SteamGridDB row in game details to refresh a match.
 
+**0.5.31** · Romgi3Ds skips searches for paths with a query or fragment, such as `Games/Private.zip?download` or `Games/Private.zip#private`. Ordinary titles such as `Fate/stay night` remain eligible.
+
 **0.5.30** · Romgi3Ds skips more searches for encoded paths and links, including `Games/Private%2Ezip (USA) [Europe]`. This can also skip a real title containing escape sequences.
 
 **0.5.29** · A title such as `Games/Private.zip (USA) [Europe]` can hide a file path behind several region tags. Romgi3Ds now checks beneath all recognized tags and skips the search if it finds a path.
@@ -193,6 +199,10 @@ For a saved failure marked **Check TorBox**, the earlier version couldn’t tell
 
 **0.5.28** · During **Fetch and download**, a newly added pack can take time to appear. Romgi3Ds keeps checking if the pack is missing from the list. If TorBox explicitly says the pack isn’t cached during a progress check, the app stops waiting and shows “File unavailable on TorBox. Try again later.” The remote fetch may still be running. Check your TorBox account before choosing **Resume**.
 
+**0.5.31** · A TorBox progress check can finish after the 30-minute limit. You may see the timeout when the reply arrives. Even if the pack is ready, that late reply cannot extend the wait or start a download link request.
+
+**0.5.31** · “Timeout not saved. May retry on restart.” appears in **Downloads** and **File details** if the queue can’t save a timeout. Check available storage before closing the app. Reopening Romgi3Ds may retry the transfer until the [queue saves](../upstream.md#download-queue) and the warning clears.
+
 **If progress stops**, check the pack in your TorBox account. After 30 minutes without an increase in reported progress, Romgi3Ds stops waiting. In **0.5.30**, it checks that limit before sending another poll. Choose **Resume** later to retry with the saved permission to fetch. A [saved pause](#get-started) survives a restart. If you disconnected, reconnect first.
 
 **Cancel download affects this device only.** Confirming removes the queue entry and its local partial file. Pausing, cancelling or disconnecting in Romgi3Ds can leave TorBox fetching and the slot in use. To stop the remote fetch, manage the pack in your TorBox account.
@@ -228,6 +238,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.31** · If you open Romgi3Ds on another display, the app stops counting frames from the old lower window. The main screen keeps the controls until the new window draws and takes them back if that window pauses. Press **L3** to stay on one screen. Physical AYN Thor visibility remains unverified.
 
 **0.5.30** · If the main screen wakes twice while the lower Activity stays paused, the second wake no longer restarts the one-second wait. Press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
 
@@ -282,6 +294,8 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.31** · After **One screen** or **Swap screens**, a delayed **A** or **Submit** press from the previous layout can’t undo your choice. Wait for the controls to appear, then press again. **Back** still works.
 
 **0.5.30** · To confirm **Cancel download** or **Remove saved copy**, wait 200 ms after the prompt appears. Start and end a new tap on the same choice, or wait for the highlight to move to your choice and press **A**. **Keep download**, **Keep catalog** and **Back** work immediately.
 

@@ -615,7 +615,8 @@ impl Model {
                             return;
                         }
                         self.catalog.importing = self.catalog.offered.take();
-                        self.backend.refresh(address);
+                        let reviewed = self.catalog.summary.take().and_then(Result::ok);
+                        self.backend.refresh(address, reviewed);
                     }
                     _ => unreachable!(),
                 }
@@ -791,7 +792,7 @@ mod tests {
         )
         .unwrap();
         let refresh = |m: &mut Model| {
-            m.backend.refresh(path.display().to_string());
+            m.backend.refresh(path.display().to_string(), None);
             wait(m);
             assert!(!m.backend.catalog_error, "{}", m.backend.status);
             assert_eq!(m.backend.games.len(), 1);
@@ -816,7 +817,7 @@ mod tests {
         assert!(m.region.is_empty());
         assert_eq!(m.query, "Lake");
         m.prefs.stars.push(m.backend.games[0].clone());
-        m.backend.refresh(path.display().to_string());
+        m.backend.refresh(path.display().to_string(), None);
         m.act(Action::Go(Favorite));
         m.act(Action::Open(0));
         assert_eq!(m.route, Game);
@@ -882,7 +883,9 @@ mod tests {
                 let manifest = crate::backend::fixture_manifest(&root);
                 let archive = root.join("romdb.db.gz");
                 for input in [&manifest, &archive] {
-                    m.backend.refresh(input.display().to_string());
+                    let source = input.display().to_string();
+                    let reviewed = crate::backend::preview(&source).ok();
+                    m.backend.refresh(source, reviewed);
                     wait(&mut m);
                     assert!(!m.backend.catalog_error);
                 }
@@ -1040,6 +1043,65 @@ mod tests {
         let root = m.root.clone();
         drop(m);
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn changed_manifest_requires_another_review_before_opening_archive() {
+        let mut m = session();
+        let root = m.root.clone();
+        let path = crate::backend::fixture_manifest(&root);
+        let archive = root.join("romdb.db.gz");
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let mut version: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let mut confirm = |m: &mut Model, replacement: &serde_json::Value| {
+            m.review_catalog(path.display().to_string(), None);
+            wait(m);
+            assert!(m.catalog.summary.as_ref().unwrap().is_ok());
+            draw_review(&ctx, &mut view, m, Role::Solo);
+            fs::write(&path, replacement.to_string()).unwrap();
+            view.input(m, &[Key::Ok], 1., 1.);
+            assert!(m.backend.loading);
+            wait(m);
+        };
+        confirm(&mut m, &version);
+        assert_eq!(m.backend.version, "20261227");
+        let slot = m.backend.slot;
+        version["version"] = "20270101".into();
+        for field in [
+            "version",
+            "size",
+            "uncompressed_size",
+            "entries",
+            "min_app_version",
+        ] {
+            fs::write(&path, version.to_string()).unwrap();
+            let mut changed = version.clone();
+            changed[field] = match field {
+                "version" => "20270102".into(),
+                "min_app_version" => "1.3.0".into(),
+                _ => (version[field].as_u64().unwrap() + 1).into(),
+            };
+            // First swap in another valid release. For the other cases, the
+            // mismatch must win over the missing archive even at the same version.
+            if field == "size" {
+                fs::rename(&archive, root.join("held.gz")).unwrap();
+            }
+            confirm(&mut m, &changed);
+            assert!(m.backend.catalog_error, "accepted changed {field}");
+            assert!(m.backend.status.contains("Review"), "{}", m.backend.status);
+            assert_eq!(m.backend.version, "20261227");
+            assert_eq!(m.backend.slot, slot);
+            assert_eq!(m.backend.games.len(), 3);
+        }
+        fs::rename(root.join("held.gz"), archive).unwrap();
+        fs::write(&path, version.to_string()).unwrap();
+        confirm(&mut m, &version);
+        assert_eq!(m.backend.version, "20270101");
+        assert_eq!(m.backend.slot, slot);
+        drop(m);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

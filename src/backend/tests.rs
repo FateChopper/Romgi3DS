@@ -350,7 +350,7 @@ fn import_gzip_and_filter_paged_results_and_links() {
     out.finish().unwrap();
 
     let mut app = Backend::new(folder.0.clone());
-    app.refresh(gzip.display().to_string());
+    app.refresh(gzip.display().to_string(), None);
     app.search("la".into(), "".into(), "".into(), 0, 2);
     wait(&mut app, |s| !s.busy);
     assert!(app.available, "{}", app.status);
@@ -453,7 +453,7 @@ fn failed_refresh_preserves_catalog_and_literal_search_is_safe() {
     let folder = Folder::new();
     let source = fixture(&folder.0, false).display().to_string();
     let mut app = Backend::new(folder.0.clone());
-    app.refresh(source.clone());
+    app.refresh(source.clone(), None);
     wait(&mut app, |s| !s.busy);
     assert_eq!(app.total, 3);
     app.search(String::new(), String::new(), String::new(), 1, 1);
@@ -462,7 +462,7 @@ fn failed_refresh_preserves_catalog_and_literal_search_is_safe() {
     assert!(app.more);
     let invalid = folder.0.join("invalid.db");
     fs::write(&invalid, b"not a database").unwrap();
-    app.refresh(invalid.display().to_string());
+    app.refresh(invalid.display().to_string(), None);
     assert!(app.loading && app.games.is_empty() && !app.more);
     wait(&mut app, |s| !s.busy);
     assert!(app.status.contains("v4"));
@@ -483,7 +483,9 @@ fn failed_refresh_preserves_catalog_and_literal_search_is_safe() {
 }
 
 fn import(app: &mut Backend, path: &Path) {
-    app.refresh(path.display().to_string());
+    let source = path.display().to_string();
+    let reviewed = preview(&source).ok();
+    app.refresh(source, reviewed);
     wait(app, |s| !s.busy);
 }
 

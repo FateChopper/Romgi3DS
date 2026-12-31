@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0531">0.5.31 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0530">New in 0.5.30</a> &nbsp;·&nbsp;
   <a href="#new-in-0529">New in 0.5.29</a> &nbsp;·&nbsp;
   <a href="#new-in-0528">New in 0.5.28</a> &nbsp;·&nbsp;
@@ -102,6 +103,17 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.31
+
+**0.5.31 candidate** (Android version code 37) is under review. The signed download above is still 0.5.30.
+
+- **Lower screen.** When a new window takes over on another display, an old frame can no longer keep the controls off the main screen while the new window waits to draw. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
+- **Controls.** A delayed **A** or **Submit** press from the previous layout can no longer undo **One screen** or **Swap screens**. Wait for the new layout and press again.
+- **Catalogs.** If the [v4 catalog details](upstream.md#add-a-catalog) change after preview, Romgi3Ds stops before downloading the database. Review the new details and confirm again.
+- **TorBox.** After 30 minutes without progress, a late [fetch reply](docs/guide.md#torbox-catalog-downloads) can no longer restart the timer or trigger a download link request. Check your account before choosing **Resume**.
+- **Downloads.** If the queue can’t save a TorBox timeout, [Downloads and File details](upstream.md#download-queue) warn that the app may retry when you reopen it. Check available storage before closing the app.
+- **Cover art.** Romgi3Ds skips [SteamGridDB searches](docs/guide.md#steamgriddb-in-beta-058) for paths such as `Games/Private.zip?download` and `Games/Private.zip#private`.
 
 ## New in 0.5.30
 
