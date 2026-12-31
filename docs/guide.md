@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.26** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.26/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.26/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.26)
+**Published beta 0.5.27** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.27/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.27/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.27)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-**0.5.27 beta candidate** (Android version code 33) changes how [TorBox taps](#controls), [duplicate torrent IDs](#connect-torbox) and [lower-screen recovery at launch](#using-two-screens) work. The APK above is 0.5.26.
+**0.5.27 beta** (Android version code 33) changes how [TorBox taps](#controls), [duplicate torrent IDs](#connect-torbox) and [lower-screen recovery at launch](#using-two-screens) work. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.27.md)
 
 **0.5.26 beta** (Android version code 32) fixes missing [TorBox retry options](#torbox-catalog-downloads), [early confirmation presses](#controls) and [missing controls after a display disconnects](#using-two-screens). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.26.md)
 
@@ -36,7 +36,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 through 0.5.25?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.26?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -50,9 +50,9 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.26 APK (Android version code 32) updates 0.5.8 through 0.5.25 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.27 APK (Android version code 33) updates 0.5.8 through 0.5.26 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
-On 0.5.14 through 0.5.25, open **Settings → App updates → Check now**. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
+On 0.5.14 through 0.5.26, open **Settings → App updates → Check now**. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
 **After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 and later use the new address.
 
