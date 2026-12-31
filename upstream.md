@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.27?** Install the [signed 0.5.28 beta](docs/guide.md#future-updates) (Android version code 34) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.27. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.28?** Install the [signed 0.5.29 beta](docs/guide.md#future-updates) (Android version code 35) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.28. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -26,7 +26,7 @@ Confirm **Import catalog** after checking the details. Since 0.5.16, **Import ca
 
 The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
 
-**0.5.29 candidate** · Romgi3Ds skips a SteamGridDB search if removing several recognized region tags reveals a file path, as in `Games/Private.zip (USA) [Europe]`.
+**0.5.29** · Romgi3Ds skips a SteamGridDB search if removing several recognized region tags reveals a file path, as in `Games/Private.zip (USA) [Europe]`.
 
 **0.5.25** · Keep private information out of game titles. When [SteamGridDB](docs/guide.md#steamgriddb-in-beta-058) is connected, Romgi3Ds checks for paths both in the catalog title and after removing region tags and trademark symbols.
 
@@ -78,7 +78,7 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
-**0.5.29 release candidate** (Android version code 35) · Wait for the [confirmation screen](docs/guide.md#connect-torbox), then press again to **Disconnect** or **Remove saved key**. A tap held from Settings can’t remove the key.
+**0.5.29 beta** (Android version code 35) · Wait for the [confirmation screen](docs/guide.md#connect-torbox), then press again to **Disconnect** or **Remove saved key**. A tap held from Settings can’t remove the key.
 
 Romgi3Ds now ignores extra spaces around TorBox’s `failed`, `error` and `dead` states. Even if the pack still has a ready flag, **My files** hides its files and Romgi3Ds won’t request a download link.
 
