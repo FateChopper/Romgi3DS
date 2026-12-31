@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0526">0.5.26 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0525">New in 0.5.25</a> &nbsp;·&nbsp;
   <a href="#new-in-0524">New in 0.5.24</a> &nbsp;·&nbsp;
   <a href="#new-in-0522">New in 0.5.22</a> &nbsp;·&nbsp;
@@ -97,6 +98,14 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.26
+
+**0.5.26 beta candidate** (Android version code 32) is in testing. The download above is still 0.5.25.
+
+- **TorBox retries.** Some cache misses hid the retry option. Open the **Not cached** item in **Downloads** and choose [Review download options](docs/guide.md#torbox-catalog-downloads). **Cached only** stays selected by default. **Fetch and download** may use a TorBox slot for the whole pack.
+- **Controller and touch.** Wait for the controls to highlight your TorBox choice, then press **A** or tap **Select**. A press that began before the new highlight appeared can’t confirm that choice.
+- **Two screens.** If one display disconnects, reopening Romgi3Ds on the remaining display restores controls even while the old lower window closes. Android may still cover the app. Try [**L3** for one screen or **R3** to reconnect](docs/guide.md#using-two-screens). Physical AYN Thor visibility remains unverified.
 
 ## New in 0.5.25
 

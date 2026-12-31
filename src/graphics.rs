@@ -378,6 +378,7 @@ impl Surface {
             self.stage_us[0] = started.elapsed().as_micros();
         }
         Frame {
+            cloud_focus: self.view.cloud_focus(model),
             out,
             clock: if animate { t as f32 } else { 0. },
             tint: self.tint,
@@ -476,6 +477,7 @@ fn err<T: std::fmt::Debug>(e: T) -> String {
     format!("{e:?}")
 }
 pub struct Frame {
+    pub(crate) cloud_focus: Option<crate::model::CloudFocus>,
     out: egui::FullOutput,
     clock: f32,
     tint: [f32; 3],

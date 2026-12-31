@@ -369,7 +369,11 @@ impl View {
                             // Select follows focus. A different panel may have
                             // moved it after this footer was drawn. Direct row
                             // taps still target the row under the finger.
-                            TapTarget::Select(i, ..) if *i != m.cursor => continue,
+                            TapTarget::Select(i, a, _)
+                                if *i != m.cursor || !m.focus_ready(*a, down_ns) =>
+                            {
+                                continue
+                            }
                             TapTarget::Row(i, a, identity) | TapTarget::Select(i, a, identity) => {
                                 // A new snapshot can replace an item at the same
                                 // index, without changing its positional action.
@@ -420,6 +424,18 @@ impl View {
             }
         }
     }
+    // Capture after transition clipping. A preview, faded frame or old
+    // layout must never authorize the new controls.
+    pub(crate) fn cloud_focus(&self, m: &Model) -> Option<CloudFocus> {
+        let focus = m.cloud_focus()?;
+        (self.serial == m.serial
+            && self.hit_layout == Some(PanelLayout::current(m))
+            && self.hits.iter().any(|(_, target)| {
+                matches!(target, TapTarget::Select(i, Action::Cloud(_), _) if *i == m.cursor)
+            }))
+        .then_some(focus)
+    }
+
     pub fn draw(&mut self, ctx: &Context, m: &mut Model, role: Role, r: Rect, t: f64) {
         // Retire stale cover requests even on screens without cover art.
         self.art.begin_pass(ctx);

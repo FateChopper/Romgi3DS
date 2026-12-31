@@ -1145,6 +1145,7 @@ fn android_main(app: AndroidApp) {
                 }
             }
         }
+        let focus = frame.cloud_focus;
         surface.render(frame);
         let swapped = surface.swap();
         if let Err(e) = &swapped {
@@ -1158,8 +1159,12 @@ fn android_main(app: AndroidApp) {
         let panel = data.panels.get_mut(&id).unwrap();
         if swapped.is_err() {
             panel.frames.lost();
-        } else if !panel.retired && panel.frames.presented(Instant::now()) {
-            log::info!("Display {display} presented first frame");
+        } else if !panel.retired {
+            if panel.frames.presented(Instant::now()) {
+                log::info!("Display {display} presented first frame");
+            }
+            data.model
+                .present_cloud_focus(focus, data.start.elapsed().as_secs_f64());
         }
         // A failed swap can be the last frame before a long EGL rebuild.
         // Recompute the shared stream while every panel's status is current.

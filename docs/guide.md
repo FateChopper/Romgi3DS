@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.26 beta candidate** (Android version code 32) fixes missing [TorBox retry options](#torbox-catalog-downloads), [early confirmation presses](#controls) and [missing controls after a display disconnects](#using-two-screens). The APK above is 0.5.25.
+
 **0.5.25 beta** (Android version code 31) changes how [the lower screen recovers](#using-two-screens), how [Select works across screens](#controls) and how [SteamGridDB searches](#steamgriddb-in-beta-058) handle filenames. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.25.md)
 
 Beta **0.5.24** (Android version code 30) lets you [retry a TorBox catalog download](#torbox-catalog-downloads) when the pack is missing from the cache. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.24.md)
@@ -64,6 +66,8 @@ When a newer release is available, choose **Download update**. If Android asks f
 2. In **Browse**, filter by system and region. Use **Catalog → Sources** to narrow results to one provider. Open a title and press **Y** to save it to Favorites.
 3. If the catalog offers files, choose one. Direct HTTPS downloads work without an account. TorBox entries require a connection and a separate confirmation. The APK includes no games. Only download files you have permission to use.
 4. Manage transfers in **Downloads**. To keep a separate copy in the shared `Downloads/Romgi` folder, open a completed file in **Library** and choose **Save to Downloads**.
+
+**0.5.26** · In a custom v4 catalog, Romgi3Ds skips entries whose IDs (`slug`) are empty, exceed 512 characters or contain a NUL character. Malformed download and cover URLs containing a NUL character are ignored. Other entries stay available. Check older favorites saved under shortened IDs, as the app can’t tell which entry you meant.
 
 **0.5.16** · If the transfer finishes while you hold **Pause**, lift your finger and select **Save to Downloads** to export a copy. The earlier press leaves the file in your private Library.
 
@@ -157,6 +161,10 @@ In **Browse**, open a title and select a **TorBox** file. The size on the review
 - **Cached only** is selected first. Romgi3Ds asks TorBox to add the pack only if it’s already cached. If the item says **Not cached**, open it in **Downloads** and choose **Review download options**. Confirm either option to retry the same queue entry. Jobs from 0.5.22 and earlier stay cached-only until you approve a fetch.
 - **Fetch and download** lets TorBox retrieve the whole pack if needed. This can use an account slot and is subject to your plan limits. After changing the selection, press **A** again to confirm. **My files** and matched Switch files offer only ready files from your account.
 
+**0.5.26** · A rejected **Cached only** request now offers a retry even when TorBox reports a cache miss with an empty list. If TorBox accepts the pack but a later lookup or link request reports the same error, you’ll see “File unavailable on TorBox. Try again later.” Check your account before retrying. The pack may already be there.
+
+For a saved failure marked **Check TorBox**, the earlier version couldn’t tell whether the pack was added. Check your account first. You can still choose **Review download options** for a previous **Cached only** attempt. **Resume** uses the original mode for a previously approved fetch.
+
 **Follow the two stages in Downloads.** First you may see **Waiting for TorBox** or **TorBox caching** with a percentage for the pack. Once the pack is ready, Romgi3Ds looks for a unique match before requesting a download link. The display then switches to bytes transferred to Android.
 
 **If you see “No unique TorBox file matches this catalog entry.”** Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. For example, if every path begins with `Pack/`, the catalog can list `Pack/fr/sample.zip` as `fr/sample.zip`. Romgi3Ds won’t substitute `Pack/backup/fr/sample.zip` or drop `fr/`, even if the size matches. Check the listing against the pack before retrying. The pack may remain in your TorBox account.
@@ -196,6 +204,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.26** · If a display disconnects and the controls disappear, reopen Romgi3Ds on the remaining display. You can use the controls there while the previous lower window closes. Android may still cover the app. Physical AYN Thor visibility remains unverified.
 
 **0.5.25** · If Android pauses a working lower Activity while the main screen stays active, Romgi3Ds can retry three seconds after the pause or five seconds after the last frame, whichever comes first. This can bring Romgi3Ds back over another app on the lower display. Use **L3** to keep Romgi3Ds on one screen. An overlay can still hide a window that keeps drawing.
 
@@ -240,6 +250,8 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.26** · If you move from **Cached only** to **Fetch and download**, wait until the controls show the new highlight. Then tap the on-screen **Select** button or press **A**, **Start** or **Enter**. A press that began too early won’t confirm the new choice, even if you release it after the highlight moves. Tapping a row still selects that row directly.
 
 **0.5.25** · If you move the highlight with the controller, wait for the lower screen to catch up before tapping **Select**. A tap on the old button is ignored. For example, moving from **Fetch and download** to **Cached only** or **Cancel** prevents the old button from starting a fetch. You can still tap a row directly.
 

@@ -81,6 +81,35 @@ fn switch_aliases_group_on_open_and_compose_with_search_and_paging() {
 }
 
 #[test]
+fn catalog_page_never_shortens_a_slug_into_another_favorite_or_link() {
+    let dir = Folder::new();
+    let path = dir.0.join("catalog.db");
+    mixed(&path, false);
+    let conn = Connection::open(&path).unwrap();
+    let boundary = "界".repeat(512);
+    conn.execute(
+        "INSERT INTO entries(slug,title,platform) VALUES
+         (?1,'Lake A1','nx'),(?2,'Lake A2','nx'),(?3,'Lake A3','nx')",
+        ["a\0other", &format!("{boundary}b"), &boundary],
+    )
+    .unwrap();
+    drop(conn);
+    let (db, _) = Registry::initial(&dir.0).unwrap();
+    let mut q = filter(SWITCH);
+    q.limit = 1;
+    let first = db.page(&q).unwrap();
+    assert_eq!(first.len(), 2);
+    assert_eq!(first[0].title, "Lake A3");
+    assert_eq!(first[0].slug, boundary);
+    assert!(db.links(&first[0].slug, "").unwrap().is_empty());
+    q.offset = 1;
+    let second = db.page(&q).unwrap();
+    assert_eq!(second[0], first[1]);
+    assert_eq!(second[0].slug, "a");
+    assert_eq!(db.links(&second[0].slug, "").unwrap()[0].filename, "a.zip");
+}
+
+#[test]
 fn switch_refresh_keeps_the_favorite_slot_and_rebuilds_aliases() {
     let dir = Folder::new();
     let input = dir.0.join("input.db");
@@ -131,6 +160,35 @@ fn switch_file_filter_limits_whole_search_before_paging() {
         q.switch_files = Some("[]".into());
         assert!(db.page(&q).unwrap().is_empty());
     }
+}
+
+#[test]
+fn catalog_urls_with_embedded_nuls_do_not_become_valid_prefixes() {
+    let dir = Folder::new();
+    let path = dir.0.join("catalog.db");
+    mixed(&path, false);
+    let conn = Connection::open(&path).unwrap();
+    conn.execute(
+        "UPDATE entries SET boxart_url=CASE slug WHEN 'a' THEN ?1 ELSE ?2 END",
+        [
+            "https://example.org/a.png\0bad",
+            "https://example.org/b.png",
+        ],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO links(entry,source_id,url,filename) VALUES
+         ('a','live',?1,'bad.zip'),('a','live','https://example.org/c.zip',?2)",
+        ["https://example.org/b.zip\0bad", "c.zip\0bad"],
+    )
+    .unwrap();
+    drop(conn);
+    let (db, _) = Registry::initial(&dir.0).unwrap();
+    let games = db.page(&filter(SWITCH)).unwrap();
+    let links = db.links("a", "live").unwrap();
+    assert_eq!((games[0].art.as_str(), links.len()), ("", 1));
+    assert_eq!(games[1].art, "https://example.org/b.png");
+    assert_eq!(links[0].filename, "a.zip");
 }
 
 #[test]

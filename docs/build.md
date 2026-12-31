@@ -2,7 +2,9 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
-**[0.5.25 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.25)** uses Android version code 31. The previous published beta is 0.5.24 (code 30). [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.25.md)
+**0.5.26 beta candidate** uses Android version code 32. The signed download links below still point to 0.5.25 (code 31).
+
+**[0.5.25 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.25)** uses Android version code 31. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.25.md)
 
 **[0.5.24 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24)** advanced the Android version code from **28** to **30**. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.24.md)
 
@@ -42,6 +44,23 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.26** with simulated displays, timed input and mock TorBox replies, run these tests after fetching the locked dependencies.
+
+```sh
+cargo test --offline --locked --lib launcher_on_the_last_display_takes_over
+cargo test --offline --locked --lib cloud_select_requires_focus_presented
+cargo test --offline --locked --lib obsolete_swaps_cannot_authorize_cloud_focus
+cargo test --offline --locked --lib cached_only_recognizes_unsuccessful_cache_miss
+cargo test --offline --locked --lib only_a_cached_add_rejection
+cargo test --offline --locked --lib restored_legacy_cache_errors
+cargo test --offline --locked --lib catalog_urls_with_embedded_nuls
+cargo test --offline --locked --lib catalog_page_never_shortens
+```
+
+- **Display.** Relaunch on the remaining display after the main window closes or moves there. The launcher must take over from a lingering Activity or Presentation. A late automatic launch must leave the existing windows alone. These checks cannot establish visibility on physical AYN Thor hardware.
+- **Input.** Move to **Fetch and download** on the preview. Start a press before the controls finish presenting the new frame and release it afterwards. The queue must stay empty. A fresh press can confirm the highlighted choice.
+- **TorBox.** Reject a **Cached only** add with `DOWNLOAD_NOT_CACHED` and an empty array in `data`. Expect a [reviewed retry](guide.md#torbox-catalog-downloads). The same error on a fetch, file lookup or link request must report the file as unavailable. No live account is needed.
 
 To check the **0.5.25** changes with synthetic input and simulated times, run these tests after fetching the locked dependencies.
 

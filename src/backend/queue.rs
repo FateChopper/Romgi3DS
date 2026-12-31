@@ -11,6 +11,7 @@ pub(super) const MAX_GAME: u64 = 128 * 1024 * 1024 * 1024;
 const MAX_QUEUE_BYTES: usize = 64 * 1024 * 1024;
 const PARALLEL: usize = 2;
 const CONNECT: &str = "Connect TorBox in Settings before downloading.";
+const UNKNOWN_PACK_STATUS: &str = "Check TorBox. Pack status unknown.";
 
 fn component(name: &str) -> String {
     name.chars()
@@ -60,9 +61,20 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 impl Job {
     pub(crate) fn cache_miss(&self) -> bool {
         self.state == State::Failed
-            && self.error == torbox::NOT_CACHED
+            && matches!(
+                self.error.as_str(),
+                torbox::NOT_CACHED | UNKNOWN_PACK_STATUS
+            )
             && !self.link.allow_uncached
             && matches!(self.link.target, Some(Target::Catalog { .. }))
+    }
+
+    pub(crate) fn retry_hint(&self) -> &'static str {
+        if self.error == UNKNOWN_PACK_STATUS {
+            "Check TorBox   •   Choose how to retry"
+        } else {
+            "Not cached   •   Choose how to retry"
+        }
     }
 
     pub(crate) fn can_retry_miss(&self, link: &Link) -> bool {
@@ -302,6 +314,14 @@ fn restore(root: &Path) -> io::Result<Vec<Job>> {
         // Never trust a previously serialized path. Reconstruct under the active root.
         job.link = validated(std::mem::take(&mut job.link))
             .ok_or_else(|| io::Error::other("Invalid saved link"))?;
+        // Through 0.5.25 a lookup after a successful add could return the
+        // same error as a rejected add. Keep the original retry mode.
+        if job.state == State::Failed
+            && job.link.target.is_some()
+            && job.error == "Not in the TorBox cache. Nothing was added."
+        {
+            job.error = UNKNOWN_PACK_STATUS.into();
+        }
         job.path = destination(root, job);
         // Use the catalog size for both completed and partial files. A stale
         // smaller total otherwise makes transfer() discard a valid resume offset.
@@ -1107,6 +1127,44 @@ mod tests {
     }
 
     #[test]
+    fn restored_legacy_cache_errors_keep_the_reviewed_mode_without_claiming_an_add_result() {
+        let folder = Folder::new();
+        let mut job = fixture(&folder.0);
+        job.link.url.clear();
+        job.link.target = Some(Target::Catalog {
+            hash: "a".repeat(40),
+            path: "pack/data.zip".into(),
+        });
+        job.state = State::Failed;
+        job.error = "Not in the TorBox cache. Nothing was added.".into();
+        fs::write(partial(&job.path), b"abc").unwrap();
+        fs::write(validator(&job.path), b"tag").unwrap();
+        let mut retry = job.link.clone();
+        retry.allow_uncached = true;
+        for link in [job.link.clone(), retry.clone(), cloud(7)] {
+            job.link = link;
+            save_queue(&folder.0, std::slice::from_ref(&job), MAX_QUEUE_BYTES).unwrap();
+            for _ in 0..2 {
+                let old = restore(&folder.0).unwrap().remove(0);
+                assert_eq!(old.error, "Check TorBox. Pack status unknown.");
+                assert_eq!(old.state, State::Failed);
+                assert_eq!(old.link, job.link);
+                assert_eq!((old.id, old.done), (job.id, 3));
+                assert_eq!(fs::read(partial(&old.path)).unwrap(), b"abc");
+                assert_eq!(fs::read(validator(&old.path)).unwrap(), b"tag");
+                let cached = !job.link.allow_uncached
+                    && matches!(job.link.target, Some(Target::Catalog { .. }));
+                assert_eq!(old.cache_miss(), cached);
+                assert_eq!(old.can_retry_miss(&retry), cached);
+                if cached {
+                    assert_eq!(old.retry_hint(), "Check TorBox   •   Choose how to retry");
+                }
+                save_queue(&folder.0, &[old], MAX_QUEUE_BYTES).unwrap();
+            }
+        }
+    }
+
+    #[test]
     fn uncached_retry_upgrades_only_the_reviewed_cache_miss_in_place() {
         let folder = Folder::new();
         let mut job = fixture(&folder.0);
@@ -1130,6 +1188,7 @@ mod tests {
         other.size += 1;
         assert!(!old.can_retry_miss(&other));
         assert!(old.can_retry_miss(&retry));
+        assert_eq!(old.retry_hint(), "Not cached   •   Choose how to retry");
         job.state = State::Downloading;
         assert!(!job.can_retry_miss(&retry));
 

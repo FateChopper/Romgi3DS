@@ -339,8 +339,13 @@ pub fn check_routes(captures: Option<&Path>) {
             }
             for (step, delay) in [0., 0.105, 0.31].into_iter().enumerate() {
                 let frame = s.layout(&mut m, role, time + delay, &[]);
+                let focus = frame.cloud_focus;
                 s.render(frame);
                 s.swap().unwrap();
+                m.present_cloud_focus(focus, time + delay);
+                if route == TorBoxReview && step == 2 {
+                    assert_eq!(focus.is_some(), role != Role::Hero);
+                }
                 if step > 0 {
                     let img = s.pixels();
                     // A transition must contain foreground content at both

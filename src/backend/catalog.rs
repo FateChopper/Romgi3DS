@@ -42,17 +42,24 @@ fn direct_links_sql(conn: &Connection) -> String {
     } else {
         ("NULL", "")
     };
-    format!("
-    SELECT substr(coalesce(l.name,''),1,256), substr(l.url,1,8193),
-           substr(coalesce(l.filename,''),1,512), max(cast(coalesce(l.size,0) as integer),0), {digest}
+    // Validate whole transfer fields. SQLite substr() would turn a NUL
+    // followed by invalid data into an apparently usable URL or filename.
+    format!(
+        "
+    SELECT substr(coalesce(l.name,''),1,256), l.url,
+           coalesce(l.filename,''), max(cast(coalesce(l.size,0) as integer),0), {digest}
     FROM links l LEFT JOIN sources s ON l.source_id=s.id
     WHERE l.entry=?1 AND (?2='' OR l.source_id=?2) AND l.url LIKE 'https://%'
+      AND typeof(l.url)='text' AND length(l.url)<=8192 AND instr(l.url,char(0))=0
+      AND (l.filename IS NULL OR (typeof(l.filename)='text'
+           AND length(l.filename)<=512 AND instr(l.filename,char(0))=0))
       AND coalesce(l.requires_auth,0)=0 AND coalesce(s.auth_required,0)=0
       AND coalesce(l.torrent_infohash,'')=''
       AND lower(coalesce(l.type,'game')) IN ('game','rom','download','')
       AND lower(coalesce(l.format,'')) NOT IN ('rap','zrif','rif','torrent','key')
       {check}
-    LIMIT 128")
+    LIMIT 128"
+    )
 }
 
 // Pack URLs can point at an entire torrent, or may be missing altogether.
@@ -372,12 +379,17 @@ impl Catalog {
         // Limit and offset are bounded usize values, no search text is interpolated.
         let limit = q.limit + 1;
         let offset = q.offset;
+        // A shortened slug could resolve a different title's favorite and
+        // links. Skip invalid identities before paging. Bad art is optional.
         let sql = format!(
             "
-            SELECT substr(e.slug,1,512), substr(e.title,1,256), substr(e.platform,1,64),
-                   substr(coalesce(e.boxart_url,''),1,8193)
+            SELECT e.slug, substr(e.title,1,256), substr(e.platform,1,64),
+                   CASE WHEN typeof(e.boxart_url)='text' AND length(e.boxart_url)<=8192
+                        AND instr(e.boxart_url,char(0))=0 THEN e.boxart_url ELSE '' END
             FROM entries e
             WHERE ({search}) AND {platform} AND {region} AND {provider}
+              AND typeof(e.slug)='text' AND length(e.slug) BETWEEN 1 AND 512
+              AND instr(e.slug,char(0))=0
             ORDER BY e.title COLLATE NOCASE,e.slug
             LIMIT {limit} OFFSET {offset}"
         );

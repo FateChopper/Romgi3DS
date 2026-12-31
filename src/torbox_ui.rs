@@ -382,6 +382,8 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             view.draw(ctx, m, role, rect, 1.);
         });
+        // Simulate a successful swap on the fixture's input clock.
+        m.present_cloud_focus(view.cloud_focus(m), m.ticks);
     }
 
     fn catalog_review() -> Model {
@@ -400,6 +402,45 @@ mod tests {
             },
         );
         m
+    }
+
+    #[test]
+    fn obsolete_swaps_cannot_authorize_cloud_focus() {
+        let mut m = catalog_review();
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        draw(&mut view, &ctx, &mut m, Role::Controls);
+        view.input(&mut m, &[], 1., 0.1);
+        m.ticks = 1.;
+        m.input(Key::Down);
+        let layout = |view: &mut View, m: &mut Model| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, Role::Controls, rect, 1.);
+            });
+            view.cloud_focus(m)
+        };
+        let obsolete = layout(&mut view, &mut m);
+        assert!(obsolete.is_some());
+        // Moving away and back at the very same timestamp leaves both the
+        // cursor and picked time unchanged. The in-flight frame is obsolete.
+        m.input(Key::Up);
+        m.input(Key::Down);
+        m.present_cloud_focus(obsolete, 1.1);
+        view.input(&mut m, &[Key::Ok], 1., 1.2);
+        assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 1));
+
+        let old_page = layout(&mut view, &mut m);
+        assert!(old_page.is_some());
+        m.reset_panel_review();
+        m.present_cloud_focus(old_page, 1.3);
+        assert!(m.cloud_focus_since.is_none());
+        assert!(layout(&mut view, &mut m).is_some());
+        view.move_targets(0., 0.);
+        assert!(view.cloud_focus(&m).is_none());
+        let current = layout(&mut view, &mut m);
+        m.present_cloud_focus(current, 1.4);
+        assert_eq!(m.cloud_focus_since, Some(1.4));
     }
 
     #[test]

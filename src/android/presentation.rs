@@ -219,13 +219,26 @@ fn draw(
             keys.clear();
             frame
         };
+        let focus = frame.cloud_focus;
         surface.render(frame);
         surface.swap()?;
         let mut lock = mutex.lock().unwrap();
         let Some(data) = lock.as_mut() else { break };
+        if stop.load(Ordering::Acquire)
+            || !data
+                .panels
+                .values()
+                .any(|p| p.accepts(id) && p.display != display)
+        {
+            break;
+        }
         let panel = data.panels.get_mut(&id).unwrap();
-        if !panel.retired && panel.frames.presented(Instant::now()) {
-            log::info!("Presentation on display {display} presented first frame");
+        if !panel.retired {
+            if panel.frames.presented(Instant::now()) {
+                log::info!("Presentation on display {display} presented first frame");
+            }
+            data.model
+                .present_cloud_focus(focus, data.start.elapsed().as_secs_f64());
         }
     }
     Ok(())

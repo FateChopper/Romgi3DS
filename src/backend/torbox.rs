@@ -11,7 +11,7 @@ const BAD_KEY: &str = "Check your TorBox API key.";
 const INVALID: &str = "Unexpected reply from TorBox.";
 const NOT_READY: &str = "File unavailable on TorBox. Try again later.";
 const NO_MATCH: &str = "No unique TorBox file matches this catalog entry.";
-pub(super) const NOT_CACHED: &str = "Not in the TorBox cache. Nothing was added.";
+pub(super) const NOT_CACHED: &str = "Not cached. TorBox did not add this pack.";
 pub(super) const LEGACY_CLOUD: &str = "Old TorBox selection. Refresh My files and select again.";
 const NETWORK: &str = "Can't reach TorBox. Check your connection.";
 const BUSY: &str = "TorBox limit reached. Try again later.";
@@ -223,19 +223,29 @@ impl Torrent {
 // Only show locally defined messages. Network errors, API detail strings and
 // even the validation response can contain the URL or user credentials.
 fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> Reply<T> {
-    decode_data(result)?.ok_or(INVALID)
+    decode_data(result, false)?.ok_or(INVALID)
 }
 
-fn rejection(bytes: &[u8], fallback: &'static str) -> &'static str {
+fn rejection(bytes: &[u8], status: u16, cached_add: bool) -> &'static str {
     #[derive(Deserialize)]
     struct Rejection {
+        success: Option<bool>,
         error: String,
     }
-    let code = serde_json::from_slice::<Rejection>(bytes).ok();
+    // Error data need not have the type of a successful reply. For HTTP
+    // 200 require an explicit failure before interpreting any error code.
+    let code = serde_json::from_slice::<Rejection>(bytes)
+        .ok()
+        .filter(|reply| reply.success == Some(false) || (status != 200 && reply.success.is_none()));
     match code.as_ref().map(|reply| reply.error.as_str()) {
-        Some("DOWNLOAD_NOT_CACHED") => NOT_CACHED,
+        // Only a rejected Cached only add can promise nothing was added
+        // and offer the queue's reviewed switch to Fetch and download.
+        Some("DOWNLOAD_NOT_CACHED") if cached_add => NOT_CACHED,
+        Some("DOWNLOAD_NOT_CACHED") => NOT_READY,
         Some("DOWNLOAD_TOO_LARGE") => "This pack exceeds your TorBox plan limit.",
-        _ => fallback,
+        _ if status == 404 => NOT_READY,
+        _ if status == 400 => "TorBox rejected this torrent.",
+        _ => INVALID,
     }
 }
 
@@ -243,6 +253,7 @@ fn rejection(bytes: &[u8], fallback: &'static str) -> &'static str {
 // it becomes visible. Only an item lookup treats that as pending.
 fn decode_data<T: DeserializeOwned>(
     result: Result<Response<Body>, ureq::Error>,
+    cached_add: bool,
 ) -> Reply<Option<T>> {
     let mut response = result.map_err(|_| NETWORK)?;
     let status = response.status().as_u16();
@@ -255,12 +266,7 @@ fn decode_data<T: DeserializeOwned>(
                 .limit(16 * 1024)
                 .read_to_vec()
                 .unwrap_or_default();
-            let fallback = if status == 404 {
-                NOT_READY
-            } else {
-                "TorBox rejected this torrent."
-            };
-            return Err(rejection(&bytes, fallback));
+            return Err(rejection(&bytes, status, cached_add));
         }
         401 => return Err(BAD_KEY),
         403 => return Err("Check your TorBox plan and permissions."),
@@ -276,11 +282,10 @@ fn decode_data<T: DeserializeOwned>(
         .limit(16 * 1024 * 1024)
         .read_to_vec()
         .map_err(|_| INVALID)?;
-    let reply: Envelope<T> = serde_json::from_slice(&bytes).map_err(|_| INVALID)?;
-    if !reply.success {
-        return Err(rejection(&bytes, INVALID));
+    match serde_json::from_slice::<Envelope<T>>(&bytes) {
+        Ok(reply) if reply.success => Ok(reply.data),
+        _ => Err(rejection(&bytes, status, cached_add)),
     }
-    Ok(reply.data)
 }
 
 // Reject the same bearer in any URL component, including percent-encoded
@@ -408,6 +413,7 @@ impl<'a> Client<'a> {
                 .query("id", id.to_string())
                 .query("bypass_cache", "true")
                 .call(),
+            false,
         )?
         .ok_or(NOT_READY)?;
         if item.id != id {
@@ -443,7 +449,7 @@ impl<'a> Client<'a> {
         if cancelled() {
             return Err("Paused");
         }
-        let add: Added = decode(
+        let add: Added = decode_data(
             self.http
                 .post(format!("{API}/torrents/createtorrent"))
                 .header("Authorization", self.bearer())
@@ -452,7 +458,9 @@ impl<'a> Client<'a> {
                     format!("multipart/form-data; boundary={BOUNDARY}"),
                 )
                 .send(body.as_bytes()),
-        )?;
+            cached_only,
+        )?
+        .ok_or(INVALID)?;
         if add
             .hash
             .as_ref()
@@ -1226,7 +1234,12 @@ mod tests {
 
     #[test]
     fn cached_only_recognizes_unsuccessful_cache_miss_envelopes_without_retry() {
-        for status in [200, 400, 404] {
+        for (status, data) in [
+            (200, json!(null)),
+            (200, json!([])),
+            (400, json!(null)),
+            (404, json!(null)),
+        ] {
             let client = Client {
                 key: KEY,
                 http: Agent::config_builder()
@@ -1238,7 +1251,7 @@ mod tests {
                             status,
                             json!({
                                 "success":false, "error":"DOWNLOAD_NOT_CACHED",
-                                "data":null, "detail": KEY
+                                "data":data, "detail": KEY
                             }),
                         )
                     })
@@ -1250,10 +1263,65 @@ mod tests {
     }
 
     #[test]
+    fn only_a_cached_add_rejection_can_report_nothing_was_added() {
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                    assert!(req.uri().path().ends_with("/createtorrent"));
+                    response(
+                        400,
+                        json!({"success": false, "error": "DOWNLOAD_NOT_CACHED"}),
+                    )
+                })
+                .build()
+                .into(),
+        };
+        assert_eq!(
+            client.fetch(HASH, "fr/sample.zip", 6, &|| false, |_, _| panic!()),
+            Err(NOT_READY)
+        );
+        for endpoint in ["myitem", "requestdl"] {
+            let client = Client {
+                key: KEY,
+                http: Agent::config_builder()
+                    .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                        if req.uri().path().ends_with(endpoint) {
+                            return response(
+                                404,
+                                json!({"success": false, "error": "DOWNLOAD_NOT_CACHED"}),
+                            );
+                        }
+                        mock(req, next)
+                    })
+                    .build()
+                    .into(),
+            };
+            let target = Target::Catalog {
+                hash: HASH.into(),
+                path: "fr/sample.zip".into(),
+            };
+            assert_eq!(
+                client.resolve(&target, 6, "sample.zip", &|| false),
+                Err(NOT_READY)
+            );
+        }
+    }
+
+    #[test]
     fn errors_and_redirects_never_return_server_text() {
+        for body in [
+            json!({"success":true,"error":"DOWNLOAD_NOT_CACHED","data":[]}),
+            json!({"error":"DOWNLOAD_NOT_CACHED","data":[]}),
+        ] {
+            assert_eq!(
+                decode_data::<Added>(response(200, body), true).err(),
+                Some(INVALID)
+            );
+        }
         for (status, code, message) in [
             (401, "BAD_TOKEN", BAD_KEY),
-            (404, "DOWNLOAD_NOT_CACHED", NOT_CACHED),
+            (404, "DOWNLOAD_NOT_CACHED", NOT_READY),
             (429, "ACTIVE_LIMIT", BUSY),
             (307, "", INVALID),
             (200, "", INVALID),

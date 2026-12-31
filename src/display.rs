@@ -264,17 +264,22 @@ impl Panel {
             companion: automatic,
             ..Self::default()
         };
-        if let Some(old) = panels
+        // On disconnect the host can move onto its companion's display
+        // or disappear before the companion sees its teardown. Replace all
+        // occupants together. An orphan cannot confer a companion role.
+        let mut replaced_host = false;
+        for old in panels
             .values_mut()
-            .find(|p| !p.retired && p.display == display)
+            .filter(|p| !p.retired && p.display == display)
         {
             if automatic || busy_import {
                 incoming.retired = true;
-            } else {
-                incoming.companion = dual && old.companion;
-                old.retired = true;
+                return incoming;
             }
-        } else if dual && panels.values().any(|p| !p.companion && !p.retired) {
+            replaced_host |= !old.companion;
+            old.retired = true;
+        }
+        if dual && !replaced_host && panels.values().any(|p| !p.companion && !p.retired) {
             incoming.companion = true;
         }
         incoming
@@ -1516,6 +1521,47 @@ mod tests {
         panels.insert(6, manual);
         let _owner = Panel::attach_activity(&mut panels, 0, None, true, false);
         assert!(!panels[&6].retired);
+    }
+
+    #[test]
+    fn launcher_on_the_last_display_takes_over_during_host_teardown_or_move() {
+        for route in [Route::Activity, Route::Presentation] {
+            for (original, remaining, moved) in [(0, 9, false), (9, 0, true)] {
+                let mut panels = HashMap::new();
+                add(&mut panels, 1, original, false);
+                add(&mut panels, 2, remaining, true);
+                let now = Instant::now();
+                let lower = panels.get_mut(&2).unwrap();
+                lower.route = route;
+                lower.frames.presented(now);
+
+                // The old companion has not yet noticed its owner is gone
+                // or moved onto its display. A queued task cannot take over.
+                if moved {
+                    panels.get_mut(&1).unwrap().display = remaining;
+                } else {
+                    panels.remove(&1);
+                }
+                let late = ActivityLaunch {
+                    id: 8,
+                    display: remaining,
+                };
+                assert!(
+                    Panel::attach_activity(&mut panels, remaining, Some(late), true, false).retired
+                );
+                assert!(Panel::attach_activity(&mut panels, remaining, None, true, true).retired);
+                assert!(panels.values().all(|p| !p.retired));
+
+                let mut host = Panel::attach_activity(&mut panels, remaining, None, true, false);
+                assert!(!host.companion && !host.retired);
+                assert!(panels.values().all(|p| p.retired));
+                host.resume(now);
+                host.frames.presented(now);
+                panels.insert(3, host);
+                assert!(!panels[&3].linked(&panels, now));
+                assert!(Panel::reconnect(&mut panels, 3, false, now));
+            }
+        }
     }
 
     #[test]

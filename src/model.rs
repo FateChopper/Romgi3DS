@@ -272,6 +272,15 @@ struct VisibleAction {
     after: f64,
 }
 
+// A frame can be in flight while the other panel changes the selection,
+// even moving away and back to the same row within one input batch.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct CloudFocus {
+    serial: u64,
+    cursor: usize,
+    revision: u64,
+}
+
 pub struct Model {
     pub backend: Backend,
     pub prefs: Prefs,
@@ -289,6 +298,8 @@ pub struct Model {
     input_origin_ns: Option<i64>,
     // Export and Copy can be visible together, with different start times.
     visible: [Option<VisibleAction>; 2],
+    cloud_focus_since: Option<f64>,
+    focus_revision: u64,
     catalog: CatalogUi,
     cloud: TorBoxUi,
     grid: GridUi,
@@ -347,6 +358,8 @@ impl Model {
             edit: String::new(),
             input_origin_ns: None,
             visible: [None; 2],
+            cloud_focus_since: None,
+            focus_revision: 0,
             catalog: CatalogUi::default(),
             cloud: TorBoxUi::default(),
             game: Game::default(),
@@ -607,7 +620,7 @@ impl Model {
                     if let Some(percent) = b.caching.get(&job.id) {
                         r.hint = caching_status(*percent);
                     } else if job.cache_miss() {
-                        r.hint = "Not cached   •   Choose how to retry".into();
+                        r.hint = job.retry_hint().into();
                     }
                     r.art = self.cover(&job.game).to_owned();
                     r
@@ -1056,6 +1069,7 @@ impl Model {
         rows
     }
     fn change(&mut self, route: Route, cursor: usize, back: bool) {
+        self.cloud_focus_since = None;
         self.key_page = None;
         self.key_button_focused = false;
         if self.route == Route::ReviewCatalog && route != Route::ReviewCatalog {
@@ -1261,6 +1275,34 @@ impl Model {
         })
     }
 
+    pub(crate) fn cloud_focus(&self) -> Option<CloudFocus> {
+        (self.route == Route::TorBoxReview).then_some(CloudFocus {
+            serial: self.serial,
+            cursor: self.cursor,
+            revision: self.focus_revision,
+        })
+    }
+
+    pub(crate) fn present_cloud_focus(&mut self, focus: Option<CloudFocus>, time: f64) {
+        if focus.is_some() && focus == self.cloud_focus() {
+            self.cloud_focus_since.get_or_insert(time);
+        }
+    }
+
+    // The preview may move focus before the controls swap. Only Select,
+    // A and Submit follow focus. Direct row taps name their own choice.
+    pub(crate) fn focus_ready(&self, action: Action, down_ns: Option<i64>) -> bool {
+        if !matches!(
+            action,
+            Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch)
+        ) {
+            return true;
+        }
+        let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
+        self.cloud_focus_since
+            .is_some_and(|since| pressed.is_some_and(|when| when > since))
+    }
+
     pub(crate) fn press_time(&self, down: i64) -> Option<f64> {
         let origin = self.input_origin_ns?;
         Some(down.saturating_sub(origin) as f64 / 1e9)
@@ -1352,7 +1394,11 @@ impl Model {
         match k {
             Search => self.go(Route::Search),
             Star if self.route == Route::Game => self.act(Action::Save),
-            Ok | Submit if self.accepts_press(current, down_ns) => self.act(current),
+            Ok | Submit
+                if self.focus_ready(current, down_ns) && self.accepts_press(current, down_ns) =>
+            {
+                self.act(current)
+            }
             Left | Right if matches!(current, Action::Volume(_)) => {
                 self.act(Action::Volume(if k == Left { -5 } else { 5 }))
             }
@@ -1384,6 +1430,8 @@ impl Model {
     }
     fn pick(&mut self, index: usize, dir: f32) {
         if self.cursor != index {
+            self.cloud_focus_since = None;
+            self.focus_revision += 1;
             self.cursor = index;
             self.direction = dir;
             self.picked = self.ticks;
@@ -1392,6 +1440,7 @@ impl Model {
     // A lower panel hidden behind Android may have armed a confirmation.
     // Require a fresh controls frame and delay on the replacement panel.
     pub(crate) fn reset_panel_review(&mut self) {
+        self.cloud_focus_since = None;
         if matches!(
             self.route,
             Route::TorBoxReview | Route::Updates | Route::ReviewCatalog | Route::Transfer
@@ -1710,6 +1759,76 @@ mod tests {
         }
         assert!(!m.backend.loading);
         m
+    }
+
+    #[test]
+    fn cloud_select_requires_focus_presented_before_press_begins() {
+        use crate::backend::{Link, Target};
+        use crate::view::View;
+        const ORIGIN: i64 = 10_000_000_000;
+        for key in [Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+            let mut m = fixture();
+            m.linked = true;
+            m.set_input_origin(Some(ORIGIN));
+            m.backend.account.busy = false;
+            m.backend.account.connected = true;
+            m.review_torbox(
+                Game::default(),
+                Link {
+                    target: Some(Target::Catalog {
+                        hash: "a".repeat(40),
+                        path: "Pack/one.zip".into(),
+                    }),
+                    filename: "one.zip".into(),
+                    ..Link::default()
+                },
+            );
+            let ctx = egui::Context::default();
+            let (mut controls, mut hero) = (View::new(&ctx), View::new(&ctx));
+            let draw = |view: &mut View, m: &mut Model, role, time| {
+                let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+                    view.draw(ctx, m, role, rect, time);
+                });
+            };
+            draw(&mut controls, &mut m, Role::Controls, 0.);
+            m.present_cloud_focus(controls.cloud_focus(&m), 0.);
+            controls.input(&mut m, &[], 1., 0.1);
+            hero.input(&mut m, &[Key::Down], 1., 1.);
+            draw(&mut hero, &mut m, Role::Hero, 1.);
+            assert!(hero.cloud_focus(&m).is_none());
+            assert_eq!(
+                m.rows()[m.cursor].action,
+                Action::Cloud(TorBoxAction::Fetch)
+            );
+
+            // Controls still show Cached only when the press begins. Release
+            // after the new focus has replaced the old Select target.
+            let held = key.pressed_at(ORIGIN + 1_010_000_000);
+            controls.input(&mut m, &[], 1., 1.05);
+            draw(&mut controls, &mut m, Role::Controls, 1.05);
+            let frame = controls.cloud_focus(&m);
+            assert!(frame.is_some());
+            // Until a swap succeeds, no frame may authorize this focus.
+            hero.input(&mut m, &[Key::TimedOk(ORIGIN + 1_060_000_000)], 1., 1.07);
+            assert_eq!(m.route, Route::TorBoxReview);
+
+            // Layout completed at 1.05, but the swap succeeds only at 1.15.
+            let in_flight = key.pressed_at(ORIGIN + 1_110_000_000);
+            m.present_cloud_focus(frame, 1.15);
+            controls.input(&mut m, &[held], 1., 1.17);
+            assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 1), "{key:?}");
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+            controls.input(&mut m, &[in_flight], 1., 1.2);
+            assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 1), "{key:?}");
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+
+            let fresh = key.pressed_at(ORIGIN + 1_210_000_000);
+            m.present_cloud_focus(frame, 1.25);
+            controls.input(&mut m, &[fresh], 1., 1.3);
+            assert_eq!(m.route, Route::Downloads);
+            assert!(m.cloud.pending.is_none());
+        }
     }
 
     #[test]
