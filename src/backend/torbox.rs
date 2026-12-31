@@ -3,7 +3,7 @@
 //! https://api-docs.torbox.app/docs/torrents
 use super::{https, queue, Target};
 use serde::{de::DeserializeOwned, Deserialize};
-use std::time::Duration;
+use std::{collections::HashMap, time::Duration};
 use ureq::{http::Response, Agent, Body};
 
 const API: &str = "https://api.torbox.app/v1/api";
@@ -316,6 +316,19 @@ fn contains_bearer(input: &str, key: &str) -> bool {
         .any(|part| part == key.as_bytes())
 }
 
+// requestdl uses only the torrent and file IDs. Count each namespace
+// before filtering rows by readiness, hash or member safety.
+fn unique_ids(ids: impl ExactSizeIterator<Item = u64>) -> HashMap<u64, bool> {
+    let mut unique = HashMap::with_capacity(ids.len());
+    for id in ids {
+        unique
+            .entry(id)
+            .and_modify(|only| *only = false)
+            .or_insert(true);
+    }
+    unique
+}
+
 struct Client<'a> {
     key: &'a str,
     http: Agent,
@@ -370,18 +383,14 @@ impl<'a> Client<'a> {
 
     fn files(&self) -> Reply<Vec<CloudFile>> {
         let list = self.recent()?;
+        let torrents = unique_ids(list.iter().map(|t| t.id));
         let mut files = Vec::new();
         for torrent in list {
-            let members = torrent.ready_files();
-            // Count before filtering. Even a hidden member can make a
-            // requestdl ID ambiguous. IDs are local to each torrent.
-            let mut unique = std::collections::HashMap::with_capacity(members.len());
-            for member in members {
-                unique
-                    .entry(member.id)
-                    .and_modify(|only| *only = false)
-                    .or_insert(true);
+            if !torrents[&torrent.id] {
+                continue;
             }
+            let members = torrent.ready_files();
+            let unique = unique_ids(members.iter().map(|m| m.id));
             for member in members {
                 if !unique[&member.id] || !member.usable() {
                     continue;
@@ -512,11 +521,12 @@ impl<'a> Client<'a> {
                 self.item(id, cancelled)
             } else {
                 self.recent().and_then(|list| {
+                    let torrents = unique_ids(list.iter().map(|t| t.id));
                     let mut matches = list
                         .into_iter()
                         .filter(|t| t.hash.eq_ignore_ascii_case(hash));
                     let item = matches.next().ok_or(NOT_READY)?;
-                    if matches.next().is_some() {
+                    if matches.next().is_some() || !torrents[&item.id] {
                         return Err(NO_MATCH);
                     }
                     Ok(item)
@@ -701,7 +711,11 @@ mod tests {
                     "/v1/api/torrents/mylist" => {
                         let mut item = pack();
                         item["download_finished"] = json!(false);
-                        if mode == "ambiguous" {
+                        if mode == "reused-id" {
+                            item["hash"] = json!("f".repeat(40));
+                            json!([item, pack()])
+                        } else if mode == "ambiguous" {
+                            item["id"] = json!(14);
                             json!([item, pack()])
                         } else {
                             json!([item])
@@ -738,6 +752,7 @@ mod tests {
         for (mode, expected) in [
             ("ready", Ok(LINK.into())),
             ("ambiguous", Err(NO_MATCH)),
+            ("reused-id", Err(NO_MATCH)),
             ("wrong", Err(INVALID)),
             ("auth", Err(BAD_KEY)),
             (
@@ -880,6 +895,28 @@ mod tests {
             Err(NO_MATCH)
         );
         assert_eq!(requests.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn cloud_list_hides_reused_torrent_ids_before_filtering_readiness() {
+        let http = Agent::config_builder()
+            .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                assert_eq!(req.uri().path(), "/v1/api/torrents/mylist");
+                let mut other = pack();
+                other["id"] = json!(14);
+                let conflict = json!({
+                    "id": 13, "hash": "f".repeat(40), "download_present": false
+                });
+                response(
+                    200,
+                    json!({"success": true, "data": [pack(), other, conflict]}),
+                )
+            })
+            .build()
+            .into();
+        let files = Client { key: KEY, http }.files().unwrap();
+        let ids: Vec<_> = files.iter().map(|f| (f.torrent, f.file)).collect();
+        assert_eq!(ids, [(14, 7), (14, 0)]);
     }
 
     #[test]

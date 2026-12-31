@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0527">0.5.27 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0526">New in 0.5.26</a> &nbsp;·&nbsp;
   <a href="#new-in-0525">New in 0.5.25</a> &nbsp;·&nbsp;
   <a href="#new-in-0524">New in 0.5.24</a> &nbsp;·&nbsp;
@@ -98,6 +99,14 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.27
+
+**0.5.27 beta candidate** (Android version code 33) is in testing. The download above is still 0.5.26.
+
+- **TorBox review.** Start and end a tap on the [same choice](docs/guide.md#controls). Sliding from **Cached only** or **Cancel** onto **Fetch and download** won’t start a fetch.
+- **TorBox files.** If the recent list repeats a torrent ID, **My files** hides the conflicting entries. A [fetch that looks up a pack by hash](upstream.md#torbox-transfers) stops before requesting a link if the matching ID is ambiguous.
+- **Lower screen.** If Android pauses the lower Activity just after its first frame while the main screen stays active, Romgi3Ds schedules a recovery check for three seconds after the pause. If Android still covers the controls, try [**L3** for one screen or **R3** to reconnect](docs/guide.md#using-two-screens). Physical AYN Thor visibility remains unverified.
 
 ## New in 0.5.26
 

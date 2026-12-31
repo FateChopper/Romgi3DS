@@ -142,7 +142,7 @@ pub extern "system" fn Java_dev_fatechopper_romgi_PanelPresentation_gesture(
     let slot = WORKER.lock().unwrap();
     if let Some(w) = slot.as_ref().filter(|w| w.token == token as usize) {
         // MotionEvent.getDownTime() is in uptime milliseconds, unlike NDK events.
-        let key = gesture(x, y, end_x, end_y).pressed_at(down_ms.saturating_mul(1_000_000));
+        let key = gesture(x, y, end_x, end_y, down_ms.saturating_mul(1_000_000));
         let _ = w.tx.try_send(key);
     }
 }

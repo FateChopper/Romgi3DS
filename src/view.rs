@@ -316,12 +316,14 @@ impl View {
             }));
         }
         for &k in keys {
-            let (k, down_ns) = match k {
-                Key::TimedTap(x, y, ns) => (Key::Tap(x, y), Some(ns)),
-                Key::TimedOk(ns) => (Key::Ok, Some(ns)),
-                Key::TimedSubmit(ns) => (Key::Submit, Some(ns)),
-                Key::TimedNext(ns) => (Key::Next, Some(ns)),
-                _ => (k, None),
+            let (k, down_ns, tap_start) = match k {
+                Key::TimedTap((x0, y0), (x, y), ns) => {
+                    (Key::Tap(x, y), Some(ns), Some(pos2(x0 / ppp, y0 / ppp)))
+                }
+                Key::TimedOk(ns) => (Key::Ok, Some(ns), None),
+                Key::TimedSubmit(ns) => (Key::Submit, Some(ns), None),
+                Key::TimedNext(ns) => (Key::Next, Some(ns), None),
+                _ => (k, None, None),
             };
             // Taps, queued editor presses and R1 repeats can arrive several
             // redraws after their original down event on the old layout.
@@ -375,6 +377,14 @@ impl View {
                                 continue
                             }
                             TapTarget::Row(i, a, identity) | TapTarget::Select(i, a, identity) => {
+                                // A short tap can cross the gap from Cached only
+                                // or Cancel into Fetch. Require both endpoints
+                                // inside the same review row or Select button.
+                                if m.route == Route::TorBoxReview
+                                    && tap_start.is_some_and(|start| !rect.contains(start))
+                                {
+                                    continue;
+                                }
                                 // A new snapshot can replace an item at the same
                                 // index, without changing its positional action.
                                 if !row_matches(m, *i, *a, identity.as_ref())
@@ -1121,6 +1131,10 @@ impl View {
         } else {
             0.
         };
+        // A quick focus reversal can shift rows by 16 points across
+        // a 14-point gap. Keep the cloud choices under the same finger.
+        let fixed = m.route == Route::TorBoxReview;
+        let shift = if fixed { 0. } else { slide * 8. };
         for (i, row) in rows
             .items
             .iter()
@@ -1130,8 +1144,8 @@ impl View {
         {
             let i = rows.start + i;
             let focused = i == m.cursor;
-            let y = y + (i - start) as f32 * 80. + offset + slide * 8.;
-            let q = box_at(x, y, width - if focused { 0. } else { 14. }, 66.);
+            let y = y + (i - start) as f32 * 80. + offset + shift;
+            let q = box_at(x, y, width - if focused || fixed { 0. } else { 14. }, 66.);
             panel(p, q, 13, if focused { WHITE } else { rgb(255, 253, 244) });
             if focused {
                 focus(p, q, 13)

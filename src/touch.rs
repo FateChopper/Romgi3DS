@@ -18,7 +18,7 @@ pub(crate) fn track(start: &mut Option<(f32, f32)>, event: Touch, obscured: bool
         Touch::Down(x, y) => *start = Some((x, y)),
         Touch::Up(x, y, down_ns) => {
             let (x0, y0) = start.take()?;
-            return Some(gesture(x0, y0, x, y).pressed_at(down_ns));
+            return Some(gesture(x0, y0, x, y, down_ns));
         }
         Touch::Cancel => *start = None,
         Touch::Other => {}
@@ -26,10 +26,10 @@ pub(crate) fn track(start: &mut Option<(f32, f32)>, event: Touch, obscured: bool
     None
 }
 
-pub(crate) fn gesture(x: f32, y: f32, end_x: f32, end_y: f32) -> Key {
+pub(crate) fn gesture(x: f32, y: f32, end_x: f32, end_y: f32, down_ns: i64) -> Key {
     let (dx, dy) = (end_x - x, end_y - y);
     if dx.abs().max(dy.abs()) < 42. {
-        Key::Tap(end_x, end_y)
+        Key::TimedTap((x, y), (end_x, end_y), down_ns)
     } else if dx.abs() > dy.abs() {
         if dx > 0. {
             Key::Left
@@ -59,7 +59,7 @@ mod tests {
             assert_eq!(track(&mut start, Other, false), None);
             assert_eq!(
                 track(&mut start, Up(22., 31., 200), false),
-                Some(Key::TimedTap(22., 31., 200))
+                Some(Key::TimedTap((20., 30.), (22., 31.), 200))
             );
             assert_eq!(track(&mut start, Up(22., 31., 200), false), None);
         }

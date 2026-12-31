@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.27 beta candidate** (Android version code 33) changes how [TorBox taps](#controls), [duplicate torrent IDs](#connect-torbox) and [lower-screen recovery at launch](#using-two-screens) work. The APK above is 0.5.26.
+
 **0.5.26 beta** (Android version code 32) fixes missing [TorBox retry options](#torbox-catalog-downloads), [early confirmation presses](#controls) and [missing controls after a display disconnects](#using-two-screens). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.26.md)
 
 **0.5.25 beta** (Android version code 31) changes how [the lower screen recovers](#using-two-screens), how [Select works across screens](#controls) and how [SteamGridDB searches](#steamgriddb-in-beta-058) handle filenames. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.25.md)
@@ -148,6 +150,8 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 
 Review the filename and size, then tap the option you want or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
 
+**0.5.27** · If TorBox returns the same torrent ID twice in its recent list, **My files** hides both entries, even if only one is ready. Other torrents remain available. Check your account and try **My files → Refresh** later. A [catalog fetch](../upstream.md#torbox-transfers) that needs this list to identify the pack also stops if the matching ID is repeated.
+
 If Romgi3Ds cannot read or remove your TorBox key, choose **Settings → TorBox → Remove saved key** and confirm to retry. Check the result before closing the app. Reconnect and select **Resume** to restart paused transfers.
 
 Romgi3Ds sends a catalog torrent hash to TorBox only after you confirm a transfer. The queue stores file references and requests fresh links on retry. [See privacy details and limits](../upstream.md#torbox-transfers).
@@ -205,6 +209,8 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
+**0.5.27** · If Android covers and pauses the lower Activity just after it starts drawing, the main screen can now check for recovery three seconds after the pause. Keep the main screen active. If the lower Activity resumes before the check, it gets time to draw again. If the controls stay hidden, press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
+
 **0.5.26** · If a display disconnects and the controls disappear, reopen Romgi3Ds on the remaining display. You can use the controls there while the previous lower window closes. Android may still cover the app. Physical AYN Thor visibility remains unverified.
 
 **0.5.25** · If Android pauses a working lower Activity while the main screen stays active, Romgi3Ds can retry three seconds after the pause or five seconds after the last frame, whichever comes first. This can bring Romgi3Ds back over another app on the lower display. Use **L3** to keep Romgi3Ds on one screen. An overlay can still hide a window that keeps drawing.
@@ -250,6 +256,8 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.27** · On a TorBox review, touch and release on the same row. The rows stay in place as you move the highlight. For example, sliding from **Cancel** or **Cached only** onto **Fetch and download** won’t confirm a fetch. To confirm the highlighted choice with the on-screen **Select** button, start and end the tap inside that button.
 
 **0.5.26** · If you move from **Cached only** to **Fetch and download**, wait until the controls show the new highlight. Then tap the on-screen **Select** button or press **A**, **Start** or **Enter**. A press that began too early won’t confirm the new choice, even if you release it after the highlight moves. Tapping a row still selects that row directly.
 

@@ -357,17 +357,35 @@ impl Panel {
         peer == Route::Activity && self.request.take().is_some()
     }
 
-    pub fn pause(&mut self, now: Instant) {
+    pub fn pause_activity(panels: &mut HashMap<usize, Self>, id: usize, now: Instant) {
+        let peer = panels.get_mut(&id).unwrap();
+        if !peer.pause(now) || peer.retired {
+            return;
+        }
+        // The host may still be waiting for its first launch check, or
+        // watching a Presentation that this Activity just replaced. Bring
+        // that check forward. Reconnect will recheck both windows at expiry.
+        let display = peer.display;
+        let deadline = now + COVER_WAIT;
+        for host in panels.values_mut() {
+            if host.resumed && !host.retired && !host.companion && host.display != display {
+                host.next_probe = host.next_probe.map(|probe| probe.min(deadline));
+            }
+        }
+    }
+
+    fn pause(&mut self, now: Instant) -> bool {
         // Focus may move to the host while the controls are still visible.
         // Only a real Pause of a drawing Activity signals possible cover.
-        if self.resumed
+        let covered = self.resumed
             && self.companion
             && self.route == Route::Activity
-            && self.frames.visible(now)
-        {
+            && self.frames.visible(now);
+        if covered {
             self.covered_at = Some(now);
         }
         self.resumed = false;
+        covered
     }
 
     pub fn resume(&mut self, now: Instant) {
@@ -785,6 +803,76 @@ mod tests {
         assert!(panels[&2].retired);
         assert!(!panels[&1].probe_due(false, expiry));
         assert!(panels[&1].probe_due(false, expiry + GRACE));
+    }
+
+    #[test]
+    fn early_cover_after_first_frame_advances_the_initial_probe() {
+        for automatic in [false, true] {
+            let mut panels = HashMap::new();
+            let mut host = Panel::attach_activity(&mut panels, 0, None, true, false);
+            let launch = Instant::now();
+            host.resume(launch);
+            panels.insert(1, host);
+            assert!(Panel::reconnect(&mut panels, 1, false, launch));
+            panels.get_mut(&1).unwrap().activity_launch = Some(7);
+            let task = automatic.then_some(ActivityLaunch { id: 7, display: 9 });
+            let mut peer = Panel::attach_activity(&mut panels, 9, task, true, false);
+            let frame = launch + Duration::from_millis(100);
+            peer.resume(frame);
+            peer.frames.presented(frame);
+            panels.insert(2, peer);
+            panels.get_mut(&1).unwrap().frames.presented(frame);
+            assert!(panels[&1].linked(&panels, frame));
+            let pause = frame + Duration::from_millis(100);
+            Panel::pause_activity(&mut panels, 2, pause);
+            assert!(!panels.get_mut(&2).unwrap().update_visibility(true));
+            assert!(!panels[&1].linked(&panels, pause));
+            let due = pause + COVER_WAIT;
+            assert!(!panels[&1].probe_due(false, due - Duration::from_millis(1)));
+            assert!(panels[&1].probe_due(false, due));
+            assert!(Panel::reconnect(&mut panels, 1, false, due));
+            assert!(panels[&2].retired);
+            assert!(!panels[&1].probe_due(false, launch + GRACE));
+            assert!(panels[&1].probe_due(false, due + GRACE));
+        }
+    }
+
+    #[test]
+    fn early_cover_needs_a_live_peer_and_is_rechecked_before_replacement() {
+        for (drew, retired, resume) in [
+            (false, false, false),
+            (true, true, false),
+            (true, false, true),
+        ] {
+            let mut panels = HashMap::new();
+            let mut host = Panel::default();
+            let launch = Instant::now();
+            host.resume(launch);
+            host.frames.presented(launch);
+            panels.insert(1, host);
+            assert!(Panel::reconnect(&mut panels, 1, false, launch));
+            add(&mut panels, 2, 9, true);
+            let frame = launch + Duration::from_millis(100);
+            let peer = panels.get_mut(&2).unwrap();
+            if drew {
+                peer.frames.presented(frame);
+            }
+            peer.retired = retired;
+            Panel::pause_activity(&mut panels, 2, frame);
+            let peer = panels.get_mut(&2).unwrap();
+            assert!(!peer.update_visibility(true));
+            let check = frame + COVER_WAIT;
+            if resume {
+                peer.resume(check - Duration::from_millis(1));
+                assert!(panels[&1].probe_due(false, check));
+                assert!(!Panel::reconnect(&mut panels, 1, false, check));
+                assert!(!panels[&2].retired);
+                assert!(!panels[&1].linked(&panels, check));
+            } else {
+                assert!(!panels[&1].probe_due(false, check));
+                assert!(panels[&1].probe_due(false, launch + GRACE));
+            }
+        }
     }
 
     #[test]

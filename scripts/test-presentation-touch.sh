@@ -16,8 +16,8 @@ class TouchTest {
         MotionEvent(int action, int flags) { this.action = action; this.flags = flags; }
         int getActionMasked() { return action; }
         int getFlags() { return flags; }
-        float getX() { return 64; }
-        float getY() { return 96; }
+        float getX() { return action == ACTION_UP ? 65 : 64; }
+        float getY() { return action == ACTION_UP ? 114 : 96; }
         long getDownTime() { return 12345; }
     }
 
@@ -29,7 +29,7 @@ class TouchTest {
     final long token = 7;
     int calls;
     void gesture(long t, float x, float y, float endX, float endY, long time) {
-        if (t != 7 || x != 64 || y != 96 || endX != 64 || endY != 96 || time != 12345)
+        if (t != 7 || x != 64 || y != 96 || endX != 65 || endY != 114 || time != 12345)
             throw new AssertionError("Unexpected gesture arguments");
         calls++;
     }

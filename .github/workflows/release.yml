@@ -203,17 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.26 beta** · Android version code 32 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.27 beta** · Android version code 33 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **TorBox retries** · Some cache misses returned an empty list and hid the retry option. You can now review those misses again and choose **Fetch and download**. A later lookup or link failure no longer says nothing was added. If a saved failure says **Check TorBox**, check your account before retrying.
+          **TorBox review** · Sliding from **Cached only** to **Fetch and download** no longer starts a fetch. Tap and release on the same choice.
 
-          **Controller and touch** · A press that starts before the controls show a different TorBox choice can no longer confirm that choice on release. Press again once the highlight has moved.
+          **File matching** · If TorBox returns the same torrent ID twice, My files hides the conflicting entries. A fetch that needs to find its torrent by hash stops before requesting a link for an ambiguous ID.
 
-          **Dual screens** · Reopening the app on the remaining display now gives you controls even if the previous lower window is still closing. If Android still covers the lower screen, try **R3** to reconnect or **L3** for single-screen controls. Physical AYN Thor visibility remains unverified.
+          **Dual screens** · If Android covers the lower activity just after its first frame, the app now checks for recovery after three seconds of continuous pause. If the screen stays covered, try **R3** to reconnect or **L3** for single-screen controls. Physical AYN Thor visibility remains unverified.
 
-          **Custom catalogs** · Invalid entry IDs and malformed links are skipped so a shortened ID cannot open another title’s file. Existing favorites stay in place.
-
-          **Updating from 0.5.14 through 0.5.25?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.26?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 

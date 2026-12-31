@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**0.5.27 beta candidate** uses Android version code 33. The signed download links below still point to 0.5.26 (code 32).
+
 **[0.5.26 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.26)** uses Android version code 32. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.26.md)
 
 **[0.5.25 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.25)** uses Android version code 31. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.25.md)
@@ -44,6 +46,20 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.27** offline, fetch the locked dependencies first.
+
+```sh
+cargo test --offline --locked --lib early_cover_
+cargo test --offline --locked --lib cloud_tap_must_begin_and_end
+cargo test --offline --locked --lib reversing_focus_cannot_slide_fetch
+cargo test --offline --locked --lib cloud_list_hides_reused_torrent_ids
+cargo test --offline --locked --lib uncached_requires_one_hash_match
+```
+
+- **Display.** Pause the lower Activity just after its first frame while the host stays active. The first check moves forward to three seconds after Pause. A peer that resumes before the check keeps its window. The simulated clock cannot establish visibility on physical AYN Thor hardware.
+- **Input.** Start a short tap on **Cached only** or **Cancel** and release on **Fetch and download**. The review must stay open and the queue must stay empty. A fresh tap within a single row can confirm it. Both endpoints must also fall inside **Select** when tapping that button.
+- **TorBox.** Return the same torrent ID for two hashes, with only one pack ready. **My files** must omit both entries and retain unrelated ready files. If a fetch uses the recent list to find that pack by hash, it must stop before requesting a link.
 
 To check **0.5.26** with simulated displays, timed input and mock TorBox replies, run these tests after fetching the locked dependencies.
 

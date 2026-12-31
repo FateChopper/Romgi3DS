@@ -76,6 +76,10 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
+**0.5.27 beta candidate** (Android version code 33) · Start and end a tap on the [same TorBox review row](docs/guide.md#controls) or inside the on-screen **Select** button. Sliding from **Cached only** onto **Fetch and download** won’t approve a fetch.
+
+If TorBox repeats a torrent ID in the recent list, **My files** hides every entry with that ID, even if the hashes differ or only one entry is ready. When **Fetch and download** needs the recent list to find a pack by hash, both the hash and its torrent ID must be unique in that list. Otherwise the app won’t request a download link. File IDs only need to be unique within their own torrent.
+
 **0.5.26 beta** · Wait for the controls to highlight your [TorBox choice](docs/guide.md#controls) before pressing **A** or tapping **Select**. If TorBox rejects **Cached only** because the pack is missing from its cache, **Review download options** appears even when the reply includes an empty list. A later lookup or download link failure can leave the pack in your account.
 
 **0.5.25** · If you move the controller highlight away from **Fetch and download**, the previous on-screen **Select** button can’t approve a fetch. Wait for the new highlight before tapping **Select**.

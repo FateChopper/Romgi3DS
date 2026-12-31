@@ -511,6 +511,66 @@ mod tests {
     }
 
     #[test]
+    fn cloud_tap_must_begin_and_end_on_the_same_confirmation_target() {
+        use crate::touch::{track, Touch};
+
+        const ORIGIN: i64 = 10_000_000_000;
+        for (role, ppp) in [(Role::Controls, 1.), (Role::Solo, 2.)] {
+            for (x, start, end) in [
+                (450., 241., 259.), // Cached only to Fetch
+                (450., 339., 321.), // Cancel to Fetch
+                (450., 259., 241.), // Fetch to Cached only
+                (815., 545., 551.), // outside the footer to Select
+            ] {
+                let mut m = catalog_review();
+                m.set_input_origin(Some(ORIGIN));
+                let ctx = egui::Context::default();
+                let mut view = View::new(&ctx);
+                draw(&mut view, &ctx, &mut m, role);
+                view.input(&mut m, &[], ppp, 0.1);
+                let tap = |from, ns| {
+                    let mut down = None;
+                    track(&mut down, Touch::Down(x * ppp, from * ppp), false);
+                    track(&mut down, Touch::Up(x * ppp, end * ppp, ns), false).unwrap()
+                };
+                // Less than 42 physical pixels of travel still counts as a tap.
+                view.input(&mut m, &[tap(start, ORIGIN + 500_000_000)], ppp, 0.6);
+                assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 0));
+                assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+
+                view.input(&mut m, &[tap(end + 1., ORIGIN + 700_000_000)], ppp, 0.8);
+                assert_eq!(m.route, Route::Downloads);
+                assert!(m.cloud.pending.is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn reversing_focus_cannot_slide_fetch_under_a_stationary_tap() {
+        const ORIGIN: i64 = 10_000_000_000;
+        let mut m = catalog_review();
+        m.set_input_origin(Some(ORIGIN));
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        draw(&mut view, &ctx, &mut m, Role::Controls);
+        view.input(&mut m, &[], 1., 0.1);
+        view.input(&mut m, &[Key::Down], 1., 1.);
+        draw(&mut view, &ctx, &mut m, Role::Controls);
+        // Reverse the animation. Before the new frame swaps, begin a
+        // stationary tap at the bottom of the previous Cached only row.
+        view.input(&mut m, &[Key::Up], 1., 1.01);
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            view.draw(ctx, &mut m, Role::Controls, rect, 1.01);
+        });
+        let held = Key::Tap(450., 250.).pressed_at(ORIGIN + 1_011_000_000);
+        m.present_cloud_focus(view.cloud_focus(&m), 1.02);
+        view.input(&mut m, &[held], 1., 1.03);
+        assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 0));
+        assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+    }
+
+    #[test]
     fn catalog_choice_rejects_same_batch_submit_but_allows_direct_taps_and_cancel() {
         for (tap, route) in [
             (Key::Tap(450., 210.), Route::Downloads),

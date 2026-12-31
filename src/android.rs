@@ -847,10 +847,13 @@ fn android_main(app: AndroidApp) {
             }
             let mut lock = mutex.lock().unwrap();
             let data = lock.as_mut().unwrap();
-            let panel = data.panels.get_mut(&id).unwrap();
             if renderer.is_none() {
-                panel.frames.lost();
+                data.panels.get_mut(&id).unwrap().frames.lost();
             }
+            if matches!(main, MainEvent::Pause) {
+                Panel::pause_activity(&mut data.panels, id, Instant::now());
+            }
+            let panel = data.panels.get_mut(&id).unwrap();
             match main {
                 MainEvent::GainedFocus => panel.focused = true,
                 MainEvent::LostFocus => {
@@ -874,7 +877,6 @@ fn android_main(app: AndroidApp) {
                     }
                 }
                 MainEvent::SaveState { saver, .. } if consumed => saver.store(OPENED),
-                MainEvent::Pause => panel.pause(Instant::now()),
                 _ => {}
             }
             active = panel.update_visibility(started);

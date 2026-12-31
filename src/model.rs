@@ -103,7 +103,7 @@ pub enum Key {
     Char(char),
     Tap(f32, f32),
     // Native input retains the initial press time until the hit is resolved.
-    TimedTap(f32, f32, i64),
+    TimedTap((f32, f32), (f32, f32), i64),
     TimedOk(i64),
     TimedSubmit(i64),
     TimedNext(i64),
@@ -115,7 +115,7 @@ impl Key {
             Self::Ok => Self::TimedOk(nanos),
             Self::Submit => Self::TimedSubmit(nanos),
             Self::Next => Self::TimedNext(nanos),
-            Self::Tap(x, y) => Self::TimedTap(x, y, nanos),
+            Self::Tap(x, y) => Self::TimedTap((x, y), (x, y), nanos),
             _ => self,
         }
     }
