@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.29/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.29 beta APK for ARM64"></a>
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.30/Romgi3Ds-arm64.apk"><img src="docs/ui/download.svg" width="306" alt="Download the signed Romgi3Ds 0.5.30 beta APK for ARM64"></a>
   <br>
-  <strong>Published beta 0.5.29</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
+  <strong>Published beta 0.5.30</strong> &nbsp;·&nbsp; Android 11+ &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; OpenGL ES 3
   <br>
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.29">Release notes</a> &nbsp;·&nbsp;
-  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.29/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.30">Release notes</a> &nbsp;·&nbsp;
+  <a href="https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.30/Romgi3Ds-arm64.apk.sha256">SHA-256</a> &nbsp;·&nbsp;
   <a href="docs/build.md#verify-a-downloaded-apk">Verify the APK</a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
-  <a href="#new-in-0530">0.5.30 candidate</a> &nbsp;·&nbsp;
+  <a href="#new-in-0530">New in 0.5.30</a> &nbsp;·&nbsp;
   <a href="#new-in-0529">New in 0.5.29</a> &nbsp;·&nbsp;
   <a href="#new-in-0528">New in 0.5.28</a> &nbsp;·&nbsp;
   <a href="#new-in-0527">New in 0.5.27</a> &nbsp;·&nbsp;
@@ -44,13 +44,13 @@
   <a href="docs/build.md">Build</a>
 </p>
 
-> **Updating from 0.5.8 through 0.5.13?** Install the signed 0.5.29 APK over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
+> **Updating from 0.5.8 through 0.5.13?** Install the signed 0.5.30 APK over your existing app to preserve your data. Versions 0.5.8 through 0.5.13 still check the old repository address. [Use a manual update](docs/guide.md#future-updates).
 >
 > **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. The new app installs alongside it. Look for the **navy border** on the Romgi3Ds icon. Follow the [one-time setup guide](docs/guide.md#moving-from-an-older-app) to export files and import your catalogs again. Favorites, pending transfers, API keys and private files stay in the old app.
 
 ## Get started
 
-1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.29/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
+1. **Install the [ARM64 APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.30/Romgi3Ds-arm64.apk).** Open the file and confirm in Android. If Android reports a signature conflict, keep the installed app and [check the signature](docs/build.md#verify-a-downloaded-apk).
 2. **Add a catalog.** Select **Catalog → Romgi catalog**, review the size and title count, then select **Import catalog**. You can also [import your own v4 database](upstream.md#add-a-catalog) from a trusted address or open a local `.db` or `.db.gz` file from Android Files.
 3. **Find a title.** Open **Browse**, filter by system or region, and press **X** to search. Press **Y** in title details to save a favorite. Imported listings work offline.
 4. **Save a file.** Choose an available file and check progress in **Downloads**. Direct HTTPS transfers need no account. To export a completed item, open **Library → File details → Save to Downloads**. Find the copy in `Downloads/Romgi`.
@@ -105,13 +105,15 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 ## New in 0.5.30
 
-**0.5.30 candidate** (Android version code 36) is under review. The signed download above is still 0.5.29.
+**0.5.30 beta** (Android version code 36) updates versions 0.5.8 through 0.5.29 in place. On 0.5.14 through 0.5.29, open **Settings → App updates → Check now**.
 
 - **Cancel or remove.** Wait 200 ms after the [confirmation appears](docs/guide.md#controls), then tap **Cancel download** or **Remove saved copy** again. Holding a tap from the previous screen can’t confirm either action.
 - **Pause.** If the app can’t save a pause, [Downloads and File details](upstream.md#download-queue) warn that the job may resume on restart. The warning clears when the queue saves.
 - **Lower screen.** Waking the main screen twice in quick succession no longer extends the wait for a paused lower Activity. Press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
 - **TorBox.** After 30 minutes without progress, Romgi3Ds stops [checking for progress](docs/guide.md#torbox-catalog-downloads) without sending another request. TorBox may keep fetching the pack. Check your account before choosing **Resume**.
 - **Cover art.** Romgi3Ds skips more [SteamGridDB searches](docs/guide.md#steamgriddb-in-beta-058) for encoded paths and links. Some genuine titles with escape sequences may lose automatic cover matching.
+
+[Peer reviews and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.30.md) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.30)
 
 ## New in 0.5.29
 
