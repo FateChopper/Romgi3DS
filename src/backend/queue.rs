@@ -12,6 +12,7 @@ const MAX_QUEUE_BYTES: usize = 64 * 1024 * 1024;
 const PARALLEL: usize = 2;
 const CONNECT: &str = "Connect TorBox in Settings before downloading.";
 const UNKNOWN_PACK_STATUS: &str = "Check TorBox. Pack status unknown.";
+const UNSAVED_PAUSE: &str = "Pause not saved. May resume on restart.";
 
 fn component(name: &str) -> String {
     name.chars()
@@ -59,6 +60,15 @@ pub(super) fn valid_filename(file: &str) -> Option<String> {
 }
 
 impl Job {
+    pub(crate) fn pause_unsaved(&self) -> bool {
+        self.state == State::Paused && self.error == UNSAVED_PAUSE
+    }
+
+    fn pause(&mut self) {
+        self.state = State::Paused;
+        self.error = UNSAVED_PAUSE.into();
+    }
+
     pub(crate) fn cache_miss(&self) -> bool {
         self.state == State::Failed
             && matches!(
@@ -564,7 +574,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     .iter_mut()
                     .find(|j| j.id == id && matches!(j.state, State::Queued | State::Downloading))
                 {
-                    job.state = State::Paused;
+                    job.pause();
                     if let Some(slot) = queue.active.get(&id) {
                         slot.stopped.store(true, Ordering::Release);
                     }
@@ -600,7 +610,7 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
                     // A cancellation must be durable before destroying data.
                     // If the ledger cannot be saved, keep both the job and its
                     // partial file so the user can try again after fixing storage.
-                    if save_queue(&queue.root, &queue.jobs, MAX_QUEUE_BYTES).is_err() {
+                    if queue.persist().is_err() {
                         queue.jobs.insert(index, job);
                         let _ = queue.tx.send(Notice::CancelFailed(id, request));
                         continue;
@@ -618,6 +628,26 @@ fn dispatch(queue: &mut Queue, actions: Receiver<Action>) {
 }
 
 impl Queue {
+    // A pause takes effect in memory even if storage is full. Only warn for
+    // pauses that have not yet been saved. A successful write, including a
+    // cancellation of another job, must clear the warning on disk and in UI.
+    fn persist(&mut self) -> io::Result<()> {
+        let mut pending = Vec::new();
+        for (index, job) in self.jobs.iter_mut().enumerate() {
+            if job.pause_unsaved() {
+                job.error.clear();
+                pending.push(index);
+            }
+        }
+        let result = save_queue(&self.root, &self.jobs, MAX_QUEUE_BYTES);
+        if result.is_err() {
+            for index in pending {
+                self.jobs[index].error = UNSAVED_PAUSE.into();
+            }
+        }
+        result
+    }
+
     fn connected(&self) -> bool {
         self.keys.read().is_ok_and(|key| key.is_some())
     }
@@ -626,7 +656,7 @@ impl Queue {
         for job in &mut self.jobs {
             if job.link.target.is_some() && matches!(job.state, State::Queued | State::Downloading)
             {
-                job.state = State::Paused;
+                job.pause();
                 if let Some(slot) = self.active.get(&job.id) {
                     slot.stopped.store(true, Ordering::Release);
                 }
@@ -681,7 +711,7 @@ impl Queue {
                 start.push(index);
             }
         }
-        if let Err(error) = save_queue(&self.root, &self.jobs, MAX_QUEUE_BYTES) {
+        if let Err(error) = self.persist() {
             // A new job can still be queued when all slots are occupied.
             // Don't let a later update start an addition we failed to save.
             if matches!(change, Change::Add) {
@@ -2291,6 +2321,68 @@ mod tests {
         let date = "Tue, 29 Dec 2026 10:00:00 GMT";
         assert_eq!(cloud_validator(tag, date, url), tag);
         assert_eq!(cloud_validator("W/\"weak\"", date, url), date);
+    }
+
+    #[test]
+    fn unsaved_pause_warns_until_the_pause_is_durable() {
+        let folder = Folder::new();
+        let job = fixture(&folder.0);
+        let mut already_paused = game_job(&folder.0, 9);
+        already_paused.state = State::Paused;
+        fs::write(partial(&job.path), b"abc").unwrap();
+        fs::write(validator(&job.path), b"\"test\"").unwrap();
+        let stopped = Arc::new(AtomicBool::new(false));
+        let (tx, notices) = mpsc::channel();
+        let mut queue = Queue {
+            root: folder.0.clone(),
+            jobs: vec![job.clone(), already_paused],
+            active: HashMap::from([(
+                job.id,
+                Slot {
+                    stopped: stopped.clone(),
+                    path: job.path.clone(),
+                },
+            )]),
+            tx,
+            replies: mpsc::channel().0,
+            http: http(),
+            keys: Keys::default(),
+            filing_selection: None,
+            copying: None,
+        };
+        save_queue(&folder.0, &queue.jobs, MAX_QUEUE_BYTES).unwrap();
+        let blocked = folder.0.join("queue.json.new");
+        fs::create_dir(&blocked).unwrap();
+        let (cmd, actions) = mpsc::channel();
+        cmd.send(Action::Pause(job.id)).unwrap();
+        cmd.send(Action::Finished(job.id, Err("Paused"))).unwrap();
+        drop(cmd);
+        dispatch(&mut queue, actions);
+        assert!(stopped.load(Ordering::Acquire));
+        let reloaded = restore(&folder.0).unwrap().remove(0);
+        assert_eq!((reloaded.state, reloaded.done), (State::Queued, 3));
+        assert_eq!(fs::read(partial(&job.path)).unwrap(), b"abc");
+        assert_eq!(fs::read(validator(&job.path)).unwrap(), b"\"test\"");
+        let snapshots: Vec<_> = notices
+            .try_iter()
+            .filter_map(|n| match n {
+                Notice::Jobs(snapshot) => Some(snapshot),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(snapshots.len(), 3);
+        assert_eq!(snapshots[0][0].state, State::Downloading);
+        for snapshot in &snapshots[1..] {
+            assert_eq!(snapshot[0].state, State::Paused);
+            assert_eq!(snapshot[0].error, "Pause not saved. May resume on restart.");
+            assert!(snapshot[1].error.is_empty());
+        }
+        fs::remove_dir(blocked).unwrap();
+        queue.publish(Change::Update);
+        assert!(queue.jobs[0].error.is_empty());
+        let saved = restore(&folder.0).unwrap();
+        assert_eq!(saved[0].state, State::Paused);
+        assert!(saved[0].error.is_empty());
     }
 
     #[test]

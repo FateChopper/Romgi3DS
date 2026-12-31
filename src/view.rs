@@ -296,7 +296,7 @@ impl View {
         // Rearm only after the resized review has been shown.
         if std::mem::take(&mut self.resized_controls)
             && self.serial == m.serial
-            && m.route.is_cloud_confirmation()
+            && m.route.is_confirmation()
         {
             m.reset_panel_review();
         }
@@ -314,7 +314,7 @@ impl View {
         }
         // A hero, faded-out frame or stale page has no eligible row hits.
         if self.serial == m.serial
-            && (m.route.is_cloud_confirmation()
+            && (m.route.is_confirmation()
                 || matches!(
                     m.route,
                     Route::ReviewCatalog | Route::Updates | Route::Transfer
@@ -392,7 +392,7 @@ impl View {
                                 // A short tap can cross the gap from Cached only
                                 // or Cancel into Fetch. Require both endpoints
                                 // inside the same review row or Select button.
-                                if m.route.is_cloud_confirmation()
+                                if m.route.is_confirmation()
                                     && tap_start.is_some_and(|start| !rect.contains(start))
                                 {
                                     continue;
@@ -457,7 +457,7 @@ impl View {
         (self.serial == m.serial
             && self.hit_layout == Some(PanelLayout::current(m))
             && self.hits.iter().any(|(_, target)| {
-                matches!(target, TapTarget::Select(i, action, _) if *i == m.cursor && action.confirms_cloud_action())
+                matches!(target, TapTarget::Select(i, action, _) if *i == m.cursor && action.confirms_choice())
             }))
         .then_some(focus)
     }
@@ -1148,8 +1148,8 @@ impl View {
             0.
         };
         // A quick focus reversal can shift rows by 16 points across
-        // a 14-point gap. Keep the cloud choices under the same finger.
-        let fixed = m.route.is_cloud_confirmation();
+        // a 14-point gap. Keep confirmation choices under the same finger.
+        let fixed = m.route.is_confirmation();
         let shift = if fixed { 0. } else { slide * 8. };
         for (i, row) in rows
             .items

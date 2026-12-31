@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**0.5.30 candidate** uses Android version code 36. The [host checks](#host-checks) below cover this source version. The signed download remains 0.5.29.
+
 **[0.5.29 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.29)** uses Android version code 35. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.29.md)
 
 **[0.5.28 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.28)** uses Android version code 34. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.28.md)
@@ -51,11 +53,25 @@ cargo test --locked --lib
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
 
+To check **0.5.30** offline after fetching the locked dependencies, run these tests with simulated displays, timed input, local files and mock provider replies.
+
+```sh
+cargo test --offline --locked --lib -- interrupted_host_wake fixture_directories_skip_stale
+cargo test --offline --locked --lib -- cancel_download_requires catalog_removal_requires unsaved_pause
+cargo test --offline --locked --lib -- uncached_timeout_stops encoded_paths_and_signed_links
+```
+
+- **Display.** Wake the main Activity at 4.5 and 4.9 seconds while the lower Activity stays paused. With its last frame expiring at 5 seconds, recovery should be due at 5.5 seconds. This checks scheduling only. Physical AYN Thor visibility remains unverified.
+- **Input.** Hold a tap while opening **Cancel download** or **Remove saved copy**, then release it over the confirmation. The download and saved catalog should remain until a fresh press after 200 ms.
+- **Queue.** Block a queue write. Expect a warning on the newly paused job until the next successful save.
+- **Providers.** Expect no new poll after 30 minutes without TorBox progress. Reject `Games/Private%2Ezip (USA) [Europe]` before checking the SteamGridDB key.
+- **Test storage.** Simulate a reused process ID. The fixture should use a new directory and preserve the old one.
+
 To check **0.5.29** offline after fetching the locked dependencies, run these tests with simulated displays, timed input and mock provider replies.
 
 ```sh
 cargo test --offline --locked --lib -- reconnect_keeps_drawing_panel reconnect_display_hint
-cargo test --offline --locked --lib -- disconnect_requires_confirmation inaccessible_key_can_be_removed
+cargo test --offline --locked --lib -- disconnect_requires_confirmation inaccessible_key_can_be_removed grid_forget_requires
 cargo test --offline --locked --lib -- padded_failure terminal_torrent lookup_checks_the_original
 ```
 

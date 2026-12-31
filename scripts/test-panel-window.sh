@@ -44,6 +44,33 @@ function panel_window_state() {
   '
 }
 
+# A retired companion and its replacement can use the same display. Require
+# a new assignment and a subsequent first frame for the latest request.
+# During Activity recovery even a short-lived Presentation is unexpected.
+function companion_route_state() {
+  awk -v display="$1" -v before="${2:-}" '
+    /Opening the companion window on display [0-9]+$/ {
+      requested = $NF
+      assigned = ""
+      drew = 0
+    }
+    /Native window on display [0-9]+, companion=true$/ {
+      assigned = $(NF - 1)
+      sub(/,$/, "", assigned)
+      drew = 0
+    }
+    $0 ~ ("Display " display " presented first frame$") { drew = 1 }
+    $0 ~ ("Presentation on display " display " presented first frame$") { presentations++ }
+    END {
+      if (requested != display) print "wrong or missing request"
+      else if (assigned != display) print "wrong or missing assignment"
+      else if (!drew) print "missing frame after assignment"
+      else if (before != "" && presentations + 0 != before) print "Presentation count changed"
+      else print "activity"
+    }
+  '
+}
+
 # Synthetic Android 13 window records, ordered from front to back.
 function test_panel_window() (
   set -euo pipefail
@@ -93,6 +120,27 @@ function test_panel_window() (
   check "stale Presentation" visible "$(fixture 1 7 "$app" BASE_APPLICATION)" "$panel"
   check "overlay between routes" obscured "$(fixture 0 7 "$app" BASE_APPLICATION)" \
     "$(fixture 1 7 "$foreign" 2038)" "$panel"
+  function check_route() {
+    local expected=$1 baseline=$2 state
+    shift 2
+    state=$(printf '%s\n' "$@" | companion_route_state 7 "$baseline")
+    count=$((count + 1))
+    if [[ "$state" != "$expected" ]]; then
+      echo "Companion check failed, expected $expected, got $state" >&2
+      failures=$((failures + 1))
+    fi
+  }
+  local launch="Opening the companion window on display 7"
+  local assigned="Native window on display 7, companion=true"
+  local frame="Display 7 presented first frame"
+  local shown="Presentation on display 7 presented first frame"
+  check_route activity "" "$launch" "$assigned" "$frame"
+  check_route "wrong or missing request" 0 "${launch}0" "$assigned" "$frame"
+  check_route "wrong or missing assignment" 0 "$launch" "$assigned" "$frame" "$launch" "$frame"
+  check_route "wrong or missing assignment" 0 "$launch" "${assigned/true/false}" "$frame"
+  check_route "missing frame after assignment" 0 "$launch" "$frame" "$assigned" "${frame/7/70}"
+  check_route activity 1 "$shown" "$launch" "$assigned" "${shown/7/70}" "$frame"
+  check_route "Presentation count changed" 0 "$shown" "$launch" "$assigned" "$frame"
   echo "Panel window checks: $count run, $failures failed"
   test "$failures" -eq 0
 )

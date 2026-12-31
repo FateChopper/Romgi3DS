@@ -85,18 +85,13 @@ function companion_route_rejections() {
   device_adb logcat -d -s Romgi:I | awk '/Rejecting companion launch requested on display|Retiring companion sharing the host.s display/ { count++ } END { print count + 0 }'
 }
 function check_companion_destination() {
-  # The most recent automatic launch must have requested the display that
-  # actually acquired a fresh frame. An independent NativeActivity starts
-  # with companion=false, so it cannot satisfy the arrival check.
-  local lines requested assigned
-  lines=$(device_adb logcat -d -s Romgi:I)
-  requested=$(sed -nE 's/.*Opening the companion window on display ([0-9]+)$/\1/p' <<< "$lines" | tail -1)
-  assigned=$(sed -nE 's/.*Native window on display ([0-9]+), companion=true$/\1/p' <<< "$lines" | tail -1)
-  if [[ "$requested" != "$1" || "$assigned" != "$1" ]]; then
-    echo "Expected automatic launch and assignment on display $1, got request=$requested assignment=$assigned" >&2
+  local state
+  state=$(device_adb logcat -d -s Romgi:I | companion_route_state "$@")
+  if [[ "$state" != activity ]]; then
+    echo "Expected companion on display $1, got $state" >&2
     return 1
   fi
-  echo "Companion requested and assigned display $1"
+  echo "Companion requested, assigned and drawing on display $1"
 }
 # Require an actual one-display inventory, not merely a deleted setting.
 # Android 13 reports logical displays as anchored "Display N:" headings.
@@ -244,7 +239,6 @@ wait_for_display_top "$secondary" com.android.settings
 capture_display covered
 wait_for_smoke_log "Retiring stale window on display $secondary"
 wait_for_frame "$secondary" "$((previous + 1))"
-check_companion_destination "$secondary"
 wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
@@ -255,7 +249,7 @@ wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
-test "$(frame_count "$secondary" "Presentation on display")" -eq "$presentations"
+check_companion_destination "$secondary" "$presentations"
 capture_display restored
 device_adb shell am force-stop com.android.settings
 
@@ -363,13 +357,13 @@ capture_display thor-independent
 # this Thor-sized display attached. Recovery must use the last working route
 # on that display without needing input or the user to close Settings.
 attempts=$(companion_attempts)
+presentations=$(frame_count "$secondary" "Presentation on display")
 previous=$(frame_count "$secondary")
 device_adb shell am start --display "$secondary" -f 0x18000000 -a android.settings.SETTINGS -p com.android.settings
 wait_for_display_top "$secondary" com.android.settings
 capture_display thor-covered
 wait_for_smoke_log "Retiring stale window on display $secondary"
 wait_for_frame "$secondary" "$((previous + 1))"
-check_companion_destination "$secondary"
 wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 # Wait past the next probe to catch duplicate launches and stale overlays.
@@ -378,6 +372,7 @@ wait_for_display_top "$secondary" "$package" "$companion"
 wait_for_presentation_window "$secondary" activity
 wait_for_display_top 0 "$package" android.app.NativeActivity
 test "$(companion_attempts)" -eq "$((attempts + 1))"
+check_companion_destination "$secondary" "$presentations"
 capture_display thor-restored
 device_adb shell am force-stop com.android.settings
 

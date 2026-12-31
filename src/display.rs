@@ -92,22 +92,6 @@ impl Frames {
         }
     }
 
-    fn wait_for_resume(&mut self, host_resume: Instant, now: Instant) -> Option<Instant> {
-        // Android may wake the host before the lower Activity. Bound the
-        // wait from that Resume, even if the first probe runs late. Neither
-        // another host wake nor a probe may renew it without a real swap.
-        // The last frame may expire just after the host wakes. A wake
-        // since that frame still earns the remainder of the same second.
-        if host_resume <= self.last {
-            return None;
-        }
-        let FrameState::Lost { resume_deadline } = &mut self.state else {
-            return None;
-        };
-        let deadline = *resume_deadline.get_or_insert(host_resume + RESUME_WAIT);
-        (now < deadline).then_some(deadline)
-    }
-
     fn resume(&mut self, now: Instant) {
         // After a long pause the host may probe before the first new swap.
         // Only a previously drawing window earns this grace period. Further
@@ -410,7 +394,32 @@ impl Panel {
         covered
     }
 
-    pub fn resume(&mut self, now: Instant) {
+    pub fn resume_activity(panels: &mut HashMap<usize, Self>, id: usize, now: Instant) {
+        let panel = panels.get_mut(&id).unwrap();
+        let host_woke = !panel.retired && !panel.companion && !panel.resumed;
+        panel.resume(now);
+        if !host_woke {
+            return;
+        }
+        // Another Pause/Resume can arrive before the first probe or before
+        // the last lower frame expires. Only the first wake starts the wait.
+        let here = panel.display;
+        for peer in panels.values_mut() {
+            if peer.companion
+                && !peer.retired
+                && !peer.resumed
+                && peer.route == Route::Activity
+                && peer.display != here
+                && now > peer.frames.last
+            {
+                if let FrameState::Lost { resume_deadline } = &mut peer.frames.state {
+                    resume_deadline.get_or_insert(now + RESUME_WAIT);
+                }
+            }
+        }
+    }
+
+    fn resume(&mut self, now: Instant) {
         if !self.resumed {
             if !self.companion {
                 self.host_resume = Some(now);
@@ -426,6 +435,12 @@ impl Panel {
         // If the host also paused and resumed, the lower panel may simply
         // be waking up. Keep its normal frame lease in that case.
         let expiry = self.frames.last + GRACE;
+        if let FrameState::Lost {
+            resume_deadline: Some(deadline),
+        } = self.frames.state
+        {
+            return expiry.max(deadline);
+        }
         match (host_resume, self.covered_at) {
             (Some(wake), Some(pause)) if wake <= pause => expiry.min(pause + COVER_WAIT),
             _ => expiry,
@@ -522,19 +537,6 @@ impl Panel {
             // discovery. Independent owners still require manual takeover.
             let deadline = other.recovery_deadline(host_resume);
             if manual || other.companion && (other.display == here || now >= deadline) {
-                if !manual
-                    && other.display != here
-                    && other.route == Route::Activity
-                    && !other.resumed
-                {
-                    if let Some(deadline) =
-                        host_resume.and_then(|wake| other.frames.wait_for_resume(wake, now))
-                    {
-                        next_probe = next_probe.min(deadline);
-                        empty = false;
-                        continue;
-                    }
-                }
                 #[cfg(target_os = "android")]
                 if !manual {
                     if other.display == here {
@@ -1015,10 +1017,46 @@ mod tests {
             panel.update_visibility(false);
         }
         let wake = now + GRACE - Duration::from_millis(100);
-        panels.get_mut(&1).unwrap().resume(wake);
+        Panel::resume_activity(&mut panels, 1, wake);
         assert!(!Panel::reconnect(&mut panels, 1, false, now + GRACE));
         assert!(panels[&1].probe_due(false, wake + RESUME_WAIT));
         assert!(Panel::reconnect(&mut panels, 1, false, wake + RESUME_WAIT));
+    }
+
+    #[test]
+    fn interrupted_host_wake_cannot_restart_the_companion_wait_before_expiry() {
+        for early_probe in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 4, true);
+            let frame = Instant::now();
+            for id in [1, 2] {
+                panels.get_mut(&id).unwrap().frames.presented(frame);
+                Panel::pause_activity(&mut panels, id, frame);
+                assert!(!panels.get_mut(&id).unwrap().update_visibility(false));
+            }
+
+            // The host briefly wakes before the old frame expires. Android
+            // may pause it again before it has a chance to probe the peer.
+            let wake = frame + GRACE - Duration::from_millis(500);
+            Panel::resume_activity(&mut panels, 1, wake);
+            if early_probe {
+                assert!(!Panel::reconnect(&mut panels, 1, false, wake));
+            }
+            Panel::pause_activity(&mut panels, 1, wake + Duration::from_millis(100));
+            let second = wake + Duration::from_millis(400);
+            Panel::resume_activity(&mut panels, 1, second);
+            panels.get_mut(&1).unwrap().frames.presented(second);
+            let expiry = frame + GRACE;
+            assert!(!Panel::reconnect(&mut panels, 1, false, expiry));
+            assert!(!panels[&1].linked(&panels, expiry));
+            let deadline = wake + RESUME_WAIT;
+            assert!(!panels[&1].probe_due(false, deadline - Duration::from_millis(1)));
+            assert!(panels[&1].probe_due(false, deadline));
+            assert!(Panel::reconnect(&mut panels, 1, false, deadline));
+            assert!(panels[&2].retired);
+            assert!(!panels[&1].probe_due(false, deadline + COVER_WAIT));
+        }
     }
 
     #[test]
@@ -1071,9 +1109,8 @@ mod tests {
                 panel.resumed = false;
                 assert!(!panel.update_visibility(false));
             }
-            let host = panels.get_mut(&1).unwrap();
-            host.resume(wake);
-            host.frames.presented(wake);
+            Panel::resume_activity(&mut panels, 1, wake);
+            panels.get_mut(&1).unwrap().frames.presented(wake);
             assert!(!Panel::reconnect(&mut panels, 1, false, wake));
             assert!(!panels[&2].retired);
             assert!(panels[&2].frames.stale(wake));
@@ -1103,15 +1140,13 @@ mod tests {
             peer.frames.presented(before);
             peer.resumed = false;
             assert!(!peer.update_visibility(true));
-            let host = panels.get_mut(&1).unwrap();
-            host.resumed = false;
-            host.resume(wake);
+            panels.get_mut(&1).unwrap().resumed = false;
+            Panel::resume_activity(&mut panels, 1, wake);
             let midway = wake + Duration::from_millis(500);
             assert!(!Panel::reconnect(&mut panels, 1, false, midway));
-            let host = panels.get_mut(&1).unwrap();
-            host.resume(midway);
-            host.resumed = false;
-            host.resume(midway);
+            Panel::resume_activity(&mut panels, 1, midway);
+            Panel::pause_activity(&mut panels, 1, midway);
+            Panel::resume_activity(&mut panels, 1, midway);
             let deadline = wake + Duration::from_secs(1);
             assert!(!panels[&1].probe_due(false, deadline - Duration::from_millis(1)));
             assert!(panels[&1].probe_due(false, deadline));
@@ -1141,11 +1176,10 @@ mod tests {
             }
             peer.resumed = false;
             assert!(!peer.update_visibility(false));
-            let host = panels.get_mut(&1).unwrap();
-            host.resumed = false;
-            host.resume(wake);
+            panels.get_mut(&1).unwrap().resumed = false;
+            Panel::resume_activity(&mut panels, 1, wake);
             if moved {
-                host.display = 9;
+                panels.get_mut(&1).unwrap().display = 9;
             }
             assert!(Panel::reconnect(&mut panels, 1, false, wake));
             assert!(panels[&2].retired);

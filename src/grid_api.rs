@@ -172,9 +172,20 @@ fn safe_title(title: &str) -> bool {
         return false;
     }
     let lower = title.to_ascii_lowercase();
-    if ["%2f", "%5c", "%3a", "%3f"]
+    // An encoded percent can hide another escape, e.g. Games%252FPrivate.zip.
+    if ["%2f", "%5c", "%3a", "%3f", "%23", "%25"]
         .iter()
         .any(|escape| lower.contains(escape))
+    {
+        return false;
+    }
+    // Even one escaped byte can disguise a file extension or a signed
+    // query. A literal percent in a title like "Red/Blue 100%" is fine.
+    if title.contains(['/', '?', '#'])
+        && title
+            .as_bytes()
+            .windows(3)
+            .any(|s| s[0] == b'%' && s[1].is_ascii_hexdigit() && s[2].is_ascii_hexdigit())
     {
         return false;
     }
@@ -335,6 +346,28 @@ mod tests {
 
     const COVER: &str =
         "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/1234567890abcdef1234567890abcdef.png";
+
+    #[test]
+    fn encoded_paths_and_signed_links_stay_local() {
+        for title in [
+            "Games/Private%2Ezip (USA) [Europe]",
+            "Games/Private.z%69p",
+            "Games/Private.zip?signature%3dprivate",
+            "Game%23token=private",
+            "Games%252FPrivate.zip",
+        ] {
+            // An empty key stops before transport even if the privacy guard fails.
+            assert_eq!(lookup("", title), Err(NO_MATCH), "{title:?}");
+            assert!(!lookup_allowed(title), "{title:?}");
+        }
+        for title in [
+            "Fate/stay night",
+            "100% Orange Juice",
+            "Red/Blue 100% complete",
+        ] {
+            assert!(lookup_allowed(title), "{title:?}");
+        }
+    }
 
     #[test]
     fn lookup_checks_the_original_title_and_the_normalized_search_term() {

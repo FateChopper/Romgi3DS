@@ -4,6 +4,8 @@
 
 **Updating from 0.5.8 through 0.5.28?** Install the [signed 0.5.29 beta](docs/guide.md#future-updates) (Android version code 35) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.28. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
+**0.5.30 candidate** (Android version code 36) is under review. The signed download remains 0.5.29.
+
 ## Moving from 0.4.1 or Test
 
 **Keep the old app installed.** The new Romgi3Ds icon has a navy border. The new app has its own storage, so [follow the one-time setup guide](docs/guide.md#moving-from-an-older-app) to import catalogs again, recreate favorites and reconnect accounts. The old queue, private downloads and API keys stay with the old app.
@@ -25,6 +27,8 @@ On a fresh install, open **Catalog**. If you already have a database, open **Cat
 Confirm **Import catalog** after checking the details. Since 0.5.16, **Import catalog** requires a fresh press after the version check. Since 0.5.15, **Cancel** stays highlighted if the version check finishes while you have it selected. A version check reads only the manifest. The app validates the new database and builds indexes before replacing a working copy. A failed refresh leaves the previous database in place. Choose a trusted publisher because a manifest alone cannot authenticate a download.
 
 The uncompressed limit for a v4 database is **1 GiB**. Leave space for the old and new copies plus indexes during updates. Android Files must grant read access to a regular file. If a cloud provider supplies only a stream or hides the file type, save a local copy first. Romgi3Ds removes its temporary input after processing or cancellation.
+
+**0.5.30** · Romgi3Ds also skips [cover searches](docs/guide.md#steamgriddb-in-beta-058) for more encoded paths and links. A genuine title containing escape sequences can miss a match.
 
 **0.5.29** · Romgi3Ds skips a SteamGridDB search if removing several recognized region tags reveals a file path, as in `Games/Private.zip (USA) [Europe]`.
 
@@ -65,6 +69,8 @@ Choose a source to filter **Browse** and title details. System, region and text 
 
 In **Saved catalogs**, select an inactive copy and choose **Use this catalog** to switch offline. To remove it, confirm **Remove saved copy**. This leaves your original file, downloads and favorites in place. Switch to another catalog before removing the active one.
 
+**0.5.30** · Wait 200 ms after the prompt appears and [confirm removal with a fresh press](docs/guide.md#controls). Choose **Keep catalog** or **Back** immediately to leave the copy in place.
+
 A favorite belongs to the catalog where you saved it. Refreshing the same address keeps this association. Changing the address or filename can create a separate entry. Removing a catalog and adding it again gives it a new identity, so old favorites cannot silently pick up links from another copy.
 
 ## TorBox transfers
@@ -77,6 +83,8 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **Catalog entries** need a public v1 torrent hash, a safe file path and an exact byte size. A pack can appear in your account even if file matching later fails.
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
+
+**0.5.30** · After 30 minutes without progress, **Fetch and download** stops before sending another poll. TorBox may still be fetching the pack. Check your account before choosing **Resume**.
 
 **0.5.29 beta** (Android version code 35) · Wait for the [confirmation screen](docs/guide.md#connect-torbox), then press again to **Disconnect** or **Remove saved key**. A tap held from Settings can’t remove the key.
 
@@ -119,8 +127,12 @@ Up to **two files** can transfer at once. The limit is **128 GiB per file**. Cat
 
 - A partial download can resume if the server supports ranges and supplies a usable strong ETag or Last-Modified date. TorBox links are requested again for each attempt. If the server can no longer verify a partial file, choose **Resume** again to restart from the beginning.
 - A TorBox file that changed name, size or readiness, or has an ambiguous file ID, cannot resume. Refresh **My files** and review the current entry. Pausing or disconnecting prevents follow-up requests. A request already in progress may finish.
-- Interrupted transfers requeue on launch. Paused downloads stay paused. Android can suspend the app in the background because the app has no persistent foreground download service.
+- Interrupted transfers requeue on launch. Saved pauses survive a restart. Android can suspend the app in the background because the app has no persistent foreground download service.
 - Completed files live under `Roms/<platform>/<job-id>/` in the app’s files directory. Android may restrict other apps’ access and remove these files on uninstall. Select **Library → File details → Save to Downloads** to keep a separate copy in `Downloads/Romgi`.
+
+**0.5.30** · If a pause fails to save, **Downloads** and **File details** show “Pause not saved. May resume on restart.” This also applies when disconnecting TorBox pauses a job. Check available storage. The warning clears when the queue saves.
+
+To cancel in **0.5.30**, wait 200 ms after the prompt appears and confirm **Cancel download** with a fresh press. Cancelling deletes the local partial file. Choose **Keep download** or **Back** to keep it.
 
 Romgi3Ds supports public HTTPS files and TorBox torrents. It skips source-specific account logins and license files. Archives stay intact. The app does not extract them or support on-device BitTorrent, TorBox Usenet or TorBox web downloads.
 
@@ -137,4 +149,4 @@ In Android’s picker, choose internal storage or your SD card, then open or cre
 - **Earlier downloads in this app and retries.** Selecting a folder does not copy the whole Library. Open an eligible item in **Library → File details → Copy to ROMs folder**. If prompted to choose a folder here, select it first and then choose **Copy to ROMs folder**. For a failed copy, check free space, card availability and folder access. **Save to Downloads** remains a separate option.
 - **Change folders.** Choose **Settings → Disconnect ROMs folder**, then **Choose ROMs folder**. Disconnecting leaves your downloads and previously copied games intact. If Android revokes access, select the folder again.
 
-For a new source, try a small authorized file. Check its size, pause the transfer, restart the app and confirm that the completed file appears once in **Library**. For automated catalog and queue checks, see [Build and test](docs/build.md).
+For a new source, try a small authorized file. Check its size, pause the transfer, restart the app, select **Resume** and confirm that the completed file appears once in **Library**. For automated catalog and queue checks, see [Build and test](docs/build.md).

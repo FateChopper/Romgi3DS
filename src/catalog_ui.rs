@@ -634,9 +634,7 @@ mod tests {
     use super::*;
     use crate::model::{Key, Role, Route::*};
     use crate::view::View;
-    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{Duration, Instant};
-    static NEXT: AtomicU64 = AtomicU64::new(0);
 
     fn wait(m: &mut Model) {
         let now = Instant::now();
@@ -662,11 +660,7 @@ mod tests {
     }
 
     fn session() -> Model {
-        let dir = std::env::temp_dir().join(format!(
-            "romgi-library-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let dir = crate::backend::test_dir("library");
         let mut m = Model::new(dir);
         wait(&mut m);
         m.act(Action::Go(Source));
@@ -875,6 +869,65 @@ mod tests {
         let root = m.root.clone();
         drop(m);
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn catalog_removal_requires_a_fresh_choice() {
+        const ORIGIN: i64 = 10_000_000_000;
+        let remove = Key::Tap(450., 300.);
+        for role in [Role::Solo, Role::Controls] {
+            for key in [remove, Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+                let mut m = session();
+                let root = m.root.clone();
+                let manifest = crate::backend::fixture_manifest(&root);
+                let archive = root.join("romdb.db.gz");
+                for input in [&manifest, &archive] {
+                    m.backend.refresh(input.display().to_string());
+                    wait(&mut m);
+                    assert!(!m.backend.catalog_error);
+                }
+                assert_eq!(m.backend.catalogs.len(), 2);
+                m.act(Action::Go(Catalogs));
+                m.input(Key::Ok);
+                m.input(Key::Down);
+                assert_eq!(m.rows()[m.cursor].action, Action::Go(RemoveCatalog));
+                m.set_input_origin(Some(ORIGIN));
+                let ctx = egui::Context::default();
+                let mut view = View::new(&ctx);
+                draw_review(&ctx, &mut view, &mut m, role);
+                // Remove saved copy appears on both pages at the same point.
+                let held = remove.pressed_at(ORIGIN + 1_100_000_000);
+                view.input(&mut m, &[Key::Ok], 1., 1.2);
+                assert_eq!((m.route, m.cursor), (RemoveCatalog, 0));
+                draw_review(&ctx, &mut view, &mut m, role);
+                view.input(&mut m, &[], 1., 1.3);
+                let early = remove.pressed_at(ORIGIN + 1_400_000_000);
+                view.input(&mut m, &[held, early], 1., 1.6);
+                wait(&mut m);
+                assert_eq!(
+                    (m.route, m.cursor, m.backend.catalogs.len()),
+                    (RemoveCatalog, 0, 2)
+                );
+                let crossed = Key::TimedTap((450., 263.), (450., 285.), ORIGIN + 1_700_000_000);
+                view.input(&mut m, &[crossed], 1., 1.8);
+                assert_eq!((m.route, m.cursor), (RemoveCatalog, 0));
+                view.input(&mut m, &[Key::Down, Key::Submit], 1., 1.9);
+                assert_eq!((m.route, m.cursor), (RemoveCatalog, 1));
+                draw_review(&ctx, &mut view, &mut m, role);
+                m.present_cloud_focus(view.cloud_focus(&m), 2.);
+                if key != remove {
+                    view.input(&mut m, &[key.pressed_at(ORIGIN + 1_950_000_000)], 1., 2.05);
+                    assert_eq!((m.route, m.cursor), (RemoveCatalog, 1));
+                }
+                view.input(&mut m, &[key.pressed_at(ORIGIN + 2_100_000_000)], 1., 2.2);
+                wait(&mut m);
+                assert_eq!((m.route, m.backend.catalogs.len()), (Source, 1));
+                assert_eq!(m.backend.source, archive.display().to_string());
+                assert!(manifest.is_file() && archive.is_file());
+                drop(m);
+                let _ = fs::remove_dir_all(root);
+            }
+        }
     }
 
     #[test]

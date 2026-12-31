@@ -203,17 +203,19 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.29 beta** · Android version code 35 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.30 beta** · Android version code 36 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Reconnect screen** · When Android reorders equally ranked displays, R3 now tries the panel that was drawing before the reconnect. L3 still opens single-screen controls. Physical AYN Thor visibility remains unverified.
+          **Lower screen** · Waking the host twice in quick succession no longer extends the wait for a paused lower Activity. Use R3 to reconnect or L3 for one screen. Physical AYN Thor visibility remains unverified.
 
-          **Saved keys** · Disconnecting TorBox or SteamGridDB now waits for the confirmation screen and a fresh press.
+          **Cancel or remove** · A held tap can no longer confirm download cancellation or remove a saved catalog. Wait 200 ms after the confirmation appears and press again.
 
-          **TorBox** · Failed packs stay out of ready files even if TorBox returns extra spaces around the failure status and stale progress flags.
+          **Pause** · If the app cannot save a pause, Downloads and File details warn that the job may resume on restart. The warning clears after a successful save.
 
-          **Cover searches** · SteamGridDB lookups skip paths disguised by multiple region tags.
+          **TorBox** · After 30 minutes without progress, the app stops before another poll. Choose Resume to retry later.
 
-          **Updating from 0.5.14 through 0.5.28?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Cover searches** · SteamGridDB skips more encoded paths and links. Some titles containing escape sequences may have no automatic cover.
+
+          **Updating from 0.5.14 through 0.5.29?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 

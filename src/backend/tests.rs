@@ -3,17 +3,44 @@ use flate2::{write::GzEncoder, Compression};
 use rusqlite::Connection;
 use std::time::Instant;
 
+pub(crate) fn test_dir(prefix: &str) -> PathBuf {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    create_test_dir(&std::env::temp_dir(), prefix, &NEXT)
+}
+
+fn create_test_dir(parent: &Path, prefix: &str, next: &AtomicU64) -> PathBuf {
+    loop {
+        let path = parent.join(format!(
+            "romgi-{prefix}-{}-{}",
+            std::process::id(),
+            next.fetch_add(1, Ordering::Relaxed)
+        ));
+        match fs::create_dir(&path) {
+            Ok(()) => return path,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => panic!("Cannot create fixture directory {}: {e}", path.display()),
+        }
+    }
+}
+
+#[test]
+fn fixture_directories_skip_stale_entries_after_pid_reuse() {
+    let parent = Folder::new();
+    let stale = create_test_dir(&parent.0, "test", &AtomicU64::new(0));
+    let marker = stale.join("preferences.json");
+    fs::write(&marker, b"preserve").unwrap();
+
+    // A second test process with the same PID restarts its counter at zero.
+    let fresh = create_test_dir(&parent.0, "test", &AtomicU64::new(0));
+    assert_ne!(fresh, stale);
+    assert!(fresh.read_dir().unwrap().next().is_none());
+    assert_eq!(fs::read(marker).unwrap(), b"preserve");
+}
+
 pub(super) struct Folder(pub PathBuf);
 impl Folder {
     pub fn new() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let path = std::env::temp_dir().join(format!(
-            "romgi-test-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&path).unwrap();
-        Self(path)
+        Self(test_dir("test"))
     }
 }
 impl Drop for Folder {

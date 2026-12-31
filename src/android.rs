@@ -851,8 +851,12 @@ fn android_main(app: AndroidApp) {
             if renderer.is_none() {
                 data.panels.get_mut(&id).unwrap().frames.lost();
             }
-            if matches!(main, MainEvent::Pause) {
-                Panel::pause_activity(&mut data.panels, id, Instant::now());
+            match main {
+                MainEvent::Pause => Panel::pause_activity(&mut data.panels, id, Instant::now()),
+                MainEvent::Resume { .. } => {
+                    Panel::resume_activity(&mut data.panels, id, Instant::now())
+                }
+                _ => {}
             }
             let panel = data.panels.get_mut(&id).unwrap();
             match main {
@@ -863,7 +867,6 @@ fn android_main(app: AndroidApp) {
                     panel.focused = false;
                 }
                 MainEvent::Resume { loader, .. } => {
-                    panel.resume(Instant::now());
                     folder_poll = Some(Instant::now());
                     if let Some(request) = document.take() {
                         consumed = true;

@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0530">0.5.30 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0529">New in 0.5.29</a> &nbsp;·&nbsp;
   <a href="#new-in-0528">New in 0.5.28</a> &nbsp;·&nbsp;
   <a href="#new-in-0527">New in 0.5.27</a> &nbsp;·&nbsp;
@@ -101,6 +102,16 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.30
+
+**0.5.30 candidate** (Android version code 36) is under review. The signed download above is still 0.5.29.
+
+- **Cancel or remove.** Wait 200 ms after the [confirmation appears](docs/guide.md#controls), then tap **Cancel download** or **Remove saved copy** again. Holding a tap from the previous screen can’t confirm either action.
+- **Pause.** If the app can’t save a pause, [Downloads and File details](upstream.md#download-queue) warn that the job may resume on restart. The warning clears when the queue saves.
+- **Lower screen.** Waking the main screen twice in quick succession no longer extends the wait for a paused lower Activity. Press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
+- **TorBox.** After 30 minutes without progress, Romgi3Ds stops [checking for progress](docs/guide.md#torbox-catalog-downloads) without sending another request. TorBox may keep fetching the pack. Check your account before choosing **Resume**.
+- **Cover art.** Romgi3Ds skips more [SteamGridDB searches](docs/guide.md#steamgriddb-in-beta-058) for encoded paths and links. Some genuine titles with escape sequences may lose automatic cover matching.
 
 ## New in 0.5.29
 

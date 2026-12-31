@@ -205,19 +205,25 @@ pub enum Action {
     Nothing,
 }
 impl Route {
-    pub(crate) fn is_cloud_confirmation(self) -> bool {
+    pub(crate) fn is_confirmation(self) -> bool {
         matches!(
             self,
-            Self::TorBoxReview | Self::TorBoxDisconnect | Self::GridDisconnect
+            Self::TorBoxReview
+                | Self::TorBoxDisconnect
+                | Self::GridDisconnect
+                | Self::Confirm
+                | Self::RemoveCatalog
         )
     }
 }
 
 impl Action {
-    pub(crate) fn confirms_cloud_action(self) -> bool {
+    pub(crate) fn confirms_choice(self) -> bool {
         matches!(
             self,
-            Self::GridForget
+            Self::Confirm
+                | Self::Catalog(CatalogAction::Delete)
+                | Self::GridForget
                 | Self::Cloud(
                     TorBoxAction::Download | TorBoxAction::Fetch | TorBoxAction::Disconnect
                 )
@@ -532,7 +538,7 @@ impl Model {
         use Action::*;
         let b = &self.backend;
         let text = match action {
-            Export | CopyToFolder(_) => {
+            Confirm | Export | CopyToFolder(_) => {
                 return self.transfer_target(action).map(RowIdentity::Transfer)
             }
             Platform(i) => i.checked_sub(1).and_then(|i| b.platforms.get(i)),
@@ -638,7 +644,9 @@ impl Model {
                         20,
                         Action::Job(job.id),
                     );
-                    if let Some(percent) = b.caching.get(&job.id) {
+                    if job.pause_unsaved() {
+                        r.hint.clone_from(&job.error);
+                    } else if let Some(percent) = b.caching.get(&job.id) {
                         r.hint = caching_status(*percent);
                     } else if job.cache_miss() {
                         r.hint = job.retry_hint().into();
@@ -899,7 +907,11 @@ impl Model {
                         State::Paused | State::Failed
                             if j.link.target.is_some() && !b.account.connected =>
                         {
-                            rows.push(self.torbox_shortcut())
+                            let mut row = self.torbox_shortcut();
+                            if j.pause_unsaved() {
+                                row.hint.clone_from(&j.error);
+                            }
+                            rows.push(row)
                         }
                         State::Paused | State::Failed => rows.push(Row::new(
                             if j.cache_miss() {
@@ -1208,7 +1220,7 @@ impl Model {
 
     fn transfer_target(&self, action: Action) -> Option<u64> {
         match action {
-            Action::Export => Some(self.job),
+            Action::Confirm | Action::Export => Some(self.job),
             Action::CopyToFolder(_) => self.backend.filing_selection(),
             _ => None,
         }
@@ -1223,11 +1235,7 @@ impl Model {
         for (action, identity) in rows {
             has_rows = true;
             let delay = match (self.route, action) {
-                (route, action)
-                    if route.is_cloud_confirmation() && action.confirms_cloud_action() =>
-                {
-                    0.2
-                }
+                (route, action) if route.is_confirmation() && action.confirms_choice() => 0.2,
                 (Route::Updates, Action::ApplyUpdate(revision))
                     if revision == self.updates.revision =>
                 {
@@ -1264,8 +1272,8 @@ impl Model {
     }
 
     pub(crate) fn accepts_press(&self, action: Action, down_ns: Option<i64>) -> bool {
-        let cloud_choice = action.confirms_cloud_action();
-        if !cloud_choice
+        let confirmation = action.confirms_choice();
+        if !confirmation
             && !matches!(
                 action,
                 Action::ApplyUpdate(_)
@@ -1291,12 +1299,12 @@ impl Model {
         // from Cached only to Fetch, or Stay connected to Disconnect.
         let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
         pressed.is_some_and(|when| {
-            when >= review.after && when <= self.ticks && (!cloud_choice || when > self.picked)
+            when >= review.after && when <= self.ticks && (!confirmation || when > self.picked)
         })
     }
 
     pub(crate) fn cloud_focus(&self) -> Option<CloudFocus> {
-        self.route.is_cloud_confirmation().then_some(CloudFocus {
+        self.route.is_confirmation().then_some(CloudFocus {
             serial: self.serial,
             cursor: self.cursor,
             revision: self.focus_revision,
@@ -1312,7 +1320,7 @@ impl Model {
     // The preview may move focus before the controls swap. Only Select,
     // A and Submit follow focus. Direct row taps name their own choice.
     pub(crate) fn focus_ready(&self, action: Action, down_ns: Option<i64>) -> bool {
-        if !action.confirms_cloud_action() {
+        if !action.confirms_choice() {
             return true;
         }
         let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
@@ -1458,7 +1466,7 @@ impl Model {
     // Require a fresh controls frame and delay on the replacement panel.
     pub(crate) fn reset_panel_review(&mut self) {
         self.cloud_focus_since = None;
-        if self.route.is_cloud_confirmation()
+        if self.route.is_confirmation()
             || matches!(
                 self.route,
                 Route::Updates | Route::ReviewCatalog | Route::Transfer
@@ -1760,14 +1768,9 @@ fn bytes(v: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
+
     pub(super) fn fixture() -> Model {
-        let dir = std::env::temp_dir().join(format!(
-            "romgi-nav-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let dir = crate::backend::test_dir("nav");
         let mut m = Model::new(dir);
         for _ in 0..400 {
             m.poll();
@@ -2195,6 +2198,51 @@ mod tests {
     }
 
     #[test]
+    fn cancel_download_requires_a_fresh_press_on_the_confirmation() {
+        use crate::view::View;
+        const ORIGIN: i64 = 10_000_000_000;
+        let cancel = Key::Tap(450., 315.);
+        for role in [Role::Solo, Role::Controls] {
+            for key in [cancel, Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+                let (mut m, _) = completed_export(b"abcdef", None);
+                m.backend.jobs[0].state = State::Paused;
+                m.backend.jobs[0].done = 3;
+                m.set_input_origin(Some(ORIGIN));
+                m.cursor = 1;
+                assert_eq!(m.rows()[1].action, Action::Cancel);
+                let ctx = egui::Context::default();
+                let mut view = View::new(&ctx);
+                let draw = |view: &mut View, m: &mut Model, t| {
+                    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+                    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                        view.draw(ctx, m, role, rect, t);
+                    });
+                    m.present_cloud_focus(view.cloud_focus(m), t);
+                };
+                draw(&mut view, &mut m, 0.);
+                // Both pages put Cancel download under the same finger.
+                let held = cancel.pressed_at(ORIGIN + 500_000_000);
+                view.input(&mut m, &[Key::Ok], 1., 1.);
+                draw(&mut view, &mut m, 1.);
+                view.input(&mut m, &[], 1., 1.1);
+                let early = cancel.pressed_at(ORIGIN + 1_200_000_000);
+                let crossed = Key::TimedTap((450., 263.), (450., 285.), ORIGIN + 1_400_000_000);
+                view.input(&mut m, &[held, early, crossed], 1., 1.5);
+                assert_eq!((m.route, m.cursor), (Route::Confirm, 0));
+                view.input(&mut m, &[Key::Down, Key::Submit], 1., 1.6);
+                assert_eq!((m.route, m.cursor), (Route::Confirm, 1));
+                draw(&mut view, &mut m, 1.7);
+                if key != cancel {
+                    view.input(&mut m, &[key.pressed_at(ORIGIN + 1_650_000_000)], 1., 1.8);
+                    assert_eq!(m.route, Route::Confirm);
+                }
+                view.input(&mut m, &[key.pressed_at(ORIGIN + 1_850_000_000)], 1., 1.9);
+                assert_eq!(m.route, Route::Home);
+            }
+        }
+    }
+
+    #[test]
     fn failed_cancel_is_visible_and_retry_clears_the_error() {
         use crate::{
             backend::{Job, Link},
@@ -2204,11 +2252,7 @@ mod tests {
             thread,
             time::{Duration, Instant},
         };
-        let root = std::env::temp_dir().join(format!(
-            "romgi-cancel-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let root = crate::backend::test_dir("cancel");
         let path = root.join("Roms/gba/8/game.gba");
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         let part = path.with_file_name(".romgi-part");
@@ -2255,12 +2299,20 @@ mod tests {
             }
         };
         wait(&mut m, &|m| m.backend.queue_loaded && !m.backend.loading);
+        let confirm = |m: &mut Model| {
+            m.mark_visible_actions(std::iter::once((
+                Action::Confirm,
+                Some(&RowIdentity::Transfer(m.job)),
+            )));
+            m.ticks += 0.25;
+            m.act(Action::Confirm);
+        };
         // Force a real ledger-save failure after successful startup restore.
         fs::create_dir(root.join("queue.json.new")).unwrap();
         m.go(Route::Downloads);
         m.act(Action::Job(8));
         m.act(Action::Cancel);
-        m.act(Action::Confirm);
+        confirm(&mut m);
         assert_eq!(m.route, Route::Downloads);
         // Deliver the failure while the user is editing an unrelated credential.
         let catalog_status = m.backend.status.clone();
@@ -2325,7 +2377,7 @@ mod tests {
             assert!(visible(&mut m, role));
         }
         fs::remove_dir(root.join("queue.json.new")).unwrap();
-        m.act(Action::Confirm);
+        confirm(&mut m);
         assert!(
             !visible(&mut m, Role::Solo),
             "retry must clear the old error immediately"
@@ -2550,6 +2602,27 @@ mod tests {
             m.linked = true;
             m.display_status = frames.into();
         }
+    }
+
+    #[test]
+    fn unsaved_pause_is_visible_in_downloads_and_disconnected_file_details() {
+        let (mut m, _) = completed_export(b"abcdef", None);
+        let warning = "Pause not saved. May resume on restart.";
+        m.backend.jobs[0].state = State::Paused;
+        m.backend.jobs[0].done = 3;
+        m.backend.jobs[0].error = warning.into();
+        assert_eq!(m.rows()[0].hint, warning);
+        m.backend.jobs[0].link.target = Some(crate::backend::Target::Catalog {
+            hash: "a".repeat(40),
+            path: "pack/export.zip".into(),
+        });
+        m.backend.account.connected = false;
+        assert_eq!(m.rows()[0].action, Action::Go(Route::TorBox));
+        assert_eq!(m.rows()[0].hint, warning);
+        m.go(Route::Downloads);
+        assert_eq!(m.rows()[0].hint, warning);
+        m.backend.jobs[0].error.clear();
+        assert!(m.rows()[0].hint.contains("Paused"));
     }
 
     #[test]

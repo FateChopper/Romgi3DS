@@ -534,6 +534,11 @@ impl<'a> Client<'a> {
             if cancelled() {
                 return Err("Paused");
             }
+            // The previous wait may have spent the entire idle budget.
+            // Don't let a new poll turn an expired attempt into a download.
+            if idle >= timeout {
+                return Err("TorBox made no progress for 30 minutes. Try Resume later.");
+            }
             let start = std::time::Instant::now();
             let reply = if let Some(item) = details.take() {
                 Ok(Some(item))
@@ -577,9 +582,6 @@ impl<'a> Client<'a> {
                 Ok(None) | Err(NETWORK | OFFLINE) => {}
                 Err(BUSY) => delay = Duration::from_secs(30),
                 Err(error) => return Err(error),
-            }
-            if idle >= timeout {
-                return Err("TorBox made no progress for 30 minutes. Try Resume later.");
             }
             let pause = delay.min(timeout - idle);
             wait(pause, (best * 100.) as u8)?;
@@ -814,6 +816,43 @@ mod tests {
             });
         assert!(result.unwrap_err().contains("30 minutes"));
         assert_eq!(elapsed, Duration::from_secs(1800));
+    }
+
+    #[test]
+    fn uncached_timeout_stops_before_a_late_poll_can_issue_a_link() {
+        use std::sync::{
+            atomic::{AtomicU64, Ordering},
+            Arc,
+        };
+        let elapsed = Arc::new(AtomicU64::new(0));
+        let clock = elapsed.clone();
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                    match req.uri().path() {
+                        "/v1/api/torrents/createtorrent" => response(
+                            200,
+                            json!({"success": true, "data": {"hash": HASH, "torrent_id": 13}}),
+                        ),
+                        "/v1/api/torrents/myitem" if clock.load(Ordering::SeqCst) < 1800 => {
+                            response(200, json!({"success": true, "data": null}))
+                        }
+                        _ => mock(req, next),
+                    }
+                })
+                .build()
+                .into(),
+        };
+        let result = client.fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, _| {
+            elapsed.fetch_add(delay.as_secs(), Ordering::SeqCst);
+            Ok(())
+        });
+        assert_eq!(elapsed.load(Ordering::SeqCst), 1800);
+        assert_eq!(
+            result,
+            Err("TorBox made no progress for 30 minutes. Try Resume later.")
+        );
     }
 
     #[test]
