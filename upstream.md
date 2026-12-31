@@ -2,9 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.29?** Install the [signed 0.5.30 beta](docs/guide.md#future-updates) (Android version code 36) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.29. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
-
-**0.5.31 candidate** (Android version code 37) is under review. The signed download remains 0.5.30.
+**Updating from 0.5.8 through 0.5.30?** Install the [signed 0.5.31 beta](docs/guide.md#future-updates) (Android version code 37) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.30. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
