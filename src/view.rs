@@ -296,7 +296,7 @@ impl View {
         // Rearm only after the resized review has been shown.
         if std::mem::take(&mut self.resized_controls)
             && self.serial == m.serial
-            && m.route == Route::TorBoxReview
+            && m.route.is_cloud_confirmation()
         {
             m.reset_panel_review();
         }
@@ -314,10 +314,11 @@ impl View {
         }
         // A hero, faded-out frame or stale page has no eligible row hits.
         if self.serial == m.serial
-            && matches!(
-                m.route,
-                Route::TorBoxReview | Route::ReviewCatalog | Route::Updates | Route::Transfer
-            )
+            && (m.route.is_cloud_confirmation()
+                || matches!(
+                    m.route,
+                    Route::ReviewCatalog | Route::Updates | Route::Transfer
+                ))
         {
             m.mark_visible_actions(self.hits.iter().filter_map(|(_, target)| match target {
                 TapTarget::Row(_, action, identity) | TapTarget::Select(_, action, identity) => {
@@ -391,7 +392,7 @@ impl View {
                                 // A short tap can cross the gap from Cached only
                                 // or Cancel into Fetch. Require both endpoints
                                 // inside the same review row or Select button.
-                                if m.route == Route::TorBoxReview
+                                if m.route.is_cloud_confirmation()
                                     && tap_start.is_some_and(|start| !rect.contains(start))
                                 {
                                     continue;
@@ -456,7 +457,7 @@ impl View {
         (self.serial == m.serial
             && self.hit_layout == Some(PanelLayout::current(m))
             && self.hits.iter().any(|(_, target)| {
-                matches!(target, TapTarget::Select(i, Action::Cloud(_), _) if *i == m.cursor)
+                matches!(target, TapTarget::Select(i, action, _) if *i == m.cursor && action.confirms_cloud_action())
             }))
         .then_some(focus)
     }
@@ -1148,7 +1149,7 @@ impl View {
         };
         // A quick focus reversal can shift rows by 16 points across
         // a 14-point gap. Keep the cloud choices under the same finger.
-        let fixed = m.route == Route::TorBoxReview;
+        let fixed = m.route.is_cloud_confirmation();
         let shift = if fixed { 0. } else { slide * 8. };
         for (i, row) in rows
             .items

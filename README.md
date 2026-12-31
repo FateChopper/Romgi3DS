@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0529">New in 0.5.29 (candidate)</a> &nbsp;·&nbsp;
   <a href="#new-in-0528">New in 0.5.28</a> &nbsp;·&nbsp;
   <a href="#new-in-0527">New in 0.5.27</a> &nbsp;·&nbsp;
   <a href="#new-in-0526">New in 0.5.26</a> &nbsp;·&nbsp;
@@ -100,6 +101,14 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.29
+
+**0.5.29 release candidate** (Android version code 35) is in testing. The signed download is still **0.5.28**.
+
+- **Reconnect screen.** If Android lists two equally suitable displays in a different order, [**R3**](docs/guide.md#using-two-screens) prefers the one that was already drawing frames. Press **L3** for one screen. Physical AYN Thor visibility remains unverified.
+- **Saved keys.** Disconnecting SteamGridDB or TorBox requires a fresh confirmation. Wait for [Disconnect or Remove saved key](docs/guide.md#connect-torbox) to appear, then confirm with a new tap or button press. **My files** also hides failed packs when TorBox adds spaces around the failure status and still marks the files as ready.
+- **Cover art.** Romgi3Ds skips [SteamGridDB searches](docs/guide.md#steamgriddb-in-beta-058) for file paths hidden by several region tags, such as `Games/Private.zip (USA) [Europe]`.
 
 ## New in 0.5.28
 

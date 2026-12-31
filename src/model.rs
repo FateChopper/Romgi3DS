@@ -204,6 +204,27 @@ pub enum Action {
     GetKeys(ApiProvider),
     Nothing,
 }
+impl Route {
+    pub(crate) fn is_cloud_confirmation(self) -> bool {
+        matches!(
+            self,
+            Self::TorBoxReview | Self::TorBoxDisconnect | Self::GridDisconnect
+        )
+    }
+}
+
+impl Action {
+    pub(crate) fn confirms_cloud_action(self) -> bool {
+        matches!(
+            self,
+            Self::GridForget
+                | Self::Cloud(
+                    TorBoxAction::Download | TorBoxAction::Fetch | TorBoxAction::Disconnect
+                )
+        )
+    }
+}
+
 pub struct Row {
     pub label: String,
     pub hint: String,
@@ -1202,10 +1223,11 @@ impl Model {
         for (action, identity) in rows {
             has_rows = true;
             let delay = match (self.route, action) {
-                (
-                    Route::TorBoxReview,
-                    Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch),
-                ) => 0.2,
+                (route, action)
+                    if route.is_cloud_confirmation() && action.confirms_cloud_action() =>
+                {
+                    0.2
+                }
                 (Route::Updates, Action::ApplyUpdate(revision))
                     if revision == self.updates.revision =>
                 {
@@ -1242,14 +1264,16 @@ impl Model {
     }
 
     pub(crate) fn accepts_press(&self, action: Action, down_ns: Option<i64>) -> bool {
-        if !matches!(
-            action,
-            Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch)
-                | Action::ApplyUpdate(_)
-                | Action::Catalog(CatalogAction::Install)
-                | Action::Export
-                | Action::CopyToFolder(_)
-        ) {
+        let cloud_choice = action.confirms_cloud_action();
+        if !cloud_choice
+            && !matches!(
+                action,
+                Action::ApplyUpdate(_)
+                    | Action::Catalog(CatalogAction::Install)
+                    | Action::Export
+                    | Action::CopyToFolder(_)
+            )
+        {
             return true;
         }
         let Some(review) = self.visible.iter().flatten().find(|r| r.action == action) else {
@@ -1263,12 +1287,8 @@ impl Model {
         }
         // Native events can arrive long after the physical press began.
         // Untimed callers still need the same visible action and frame guard.
-        // Both catalog choices are visible at once. A held Select tap or
-        // queued A/Enter must not follow focus from Cached only to Fetch.
-        let cloud_choice = matches!(
-            action,
-            Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch)
-        );
+        // A held Select tap or queued A/Enter must not follow focus
+        // from Cached only to Fetch, or Stay connected to Disconnect.
         let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
         pressed.is_some_and(|when| {
             when >= review.after && when <= self.ticks && (!cloud_choice || when > self.picked)
@@ -1276,7 +1296,7 @@ impl Model {
     }
 
     pub(crate) fn cloud_focus(&self) -> Option<CloudFocus> {
-        (self.route == Route::TorBoxReview).then_some(CloudFocus {
+        self.route.is_cloud_confirmation().then_some(CloudFocus {
             serial: self.serial,
             cursor: self.cursor,
             revision: self.focus_revision,
@@ -1292,10 +1312,7 @@ impl Model {
     // The preview may move focus before the controls swap. Only Select,
     // A and Submit follow focus. Direct row taps name their own choice.
     pub(crate) fn focus_ready(&self, action: Action, down_ns: Option<i64>) -> bool {
-        if !matches!(
-            action,
-            Action::Cloud(TorBoxAction::Download | TorBoxAction::Fetch)
-        ) {
+        if !action.confirms_cloud_action() {
             return true;
         }
         let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
@@ -1441,10 +1458,12 @@ impl Model {
     // Require a fresh controls frame and delay on the replacement panel.
     pub(crate) fn reset_panel_review(&mut self) {
         self.cloud_focus_since = None;
-        if matches!(
-            self.route,
-            Route::TorBoxReview | Route::Updates | Route::ReviewCatalog | Route::Transfer
-        ) {
+        if self.route.is_cloud_confirmation()
+            || matches!(
+                self.route,
+                Route::Updates | Route::ReviewCatalog | Route::Transfer
+            )
+        {
             self.serial += 1;
         }
     }

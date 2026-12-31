@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**0.5.29 release candidate** uses Android version code 35. The [signed download](#verify-a-downloaded-apk) remains at 0.5.28.
+
 **[0.5.28 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.28)** uses Android version code 34. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.28.md)
 
 **[0.5.27 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.27)** uses Android version code 33. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.27.md)
@@ -48,6 +50,19 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.29** offline after fetching the locked dependencies, run these tests with simulated displays, timed input and mock provider replies.
+
+```sh
+cargo test --offline --locked --lib -- reconnect_keeps_drawing_panel reconnect_display_hint
+cargo test --offline --locked --lib -- disconnect_requires_confirmation inaccessible_key_can_be_removed
+cargo test --offline --locked --lib -- padded_failure terminal_torrent lookup_checks_the_original
+```
+
+- **Display.** With the host on display 0 and the lower window drawing on 4, list equally ranked displays in order 9, 4. **R3** should try the other window type on 4 first. A paused or expired window gets no preference. This simulation cannot verify visibility on a physical AYN Thor.
+- **TorBox and SteamGridDB input.** Send **A**, **Down** and **Enter** before the confirmation appears, or release a tap held from Settings. The saved key must remain until a fresh confirmation.
+- **TorBox replies.** Return `" Failed "` with stale ready flags. Expect no entry in **My files** and no request for a download link.
+- **SteamGridDB.** Reject `Games/Private.zip (USA) [Europe]` locally. Keep `Fate/stay night (USA) [Europe]` eligible.
 
 To check **0.5.28** with simulated displays, timed taps and mock TorBox replies, fetch the locked dependencies first.
 

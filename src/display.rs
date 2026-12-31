@@ -23,16 +23,37 @@ impl Display {
     }
 }
 
-pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
-    // Android normally reserves display 0 for the primary panel. Some Thor
-    // firmware revisions assign nonzero IDs to both built-in panels, though,
-    // so only prefer display 0 when it is actually present. Otherwise keep
-    // every other live display and let the geometry preference choose.
-    let has_primary = screens.iter().any(|d| d.id == 0 && d.id != here);
-    screens.retain(|d| d.id != here && (!has_primary || d.id == 0));
-    // Prefer the Thor panel over an attached TV or a virtual display. Other
-    // handhelds retain Android's order. Orientation can change on wake.
-    screens.sort_by_key(|d| !d.is_thor_panel());
+// A display ID is a tie-breaker for this probe only. Never persist it in
+// Retry: a panel can disappear or be assigned a different ID after wake.
+pub(crate) struct DisplayProbe {
+    pub here: i32,
+    preferred: Option<i32>,
+}
+
+impl DisplayProbe {
+    pub fn new(here: i32) -> Self {
+        Self {
+            here,
+            preferred: None,
+        }
+    }
+
+    pub fn prefer_live_peer(&mut self, peer: Option<&Panel>, now: Instant) {
+        self.preferred = peer.filter(|p| p.frames.visible(now)).map(|p| p.display);
+    }
+
+    pub fn destinations(&self, screens: &mut Vec<Display>) {
+        let here = self.here;
+        // Android normally reserves display 0 for the primary panel. Some Thor
+        // firmware revisions assign nonzero IDs to both built-in panels, though,
+        // so only prefer display 0 when it is actually present. Otherwise keep
+        // every other live display and let the geometry preference choose.
+        let has_primary = screens.iter().any(|d| d.id == 0 && d.id != here);
+        screens.retain(|d| d.id != here && (!has_primary || d.id == 0));
+        // The Thor panel still outranks an attached TV. Break ties in favor
+        // of a drawing peer on Reconnect, keeping Android's order otherwise.
+        screens.sort_by_key(|d| (!d.is_thor_panel(), Some(d.id) != self.preferred));
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -437,7 +458,11 @@ impl Panel {
     // The lower Activity can swap and pause between two host frames. Keep
     // that route for Reconnect even during Resume, without treating it as
     // linked or audible. A currently drawing peer always takes precedence.
-    pub fn drawn_peer(&self, panels: &HashMap<usize, Self>, now: Instant) -> Option<Route> {
+    pub fn drawn_peer<'a>(
+        &self,
+        panels: &'a HashMap<usize, Self>,
+        now: Instant,
+    ) -> Option<&'a Self> {
         panels
             .values()
             .filter(|p| {
@@ -447,7 +472,6 @@ impl Panel {
                     && p.frames.state != FrameState::AwaitingFirst
             })
             .max_by_key(|p| p.frames.visible(now))
-            .map(|p| p.route)
     }
 
     pub fn linked(&self, panels: &HashMap<usize, Self>, now: Instant) -> bool {
@@ -574,10 +598,10 @@ mod tests {
             assert!(lower.is_thor_panel());
             assert!(!hdmi.is_thor_panel());
             let mut screens = vec![main, hdmi, lower];
-            destinations(0, &mut screens);
+            DisplayProbe::new(0).destinations(&mut screens);
             assert_eq!(screens, [lower, hdmi]);
             let mut screens = vec![hdmi, lower, main];
-            destinations(9, &mut screens);
+            DisplayProbe::new(9).destinations(&mut screens);
             assert_eq!(screens, [main]);
 
             // A firmware that numbers both built-in panels nonzero must still
@@ -590,7 +614,7 @@ mod tests {
                     height,
                 },
             ];
-            destinations(2, &mut screens);
+            DisplayProbe::new(2).destinations(&mut screens);
             assert_eq!(
                 screens,
                 [Display {
@@ -638,7 +662,7 @@ mod tests {
         };
         let extra = Display { id: 5, ..hdmi };
         let mut screens = vec![hdmi, thor, extra];
-        destinations(0, &mut screens);
+        DisplayProbe::new(0).destinations(&mut screens);
         for failure in [Ok(false), Err("startActivity failed")] {
             let mut calls = Vec::new();
             let attempted = launch_candidates(screens.clone(), true, true, |screen, route| {
@@ -1369,6 +1393,91 @@ mod tests {
     }
 
     #[test]
+    fn reconnect_keeps_drawing_panel_when_equal_candidates_change_order() {
+        for route in [Route::Presentation, Route::Activity] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 4, true);
+            let now = Instant::now();
+            panels.get_mut(&1).unwrap().frames.presented(now);
+            let lower = panels.get_mut(&2).unwrap();
+            lower.route = route;
+            lower.frames.presented(now);
+            assert!(panels[&1].linked(&panels, now));
+            let mut retry = Retry::default();
+            let peer = panels[&1].drawn_peer(&panels, now);
+            let mut probe = DisplayProbe::new(0);
+            probe.prefer_live_peer(peer, now);
+            retry.observe(true, peer.map(|p| p.route));
+            assert!(Panel::reconnect(&mut panels, 1, true, now));
+            let next = retry.begin_probe(true, false);
+
+            let panel = Display {
+                id: 4,
+                width: 1240,
+                height: 1080,
+            };
+            let mut choices = vec![Display { id: 9, ..panel }, panel];
+            probe.destinations(&mut choices);
+            let mut calls = Vec::new();
+            launch_candidates(choices, next == Some(Route::Presentation), false, |d, r| {
+                calls.push((d.id, r));
+                Ok::<_, ()>(true)
+            });
+            assert_eq!(calls, [(4, route.alternate())]);
+        }
+    }
+
+    #[test]
+    fn reconnect_display_hint_respects_priority_detach_and_expiry() {
+        let lower = Display {
+            id: 4,
+            width: 744,
+            height: 648,
+        };
+        let other = Display { id: 9, ..lower };
+        let thor = Display {
+            id: 8,
+            width: 1080,
+            height: 1240,
+        };
+        let main = Display { id: 0, ..lower };
+        let mut peer = Panel {
+            display: lower.id,
+            ..Panel::default()
+        };
+        let now = Instant::now();
+        peer.frames.presented(now);
+        let mut probe = DisplayProbe::new(0);
+        probe.prefer_live_peer(Some(&peer), now);
+        let mut screens = vec![main, other, lower, thor];
+        probe.destinations(&mut screens);
+        assert_eq!(screens, [thor, lower, other]);
+        // Android can remove the display before the queued callback runs.
+        let mut screens = vec![main, other];
+        probe.destinations(&mut screens);
+        assert_eq!(screens, [other]);
+        // A later probe sees no peer, a stale peer or a paused Activity.
+        // In each case a recycled display ID has no special treatment.
+        for (detached, check) in [(true, now), (false, now + GRACE), (false, now)] {
+            if !detached && check == now {
+                peer.frames.lost();
+            }
+            let mut probe = DisplayProbe::new(0);
+            probe.prefer_live_peer((!detached).then_some(&peer), check);
+            let mut screens = vec![other, lower];
+            probe.destinations(&mut screens);
+            assert_eq!(screens, [other, lower]);
+        }
+        peer.frames.presented(now);
+        let mut probe = DisplayProbe::new(9);
+        probe.prefer_live_peer(Some(&peer), now);
+        let mut screens = vec![lower, main, other];
+        probe.destinations(&mut screens);
+        assert_eq!(screens, [main]);
+    }
+
+    #[test]
     fn reconnect_remembers_activity_covered_before_the_host_observes_its_swap() {
         for resume in [false, true] {
             let mut panels = HashMap::new();
@@ -1383,7 +1492,7 @@ mod tests {
             prior.route = Route::Presentation;
             prior.frames.presented(now);
             let mut retry = Retry::default();
-            retry.observe(true, panels[&1].drawn_peer(&panels, now));
+            retry.observe(true, panels[&1].drawn_peer(&panels, now).map(|p| p.route));
             assert!(matches!(retry, Retry::Working(Route::Presentation)));
 
             // The launcher opens an Activity over the Presentation. Android
@@ -1392,7 +1501,7 @@ mod tests {
             lower.resume(now);
             panels.insert(3, lower);
             assert!(panels[&2].retired);
-            assert_eq!(panels[&1].drawn_peer(&panels, now), None);
+            assert!(panels[&1].drawn_peer(&panels, now).is_none());
             panels.get_mut(&3).unwrap().frames.presented(now);
             Panel::pause_activity(&mut panels, 3, now);
             let lower = panels.get_mut(&3).unwrap();
@@ -1403,10 +1512,10 @@ mod tests {
             }
             assert!(!panels[&1].linked(&panels, check));
             assert!(!panels[&3].audible(check));
-            retry.observe(true, panels[&1].drawn_peer(&panels, check));
+            retry.observe(true, panels[&1].drawn_peer(&panels, check).map(|p| p.route));
             assert!(Panel::reconnect(&mut panels, 1, true, check));
             assert_eq!(retry.begin_probe(true, false), Some(Route::Presentation));
-            assert_eq!(panels[&1].drawn_peer(&panels, check), None);
+            assert!(panels[&1].drawn_peer(&panels, check).is_none());
         }
     }
 
@@ -1423,13 +1532,16 @@ mod tests {
         fresh.route = Route::Presentation;
         fresh.frames.presented(check);
         assert_eq!(
-            panels[&1].drawn_peer(&panels, check),
+            panels[&1].drawn_peer(&panels, check).map(|p| p.route),
             Some(Route::Presentation)
         );
         panels.get_mut(&3).unwrap().retired = true;
-        assert_eq!(panels[&1].drawn_peer(&panels, check), Some(Route::Activity));
+        assert_eq!(
+            panels[&1].drawn_peer(&panels, check).map(|p| p.route),
+            Some(Route::Activity)
+        );
         panels.get_mut(&1).unwrap().display = 4;
-        assert_eq!(panels[&1].drawn_peer(&panels, check), None);
+        assert!(panels[&1].drawn_peer(&panels, check).is_none());
     }
 
     #[test]

@@ -147,6 +147,7 @@ pub(super) fn valid_cloud_name(name: &str) -> Option<String> {
 impl Torrent {
     fn failed(&self) -> bool {
         self.download_state.as_deref().is_some_and(|state| {
+            let state = state.trim();
             ["failed", "error", "dead"]
                 .iter()
                 .any(|s| state.eq_ignore_ascii_case(s))
@@ -1357,7 +1358,7 @@ mod tests {
 
     #[test]
     fn terminal_torrent_overrides_stale_ready_flags_on_all_paths() {
-        for state in ["Failed", "ERROR", "dead"] {
+        for state in ["Failed", "ERROR", "dead", " Failed ", "\tERROR", "dead\r\n"] {
             let mut item = pack();
             item["download_state"] = json!(state);
             let item: Torrent = serde_json::from_value(item).unwrap();
@@ -1365,6 +1366,49 @@ mod tests {
             assert_eq!(item.check_member(0, 6).err(), Some(NOT_READY));
             assert_eq!(item.select("fr/sample.zip", 6), Err(NOT_READY));
         }
+    }
+
+    #[test]
+    fn padded_failure_never_lists_a_file_or_requests_a_link() {
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(|req: Request<SendBody>, _: MiddlewareNext| {
+                    let mut item = pack();
+                    item["download_state"] = json!(" Failed ");
+                    let data = match req.uri().path() {
+                        "/v1/api/torrents/mylist" => json!([item]),
+                        "/v1/api/torrents/createtorrent" => json!({"hash":HASH,"torrent_id":13}),
+                        "/v1/api/torrents/myitem" => item,
+                        _ => panic!("a failed pack must not reach requestdl"),
+                    };
+                    response(200, json!({"success":true,"data":data}))
+                })
+                .build()
+                .into(),
+        };
+        assert!(client.files().unwrap().is_empty());
+        let path = "fr/sample.zip";
+        for target in [
+            Target::Cloud {
+                torrent: 13,
+                file: 0,
+                remote_name: Some("sample.zip".into()),
+            },
+            Target::Catalog {
+                hash: HASH.into(),
+                path: path.into(),
+            },
+        ] {
+            assert_eq!(
+                client.resolve(&target, 6, "sample.zip", &|| false),
+                Err(NOT_READY)
+            );
+        }
+        assert_eq!(
+            client.fetch(HASH, path, 6, &|| false, |_, _| panic!("should not poll")),
+            Err("TorBox could not fetch this pack. Check your account.")
+        );
     }
 
     #[test]

@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.29 release candidate** (Android version code 35) changes [screen selection on reconnect](#using-two-screens), [TorBox confirmation and failed packs](#connect-torbox) and [cover searches](#steamgriddb-in-beta-058). The signed download above is 0.5.28.
+
 **0.5.28 beta** (Android version code 34) changes how [R3 reconnects](#using-two-screens), how [TorBox taps work during a resize](#controls) and when [a fetch stops waiting](#torbox-catalog-downloads). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.28.md)
 
 **0.5.27 beta** (Android version code 33) changes how [TorBox taps](#controls), [duplicate torrent IDs](#connect-torbox) and [lower-screen recovery at launch](#using-two-screens) work. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.27.md)
@@ -135,6 +137,8 @@ Use **Settings → SteamGridDB → Enter API key** to paste your [own SteamGridD
 
 When connected, opening a game without a cached match can send its title to SteamGridDB. The app skips titles that look like paths or links, including common relative paths and encoded URLs. Keep private information out of catalog titles. A single exact match can supply a name, release year, verification status, game ID, and a portrait cover with artist credit. Browse, favorites and the queue reuse matching covers. If the new image fails to load, the original catalog artwork is used when available. The app keeps up to 256 matches on this device. The catalog and download identifiers stay unchanged. Choose the SteamGridDB row in game details to refresh a match.
 
+**0.5.29 candidate** · A title such as `Games/Private.zip (USA) [Europe]` can hide a file path behind several region tags. Romgi3Ds now checks beneath all recognized tags and skips the search if it finds a path.
+
 **0.5.25** · Romgi3Ds checks both the original title and the text it would send. For example, removing the region from `Games/Private.zip (USA)` reveals a file path, so the app skips the search. A slash alone can still be part of a game title.
 
 ## Connect TorBox
@@ -153,6 +157,10 @@ Copy your API key from [TorBox settings](https://torbox.app/settings). Open **Se
 | **TorBox → Disconnect** | Confirm to forget the saved key and pause TorBox transfers. Completed files stay on the device. Direct downloads continue. |
 
 Review the filename and size, then tap the option you want or highlight it and press **A**. A press that starts before the review appears or during its first 200 ms cannot confirm a transfer, even if you release it later. Release and press again to confirm. **Back** and **Cancel** work immediately. This applies to **My files**, catalog links and matched Switch files.
+
+**0.5.29 candidate** · For TorBox or SteamGridDB, wait 200 ms after the confirmation screen appears before choosing **Disconnect** or **Remove saved key**. Tap the action you want or highlight it and press **A**. A press that began too early can’t remove the key. Press **Back** at any time to keep it.
+
+**My files** also hides failed packs even if TorBox adds spaces around the failure status and still marks the files as ready. If a fetch fails, check the pack in your TorBox account before retrying.
 
 **0.5.27** · If TorBox returns the same torrent ID twice in its recent list, **My files** hides both entries, even if only one is ready. Other torrents remain available. Check your account and try **My files → Refresh** later. A [catalog fetch](../upstream.md#torbox-transfers) that needs this list to identify the pack also stops if the matching ID is repeated.
 
@@ -214,6 +222,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.29 candidate** · Android may change the order of connected displays. If two displays are equally suitable, **R3** or **Reconnect screen** prefers the panel that was already drawing frames, even if Android covers it. This preference lasts for one reconnect attempt. Press **L3** to bring the controls back to the main screen.
 
 **0.5.28** · Android can pause the lower Activity so quickly that the main screen misses its first frame. Romgi3Ds now remembers that the Activity drew a frame. Press **R3** to try a Presentation window first if the display supports it, or **L3** to keep the controls on one screen. Physical AYN Thor visibility remains unverified.
 

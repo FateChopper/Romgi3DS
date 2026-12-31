@@ -149,7 +149,14 @@ fn lookup_term(title: &str) -> Option<String> {
     if !safe_title(title) {
         return None;
     }
-    normalized(title).filter(|term| safe_title(term))
+    let term = normalized(title).filter(|term| safe_title(term))?;
+    // Stacked region tags can still hide a filename extension. Strip the
+    // remaining tags only for this check, keeping the exact search term.
+    let mut base = term.as_str();
+    while let Some(shorter) = strip_region(base) {
+        base = shorter;
+    }
+    (base == term || safe_title(base)).then_some(term)
 }
 
 fn safe_title(title: &str) -> bool {
@@ -215,6 +222,13 @@ pub(crate) fn normalized(title: &str) -> Option<String> {
         .join(" ")
         .to_lowercase();
     // Keep editions, sequels, years and unknown parentheses significant.
+    if let Some(base) = strip_region(&name) {
+        name.truncate(base.len());
+    }
+    (!matches!(name.as_str(), "" | "." | "..")).then_some(name)
+}
+
+fn strip_region(name: &str) -> Option<&str> {
     for (open, close) in [(" (", ')'), (" [", ']')] {
         if let Some((base, region)) = name.strip_suffix(close).and_then(|s| s.rsplit_once(open)) {
             if region.split(',').all(|part| {
@@ -239,12 +253,11 @@ pub(crate) fn normalized(title: &str) -> Option<String> {
                         | "uk"
                 )
             }) {
-                name.truncate(base.len());
-                break;
+                return Some(base);
             }
         }
     }
-    (!matches!(name.as_str(), "" | "." | "..")).then_some(name)
+    None
 }
 
 fn unique(games: Vec<Game>, term: &str) -> Reply<Game> {
@@ -327,6 +340,8 @@ mod tests {
     fn lookup_checks_the_original_title_and_the_normalized_search_term() {
         for title in [
             "Games/Private.zip (USA)",
+            "Games/Private.zip (USA) [Europe]",
+            "Games/Private.3ds™ [UK] (Japan) [US, Europe]",
             "Games/Private.3ds [Europe]",
             "Games/Private.zip™",
             "™/private",
@@ -338,6 +353,7 @@ mod tests {
         }
         for title in [
             "Fate/stay night (USA)",
+            "Fate/stay night (USA) [Europe]",
             ".hack//G.U.",
             "Pokémon™ Red/Blue [Europe]",
             "Who? Me!",
@@ -345,6 +361,10 @@ mod tests {
             assert!(lookup_allowed(title), "{title:?}");
             assert_eq!(lookup("", title), Err(BAD_KEY), "{title:?}");
         }
+        assert_eq!(
+            lookup_term("Meadow (USA) [Europe]").as_deref(),
+            Some("meadow (usa)")
+        );
     }
 
     #[test]

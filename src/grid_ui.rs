@@ -364,6 +364,75 @@ mod tests {
     }
 
     #[test]
+    fn grid_forget_requires_a_new_press_after_confirmation_is_visible() {
+        use crate::{model::Role, view::View};
+        let (mut m, _, _) = cached_game();
+        let root = m.root.clone();
+        vault::save_grid(&root, "synthetic-grid").unwrap();
+        grid_cache::save(&root, &m.grid.cache).unwrap();
+        m.grid = GridUi::new(root.clone());
+        let wait = |m: &mut Model| {
+            let start = Instant::now();
+            while m.grid.busy {
+                m.grid.poll(None);
+                assert!(start.elapsed() < Duration::from_secs(8));
+                std::thread::sleep(Duration::from_millis(3));
+            }
+        };
+        wait(&mut m);
+        assert!(m.grid.connected && !m.grid.cache.is_empty());
+        m.go(Route::GridSettings);
+        m.input(Key::Down);
+        assert_eq!(m.rows()[m.cursor].action, Action::Go(Route::GridDisconnect));
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        let draw = |view: &mut View, m: &mut Model| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                view.draw(ctx, m, Role::Solo, rect, 1.);
+            });
+            m.present_cloud_focus(view.cloud_focus(m), m.ticks);
+        };
+        m.set_input_origin(Some(0));
+        draw(&mut view, &mut m);
+        let batch = [Key::Ok, Key::Down, Key::Submit].map(|key| key.pressed_at(100_000_000));
+        view.input(&mut m, &batch, 1., 0.2);
+        wait(&mut m);
+        let saved = || {
+            (
+                vault::load_grid(&root).unwrap().is_some(),
+                grid_cache::load(&root).len(),
+            )
+        };
+        assert_eq!(saved(), (true, 1));
+        assert_eq!((m.route, m.cursor), (Route::GridDisconnect, 1));
+        draw(&mut view, &mut m);
+        view.input(&mut m, &[], 1., 0.3);
+        view.input(
+            &mut m,
+            &[Key::Tap(450., 315.).pressed_at(100_000_000)],
+            1.,
+            0.6,
+        );
+        assert_eq!(m.route, Route::GridDisconnect);
+        view.input(&mut m, &[Key::Back], 1., 0.7);
+        assert_eq!((m.route, m.cursor), (Route::GridSettings, 1));
+        view.input(&mut m, &[Key::Ok, Key::Ok], 1., 0.8);
+        assert_eq!(m.route, Route::GridSettings);
+        assert_eq!(saved(), (true, 1));
+        view.input(&mut m, &[Key::Ok], 1., 0.9);
+        draw(&mut view, &mut m);
+        view.input(&mut m, &[Key::Down], 1., 1.);
+        view.input(&mut m, &[Key::Submit.pressed_at(1_300_000_000)], 1., 1.4);
+        assert_eq!(m.route, Route::GridDisconnect);
+        draw(&mut view, &mut m);
+        view.input(&mut m, &[Key::Submit.pressed_at(1_500_000_000)], 1., 1.6);
+        wait(&mut m);
+        assert_eq!(m.route, Route::GridSettings);
+        assert_eq!(saved(), (false, 0));
+    }
+
+    #[test]
     fn masked_grid_key_never_reaches_history_or_search() {
         let mut m = super::super::tests::fixture();
         m.go(Route::GridSettings);

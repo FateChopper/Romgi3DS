@@ -4,7 +4,7 @@ mod presentation;
 use crate::{
     audio::Audio,
     display::{
-        activity_session, destinations, launch_candidates, ActivityLaunch, Display, Panel, Retry,
+        activity_session, launch_candidates, ActivityLaunch, Display, DisplayProbe, Panel, Retry,
         Route,
     },
     graphics::Surface,
@@ -436,7 +436,7 @@ fn launch_activity(
 
 fn open_other(
     app: &AndroidApp,
-    here: i32,
+    probe: DisplayProbe,
     token: Option<usize>,
     launch_id: usize,
     automatic: bool,
@@ -445,6 +445,7 @@ fn open_other(
 ) {
     let cloned = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
+        let here = probe.here;
         // This work can sit in the Java queue across a reconnect. Never
         // dismiss a newer Presentation or launch a superseded Android task.
         let current = SESSION.get().is_some_and(|session| {
@@ -511,7 +512,7 @@ fn open_other(
                     }
                 }
             }
-            destinations(here, &mut choices);
+            probe.destinations(&mut choices);
             let mut checking = None;
             attempted = launch_candidates(choices, token.is_some(), automatic, |screen, route| {
                 let dest = screen.id;
@@ -995,6 +996,7 @@ fn android_main(app: AndroidApp) {
         let ask_paste = std::mem::take(&mut data.model.clipboard);
         let paste_serial = data.model.serial;
         let mut launch = false;
+        let mut probe = DisplayProbe::new(display);
         let mut next = None;
         let mut replacing = false;
         let mut close = false;
@@ -1014,6 +1016,10 @@ fn android_main(app: AndroidApp) {
             let now = Instant::now();
             let manual = data.model.reconnect;
             let peer = data.panels[&id].drawn_peer(&data.panels, now);
+            if manual {
+                probe.prefer_live_peer(peer, now);
+            }
+            let peer = peer.map(|p| p.route);
             retry.observe(data.model.prefs.dual, peer);
             if !data.model.prefs.dual {
                 close = Panel::disable_dual(&mut data.panels, id);
@@ -1113,7 +1119,7 @@ fn android_main(app: AndroidApp) {
         if launch {
             open_other(
                 &app,
-                display,
+                probe,
                 token,
                 launch_id.unwrap(),
                 next.is_none(),

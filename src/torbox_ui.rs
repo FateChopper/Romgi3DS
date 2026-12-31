@@ -919,9 +919,23 @@ mod tests {
         }
         assert_eq!(m.route, Route::TorBox);
         assert!(vault::load(&root).unwrap().is_some());
-        for key in [Key::Ok, Key::Down, Key::Ok] {
-            m.input(key);
-        }
+        // The same pixels serve both the settings and confirmation rows.
+        // A held tap from Settings must not remove the key on release.
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        m.set_input_origin(Some(0));
+        draw(&mut view, &ctx, &mut m, Role::Solo);
+        let row = Key::Tap(450., 315.);
+        view.input(&mut m, &[Key::Ok], 1., 0.2);
+        draw(&mut view, &ctx, &mut m, Role::Solo);
+        view.input(&mut m, &[], 1., 0.3);
+        view.input(&mut m, &[row.pressed_at(100_000_000)], 1., 0.6);
+        assert_eq!(m.route, Route::TorBoxDisconnect);
+        let crossed = Key::TimedTap((450., 266.), (450., 284.), 700_000_000);
+        view.input(&mut m, &[crossed], 1., 0.8);
+        assert_eq!(m.route, Route::TorBoxDisconnect);
+        assert!(vault::load(&root).unwrap().is_some());
+        view.input(&mut m, &[row.pressed_at(900_000_000)], 1., 1.);
         wait(&mut m);
         assert!(!m.backend.account.cleanup_needed);
         assert!(vault::load(&root).unwrap().is_none());
@@ -937,9 +951,34 @@ mod tests {
         }
         assert_eq!(m.route, Route::TorBox);
         assert!(m.backend.account.connected);
-        for key in [Key::Ok, Key::Down, Key::Ok] {
-            m.input(key);
-        }
+        let ctx = egui::Context::default();
+        let mut view = View::new(&ctx);
+        m.set_input_origin(Some(0));
+        m.linked = true;
+        draw(&mut view, &ctx, &mut m, Role::Controls);
+        // Deliver A, Down and Enter before the confirmation has drawn.
+        let batch = [Key::Ok, Key::Down, Key::Submit].map(|key| key.pressed_at(100_000_000));
+        view.input(&mut m, &batch, 1., 0.2);
+        wait(&mut m);
+        assert!(vault::load(&root).unwrap().is_some());
+        assert_eq!((m.route, m.cursor), (Route::TorBoxDisconnect, 1));
+        draw(&mut view, &ctx, &mut m, Role::Controls);
+        view.input(&mut m, &[], 1., 0.3);
+        view.input(&mut m, &[Key::Ok.pressed_at(400_000_000)], 1., 0.6);
+        assert_eq!(m.route, Route::TorBoxDisconnect);
+        view.input(&mut m, &[Key::Back], 1., 0.7);
+        assert_eq!((m.route, m.cursor), (Route::TorBox, 2));
+        view.input(&mut m, &[Key::Ok, Key::Down], 1., 0.8);
+        draw(&mut view, &ctx, &mut m, Role::Controls);
+        view.input(&mut m, &[], 1., 0.9);
+        m.act(Action::Swap);
+        view.input(&mut m, &[Key::Submit], 1., 1.2);
+        let mut replacement = View::new(&ctx);
+        replacement.input(&mut m, &[Key::Ok], 1., 1.3);
+        assert_eq!(m.route, Route::TorBoxDisconnect);
+        draw(&mut replacement, &ctx, &mut m, Role::Controls);
+        replacement.input(&mut m, &[], 1., 1.4);
+        replacement.input(&mut m, &[Key::Submit.pressed_at(1_700_000_000)], 1., 1.8);
         wait(&mut m);
         assert_eq!(m.route, Route::TorBox);
         assert!(!m.backend.account.connected);

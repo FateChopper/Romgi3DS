@@ -519,6 +519,8 @@ mod tests {
             m.go(Route::TorBox);
             if action == TorBoxAction::Disconnect {
                 m.go(Route::TorBoxDisconnect);
+                m.mark_visible_actions(std::iter::once((Action::Cloud(action), None)));
+                m.ticks += 1.;
             }
             m.act(Action::Cloud(action));
             assert!(m.backend.account.busy && m.backend.account.files.is_empty());
