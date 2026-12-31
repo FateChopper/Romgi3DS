@@ -260,6 +260,7 @@ pub struct View {
     first_row: usize,
     serial: u64,
     layout_changed_at: Option<f64>,
+    resized_controls: bool,
     hit_layout: Option<PanelLayout>,
     drawing_layout: Option<PanelLayout>,
 }
@@ -283,12 +284,22 @@ impl View {
             first_row: 0,
             serial: 0,
             layout_changed_at: None,
+            resized_controls: false,
             hit_layout: None,
             drawing_layout: None,
         }
     }
     pub fn input(&mut self, m: &mut Model, keys: &[Key], ppp: f32, t: f64) {
         m.ticks = t;
+        // A down event can arrive after layout starts but before the new
+        // frame swaps. A different choice may then occupy the same pixels.
+        // Rearm only after the resized review has been shown.
+        if std::mem::take(&mut self.resized_controls)
+            && self.serial == m.serial
+            && m.route == Route::TorBoxReview
+        {
+            m.reset_panel_review();
+        }
         let layout = PanelLayout::current(m);
         self.drawing_layout = Some(layout);
         let stale_layout = self.hit_layout.is_some_and(|last| last != layout);
@@ -422,6 +433,10 @@ impl View {
     }
     pub fn clear_resized_hits(&mut self, old: [u32; 2], new: [u32; 2], t: f64) {
         if old != new {
+            self.resized_controls |= self
+                .hits
+                .iter()
+                .any(|(_, target)| matches!(target, TapTarget::Row(..)));
             self.retire_hits(t);
         }
     }

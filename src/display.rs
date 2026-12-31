@@ -37,7 +37,8 @@ pub(crate) fn destinations(here: i32, screens: &mut Vec<Display>) {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FrameState {
-    Waiting,
+    AwaitingFirst,
+    Resuming,
     Ready,
     Lost { resume_deadline: Option<Instant> },
 }
@@ -51,7 +52,7 @@ impl Default for Frames {
     fn default() -> Self {
         Self {
             last: Instant::now(),
-            state: FrameState::Waiting,
+            state: FrameState::AwaitingFirst,
         }
     }
 }
@@ -92,7 +93,7 @@ impl Frames {
         // lifecycle events cannot restart the timer without a successful swap.
         if matches!(self.state, FrameState::Lost { .. }) {
             self.last = now;
-            self.state = FrameState::Waiting;
+            self.state = FrameState::Resuming;
         }
     }
 
@@ -431,6 +432,22 @@ impl Panel {
 
     pub fn any_audible(panels: &HashMap<usize, Self>, now: Instant) -> bool {
         panels.values().any(|panel| panel.audible(now))
+    }
+
+    // The lower Activity can swap and pause between two host frames. Keep
+    // that route for Reconnect even during Resume, without treating it as
+    // linked or audible. A currently drawing peer always takes precedence.
+    pub fn drawn_peer(&self, panels: &HashMap<usize, Self>, now: Instant) -> Option<Route> {
+        panels
+            .values()
+            .filter(|p| {
+                p.companion
+                    && !p.retired
+                    && p.display != self.display
+                    && p.frames.state != FrameState::AwaitingFirst
+            })
+            .max_by_key(|p| p.frames.visible(now))
+            .map(|p| p.route)
     }
 
     pub fn linked(&self, panels: &HashMap<usize, Self>, now: Instant) -> bool {
@@ -1349,6 +1366,70 @@ mod tests {
         let mut working = Retry::Working(Route::Activity);
         assert_eq!(working.begin_probe(false, true), activity);
         assert_eq!(working.begin_probe(true, true), presentation);
+    }
+
+    #[test]
+    fn reconnect_remembers_activity_covered_before_the_host_observes_its_swap() {
+        for resume in [false, true] {
+            let mut panels = HashMap::new();
+            add(&mut panels, 1, 0, false);
+            add(&mut panels, 2, 4, true);
+            let now = Instant::now();
+            let host = panels.get_mut(&1).unwrap();
+            host.frames.presented(now);
+            host.activity_launch = Some(2);
+            host.request = Some(2);
+            let prior = panels.get_mut(&2).unwrap();
+            prior.route = Route::Presentation;
+            prior.frames.presented(now);
+            let mut retry = Retry::default();
+            retry.observe(true, panels[&1].drawn_peer(&panels, now));
+            assert!(matches!(retry, Retry::Working(Route::Presentation)));
+
+            // The launcher opens an Activity over the Presentation. Android
+            // pauses it between two host frames, after its first real swap.
+            let mut lower = Panel::attach_activity(&mut panels, 4, None, true, false);
+            lower.resume(now);
+            panels.insert(3, lower);
+            assert!(panels[&2].retired);
+            assert_eq!(panels[&1].drawn_peer(&panels, now), None);
+            panels.get_mut(&3).unwrap().frames.presented(now);
+            Panel::pause_activity(&mut panels, 3, now);
+            let lower = panels.get_mut(&3).unwrap();
+            assert!(!lower.update_visibility(true));
+            let check = now + Duration::from_millis(16);
+            if resume {
+                lower.resume(check);
+            }
+            assert!(!panels[&1].linked(&panels, check));
+            assert!(!panels[&3].audible(check));
+            retry.observe(true, panels[&1].drawn_peer(&panels, check));
+            assert!(Panel::reconnect(&mut panels, 1, true, check));
+            assert_eq!(retry.begin_probe(true, false), Some(Route::Presentation));
+            assert_eq!(panels[&1].drawn_peer(&panels, check), None);
+        }
+    }
+
+    #[test]
+    fn reconnect_prefers_live_routes_and_ignores_a_peer_on_the_host_display() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 4, true);
+        add(&mut panels, 3, 9, false);
+        let now = Instant::now();
+        panels.get_mut(&2).unwrap().frames.presented(now);
+        let check = now + GRACE;
+        let fresh = panels.get_mut(&3).unwrap();
+        fresh.route = Route::Presentation;
+        fresh.frames.presented(check);
+        assert_eq!(
+            panels[&1].drawn_peer(&panels, check),
+            Some(Route::Presentation)
+        );
+        panels.get_mut(&3).unwrap().retired = true;
+        assert_eq!(panels[&1].drawn_peer(&panels, check), Some(Route::Activity));
+        panels.get_mut(&1).unwrap().display = 4;
+        assert_eq!(panels[&1].drawn_peer(&panels, check), None);
     }
 
     #[test]

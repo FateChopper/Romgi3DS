@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.28 beta candidate** (Android version code 34) changes how [R3 reconnects](#using-two-screens), how [TorBox taps work during a resize](#controls) and when [a fetch stops waiting](#torbox-catalog-downloads). The APK above is 0.5.27.
+
 **0.5.27 beta** (Android version code 33) changes how [TorBox taps](#controls), [duplicate torrent IDs](#connect-torbox) and [lower-screen recovery at launch](#using-two-screens) work. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.27.md)
 
 **0.5.26 beta** (Android version code 32) fixes missing [TorBox retry options](#torbox-catalog-downloads), [early confirmation presses](#controls) and [missing controls after a display disconnects](#using-two-screens). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.26.md)
@@ -117,6 +119,8 @@ Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalo
 
 ### Checking a file copy
 
+**0.5.28** · If Android can’t identify a new temporary file in your ROMs folder, Romgi3Ds checks again before trying to remove it.
+
 **Since 0.5.22** · If the catalog supplied a SHA-256 checksum for your download, Romgi3Ds checks the file against that original checksum as it copies. This applies to **Save to Downloads**, automatic ROMs folder copies and **Copy to ROMs folder**, including retries. Without a catalog checksum, the app still checks file size but cannot tell whether the original changed without changing size.
 
 **“File changed. Copy not saved.”** means the file failed a check. Romgi3Ds leaves the Library file and any existing copy in place. Retrying the same file will fail if its contents changed. Check the catalog for an updated version or another trusted source. The app skips duplicate downloads.
@@ -173,6 +177,8 @@ For a saved failure marked **Check TorBox**, the earlier version couldn’t tell
 
 **If you see “No unique TorBox file matches this catalog entry.”** Both options require the exact path and size. The catalog may omit only the first folder, and only if every file in the pack shares it. For example, if every path begins with `Pack/`, the catalog can list `Pack/fr/sample.zip` as `fr/sample.zip`. Romgi3Ds won’t substitute `Pack/backup/fr/sample.zip` or drop `fr/`, even if the size matches. Check the listing against the pack before retrying. The pack may remain in your TorBox account.
 
+**0.5.28** · During **Fetch and download**, a newly added pack can take time to appear. Romgi3Ds keeps checking if the pack is missing from the list. If TorBox explicitly says the pack isn’t cached during a progress check, the app stops waiting and shows “File unavailable on TorBox. Try again later.” The remote fetch may still be running. Check your TorBox account before choosing **Resume**.
+
 **If progress stops**, check the pack in your TorBox account. After 30 minutes without an increase in reported progress, Romgi3Ds stops waiting. Choose **Resume** later to retry with the saved permission to fetch. You can pause the job and resume it later, even after restarting the app. If you disconnected, reconnect first.
 
 **Cancel download affects this device only.** Confirming removes the queue entry and its local partial file. Pausing, cancelling or disconnecting in Romgi3Ds can leave TorBox fetching and the slot in use. To stop the remote fetch, manage the pack in your TorBox account.
@@ -208,6 +214,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.28** · Android can pause the lower Activity so quickly that the main screen misses its first frame. Romgi3Ds now remembers that the Activity drew a frame. Press **R3** to try a Presentation window first if the display supports it, or **L3** to keep the controls on one screen. Physical AYN Thor visibility remains unverified.
 
 **0.5.27** · If Android covers and pauses the lower Activity just after it starts drawing, the main screen can now check for recovery three seconds after the pause. Keep the main screen active. If the lower Activity resumes before the check, it gets time to draw again. If the controls stay hidden, press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
 
@@ -256,6 +264,8 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.28** · If the TorBox review changes size while you’re tapping **Cached only**, **Fetch and download** may move under your finger. The old tap can’t start a fetch. Wait for the resized controls to appear, then tap your choice again. This applies on one screen and on the separate controls display.
 
 **0.5.27** · On a TorBox review, touch and release on the same row. The rows stay in place as you move the highlight. For example, sliding from **Cancel** or **Cached only** onto **Fetch and download** won’t confirm a fetch. To confirm the highlighted choice with the on-screen **Select** button, start and end the tap inside that button.
 

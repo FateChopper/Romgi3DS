@@ -203,17 +203,19 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.27 beta** · Android version code 33 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.28 beta** · Android version code 34 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **TorBox review** · Sliding from **Cached only** to **Fetch and download** no longer starts a fetch. Tap and release on the same choice.
+          **Lower screen** · If Android covers a newly opened lower Activity before the main screen notices its first frame, **R3** now tries the other display method. Use **L3** for single-screen controls. Physical AYN Thor visibility remains unverified.
 
-          **File matching** · If TorBox returns the same torrent ID twice, My files hides the conflicting entries. A fetch that needs to find its torrent by hash stops before requesting a link for an ambiguous ID.
+          **TorBox review** · If the controls resize while you’re choosing a download, a tap on the old layout can no longer confirm a different choice. Tap again once the new layout appears.
 
-          **Dual screens** · If Android covers the lower activity just after its first frame, the app now checks for recovery after three seconds of continuous pause. If the screen stays covered, try **R3** to reconnect or **L3** for single-screen controls. Physical AYN Thor visibility remains unverified.
+          **Fetch progress** · When TorBox explicitly reports that the pack isn’t cached during a fetch lookup, Romgi3Ds reports the file as unavailable instead of waiting for a 30-minute timeout. A remote fetch may still exist. Check TorBox before resuming.
 
-          **Updating from 0.5.14 through 0.5.26?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.27?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
+
+          **ROMs folder** · If Android temporarily cannot read a new export, Romgi3Ds now retries the file check so it can safely remove the empty temporary copy. Your Library original stays in place.
 
           **TorBox** · **Cached only** stays selected by default. **Fetch and download** may use an account slot to fetch the pack. Only the reviewed file downloads to your device. Cancelling on Android does not stop a remote fetch. Tests used synthetic data.
 

@@ -223,10 +223,17 @@ impl Torrent {
 // Only show locally defined messages. Network errors, API detail strings and
 // even the validation response can contain the URL or user credentials.
 fn decode<T: DeserializeOwned>(result: Result<Response<Body>, ureq::Error>) -> Reply<T> {
-    decode_data(result, false)?.ok_or(INVALID)
+    decode_data(result, RequestKind::Other)?.ok_or(INVALID)
 }
 
-fn rejection(bytes: &[u8], status: u16, cached_add: bool) -> &'static str {
+enum RequestKind {
+    CachedAdd,
+    Item,
+    List,
+    Other,
+}
+
+fn rejection<T>(bytes: &[u8], status: u16, kind: RequestKind) -> Reply<Option<T>> {
     #[derive(Deserialize)]
     struct Rejection {
         success: Option<bool>,
@@ -240,12 +247,15 @@ fn rejection(bytes: &[u8], status: u16, cached_add: bool) -> &'static str {
     match code.as_ref().map(|reply| reply.error.as_str()) {
         // Only a rejected Cached only add can promise nothing was added
         // and offer the queue's reviewed switch to Fetch and download.
-        Some("DOWNLOAD_NOT_CACHED") if cached_add => NOT_CACHED,
-        Some("DOWNLOAD_NOT_CACHED") => NOT_READY,
-        Some("DOWNLOAD_TOO_LARGE") => "This pack exceeds your TorBox plan limit.",
-        _ if status == 404 => NOT_READY,
-        _ if status == 400 => "TorBox rejected this torrent.",
-        _ => INVALID,
+        Some("DOWNLOAD_NOT_CACHED") if matches!(kind, RequestKind::CachedAdd) => Err(NOT_CACHED),
+        Some("DOWNLOAD_NOT_CACHED") => Err(NOT_READY),
+        Some("DOWNLOAD_TOO_LARGE") => Err("This pack exceeds your TorBox plan limit."),
+        // A newly accepted pack can briefly be missing. An explicit
+        // DOWNLOAD_NOT_CACHED rejection above must still stop the fetch.
+        _ if status == 404 && matches!(kind, RequestKind::Item | RequestKind::List) => Ok(None),
+        _ if status == 404 => Err(NOT_READY),
+        _ if status == 400 => Err("TorBox rejected this torrent."),
+        _ => Err(INVALID),
     }
 }
 
@@ -253,7 +263,7 @@ fn rejection(bytes: &[u8], status: u16, cached_add: bool) -> &'static str {
 // it becomes visible. Only an item lookup treats that as pending.
 fn decode_data<T: DeserializeOwned>(
     result: Result<Response<Body>, ureq::Error>,
-    cached_add: bool,
+    kind: RequestKind,
 ) -> Reply<Option<T>> {
     let mut response = result.map_err(|_| NETWORK)?;
     let status = response.status().as_u16();
@@ -266,7 +276,7 @@ fn decode_data<T: DeserializeOwned>(
                 .limit(16 * 1024)
                 .read_to_vec()
                 .unwrap_or_default();
-            return Err(rejection(&bytes, status, cached_add));
+            return rejection(&bytes, status, kind);
         }
         401 => return Err(BAD_KEY),
         403 => return Err("Check your TorBox plan and permissions."),
@@ -283,8 +293,13 @@ fn decode_data<T: DeserializeOwned>(
         .read_to_vec()
         .map_err(|_| INVALID)?;
     match serde_json::from_slice::<Envelope<T>>(&bytes) {
-        Ok(reply) if reply.success => Ok(reply.data),
-        _ => Err(rejection(&bytes, status, cached_add)),
+        Ok(reply) if reply.success => {
+            if reply.data.is_none() && !matches!(kind, RequestKind::Item) {
+                return Err(INVALID);
+            }
+            Ok(reply.data)
+        }
+        _ => rejection(&bytes, status, kind),
     }
 }
 
@@ -370,19 +385,20 @@ impl<'a> Client<'a> {
         Ok(())
     }
 
-    fn recent(&self) -> Reply<Vec<Torrent>> {
-        decode(
+    fn recent(&self) -> Reply<Option<Vec<Torrent>>> {
+        decode_data(
             self.http
                 .get(format!("{API}/torrents/mylist"))
                 .header("Authorization", self.bearer())
                 .query("limit", "100")
                 .query("bypass_cache", "true")
                 .call(),
+            RequestKind::List,
         )
     }
 
     fn files(&self) -> Reply<Vec<CloudFile>> {
-        let list = self.recent()?;
+        let list = self.recent()?.ok_or(NOT_READY)?;
         let torrents = unique_ids(list.iter().map(|t| t.id));
         let mut files = Vec::new();
         for torrent in list {
@@ -411,21 +427,20 @@ impl<'a> Client<'a> {
         Ok(files)
     }
 
-    fn item(&self, id: u64, cancelled: &dyn Fn() -> bool) -> Reply<Torrent> {
+    fn item(&self, id: u64, cancelled: &dyn Fn() -> bool) -> Reply<Option<Torrent>> {
         if cancelled() {
             return Err("Paused");
         }
-        let item: Torrent = decode_data(
+        let item: Option<Torrent> = decode_data(
             self.http
                 .get(format!("{API}/torrents/myitem"))
                 .header("Authorization", self.bearer())
                 .query("id", id.to_string())
                 .query("bypass_cache", "true")
                 .call(),
-            false,
-        )?
-        .ok_or(NOT_READY)?;
-        if item.id != id {
+            RequestKind::Item,
+        )?;
+        if item.as_ref().is_some_and(|item| item.id != id) {
             return Err(INVALID);
         }
         Ok(item)
@@ -467,7 +482,11 @@ impl<'a> Client<'a> {
                     format!("multipart/form-data; boundary={BOUNDARY}"),
                 )
                 .send(body.as_bytes()),
-            cached_only,
+            if cached_only {
+                RequestKind::CachedAdd
+            } else {
+                RequestKind::Other
+            },
         )?
         .ok_or(INVALID)?;
         if add
@@ -485,7 +504,7 @@ impl<'a> Client<'a> {
         let id = add.torrent_id.ok_or(INVALID)?;
         let torrent = match add.details {
             Some(item) => item,
-            None => self.item(id, cancelled)?,
+            None => self.item(id, cancelled)?.ok_or(NOT_READY)?,
         };
         if add.hash.is_none() || torrent.id != id || !torrent.hash.eq_ignore_ascii_case(hash) {
             return Err(INVALID);
@@ -516,24 +535,27 @@ impl<'a> Client<'a> {
             }
             let start = std::time::Instant::now();
             let reply = if let Some(item) = details.take() {
-                Ok(item)
+                Ok(Some(item))
             } else if let Some(id) = id {
                 self.item(id, cancelled)
             } else {
                 self.recent().and_then(|list| {
+                    let Some(list) = list else { return Ok(None) };
                     let torrents = unique_ids(list.iter().map(|t| t.id));
                     let mut matches = list
                         .into_iter()
                         .filter(|t| t.hash.eq_ignore_ascii_case(hash));
-                    let item = matches.next().ok_or(NOT_READY)?;
+                    let Some(item) = matches.next() else {
+                        return Ok(None);
+                    };
                     if matches.next().is_some() || !torrents[&item.id] {
                         return Err(NO_MATCH);
                     }
-                    Ok(item)
+                    Ok(Some(item))
                 })
             };
             match reply {
-                Ok(item) => {
+                Ok(Some(item)) => {
                     if id.is_some_and(|expected| item.id != expected)
                         || !item.hash.eq_ignore_ascii_case(hash)
                     {
@@ -551,7 +573,7 @@ impl<'a> Client<'a> {
                         idle = Duration::ZERO;
                     }
                 }
-                Err(NOT_READY | NETWORK | OFFLINE) => {}
+                Ok(None) | Err(NETWORK | OFFLINE) => {}
                 Err(BUSY) => delay = Duration::from_secs(30),
                 Err(error) => return Err(error),
             }
@@ -583,7 +605,7 @@ impl<'a> Client<'a> {
                     return Err(NO_MATCH);
                 }
                 // A paused job can outlive the account listing that created it.
-                let item = self.item(*torrent, cancelled)?;
+                let item = self.item(*torrent, cancelled)?.ok_or(NOT_READY)?;
                 if item.check_member(*file, size)?.filename() != Some(expected) {
                     return Err(NO_MATCH);
                 }
@@ -791,6 +813,82 @@ mod tests {
             });
         assert!(result.unwrap_err().contains("30 minutes"));
         assert_eq!(elapsed, Duration::from_secs(1800));
+    }
+
+    #[test]
+    fn uncached_lookup_rejection_stops_without_another_poll() {
+        for id in [Some(13), None] {
+            let endpoint = if id.is_some() { "/myitem" } else { "/mylist" };
+            for status in [200, 400, 404] {
+                let client = Client {
+                    key: KEY,
+                    http: Agent::config_builder()
+                        .middleware(move |req: Request<SendBody>, _: MiddlewareNext| {
+                            let path = req.uri().path();
+                            if path.ends_with("/createtorrent") {
+                                return response(
+                                    200,
+                                    json!({"success":true,"data":{"hash":HASH,"torrent_id":id}}),
+                                );
+                            }
+                            assert!(path.ends_with(endpoint));
+                            response(
+                                status,
+                                json!({"success":false,"error":"DOWNLOAD_NOT_CACHED","data":[]}),
+                            )
+                        })
+                        .build()
+                        .into(),
+                };
+                let mut waits = 0;
+                let result = client.fetch(HASH, "fr/sample.zip", 6, &|| false, |_, _| {
+                    waits += 1;
+                    Ok(())
+                });
+                assert_eq!((result, waits), (Err(NOT_READY), 0), "{id:?} {status}");
+            }
+        }
+    }
+
+    #[test]
+    fn uncached_list_waits_for_visibility_before_matching() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let count = AtomicUsize::new(0);
+        let client = Client {
+            key: KEY,
+            http: Agent::config_builder()
+                .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                    let data = match count.fetch_add(1, Ordering::SeqCst) {
+                        0 => {
+                            assert!(req.uri().path().ends_with("/createtorrent"));
+                            json!({"hash": HASH})
+                        }
+                        step @ 1..=3 => {
+                            assert!(req.uri().path().ends_with("/mylist"));
+                            match step {
+                                1 => return response(404, json!({"success": false})),
+                                2 => json!([]),
+                                _ => json!([pack()]),
+                            }
+                        }
+                        4 => {
+                            assert!(req.uri().path().ends_with("/requestdl"));
+                            return mock(req, next);
+                        }
+                        _ => panic!("duplicate request"),
+                    };
+                    response(200, json!({"success": true, "data": data}))
+                })
+                .build()
+                .into(),
+        };
+        let mut waits = vec![];
+        let result = client.fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, _| {
+            waits.push(delay.as_secs());
+            Ok(())
+        });
+        assert_eq!(result, Ok(LINK.into()));
+        assert_eq!(waits, [2, 4]);
     }
 
     #[test]
@@ -1352,7 +1450,7 @@ mod tests {
             json!({"error":"DOWNLOAD_NOT_CACHED","data":[]}),
         ] {
             assert_eq!(
-                decode_data::<Added>(response(200, body), true).err(),
+                decode_data::<Added>(response(200, body), RequestKind::CachedAdd).err(),
                 Some(INVALID)
             );
         }

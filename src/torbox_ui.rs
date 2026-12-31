@@ -546,6 +546,46 @@ mod tests {
     }
 
     #[test]
+    fn resize_cannot_move_fetch_under_a_tap_before_the_new_frame_swaps() {
+        const ORIGIN: i64 = 10_000_000_000;
+        let old = [1200, 810];
+        let new = [960, 540];
+        for role in [Role::Controls, Role::Solo] {
+            let mut m = catalog_review();
+            m.linked = role == Role::Controls;
+            m.set_input_origin(Some(ORIGIN));
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let frame = |view: &mut View, m: &mut Model, size: [u32; 2], time| {
+                let points =
+                    egui::vec2(size[0] as f32, size[1] as f32) / crate::graphics::scale(size);
+                let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
+                let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                    view.draw(ctx, m, role, rect, time);
+                });
+                view.cloud_focus(m)
+            };
+            let initial = frame(&mut view, &mut m, old, 0.);
+            m.present_cloud_focus(initial, 0.);
+            view.input(&mut m, &[], crate::graphics::scale(old), 0.1);
+            let ppp = crate::graphics::scale(new);
+            view.clear_resized_hits(old, new, 1.);
+            view.input(&mut m, &[], ppp, 1.);
+            let pending = frame(&mut view, &mut m, new, 1.);
+            // Same physical pixels. Cached only at 1.5x, Fetch at 1x.
+            let tap = Key::Tap(480., 315.);
+            let held = tap.pressed_at(ORIGIN + 1_010_000_000);
+            m.present_cloud_focus(pending, 1.02);
+            view.input(&mut m, &[], ppp, 1.03);
+            view.input(&mut m, &[held], ppp, 1.4);
+            assert_eq!((m.route, m.cursor), (Route::TorBoxReview, 0));
+            assert!(m.cloud.pending.is_some() && m.backend.jobs.is_empty());
+            view.input(&mut m, &[tap.pressed_at(ORIGIN + 1_450_000_000)], ppp, 1.5);
+            assert_eq!(m.route, Route::Downloads);
+        }
+    }
+
+    #[test]
     fn reversing_focus_cannot_slide_fetch_under_a_stationary_tap() {
         const ORIGIN: i64 = 10_000_000_000;
         let mut m = catalog_review();

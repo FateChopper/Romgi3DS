@@ -1013,11 +1013,7 @@ fn android_main(app: AndroidApp) {
             }
             let now = Instant::now();
             let manual = data.model.reconnect;
-            let peer = data
-                .panels
-                .values()
-                .find(|p| p.companion && !p.retired && p.frames.visible(now))
-                .map(|p| p.route);
+            let peer = data.panels[&id].drawn_peer(&data.panels, now);
             retry.observe(data.model.prefs.dual, peer);
             if !data.model.prefs.dual {
                 close = Panel::disable_dual(&mut data.panels, id);

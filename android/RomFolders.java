@@ -410,17 +410,27 @@ public final class RomFolders {
     }
 
     private static final class Entry {
+        static final String TEMP_MIME = "application/octet-stream";
         final Uri uri;
         final String name;
+        final String mime;
         final boolean directory;
         final int flags;
         Entry(Uri parent, Cursor row) throws IOException {
             String id = row.getString(0);
             name = row.getString(1);
-            if (id == null || id.isEmpty() || name == null) throw new IOException();
+            mime = row.getString(2);
+            if (id == null || id.isEmpty() || name == null || mime == null
+                    || mime.codePoints().allMatch(Character::isWhitespace)) throw new IOException();
             uri = DocumentsContract.buildDocumentUriUsingTree(parent, id);
-            directory = Document.MIME_TYPE_DIR.equals(row.getString(2));
+            directory = Document.MIME_TYPE_DIR.equals(mime.trim());
             flags = row.getInt(3);
+        }
+
+        // A provider can report an unknown or malformed type instead of a directory.
+        // Only the exact name and type requested at creation identify our temporary file.
+        boolean matchesTemporary(String expectedName) {
+            return expectedName.equals(name) && TEMP_MIME.equals(mime);
         }
     }
 
@@ -606,12 +616,17 @@ public final class RomFolders {
             }
 
             String partial = "romgi-" + UUID.randomUUID() + ".part";
+            if (find(resolver, target, folder, partial, false) != null) throw new IOException();
             active(target);
-            Uri created = DocumentsContract.createDocument(resolver, folder, "application/octet-stream", partial);
-            Entry temp = info(resolver, created);
-            if (!temp.name.equals(partial) || temp.directory) throw new IOException();
-            boolean renamed = false;
+            Uri created = DocumentsContract.createDocument(resolver, folder, Entry.TEMP_MIME, partial);
+            if (created == null || created.equals(folder)) throw new IOException();
+            boolean cleanup = true;
             try {
+                Entry temp = info(resolver, created);
+                if (!temp.matchesTemporary(partial)) {
+                    cleanup = false;
+                    throw new IOException();
+                }
                 int required = Document.FLAG_SUPPORTS_WRITE | Document.FLAG_SUPPORTS_RENAME
                         | Document.FLAG_SUPPORTS_DELETE;
                 if ((temp.flags & required) != required) throw new IOException();
@@ -626,17 +641,22 @@ public final class RomFolders {
                 if (find(resolver, target, folder, name, false) != null) {
                     throw new Conflict("File already exists");
                 }
-                if (!partial.equals(info(resolver, created).name)) throw new IOException();
+                if (!info(resolver, created).matchesTemporary(partial)) {
+                    cleanup = false;
+                    throw new IOException();
+                }
                 active(target);
                 Uri published = DocumentsContract.renameDocument(resolver, created, name);
                 if (published == null) throw new IOException();
-                renamed = true;
+                cleanup = false;
                 if (!name.equals(info(resolver, published).name)) throw new Conflict("Check the saved filename");
                 return "saved|Saved in ROMs folder";
             } finally {
-                if (!renamed) {
+                if (cleanup) {
                     try {
-                        if (partial.equals(info(resolver, created).name)) {
+                        // The first query can fail transiently. Verify the file again before deletion.
+                        Entry verified = info(resolver, created);
+                        if (verified.matchesTemporary(partial)) {
                             DocumentsContract.deleteDocument(resolver, created);
                         }
                     } catch (Exception ignored) { /* A revoked provider may deny cleanup. */ }

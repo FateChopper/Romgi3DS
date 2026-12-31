@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0528">0.5.28 candidate</a> &nbsp;·&nbsp;
   <a href="#new-in-0527">New in 0.5.27</a> &nbsp;·&nbsp;
   <a href="#new-in-0526">New in 0.5.26</a> &nbsp;·&nbsp;
   <a href="#new-in-0525">New in 0.5.25</a> &nbsp;·&nbsp;
@@ -99,6 +100,14 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.28
+
+**0.5.28 beta candidate** (Android version code 34) is in testing. The download above is still 0.5.27.
+
+- **Lower screen.** If Android pauses the lower Activity before the main screen notices its first frame, [**R3**](docs/guide.md#using-two-screens) now tries the other display method first where available. Press **L3** for one screen. Physical AYN Thor visibility remains unverified.
+- **TorBox review.** If the controls resize during a tap, the old tap can’t approve a different choice. [Tap again](docs/guide.md#controls) once the new layout appears.
+- **Fetch and download.** If TorBox explicitly reports that the pack isn’t cached during a [progress check](docs/guide.md#torbox-catalog-downloads), Romgi3Ds stops waiting and reports the file as unavailable. Check your TorBox account before choosing **Resume**. The remote fetch may still be running.
 
 ## New in 0.5.27
 

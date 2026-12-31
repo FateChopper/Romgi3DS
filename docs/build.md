@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**0.5.28 beta candidate** uses Android version code 34. The signed download links below still point to 0.5.27 (code 33).
+
 **[0.5.27 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.27)** uses Android version code 33. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.27.md)
 
 **[0.5.26 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.26)** uses Android version code 32. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.26.md)
@@ -46,6 +48,20 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.28** with simulated displays, timed taps and mock TorBox replies, fetch the locked dependencies first.
+
+```sh
+cargo test --offline --locked --lib reconnect_remembers_activity_covered
+cargo test --offline --locked --lib reconnect_prefers_live_routes
+cargo test --offline --locked --lib resize_cannot_move_fetch
+cargo test --offline --locked --lib uncached_lookup_rejection
+cargo test --offline --locked --lib uncached_list_waits_for_visibility
+```
+
+- **Display.** Draw the first lower Activity frame and pause it between two host checks. With or without a resume before the next check, the Activity stays unlinked and silent until it draws again. **R3** should try a Presentation first. A live route takes priority and a window on the host display is excluded. These simulations cannot establish visibility on physical AYN Thor hardware.
+- **Input.** Resize the TorBox review from 1200 × 810 to 960 × 540. Begin a tap before the new frame appears, at a point where **Cached only** becomes **Fetch and download**. The queue must stay empty on both single and separate controls screens. A fresh tap can confirm the new choice.
+- **TorBox.** After a successful add, return `DOWNLOAD_NOT_CACHED` with `success: false` on an item or list lookup (HTTP 200, 400 or 404). Expect the file unavailable message without another poll. A plain 404 followed by an empty list should still allow a later match, with waits of two and four seconds.
 
 To check **0.5.27** offline, fetch the locked dependencies first.
 
