@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.24?** Install the [signed 0.5.25 beta](docs/guide.md#future-updates) (Android version code 31) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.24. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.25?** Install the [signed 0.5.26 beta](docs/guide.md#future-updates) (Android version code 32) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.25. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -76,7 +76,7 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
-**0.5.26 beta candidate** (Android version code 32) · Wait for the controls to highlight your [TorBox choice](docs/guide.md#controls) before pressing **A** or tapping **Select**. If TorBox rejects **Cached only** because the pack is missing from its cache, **Review download options** appears even when the reply includes an empty list. A later lookup or download link failure can leave the pack in your account.
+**0.5.26 beta** · Wait for the controls to highlight your [TorBox choice](docs/guide.md#controls) before pressing **A** or tapping **Select**. If TorBox rejects **Cached only** because the pack is missing from its cache, **Review download options** appears even when the reply includes an empty list. A later lookup or download link failure can leave the pack in your account.
 
 **0.5.25** · If you move the controller highlight away from **Fetch and download**, the previous on-screen **Select** button can’t approve a fetch. Wait for the new highlight before tapping **Select**.
 
