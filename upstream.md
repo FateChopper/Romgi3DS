@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.26?** Install the [signed 0.5.27 beta](docs/guide.md#future-updates) (Android version code 33) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.26. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.27?** Install the [signed 0.5.28 beta](docs/guide.md#future-updates) (Android version code 34) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.27. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -76,7 +76,7 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
-**0.5.28 beta candidate** (Android version code 34) · If the [TorBox review](docs/guide.md#controls) resizes during a tap, wait for the new layout and tap again. The old tap can’t approve a different download option.
+**0.5.28 beta** (Android version code 34) · If the [TorBox review](docs/guide.md#controls) resizes during a tap, wait for the new layout and tap again. The old tap can’t approve a different download option.
 
 During **Fetch and download**, the pack may be absent from the recent list at first. Romgi3Ds keeps checking in that case. An explicit `DOWNLOAD_NOT_CACHED` rejection during an item or list lookup stops the checks immediately. The app reports the file as unavailable. TorBox may still be fetching the pack, so check your account before choosing **Resume**.
 
