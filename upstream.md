@@ -2,7 +2,7 @@
 
 [Romgi3Ds](README.md) reads the [Romgi v4 catalog format](https://github.com/caprado/romgi/blob/main/db/CATALOG.md). The upstream project maintains its own database and does not provide support for this fork. Catalog availability and contents can change.
 
-**Updating from 0.5.8 through 0.5.31?** Install the [signed 0.5.32 beta](docs/guide.md#future-updates) (Android version code 38) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.31. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
+**Updating from 0.5.8 through 0.5.32?** Install the [signed 0.5.33 beta](docs/guide.md#future-updates) (Android version code 39) in place. Use **Settings → App updates → Check now** on 0.5.14 through 0.5.32. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place. Install the signed APK manually on versions 0.5.8 through 0.5.13. Your catalogs, favorites, queue and private downloads stay in the app. You can skip the migration steps below.
 
 ## Moving from 0.4.1 or Test
 
@@ -86,7 +86,7 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
-**0.5.33 candidate** (Android version code 39) · During [Fetch and download](docs/guide.md#torbox-catalog-downloads), a plain HTTP 404 can mean a new pack has yet to appear. If the item or list lookup returns a refusal, Romgi3Ds trims whitespace around the error code. An exact `DOWNLOAD_NOT_CACHED` match stops polling before the app requests a download link. The pack may already be in your TorBox account. Check there before choosing **Resume**.
+**0.5.33 beta** (Android version code 39) · During [Fetch and download](docs/guide.md#torbox-catalog-downloads), a plain HTTP 404 can mean a new pack has yet to appear. If the item or list lookup returns a refusal, Romgi3Ds trims whitespace around the error code. An exact `DOWNLOAD_NOT_CACHED` match stops polling before the app requests a download link. The pack may already be in your TorBox account. Check there before choosing **Resume**. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.33.md)
 
 **0.5.32 beta** (Android version code 38) · During [Fetch and download](docs/guide.md#torbox-catalog-downloads), an HTTP 400 or 404 error body that exceeds 16 KiB or fails to read stops the lookup with “Unexpected reply from TorBox.” This applies whether the app checks a single pack or the recent list. A newly added pack can still take time to appear. Check your TorBox account before retrying because the remote fetch may continue. [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.32.md)
 
