@@ -203,21 +203,17 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.31 beta** · Android version code 37 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.32 beta** · Android version code 38 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Lower screen** · When an independently opened window takes over on another display, an old frame no longer keeps the app in dual-screen mode while the new panel is hidden. Physical AYN Thor visibility remains unverified.
+          **Lower screen** · When you open Romgi3Ds on another display, an old lower Activity can no longer keep controls off the main screen while the new window is hidden or waiting to draw. Physical AYN Thor visibility remains unverified.
 
-          **Controls** · A delayed A or Submit from the old layout can no longer undo a screen swap or switch you back out of single-screen mode. Use L3 for one screen or R3 to reconnect.
+          **Controls** · Pressing A twice quickly while opening Settings no longer turns off Dual screen. A touch held in Search and released after Back can no longer swap the screens.
 
-          **TorBox** · A reply that arrives after 30 minutes without progress can no longer restart the timer or trigger a new download-link request. Choose Resume to retry.
+          **Downloads** · If a file link replaces cover search or scrolls under your finger, tap the file again to download. A press begun on Pause can no longer retry a failed fetch when Resume appears.
 
-          **Downloads** · If the app cannot save a TorBox timeout, Downloads and File details warn that the job may resume on restart.
+          **TorBox** · If TorBox returns an unreadable 404 during a fetch, the app stops instead of treating it as a wait for the file.
 
-          **Catalogs** · If the catalog details change after preview, review them again before installing.
-
-          **Cover searches** · SteamGridDB skips file paths disguised by a trailing query or fragment.
-
-          **Updating from 0.5.14 through 0.5.30?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.31?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 

@@ -92,7 +92,7 @@ function companion_route_rejections() {
 }
 function check_companion_destination() {
   local state
-  state=$(device_adb logcat -d -s Romgi:I | companion_route_state "$@")
+  state=$(device_adb logcat -v threadtime -d -s Romgi:I | companion_route_state "$@")
   if [[ "$state" != activity ]]; then
     echo "Expected companion on display $1, got $state" >&2
     return 1
@@ -691,7 +691,7 @@ check_activity_route "$wake_attempts"
 test "$(device_adb shell pidof "$package")" == "$host_pid"
 test "$(companion_route_rejections)" -eq "$route_rejections"
 test "$(presentation_failures)" -eq "$presentation_errors"
-check_companion_destination "$secondary"
+check_companion_destination "$secondary" "$presentations" "" "$previous"
 capture_display thor-activity-wake
 
 # R3 must switch transports even when the lower Activity is already linked

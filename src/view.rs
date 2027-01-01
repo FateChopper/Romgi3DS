@@ -332,6 +332,25 @@ impl View {
                 _ => None,
             }));
         }
+        if self.serial == m.serial
+            && m.route == Route::Game
+            && self
+                .hits
+                .iter()
+                .any(|(_, target)| matches!(target, TapTarget::Row(..)))
+        {
+            m.mark_visible_links(self.hits.iter().filter_map(|(rect, target)| {
+                let TapTarget::Row(i, Action::Link(index), Some(RowIdentity::Link(link))) = target
+                else {
+                    return None;
+                };
+                let focused = self
+                    .focused_row
+                    .as_ref()
+                    .is_some_and(|(cursor, ..)| cursor == i);
+                Some((*index, link, rect.center().y, focused))
+            }));
+        }
         for &k in keys {
             let (k, down_ns, tap_start) = match k {
                 Key::TimedTap((x0, y0), (x, y), ns) => {
@@ -342,28 +361,25 @@ impl View {
                 Key::TimedNext(ns) => (Key::Next, Some(ns), None),
                 _ => (k, None, None),
             };
-            // Late controller activations must not reverse a swap or one-screen
-            // recovery after redraw. A resize alone only retires taps and
-            // editor activations. R1 remains available for list navigation.
-            let since = match k {
-                Key::Tap(..) => self.layout_changed_at,
-                Key::Ok | Key::Submit | Key::Next if m.editing() => self.layout_changed_at,
-                Key::Ok | Key::Submit => self.panel_changed_at,
-                _ => None,
-            };
-            if let (Some(down), Some(since)) = (down_ns.and_then(|ns| m.press_time(ns)), since) {
-                if down < since {
+            // Both panels share the route. A second press can reach a new
+            // page in the same batch, or after the old hit map was replaced.
+            // R1 only activates a control in an editor.
+            if matches!(k, Key::Tap(..) | Key::Ok | Key::Submit) || (k == Key::Next && m.editing())
+            {
+                if stale_layout || PanelLayout::current(m) != layout {
                     continue;
                 }
-            }
-            // The other panel can receive the second press in a separate
-            // batch while it still shows the old layout. R1 submits an
-            // editor, but should remain available for list navigation.
-            if (matches!(k, Key::Tap(..) | Key::Ok | Key::Submit)
-                || (k == Key::Next && m.editing()))
-                && (stale_layout || PanelLayout::current(m) != layout)
-            {
-                continue;
+                // A resize alone retires only taps and editor activations.
+                let since = if matches!(k, Key::Tap(..)) || m.editing() {
+                    self.layout_changed_at
+                } else {
+                    self.panel_changed_at
+                };
+                if let Some(down) = down_ns.and_then(|ns| m.press_time(ns)) {
+                    if down < m.route_changed_at || since.is_some_and(|time| down < time) {
+                        continue;
+                    }
+                }
             }
             // The controller can act on the focus rendered on either panel.
             // Reject both an action change (e.g. Pause becoming Export) and
@@ -397,7 +413,7 @@ impl View {
                                 // A short tap can cross the gap from Cached only
                                 // or Cancel into Fetch. Require both endpoints
                                 // inside the same review row or Select button.
-                                if m.route.is_confirmation()
+                                if (m.route.is_confirmation() || matches!(a, Action::Link(_)))
                                     && tap_start.is_some_and(|start| !rect.contains(start))
                                 {
                                     continue;
@@ -1153,8 +1169,9 @@ impl View {
             0.
         };
         // A quick focus reversal can shift rows by 16 points across
-        // a 14-point gap. Keep confirmation choices under the same finger.
-        let fixed = m.route.is_confirmation();
+        // a 14-point gap. Keep download and confirmation rows stationary.
+        let fixed =
+            m.route.is_confirmation() || (m.route == Route::Game && !m.backend.links.is_empty());
         let shift = if fixed { 0. } else { slide * 8. };
         for (i, row) in rows
             .items
@@ -1641,6 +1658,128 @@ mod focus_tests {
             });
             assert_eq!(select, actionable, "row {index}");
         }
+    }
+
+    #[test]
+    fn held_save_tap_cannot_download_an_already_visible_link_after_scroll() {
+        let mut m = game(SWITCH_HOMEBREW, "held-save-scroll");
+        m.set_input_origin(Some(0));
+        m.backend.details_busy = false;
+        m.backend.links = (1..=3)
+            .map(|i| Link {
+                name: format!("Download sample-{i}.zip"),
+                ..Link::default()
+            })
+            .collect();
+        m.cursor = 3;
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let draw = |v: &mut View, m: &mut Model, t| {
+            v.input(m, &[], 1., t);
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                let rect = Rect::from_min_size(Pos2::ZERO, vec2(900., 600.));
+                v.draw(ctx, m, Role::Controls, rect, t);
+            });
+        };
+        m.linked = true;
+        draw(&mut view, &mut m, 1.);
+        draw(&mut view, &mut m, 1.1);
+        let p = view
+            .hits
+            .iter()
+            .find(|(_, hit)| matches!(hit, TapTarget::Row(0, Action::Save, ..)))
+            .unwrap()
+            .0
+            .center();
+        assert_eq!(p, pos2(450., 185.));
+        let tap = Key::Tap(p.x, p.y);
+        view.input(&mut m, &[Key::Down], 1., 1.3);
+        draw(&mut view, &mut m, 1.4);
+        draw(&mut view, &mut m, 1.7);
+        assert!(view
+            .hits
+            .iter()
+            .any(|(r, h)| r.contains(p) && matches!(h, TapTarget::Row(1, Action::Link(0), ..))));
+        view.input(&mut m, &[tap.pressed_at(1_200_000_000)], 1., 1.8);
+        assert_eq!(m.route, Route::Game);
+        view.input(&mut m, &[tap.pressed_at(1_820_000_000)], 1., 1.9);
+        assert_eq!(m.route, Route::Downloads);
+
+        // Without scrolling, a held Select or controller press must not
+        // follow focus to a different file which was already on screen.
+        view.input(&mut m, &[Key::Back], 1., 2.);
+        draw(&mut view, &mut m, 2.1);
+        draw(&mut view, &mut m, 2.2);
+        view.input(&mut m, &[Key::Down], 1., 2.3);
+        draw(&mut view, &mut m, 2.4);
+        draw(&mut view, &mut m, 2.5);
+        assert_eq!(m.rows()[m.cursor].action, Action::Link(1));
+        for key in [Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+            view.input(&mut m, &[key.pressed_at(2_250_000_000)], 1., 2.6);
+            assert_eq!(m.route, Route::Game, "{key:?}");
+        }
+        view.input(&mut m, &[Key::TimedOk(2_650_000_000)], 1., 2.7);
+        assert_eq!(m.route, Route::Downloads);
+        let root = m.root.clone();
+        drop(m);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn held_metadata_tap_cannot_start_new_download_after_redraw() {
+        let mut m = game(SWITCH_HOMEBREW, "held-metadata");
+        m.set_input_origin(Some(0));
+        m.backend.details_busy = true;
+        m.cursor = 1;
+        let ctx = Context::default();
+        let mut view = View::new(&ctx);
+        let draw = |v: &mut View, m: &mut Model, t| {
+            v.input(m, &[], 1., t);
+            let _ = ctx.run(RawInput::default(), |ctx| {
+                let rect = Rect::from_min_size(Pos2::ZERO, vec2(900., 600.));
+                v.draw(ctx, m, Role::Solo, rect, t);
+            });
+        };
+        draw(&mut view, &mut m, 1.);
+        let (r, _) = view
+            .hits
+            .iter()
+            .find(|(_, hit)| matches!(hit, TapTarget::Row(1, ..)))
+            .unwrap();
+        let p = r.center();
+        assert_eq!(p, pos2(450., 315.));
+        let tap = Key::Tap(p.x, p.y);
+        m.backend.details_busy = false;
+        // An empty URL exercises selection without issuing a download request.
+        m.backend.links.push(Link {
+            name: "Download sample.zip".into(),
+            ..Link::default()
+        });
+        draw(&mut view, &mut m, 1.2);
+        draw(&mut view, &mut m, 1.3);
+        assert_eq!(m.rows()[1].action, Action::Link(0));
+        for key in [Key::Ok, Key::Submit, tap, Key::Tap(815., 569.)] {
+            view.input(&mut m, &[key.pressed_at(1_100_000_000)], 1., 1.4);
+            assert_eq!(m.route, Route::Game, "{key:?}");
+        }
+        view.input(&mut m, &[tap.pressed_at(1_450_000_000)], 1., 1.5);
+        assert_eq!(m.route, Route::Downloads);
+
+        // The same positional action can now refer to a different file.
+        view.input(&mut m, &[Key::Back], 1., 1.6);
+        draw(&mut view, &mut m, 1.7);
+        draw(&mut view, &mut m, 1.8);
+        let held = Key::TimedOk(1_850_000_000);
+        m.backend.links[0].filename = "replacement.zip".into();
+        draw(&mut view, &mut m, 1.9);
+        draw(&mut view, &mut m, 2.);
+        view.input(&mut m, &[held], 1., 2.1);
+        assert_eq!(m.route, Route::Game);
+        view.input(&mut m, &[Key::TimedOk(2_150_000_000)], 1., 2.2);
+        assert_eq!(m.route, Route::Downloads);
+        let root = m.root.clone();
+        drop(m);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

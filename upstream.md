@@ -86,6 +86,8 @@ Check the filename and size, then confirm your choice with a fresh tap or button
 - **File selection** checks the torrent identity and requires a ready pack. The app stops on an ambiguous match, a size mismatch or a duplicate file ID. Only the selected file transfers to Android.
 - **Disconnect** removes this device’s saved key and pauses TorBox jobs. Reconnect and use **Resume** to retry them. Disconnecting leaves your TorBox account and its remote files intact. If a key has been exposed, reset it in TorBox settings.
 
+**0.5.32 candidate** (Android version code 38) · During [Fetch and download](docs/guide.md#torbox-catalog-downloads), an HTTP 400 or 404 error body that exceeds 16 KiB or fails to read stops the lookup with “Unexpected reply from TorBox.” This applies whether the app checks a single pack or the recent list. A newly added pack can still take time to appear. Check your TorBox account before retrying because the remote fetch may continue.
+
 **0.5.31** · A TorBox progress check may still be running when the 30-minute limit expires. Romgi3Ds waits for the reply, then ignores late progress and stops before requesting a download link. The remote fetch may continue. Check your account before choosing **Resume**.
 
 **0.5.30** · After 30 minutes without progress, **Fetch and download** stops before sending another poll. TorBox may still be fetching the pack. Check your account before choosing **Resume**.
@@ -133,6 +135,8 @@ Up to **two files** can transfer at once. The limit is **128 GiB per file**. Cat
 - A TorBox file that changed name, size or readiness, or has an ambiguous file ID, cannot resume. Refresh **My files** and review the current entry. Pausing or disconnecting prevents follow-up requests. A request already in progress may finish.
 - Interrupted transfers requeue on launch. Saved pauses survive a restart. Android can suspend the app in the background because the app has no persistent foreground download service.
 - Completed files live under `Roms/<platform>/<job-id>/` in the app’s files directory. Android may restrict other apps’ access and remove these files on uninstall. Select **Library → File details → Save to Downloads** to keep a separate copy in `Downloads/Romgi`.
+
+**0.5.32 candidate** · If **Pause** changes to **Resume** when a fetch fails, the original press can’t retry the job. Check your TorBox account before choosing **Resume** with a fresh press. The retry uses your earlier permission to fetch.
 
 **0.5.31** · A saved TorBox timeout leaves the job stopped until you choose **Resume**. If the queue can’t save the timeout, **Downloads** and **File details** show “Timeout not saved. May retry on restart.” Check available storage. Until the queue saves and the warning clears, reopening Romgi3Ds can retry the transfer using your earlier permission to fetch.
 

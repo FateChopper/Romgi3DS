@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0532">New in 0.5.32</a> &nbsp;·&nbsp;
   <a href="#new-in-0531">New in 0.5.31</a> &nbsp;·&nbsp;
   <a href="#new-in-0530">New in 0.5.30</a> &nbsp;·&nbsp;
   <a href="#new-in-0529">New in 0.5.29</a> &nbsp;·&nbsp;
@@ -104,11 +105,23 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
 
+## New in 0.5.32
+
+**0.5.32 candidate** (Android version code 38) is under review. The download above is the signed 0.5.31 beta (code 37).
+
+- **Lower screen.** If you launch Romgi3Ds on another display while the old lower Activity is still open, the main screen keeps the controls until the new window draws. It gets them back if that window pauses. [Press L3 for one screen or R3 to reconnect](docs/guide.md#using-two-screens). Physical AYN Thor visibility remains unverified.
+- **Controls.** If you press **A** twice before Settings opens, the second press no longer toggles **Dual screen**. A touch held in Search and released after **Back** can’t trigger **Swap screens**. [Press again on the new page](docs/guide.md#controls).
+- **Switch homebrew.** If a file replaces **SteamGridDB** or scrolls under your finger, lift your finger and [tap the file](docs/guide.md#download-switch-homebrew) to start the transfer.
+- **Downloads.** If a fetch fails while you’re pressing **Pause**, releasing it won’t retry the transfer. Choose **Resume** with a fresh press to retry.
+- **TorBox.** If the app can’t read an error response while checking a pack, it stops [Fetch and download](docs/guide.md#torbox-catalog-downloads) and shows “Unexpected reply from TorBox.” The remote fetch may continue. Check your account before retrying.
+
+[Run the candidate checks](docs/build.md#host-checks)
+
 ## New in 0.5.31
 
 **0.5.31 beta** (Android version code 37) updates versions 0.5.8 through 0.5.30 in place. On 0.5.14 through 0.5.30, open **Settings → App updates → Check now**.
 
-- **Lower screen.** When a new window takes over on another display, an old frame can no longer keep the controls off the main screen while the new window waits to draw. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
+- **Lower screen.** When a new window takes over on another display, an old Presentation frame can no longer keep the controls off the main screen while the new window waits to draw. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
 - **Controls.** A delayed **A** or **Submit** press from the previous layout can no longer undo **One screen** or **Swap screens**. Wait for the new layout and press again.
 - **Catalogs.** If the [v4 catalog details](upstream.md#add-a-catalog) change after preview, Romgi3Ds stops before downloading the database. Review the new details and confirm again.
 - **TorBox.** After 30 minutes without progress, a late [fetch reply](docs/guide.md#torbox-catalog-downloads) can no longer restart the timer or trigger a download link request. Check your account before choosing **Resume**.

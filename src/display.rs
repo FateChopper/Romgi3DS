@@ -320,9 +320,10 @@ impl Panel {
             for old in panels.values_mut() {
                 if !old.retired && !old.companion {
                     old.activity_launch = None;
-                } else if old.companion && old.route == Route::Presentation {
-                    // A worker on another display may still be swapping.
-                    // Its revoked surface must stop counting immediately.
+                } else if old.companion {
+                    // The launcher chose the new lower window. A previous
+                    // Activity or Presentation on another display may still
+                    // be swapping, but must stop counting immediately.
                     old.retired = true;
                 }
             }
@@ -2029,6 +2030,39 @@ mod tests {
             false,
         );
         assert!(stale.retired && panels[&1].accepts(11));
+    }
+
+    #[test]
+    fn launcher_on_another_display_supersedes_the_previous_lower_activity() {
+        for automatic in [false, true] {
+            let mut panels = HashMap::new();
+            let mut host = Panel::attach_activity(&mut panels, 0, None, true, false);
+            let now = Instant::now();
+            host.resume(now);
+            host.frames.presented(now);
+            host.activity_launch = Some(7);
+            panels.insert(1, host);
+            let launch = automatic.then_some(ActivityLaunch { id: 7, display: 4 });
+            let mut old = Panel::attach_activity(&mut panels, 4, launch, true, false);
+            old.resume(now);
+            old.frames.presented(now);
+            panels.insert(2, old);
+            assert!(panels[&1].linked(&panels, now));
+
+            // The previous Activity has not yet handled its finish request.
+            let mut lower = Panel::attach_activity(&mut panels, 9, None, true, false);
+            lower.resume(now);
+            panels.insert(3, lower);
+            assert!(!panels[&1].linked(&panels, now));
+            assert!(panels[&1].drawn_peer(&panels, now).is_none());
+            assert!(panels[&2].retired && !panels[&1].retired);
+            panels.get_mut(&3).unwrap().frames.presented(now);
+            assert!(panels[&1].linked(&panels, now));
+            Panel::pause_activity(&mut panels, 3, now);
+            assert!(!panels.get_mut(&3).unwrap().update_visibility(true));
+            assert!(!panels[&1].linked(&panels, now));
+            assert!(Panel::reconnect(&mut panels, 1, false, now + COVER_WAIT));
+        }
     }
 
     #[test]

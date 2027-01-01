@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.32 candidate** (Android version code 38) changes [lower screen recovery](#using-two-screens), [presses across page changes](#controls) and [TorBox error handling](#torbox-catalog-downloads). The download above is still 0.5.31.
+
 **0.5.31 beta** (Android version code 37) changes [catalog reviews](#get-started), [lower screen recovery](#using-two-screens), [controller input](#controls), [TorBox timeouts](#torbox-catalog-downloads) and [cover searches](#steamgriddb-in-beta-058). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.31.md)
 
 **0.5.30 beta** (Android version code 36) changes [cancellation and catalog removal](#controls), [unsaved pauses](#get-started), [wake recovery](#using-two-screens), [TorBox checks](#torbox-catalog-downloads) and [cover searches](#steamgriddb-in-beta-058). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.30.md)
@@ -115,6 +117,8 @@ Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalo
 
 ### Download Switch homebrew
 
+**0.5.32 candidate** · If you touch **SteamGridDB** while the file list is loading and a download appears in its place, lift your finger. The same applies if you hold **Add to favorites** and scroll with the controller until a file moves under your finger. Tap the file again to download it.
+
 1. Import **Switch homebrew**. If you have an older copy, activate it and choose **Catalog → Refresh catalog → Update catalog** to get the ZIP links. Refresh the same catalog to keep your favorites. Removing and reimporting creates a separate catalog.
 2. Open **Browse → Source** and choose **Games • 4TU** or **Apps • 4TU**. Open a title with a **Download** row and select it to queue the ZIP directly from ForTheUsers. Some listings have no download. No TorBox account is required.
 3. Check progress in **Downloads**. When ForTheUsers supplies a SHA-256 checksum, Romgi3Ds verifies it before marking the transfer complete. Legacy revisions without SHA-256 have no publisher checksum verification. Use **Library → File details → Save to Downloads** to export the intact ZIP. Romgi3Ds does not install it.
@@ -199,6 +203,10 @@ For a saved failure marked **Check TorBox**, the earlier version couldn’t tell
 
 **0.5.28** · During **Fetch and download**, a newly added pack can take time to appear. Romgi3Ds keeps checking if the pack is missing from the list. If TorBox explicitly says the pack isn’t cached during a progress check, the app stops waiting and shows “File unavailable on TorBox. Try again later.” The remote fetch may still be running. Check your TorBox account before choosing **Resume**.
 
+**0.5.32 candidate** · If Romgi3Ds can’t read an [error response](../upstream.md#torbox-transfers) while checking a pack, it stops this attempt and shows “Unexpected reply from TorBox.” A new pack that simply takes time to appear can still show **Waiting for TorBox**.
+
+**0.5.32 candidate** · If the fetch fails while you’re pressing **Pause** in **File details**, letting go won’t activate **Resume**. Check your TorBox account first. The pack may already be there. To retry, press **Resume** again.
+
 **0.5.31** · A TorBox progress check can finish after the 30-minute limit. You may see the timeout when the reply arrives. Even if the pack is ready, that late reply cannot extend the wait or start a download link request.
 
 **0.5.31** · “Timeout not saved. May retry on restart.” appears in **Downloads** and **File details** if the queue can’t save a timeout. Check available storage before closing the app. Reopening Romgi3Ds may retry the transfer until the [queue saves](../upstream.md#download-queue) and the warning clears.
@@ -239,7 +247,9 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
-**0.5.31** · If you open Romgi3Ds on another display, the app stops counting frames from the old lower window. The main screen keeps the controls until the new window draws and takes them back if that window pauses. Press **L3** to stay on one screen. Physical AYN Thor visibility remains unverified.
+**0.5.32 candidate** · If the old lower window is an Android Activity, you can launch Romgi3Ds on another display before it closes. The main screen keeps the controls until the new window draws and takes them back if it pauses. This applies whether the app or your launcher opened the old Activity. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
+
+**0.5.31** · If you open Romgi3Ds on another display, the app stops counting frames from the old lower Presentation window. The main screen keeps the controls until the new window draws and takes them back if that window pauses. Press **L3** to stay on one screen. Physical AYN Thor visibility remains unverified.
 
 **0.5.30** · If the main screen wakes twice while the lower Activity stays paused, the second wake no longer restarts the one-second wait. Press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
 
@@ -294,6 +304,8 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.32 candidate** · Wait for Settings to open before pressing **A** again to change **Dual screen**. Two presses that both start on Home only open Settings. If you hold a finger on the Search keypad and go **Back**, lifting your finger can’t activate **Swap screens**. Tap the setting again to change it.
 
 **0.5.31** · After **One screen** or **Swap screens**, a delayed **A** or **Submit** press from the previous layout can’t undo your choice. Wait for the controls to appear, then press again. **Back** still works.
 

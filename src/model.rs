@@ -299,6 +299,14 @@ struct VisibleAction {
     after: f64,
 }
 
+struct VisibleLink {
+    index: usize,
+    link: crate::backend::Link,
+    row_y: f32,
+    since: f64,
+    focused_since: Option<f64>,
+}
+
 // A frame can be in flight while the other panel changes the selection,
 // even moving away and back to the same row within one input batch.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -323,8 +331,10 @@ pub struct Model {
     pub region: String,
     pub edit: String,
     input_origin_ns: Option<i64>,
+    pub(crate) route_changed_at: f64,
     // Export and Copy can be visible together, with different start times.
     visible: [Option<VisibleAction>; 2],
+    visible_links: Vec<VisibleLink>,
     cloud_focus_since: Option<f64>,
     focus_revision: u64,
     catalog: CatalogUi,
@@ -384,7 +394,9 @@ impl Model {
             region: String::new(),
             edit: String::new(),
             input_origin_ns: None,
+            route_changed_at: 0.,
             visible: [None; 2],
+            visible_links: Vec::new(),
             cloud_focus_since: None,
             focus_revision: 0,
             catalog: CatalogUi::default(),
@@ -538,7 +550,7 @@ impl Model {
         use Action::*;
         let b = &self.backend;
         let text = match action {
-            Confirm | Export | CopyToFolder(_) => {
+            Pause | Resume | Confirm | Export | CopyToFolder(_) => {
                 return self.transfer_target(action).map(RowIdentity::Transfer)
             }
             Platform(i) => i.checked_sub(1).and_then(|i| b.platforms.get(i)),
@@ -1103,6 +1115,7 @@ impl Model {
     }
     fn change(&mut self, route: Route, cursor: usize, back: bool) {
         self.cloud_focus_since = None;
+        self.visible_links.clear();
         self.key_page = None;
         self.key_button_focused = false;
         if self.route == Route::ReviewCatalog && route != Route::ReviewCatalog {
@@ -1121,6 +1134,7 @@ impl Model {
         }
         self.cursor = cursor;
         self.route = route;
+        self.route_changed_at = self.ticks;
         self.serial += 1;
         self.reverse = back;
         self.direction = 0.;
@@ -1220,9 +1234,39 @@ impl Model {
 
     fn transfer_target(&self, action: Action) -> Option<u64> {
         match action {
-            Action::Confirm | Action::Export => Some(self.job),
+            Action::Pause | Action::Resume | Action::Confirm | Action::Export => Some(self.job),
             Action::CopyToFolder(_) => self.backend.filing_selection(),
             _ => None,
+        }
+    }
+
+    // A held tap belongs to one exact file at one row position. Select and
+    // controller actions also follow the focus drawn on the controls.
+    pub(crate) fn mark_visible_links<'a>(
+        &mut self,
+        links: impl Iterator<Item = (usize, &'a crate::backend::Link, f32, bool)> + Clone,
+    ) {
+        self.visible_links.retain(|old| {
+            links.clone().any(|(index, link, y, _)| {
+                old.index == index && old.link == *link && old.row_y == y
+            })
+        });
+        for (index, link, row_y, focused) in links {
+            if let Some(old) = self.visible_links.iter_mut().find(|old| old.index == index) {
+                if focused {
+                    old.focused_since.get_or_insert(self.ticks);
+                } else {
+                    old.focused_since = None;
+                }
+            } else {
+                self.visible_links.push(VisibleLink {
+                    index,
+                    link: link.clone(),
+                    row_y,
+                    since: self.ticks,
+                    focused_since: focused.then_some(self.ticks),
+                });
+            }
         }
     }
 
@@ -1242,7 +1286,10 @@ impl Model {
                     0.2
                 }
                 (Route::ReviewCatalog, Action::Catalog(CatalogAction::Install))
-                | (Route::Transfer, Action::Export | Action::CopyToFolder(_)) => 0.,
+                | (
+                    Route::Transfer,
+                    Action::Pause | Action::Resume | Action::Export | Action::CopyToFolder(_),
+                ) => 0.,
                 _ => continue,
             };
             let target = self.transfer_target(action);
@@ -1272,12 +1319,24 @@ impl Model {
     }
 
     pub(crate) fn accepts_press(&self, action: Action, down_ns: Option<i64>) -> bool {
+        if let (Action::Link(index), Some(ns)) = (action, down_ns) {
+            return self.press_time(ns).is_some_and(|down| {
+                self.visible_links.iter().any(|old| {
+                    old.index == index
+                        && self.backend.links.get(index) == Some(&old.link)
+                        && down >= old.since
+                        && down <= self.ticks
+                })
+            });
+        }
         let confirmation = action.confirms_choice();
         if !confirmation
             && !matches!(
                 action,
                 Action::ApplyUpdate(_)
                     | Action::Catalog(CatalogAction::Install)
+                    | Action::Pause
+                    | Action::Resume
                     | Action::Export
                     | Action::CopyToFolder(_)
             )
@@ -1320,6 +1379,14 @@ impl Model {
     // The preview may move focus before the controls swap. Only Select,
     // A and Submit follow focus. Direct row taps name their own choice.
     pub(crate) fn focus_ready(&self, action: Action, down_ns: Option<i64>) -> bool {
+        if let (Action::Link(index), Some(ns)) = (action, down_ns) {
+            return self.press_time(ns).is_some_and(|down| {
+                down > self.picked
+                    && self.visible_links.iter().any(|old| {
+                        old.index == index && old.focused_since.is_some_and(|since| down >= since)
+                    })
+            });
+        }
         if !action.confirms_choice() {
             return true;
         }
@@ -1466,6 +1533,7 @@ impl Model {
     // Require a fresh controls frame and delay on the replacement panel.
     pub(crate) fn reset_panel_review(&mut self) {
         self.cloud_focus_since = None;
+        self.visible_links.clear();
         if self.route.is_confirmation()
             || matches!(
                 self.route,
@@ -3032,6 +3100,51 @@ mod tests {
             assert_eq!(m.route, settings);
             assert!(m.edit.is_empty() && m.key_page.is_none() && !m.key_button_focused);
             m.input(Key::Home);
+        }
+    }
+
+    #[test]
+    fn rapid_a_opening_settings_cannot_toggle_dual_screen() {
+        let mut m = fixture();
+        m.set_input_origin(Some(0));
+        m.input(Key::Left);
+        let mut view = crate::view::View::new(&egui::Context::default());
+        let batch = [Key::TimedOk(950_000_000), Key::TimedOk(990_000_000)];
+        view.input(&mut m, &batch, 1., 1.);
+        assert_eq!((m.route, m.cursor), (Route::Settings, 0));
+        assert!(m.prefs.dual);
+    }
+
+    #[test]
+    fn held_search_input_cannot_swap_screens_after_back() {
+        use crate::view::View;
+        const ORIGIN: i64 = 10_000_000_000;
+        for key in [Key::Tap(410., 207.), Key::Ok, Key::Submit] {
+            let mut m = fixture();
+            m.linked = true;
+            m.set_input_origin(Some(ORIGIN));
+            m.go(Route::Settings);
+            m.cursor = 1;
+            m.input(Key::Search);
+            let ctx = egui::Context::default();
+            let mut view = View::new(&ctx);
+            let mut frame = |m: &mut Model, t, keys: &[Key]| {
+                view.input(m, keys, 1., t);
+                let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+                    view.draw(ctx, m, Role::Controls, rect, t);
+                });
+            };
+            frame(&mut m, 1., &[]);
+            // The keypad's 5 and the Swap screens row share these pixels.
+            let held = key.pressed_at(ORIGIN + 1_100_000_000);
+            frame(&mut m, 1.2, &[Key::Back]);
+            frame(&mut m, 1.5, &[]);
+            frame(&mut m, 1.6, &[held]);
+            assert_eq!((m.route, m.cursor), (Route::Settings, 1));
+            assert!(!m.prefs.swap, "{key:?}");
+            frame(&mut m, 1.7, &[key.pressed_at(ORIGIN + 1_650_000_000)]);
+            assert!(m.prefs.swap, "{key:?}");
         }
     }
 

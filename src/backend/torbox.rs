@@ -275,12 +275,14 @@ fn decode_data<T: DeserializeOwned>(
     match status {
         200 => {}
         400 | 404 => {
+            // A failed read can hide an explicit rejection. Only a readable
+            // 404 may signal that a newly added torrent is still pending.
             let bytes = response
                 .body_mut()
                 .with_config()
                 .limit(16 * 1024)
                 .read_to_vec()
-                .unwrap_or_default();
+                .map_err(|_| INVALID)?;
             return rejection(&bytes, status, kind);
         }
         401 => return Err(BAD_KEY),
@@ -979,6 +981,37 @@ mod tests {
                 });
                 assert_eq!((result, waits), (Err(NOT_READY), 0), "{id:?} {status}");
             }
+        }
+    }
+
+    #[test]
+    fn uncached_oversized_rejection_is_not_a_pending_lookup() {
+        for id in [Some(13), None] {
+            let client = Client {
+                key: KEY,
+                http: Agent::config_builder()
+                    .middleware(move |req: Request<SendBody>, _: MiddlewareNext| {
+                        let path = req.uri().path();
+                        if path.ends_with("/createtorrent") {
+                            return response(
+                                200,
+                                json!({"success":true,"data":{"hash":HASH,"torrent_id":id}}),
+                            );
+                        }
+                        assert!(path.ends_with(if id.is_some() { "/myitem" } else { "/mylist" }));
+                        response(
+                            404,
+                            json!({"success":false,"error":"DOWNLOAD_NOT_CACHED",
+                                   "detail":"x".repeat(16 * 1024)}),
+                        )
+                    })
+                    .build()
+                    .into(),
+            };
+            let result = client.fetch(HASH, "fr/sample.zip", 6, &|| false, |_, _| {
+                panic!("an unreadable rejection must stop polling")
+            });
+            assert_eq!(result, Err(INVALID));
         }
     }
 

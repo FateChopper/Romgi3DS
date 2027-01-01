@@ -798,3 +798,78 @@ fn legacy_default_now_offers_manifest_checks_without_network() {
     assert_eq!(app.source, crate::model::DEFAULT_CATALOG);
     assert_eq!(app.games[0].slug, "a");
 }
+
+#[test]
+fn held_pause_cannot_retry_rejected_fetch_after_redraw() {
+    use crate::{
+        model::{Action as UiAction, Key, Model, Role},
+        view::View,
+    };
+    let root = Folder::new();
+    let mut m = Model::new(root.0.clone());
+    m.set_input_origin(Some(0));
+    // Capture UI commands without sending any synthetic job to a worker.
+    let (tx, actions) = mpsc::channel();
+    let _ = m.backend.queue.send(Action::Stop);
+    m.backend.queue = tx;
+    m.backend.account.connected = true;
+    m.backend.jobs = vec![Job {
+        id: 8,
+        game: Game::default(),
+        link: Link {
+            allow_uncached: true,
+            target: Some(Target::Catalog {
+                hash: "a".repeat(40),
+                path: "pack/data.zip".into(),
+            }),
+            filename: "data.zip".into(),
+            size: 6,
+            ..Link::default()
+        },
+        done: 3,
+        total: 6,
+        state: State::Downloading,
+        error: String::new(),
+        filing: None,
+        path: root.0.join("data.zip"),
+    }];
+    m.act(UiAction::Job(8));
+    let ctx = egui::Context::default();
+    let mut v = View::new(&ctx);
+    let mut frame = |m: &mut Model, t, keys: &[Key]| {
+        v.input(m, keys, 1., t);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            v.draw(ctx, m, Role::Solo, rect, t);
+        });
+    };
+    frame(&mut m, 1., &[]);
+    assert_eq!(m.rows()[0].action, UiAction::Pause);
+    m.backend.jobs[0].state = State::Failed;
+    m.backend.jobs[0].error = "Unexpected reply from TorBox.".into();
+    frame(&mut m, 1.2, &[]);
+    frame(&mut m, 1.3, &[]);
+    assert_eq!(m.rows()[0].action, UiAction::Resume);
+    let tap = Key::Tap(450., 235.);
+    for key in [tap, Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+        frame(&mut m, 1.4, &[key.pressed_at(1_100_000_000)]);
+        assert!(
+            matches!(actions.try_recv(), Err(mpsc::TryRecvError::Empty)),
+            "{key:?}"
+        );
+    }
+    frame(&mut m, 1.5, &[tap.pressed_at(1_450_000_000)]);
+    assert!(matches!(actions.try_recv(), Ok(Action::Resume(8))));
+
+    // The reverse transition must not pause a newly resumed transfer.
+    m.backend.jobs[0].state = State::Downloading;
+    m.backend.jobs[0].error.clear();
+    frame(&mut m, 1.6, &[]);
+    frame(&mut m, 1.7, &[]);
+    frame(&mut m, 1.8, &[Key::TimedOk(1_550_000_000)]);
+    assert!(matches!(actions.try_recv(), Err(mpsc::TryRecvError::Empty)));
+    frame(&mut m, 1.9, &[Key::TimedOk(1_850_000_000)]);
+    assert!(matches!(actions.try_recv(), Ok(Action::Pause(8))));
+    assert_eq!(m.backend.jobs[0].done, 3);
+    assert!(m.backend.jobs[0].link.allow_uncached);
+}
