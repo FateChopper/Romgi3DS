@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [Catalog guide](../upstream.md) · [GitHub Actions](https://github.com/FateChopper/Romgi3DS/actions)
 
+**0.5.33 candidate** uses Android version code 39. The [signed download](#verify-a-downloaded-apk) is still 0.5.32 (code 38).
+
 **[0.5.32 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.32)** uses Android version code 38. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.32.md)
 
 **[0.5.31 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.31)** uses Android version code 37. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.31.md)
@@ -38,7 +40,7 @@ On 0.5.14 through 0.5.31, open **Settings → App updates → Check now**. If yo
 
 **[0.5.15 beta](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15)** advanced the Android version code from **20** to **21**. The reviewed source passed 191 Rust tests, a separate offline replay with synthetic Switch feeds, Clippy and dual EGL checks. [Review evidence](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.15.md)
 
-Run commands from the repository root. The source crate and native library retain the name `romgi`. The signed release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.31](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.31), [0.5.30](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.30), [0.5.29](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.29), [0.5.28](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.28), [0.5.27](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.27), [0.5.26](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.26), [0.5.25](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.25), [0.5.24](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24), [0.5.22](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.22), [0.5.21](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.21), [0.5.20](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.20), [0.5.19](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19), [0.5.18](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18), [0.5.17](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17), [0.5.16](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16), [0.5.15](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15), [0.5.14](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14), [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
+Run commands from the repository root. The source crate and native library retain the name `romgi`. The signed 0.5.32 release uses the same certificate and application ID (`dev.fatechopper.romgi3ds`) and updates [0.5.31](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.31), [0.5.30](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.30), [0.5.29](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.29), [0.5.28](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.28), [0.5.27](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.27), [0.5.26](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.26), [0.5.25](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.25), [0.5.24](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.24), [0.5.22](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.22), [0.5.21](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.21), [0.5.20](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.20), [0.5.19](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.19), [0.5.18](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.18), [0.5.17](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.17), [0.5.16](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.16), [0.5.15](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.15), [0.5.14](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.14), [0.5.13](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.13), [0.5.12](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.12), [0.5.11](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.11), [0.5.10](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.10), [Beta 0.5.9](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.9) (code 15) or [Beta 0.5.8](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.8) (code 14) in place. See the [0.5.8 migration review](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8-migration.md) and [0.5.8 emulator captures](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.8.md).
 
 The signed app installs alongside 0.4.1 (`dev.fatechopper.romgi`) and the earlier Test app (`dev.fatechopper.romgi.preview`). Keep those installations intact and use the [one-time setup guide](guide.md#moving-from-an-older-app).
 
@@ -56,6 +58,22 @@ cargo test --locked --lib
 ```
 
 The standard tests run without a live catalog, TorBox account or game downloads. SQLite and gzip fixtures cover search, source filters, catalog upgrades and failed refreshes. Loopback transfers check queue recovery, cancellation and matching file validators before appending to a partial TorBox download.
+
+To check **0.5.33** offline, fetch the locked dependencies first. The tests use simulated displays, timed input, mock TorBox replies and synthetic Android logs.
+
+```sh
+cargo test --offline --locked --lib -- lower_surface_loss_ \
+  held_select_cannot_redirect_a_completed_transfer_after_focus_moves \
+  transfer_tap_stays_on_its_original_destination \
+  reversing_focus_cannot_slide_a_transfer_destination_under_a_stationary_tap \
+  uncached_padded_rejection_stops_after_a_plain_404
+bash scripts/test-panel-window.sh
+```
+
+- **Lower screen.** Present both screens at 100 ms. Lose the lower surface and pause the lower Activity at 150 ms. With the main screen active, recovery should become due at 3,150 ms. A resume without a fresh frame must keep the usual five-second grace period.
+- **File details.** Hold **Select** while the other screen moves the highlight between the two destinations. Test both directions. Only a fresh press after the new highlight appears should request a copy or export. Slide a tap between rows, then reverse the highlight under a stationary finger at the row boundary. Neither gesture should select a destination.
+- **TorBox.** Return a plain HTTP 404, then a 404 with `success=false` and whitespace around `DOWNLOAD_NOT_CACHED`. For both item and list lookups, expect a single two-second wait and no download link request.
+- **Emulator logs (INT-533-01).** The [companion log parser](#android-emulator) must reject a stale window retirement from another process even when the display matches. Different threads in the same process may retire and relaunch the window.
 
 To check **0.5.32** offline after fetching the locked dependencies, run the following host tests. They use simulated displays, timed input, mock TorBox replies and synthetic Android logs.
 
@@ -381,6 +399,8 @@ A separate cold launch with a 1240 × 1080 secondary display must produce a visi
 Next, the test opens Romgi3Ds directly on the lower panel over the existing Presentation. It checks for a fresh activity frame and verifies that the Presentation disappeared. After six seconds, the lower activity and the original host must still be on top of their displays with no additional automatic launch. See `thor-independent.png` and `log.txt`.
 
 The test then covers that activity with Android Settings while the 1240 × 1080 display stays attached. It requires a fresh frame and exactly one companion launch on the same display. After six seconds, both activities must still be on top with no leftover Presentation. The test captures `thor-covered.png` and `thor-restored.png` before closing Settings. The script discovers the display ID at runtime.
+
+In **0.5.33**, both Settings cover checks compare the process ID on the latest fresh retirement for the target display with the process that requested the replacement Activity. A mismatch fails the check even if the new renderer presents a frame. These logs cannot establish physical AYN Thor visibility.
 
 In **0.5.32**, the device script reads logcat in `threadtime` format. A companion assignment must come from the requesting process. Only a later first frame on the requested display from the assigned process and thread counts. On wake, the script requires another matching frame after the count recorded during sleep. The same renderer can resume or a new one can take over. These checks test the emulator logs only.
 

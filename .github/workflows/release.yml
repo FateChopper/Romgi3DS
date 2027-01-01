@@ -203,17 +203,15 @@ jobs:
           [[ "$(cat Romgi3Ds-arm64.apk.sha256)" == "$DIGEST  Romgi3Ds-arm64.apk" ]]
           printf '%s  Romgi3Ds-arm64.apk\n' "$DIGEST" | sha256sum -c -
           cat > notes.md <<'MD'
-          **Romgi3Ds 0.5.32 beta** · Android version code 38 · Android 11+ · ARM64 · OpenGL ES 3
+          **Romgi3Ds 0.5.33 beta** · Android version code 39 · Android 11+ · ARM64 · OpenGL ES 3
 
-          **Lower screen** · When you open Romgi3Ds on another display, an old lower Activity can no longer keep controls off the main screen while the new window is hidden or waiting to draw. Physical AYN Thor visibility remains unverified.
+          **Lower screen** · When Android removes the lower drawing surface just before pausing the app, Romgi3Ds now checks for recovery after three seconds if the main screen stayed active and the lower screen drew recently. Physical AYN Thor visibility remains unverified.
 
-          **Controls** · Pressing A twice quickly while opening Settings no longer turns off Dual screen. A touch held in Search and released after Back can no longer swap the screens.
+          **File details** · A delayed Select or A press can no longer switch between Save to Downloads and Copy to ROMs folder when focus moves. A tap that crosses between those rows is ignored. Press again once the destination you want is highlighted.
 
-          **Downloads** · If a file link replaces cover search or scrolls under your finger, tap the file again to download. A press begun on Pause can no longer retry a failed fetch when Resume appears.
+          **TorBox** · A cache refusal with extra spaces now stops the fetch. A file that is still becoming visible can continue to load.
 
-          **TorBox** · If TorBox returns an unreadable 404 during a fetch, the app stops instead of treating it as a wait for the file.
-
-          **Updating from 0.5.14 through 0.5.31?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
+          **Updating from 0.5.14 through 0.5.32?** Open **Settings → App updates → Check now**. The package and signing certificate are unchanged.
 
           **Updating from 0.5.8–0.5.13?** These versions check the previous repository address. Download **Romgi3Ds-arm64.apk** from [FateChopper/Romgi3DS](https://github.com/FateChopper/Romgi3DS/releases), check it against **Romgi3Ds-arm64.apk.sha256** and install the signed APK over your existing app. Keep your app installed to preserve private files. Future update checks use the new address.
 

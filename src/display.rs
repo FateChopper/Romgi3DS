@@ -387,11 +387,17 @@ impl Panel {
 
     fn pause(&mut self, now: Instant) -> bool {
         // Focus may move to the host while the controls are still visible.
-        // Only a real Pause of a drawing Activity signals possible cover.
+        // A failed swap or TerminateWindow can precede Pause. Count a
+        // recent real frame for cover timing even if its surface is gone.
+        // AwaitingFirst and Resuming timestamps are not successful swaps.
         let covered = self.resumed
             && self.companion
             && self.route == Route::Activity
-            && self.frames.visible(now);
+            && matches!(
+                self.frames.state,
+                FrameState::Ready | FrameState::Lost { .. }
+            )
+            && !self.frames.stale(now);
         if covered {
             self.covered_at = Some(now);
         }
@@ -883,6 +889,52 @@ mod tests {
             assert!(!panels[&1].probe_due(false, launch + GRACE));
             assert!(panels[&1].probe_due(false, due + GRACE));
         }
+    }
+
+    #[test]
+    fn lower_surface_loss_just_before_pause_still_schedules_cover_recovery() {
+        let mut panels = HashMap::new();
+        let launch = Instant::now();
+        let mut host = Panel::default();
+        host.resume(launch);
+        panels.insert(1, host);
+        assert!(Panel::reconnect(&mut panels, 1, false, launch));
+        add(&mut panels, 2, 9, true);
+        let frame = launch + Duration::from_millis(100);
+        for panel in panels.values_mut() {
+            panel.frames.presented(frame);
+        }
+        assert!(panels[&1].linked(&panels, frame));
+        // A failed EGL swap can invalidate the surface before Android's Pause.
+        panels.get_mut(&2).unwrap().frames.lost();
+        let pause = frame + Duration::from_millis(50);
+        Panel::pause_activity(&mut panels, 2, pause);
+        assert!(!panels.get_mut(&2).unwrap().update_visibility(true));
+        assert!(!panels[&1].linked(&panels, pause));
+        let due = pause + COVER_WAIT;
+        assert!(!panels[&1].probe_due(false, due - Duration::from_millis(1)));
+        assert!(panels[&1].probe_due(false, due));
+        assert!(Panel::reconnect(&mut panels, 1, false, due));
+        assert!(panels[&2].retired);
+        assert!(!panels[&1].probe_due(false, due + COVER_WAIT));
+    }
+
+    #[test]
+    fn lower_surface_loss_cannot_turn_a_resume_timestamp_into_a_swap() {
+        let mut panels = HashMap::new();
+        add(&mut panels, 1, 0, false);
+        add(&mut panels, 2, 9, true);
+        let frame = Instant::now();
+        let lower = panels.get_mut(&2).unwrap();
+        lower.frames.presented(frame);
+        assert!(lower.pause(frame));
+        assert!(!lower.update_visibility(true));
+        let wake = frame + 2 * GRACE;
+        lower.resume(wake);
+        lower.frames.lost();
+        assert!(!lower.pause(wake));
+        assert!(!lower.frames.visible(wake));
+        assert_eq!(lower.recovery_deadline(Some(frame)), wake + GRACE);
     }
 
     #[test]

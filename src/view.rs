@@ -410,10 +410,12 @@ impl View {
                                 continue
                             }
                             TapTarget::Row(i, a, identity) | TapTarget::Select(i, a, identity) => {
-                                // A short tap can cross the gap from Cached only
-                                // or Cancel into Fetch. Require both endpoints
-                                // inside the same review row or Select button.
-                                if (m.route.is_confirmation() || matches!(a, Action::Link(_)))
+                                // A short tap can cross from Cached only to
+                                // Fetch, or from Save to Copy. Both endpoints
+                                // must belong to the same row or Select button.
+                                if (m.route.is_confirmation()
+                                    || a.file_destination()
+                                    || matches!(a, Action::Link(_)))
                                     && tap_start.is_some_and(|start| !rect.contains(start))
                                 {
                                     continue;
@@ -425,7 +427,7 @@ impl View {
                                 {
                                     continue;
                                 }
-                                m.cursor = *i;
+                                m.set_row_focus(*i);
                                 m.direction = 0.;
                                 m.act(*a);
                             }
@@ -478,7 +480,7 @@ impl View {
         (self.serial == m.serial
             && self.hit_layout == Some(PanelLayout::current(m))
             && self.hits.iter().any(|(_, target)| {
-                matches!(target, TapTarget::Select(i, action, _) if *i == m.cursor && action.confirms_choice())
+                matches!(target, TapTarget::Select(i, action, _) if *i == m.cursor && (action.confirms_choice() || action.file_destination()))
             }))
         .then_some(focus)
     }
@@ -1170,8 +1172,9 @@ impl View {
         };
         // A quick focus reversal can shift rows by 16 points across
         // a 14-point gap. Keep download and confirmation rows stationary.
-        let fixed =
-            m.route.is_confirmation() || (m.route == Route::Game && !m.backend.links.is_empty());
+        let fixed = m.route.is_confirmation()
+            || m.route == Route::Transfer
+            || (m.route == Route::Game && !m.backend.links.is_empty());
         let shift = if fixed { 0. } else { slide * 8. };
         for (i, row) in rows
             .items

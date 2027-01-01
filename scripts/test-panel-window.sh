@@ -47,16 +47,21 @@ function panel_window_state() {
 # A retired companion and its replacement can use the same display. Require
 # a new assignment and a subsequent first frame from that renderer. With
 # logcat -v threadtime, fields 3 and 4 identify the process and thread.
-# During recovery, require a new retirement before the request and reject
+# During recovery, require a new retirement by the requesting process
+# before launch. The retirement and launch threads may differ. Reject
 # even a short-lived Presentation. Both baselines are taken before cover.
 # On wake, only count a match after the Activity frame count sampled asleep.
 function companion_route_state() {
   awk -v display="$1" -v before="${2:-}" -v retired_before="${3:-}" -v frames_before="${4:-0}" '
-    $0 ~ ("Retiring stale window on display " display "$") { retirements++ }
+    $0 ~ ("Retiring stale window on display " display "$") {
+      retirements++
+      retirement_pid = $3
+    }
     /Opening the companion window on display [0-9]+$/ {
       requested = $NF
       request_pid = $3
-      fresh_retirement = (retirements + 0 > retired_before + 0)
+      fresh_retirement = (retirements + 0 > retired_before + 0 &&
+                          retirement_pid ~ /^[1-9][0-9]*$/ && retirement_pid == request_pid)
       assigned = ""
       drew = 0
     }
@@ -148,6 +153,7 @@ function test_panel_window() (
   # Synthetic threadtime records. The launch and renderer run on different threads.
   local stamp="01-02 03:04:05.000" tag="I Romgi   : romgi::android:"
   local retire="$stamp 100 101 I Romgi   : romgi::display: Retiring stale window on display 7"
+  local other_retire="${retire/100/200}"
   local launch="$stamp 100 100 $tag Opening the companion window on display 7"
   local assigned="$stamp 100 102 $tag Native window on display 7, companion=true"
   local frame="$stamp 100 102 $tag Display 7 presented first frame"
@@ -161,6 +167,10 @@ function test_panel_window() (
   check_route "Presentation count changed" 0 "" "$shown" "$launch" "$assigned" "$frame"
   check_route activity 0 0 "$retire" "$launch" "$assigned" "$frame"
   check_route activity 0 1 "$retire" "$retire" "$launch" "$assigned" "$frame"
+  check_route activity 0 1 "$other_retire" "$retire" "$launch" "$assigned" "$frame"
+  check_route "missing fresh retirement before launch" 0 0 "$other_retire" "$launch" "$assigned" "$frame"
+  check_route "missing fresh retirement before launch" 0 1 "$retire" "$other_retire" "$launch" "$assigned" "$frame"
+  check_route "missing fresh retirement before launch" 0 0 "${retire/100/1e2}" "$launch" "$assigned" "$frame"
   check_route "missing fresh retirement before launch" 0 1 "$retire" "$launch" "$assigned" "$frame"
   check_route "missing fresh retirement before launch" 0 0 "${retire}0" "$launch" "$assigned" "$frame"
   check_route "missing fresh retirement before launch" 0 0 "$launch" "$assigned" "$frame" "$retire"

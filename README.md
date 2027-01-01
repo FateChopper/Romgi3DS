@@ -21,6 +21,7 @@
   <a href="#using-two-screens">AYN Thor</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#connect-torbox">TorBox</a> &nbsp;·&nbsp;
+  <a href="#new-in-0533">New in 0.5.33</a> &nbsp;·&nbsp;
   <a href="#new-in-0532">New in 0.5.32</a> &nbsp;·&nbsp;
   <a href="#new-in-0531">New in 0.5.31</a> &nbsp;·&nbsp;
   <a href="#new-in-0530">New in 0.5.30</a> &nbsp;·&nbsp;
@@ -104,6 +105,16 @@ TorBox is optional. Copy your key from [TorBox settings](https://torbox.app/sett
 - **Disconnect** removes the saved key and pauses TorBox transfers. Completed files stay on the device.
 
 [TorBox limits and privacy](upstream.md#torbox-transfers) · [Connection and recovery guide](docs/guide.md#connect-torbox)
+
+## New in 0.5.33
+
+**0.5.33 candidate** (Android version code 39) is under review. The download above is the signed 0.5.32 beta (code 38).
+
+- **Lower screen.** If Android removes the lower drawing surface just before pausing its window, keep the main screen active. Romgi3Ds can [check for recovery](docs/guide.md#using-two-screens) three seconds after the pause. Physical AYN Thor visibility remains unverified.
+- **File details.** If the highlight moves between **Save to Downloads** and **Copy to ROMs folder** during a press, [press again](docs/guide.md#controls) once the destination you want is highlighted. For a direct tap, touch and release on the same row.
+- **TorBox.** Extra spaces around a cache refusal no longer keep [Fetch and download](docs/guide.md#torbox-catalog-downloads) waiting. Check your TorBox account before retrying. The pack may already be there.
+
+[Run the candidate checks](docs/build.md#host-checks)
 
 ## New in 0.5.32
 

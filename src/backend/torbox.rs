@@ -249,7 +249,8 @@ fn rejection<T>(bytes: &[u8], status: u16, kind: RequestKind) -> Reply<Option<T>
     let code = serde_json::from_slice::<Rejection>(bytes)
         .ok()
         .filter(|reply| reply.success == Some(false) || (status != 200 && reply.success.is_none()));
-    match code.as_ref().map(|reply| reply.error.as_str()) {
+    // Padding around a refusal must not turn a 404 into a pending lookup.
+    match code.as_ref().map(|reply| reply.error.trim()) {
         // Only a rejected Cached only add can promise nothing was added
         // and offer the queue's reviewed switch to Fetch and download.
         Some("DOWNLOAD_NOT_CACHED") if matches!(kind, RequestKind::CachedAdd) => Err(NOT_CACHED),
@@ -985,6 +986,51 @@ mod tests {
     }
 
     #[test]
+    fn uncached_padded_rejection_stops_after_a_plain_404() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        for id in [Some(13), None] {
+            let polls = AtomicUsize::new(0);
+            let client = Client {
+                key: KEY,
+                http: Agent::config_builder()
+                    .middleware(move |req: Request<SendBody>, next: MiddlewareNext| {
+                        let path = req.uri().path();
+                        if path.ends_with("/createtorrent") {
+                            return response(
+                                200,
+                                json!({"success": true, "data": {"hash": HASH, "torrent_id": id}}),
+                            );
+                        }
+                        if path.ends_with("/requestdl") {
+                            return mock(req, next);
+                        }
+                        assert!(path.ends_with(if id.is_some() { "/myitem" } else { "/mylist" }));
+                        match polls.fetch_add(1, Ordering::SeqCst) {
+                            0 => response(404, json!({"success": false})),
+                            1 => response(
+                                404,
+                                json!({"success": false, "error": " \tDOWNLOAD_NOT_CACHED\r\n"}),
+                            ),
+                            2 if id.is_none() => {
+                                response(200, json!({"success": true, "data": [pack()]}))
+                            }
+                            2 => mock(req, next),
+                            _ => panic!("unexpected poll"),
+                        }
+                    })
+                    .build()
+                    .into(),
+            };
+            let mut waits = vec![];
+            let result = client.fetch(HASH, "fr/sample.zip", 6, &|| false, |delay, _| {
+                waits.push(delay.as_secs());
+                Ok(())
+            });
+            assert_eq!((result, waits), (Err(NOT_READY), vec![2]), "{id:?}");
+        }
+    }
+
+    #[test]
     fn uncached_oversized_rejection_is_not_a_pending_lookup() {
         for id in [Some(13), None] {
             let client = Client {
@@ -1656,6 +1702,7 @@ mod tests {
         for body in [
             json!({"success":true,"error":"DOWNLOAD_NOT_CACHED","data":[]}),
             json!({"error":"DOWNLOAD_NOT_CACHED","data":[]}),
+            json!({"success":false,"error":" DOWNLOAD_NOT_CACHED_EXTRA ","data":[]}),
         ] {
             assert_eq!(
                 decode_data::<Added>(response(200, body), RequestKind::CachedAdd).err(),

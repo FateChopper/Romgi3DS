@@ -218,6 +218,10 @@ impl Route {
 }
 
 impl Action {
+    pub(crate) fn file_destination(self) -> bool {
+        matches!(self, Self::Export | Self::CopyToFolder(_))
+    }
+
     pub(crate) fn confirms_choice(self) -> bool {
         matches!(
             self,
@@ -1363,7 +1367,7 @@ impl Model {
     }
 
     pub(crate) fn cloud_focus(&self) -> Option<CloudFocus> {
-        self.route.is_confirmation().then_some(CloudFocus {
+        (self.route.is_confirmation() || self.route == Route::Transfer).then_some(CloudFocus {
             serial: self.serial,
             cursor: self.cursor,
             revision: self.focus_revision,
@@ -1387,7 +1391,9 @@ impl Model {
                     })
             });
         }
-        if !action.confirms_choice() {
+        // Export and Copy can stay visible together. A delayed native press
+        // belongs to the destination focused when the user pressed Select.
+        if !(action.confirms_choice() || (action.file_destination() && down_ns.is_some())) {
             return true;
         }
         let pressed = down_ns.map_or(Some(self.ticks), |down| self.press_time(down));
@@ -1520,11 +1526,16 @@ impl Model {
             _ => {}
         }
     }
-    fn pick(&mut self, index: usize, dir: f32) {
+    pub(crate) fn set_row_focus(&mut self, index: usize) {
         if self.cursor != index {
             self.cloud_focus_since = None;
             self.focus_revision += 1;
             self.cursor = index;
+        }
+    }
+    fn pick(&mut self, index: usize, dir: f32) {
+        if self.cursor != index {
+            self.set_row_focus(index);
             self.direction = dir;
             self.picked = self.ticks;
         }
@@ -2168,6 +2179,7 @@ mod tests {
                     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
                     view.draw(ctx, m, Role::Controls, rect, 1.);
                 });
+                m.present_cloud_focus(view.cloud_focus(m), m.ticks);
             };
             draw(&mut controls, &mut m);
             let held = [fresh, Key::Tap(815., 569.), Key::Ok, Key::Submit]
@@ -2841,6 +2853,99 @@ mod tests {
             Some(&RowIdentity::Transfer(m.job)),
         )));
         (m, path)
+    }
+
+    fn completed_transfer_with_folder(start: usize) -> Model {
+        let (mut m, _) = completed_export(b"sample", None);
+        m.set_input_origin(Some(0));
+        m.linked = true;
+        m.folder_ready = true;
+        m.backend.set_filing_enabled(Some(44));
+        m.backend.jobs[0].game.platform = "gba".into();
+        m.backend.jobs[0].link.filename = "game.gba".into();
+        m.cursor = start;
+        assert_eq!(m.rows()[1].action, Action::CopyToFolder(1));
+        m
+    }
+
+    fn draw_transfer(ctx: &egui::Context, view: &mut crate::view::View, m: &mut Model, t: f64) {
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 600.));
+            view.draw(ctx, m, Role::Controls, rect, t);
+        });
+        m.present_cloud_focus(view.cloud_focus(m), t + 0.05);
+    }
+
+    #[test]
+    fn transfer_tap_stays_on_its_original_destination() {
+        let mut actual = vec![];
+        for (start, from, to) in [
+            (0, 265., 285.),
+            (1, 285., 265.),
+            (0, 235., 235.),
+            (1, 315., 315.),
+        ] {
+            let mut m = completed_transfer_with_folder(start);
+            let ctx = egui::Context::default();
+            let mut controls = crate::view::View::new(&ctx);
+            draw_transfer(&ctx, &mut controls, &mut m, 1.);
+            controls.input(&mut m, &[], 1., 1.1);
+            let tap = crate::touch::gesture(450., from, 450., to, 1_200_000_000);
+            controls.input(&mut m, &[tap], 1., 1.3);
+            actual.push((m.export.is_some(), m.backend.jobs[0].filing));
+        }
+        assert_eq!(
+            actual,
+            [
+                (false, None),
+                (false, None),
+                (true, None),
+                (false, Some(44))
+            ]
+        );
+    }
+
+    #[test]
+    fn reversing_focus_cannot_slide_a_transfer_destination_under_a_stationary_tap() {
+        let mut m = completed_transfer_with_folder(0);
+        let ctx = egui::Context::default();
+        let mut controls = crate::view::View::new(&ctx);
+        draw_transfer(&ctx, &mut controls, &mut m, 1.);
+        controls.input(&mut m, &[Key::Down], 1., 1.1);
+        draw_transfer(&ctx, &mut controls, &mut m, 1.1);
+        // With a +8 point shift this pixel belongs to Save. A reversal
+        // to -8 points would put Copy under the same stationary finger.
+        let held = Key::Tap(450., 275.).pressed_at(1_200_000_000);
+        controls.input(&mut m, &[Key::Up], 1., 1.25);
+        draw_transfer(&ctx, &mut controls, &mut m, 1.25);
+        controls.input(&mut m, &[held], 1., 1.35);
+        assert!(m.export.is_none());
+        assert_eq!(m.backend.jobs[0].filing, None);
+    }
+
+    #[test]
+    fn held_select_cannot_redirect_a_completed_transfer_after_focus_moves() {
+        use crate::view::View;
+        for (start, direction) in [(0, Key::Down), (1, Key::Up)] {
+            let mut m = completed_transfer_with_folder(start);
+            let ctx = egui::Context::default();
+            let (mut controls, mut hero) = (View::new(&ctx), View::new(&ctx));
+            draw_transfer(&ctx, &mut controls, &mut m, 1.);
+            controls.input(&mut m, &[], 1., 1.1);
+            // Both destinations stay visible while the other panel moves focus.
+            hero.input(&mut m, &[direction], 1., 1.3);
+            draw_transfer(&ctx, &mut controls, &mut m, 1.4);
+            for down in [1_200_000_000, 1_420_000_000] {
+                for key in [Key::Tap(815., 569.), Key::Ok, Key::Submit] {
+                    controls.input(&mut m, &[key.pressed_at(down)], 1., 1.6);
+                    assert!(m.export.is_none(), "stale {key:?} exported");
+                    assert_eq!(m.backend.jobs[0].filing, None, "stale {key:?} copied");
+                }
+            }
+            controls.input(&mut m, &[Key::TimedOk(1_650_000_000)], 1., 1.7);
+            assert_eq!(m.export.is_some(), start == 1);
+            assert_eq!(m.backend.jobs[0].filing, (start == 0).then_some(44));
+        }
     }
 
     #[test]

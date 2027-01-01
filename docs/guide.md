@@ -6,6 +6,8 @@
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
+**0.5.33 candidate** (Android version code 39) changes [lower screen recovery](#using-two-screens), [file destination selection](#controls) and [TorBox progress checks](#torbox-catalog-downloads). The signed download above is still 0.5.32.
+
 **0.5.32 beta** (Android version code 38) changes [lower screen recovery](#using-two-screens), [presses across page changes](#controls) and [TorBox error handling](#torbox-catalog-downloads). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.32.md)
 
 **0.5.31 beta** (Android version code 37) changes [catalog reviews](#get-started), [lower screen recovery](#using-two-screens), [controller input](#controls), [TorBox timeouts](#torbox-catalog-downloads) and [cover searches](#steamgriddb-in-beta-058). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.31.md)
@@ -203,6 +205,8 @@ For a saved failure marked **Check TorBox**, the earlier version couldn’t tell
 
 **0.5.28** · During **Fetch and download**, a newly added pack can take time to appear. Romgi3Ds keeps checking if the pack is missing from the list. If TorBox explicitly says the pack isn’t cached during a progress check, the app stops waiting and shows “File unavailable on TorBox. Try again later.” The remote fetch may still be running. Check your TorBox account before choosing **Resume**.
 
+**0.5.33 candidate** · If TorBox [reports a cache refusal](../upstream.md#torbox-transfers) during a progress check, Romgi3Ds stops and shows “File unavailable on TorBox. Try again later.” This now works even with extra spaces around the error code. Check your TorBox account before choosing **Resume**. The remote fetch may continue.
+
 **0.5.32** · If Romgi3Ds can’t read an [error response](../upstream.md#torbox-transfers) while checking a pack, it stops this attempt and shows “Unexpected reply from TorBox.” A new pack that simply takes time to appear can still show **Waiting for TorBox**.
 
 **0.5.32** · If the fetch fails while you’re pressing **Pause** in **File details**, letting go won’t activate **Resume**. Check your TorBox account first. The pack may already be there. To retry, press **Resume** again.
@@ -246,6 +250,8 @@ Both shortcuts keep your selection, keyboard focus and typed text. Holding a sti
 If Android pauses the lower activity, the main panel regains the controls while Romgi3Ds retries. If your launcher supports it, you can also leave the main window open and launch Romgi3Ds directly on the lower panel. That window takes priority over a pending automatic launch.
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
+
+**0.5.33 candidate** · If a working lower screen goes blank, keep the main screen active. Android can remove the drawing surface just before pausing the lower Activity. Romgi3Ds checks for recovery three seconds after the pause or five seconds after the last frame, whichever comes first. If the controls stay hidden, press **R3** to reconnect or **L3** for one screen. Physical AYN Thor visibility remains unverified.
 
 **0.5.32** · If the old lower window is an Android Activity, you can launch Romgi3Ds on another display before it closes. The main screen keeps the controls until the new window draws and takes them back if it pauses. This applies whether the app or your launcher opened the old Activity. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
 
@@ -304,6 +310,8 @@ If Android recreates the main window while a lower Presentation is active, Romgi
 The screenshots come from the app’s offscreen renderer and predate the **One screen** and **Reconnect** buttons. The TorBox review uses a sample file.
 
 ## Controls
+
+**0.5.33 candidate** · In **Library → File details**, wait for the highlight to reach **Save to Downloads** or **Copy to ROMs folder** before tapping the on-screen **Select** button or pressing **A**, **Start** or **Enter**. If the highlight moves during the press, try again. For a direct tap, touch and release on the same destination row. Sliding from one row to the other cancels the tap.
 
 **0.5.32** · Wait for Settings to open before pressing **A** again to change **Dual screen**. Two presses that both start on Home only open Settings. If you hold a finger on the Search keypad and go **Back**, lifting your finger can’t activate **Swap screens**. Tap the setting again to change it.
 
