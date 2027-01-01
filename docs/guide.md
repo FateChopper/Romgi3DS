@@ -2,11 +2,11 @@
 
 [Home](../README.md) · [Catalogs and storage](../upstream.md) · [Troubleshooting](build.md#lower-screen-troubleshooting)
 
-**Published beta 0.5.31** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.31/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.31/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.31)
+**Published beta 0.5.32** requires Android 11 or newer, ARM64 and OpenGL ES 3. [Download the signed APK](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.32/Romgi3Ds-arm64.apk) · [SHA-256](https://github.com/FateChopper/Romgi3DS/releases/download/v0.5.32/Romgi3Ds-arm64.apk.sha256) · [Release notes](https://github.com/FateChopper/Romgi3DS/releases/tag/v0.5.32)
 
 [Installation](#installation) · [Moving from an older app](#moving-from-an-older-app) · [Future updates](#future-updates) · [First catalog](#get-started) · [Switch](#nintendo-switch-catalogs) · [ROMs folder](#copy-downloads-to-a-roms-folder-in-beta-058) · [API keys](#get-api-keys-in-beta-058) · [SteamGridDB](#steamgriddb-in-beta-058) · [TorBox](#connect-torbox) · [Displays](#using-two-screens) · [Controls](#controls)
 
-**0.5.32 candidate** (Android version code 38) changes [lower screen recovery](#using-two-screens), [presses across page changes](#controls) and [TorBox error handling](#torbox-catalog-downloads). The download above is still 0.5.31.
+**0.5.32 beta** (Android version code 38) changes [lower screen recovery](#using-two-screens), [presses across page changes](#controls) and [TorBox error handling](#torbox-catalog-downloads). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.32.md)
 
 **0.5.31 beta** (Android version code 37) changes [catalog reviews](#get-started), [lower screen recovery](#using-two-screens), [controller input](#controls), [TorBox timeouts](#torbox-catalog-downloads) and [cover searches](#steamgriddb-in-beta-058). [Review and test results](https://github.com/FateChopper/Romgi3DS/blob/chatgpt/review-records/reviews/0.5.31.md)
 
@@ -46,7 +46,7 @@ Open `Romgi3Ds-arm64.apk` on your handheld. If Android asks, allow the browser o
 
 ## Moving from an older app
 
-**Already on 0.5.8 through 0.5.30?** Skip this checklist and [update in place](#future-updates).
+**Already on 0.5.8 through 0.5.31?** Skip this checklist and [update in place](#future-updates).
 
 **Coming from 0.4.1 or Romgi3Ds Test?** Keep the old app installed. Since 0.5.8, Romgi3Ds uses a separate package and signing certificate. Both regular apps share the name **Romgi3Ds**. Look for the **navy border** on the new icon. Its Android application ID is `dev.fatechopper.romgi3ds`.
 
@@ -60,9 +60,9 @@ Use this checklist once. Android keeps each app’s private data separate, so th
 
 ## Future updates
 
-The signed 0.5.31 APK (Android version code 37) updates 0.5.8 through 0.5.30 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
+The signed 0.5.32 APK (Android version code 38) updates 0.5.8 through 0.5.31 in place with the same package and certificate. Your catalogs, favorites, queue and Library stay in the app. If Android reports a signature conflict, keep the installed app and [verify the APK](build.md#verify-a-downloaded-apk). Uninstalling can erase private files.
 
-On 0.5.14 through 0.5.30, open **Settings → App updates → Check now**. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
+On 0.5.14 through 0.5.31, open **Settings → App updates → Check now**. If you installed the unpublished 0.5.23 build with the same package and signing certificate, you can also update in place.
 
 **After the GitHub rename**, versions 0.5.8 through 0.5.13 still check the old repository address and cannot follow its redirect. Download **Romgi3Ds-arm64.apk** from [Romgi3DS releases](https://github.com/FateChopper/Romgi3DS/releases). Verify it and install it over the existing 0.5.8 or later app. Keep the existing app installed. Beta 0.5.14 and later use the new address.
 
@@ -117,7 +117,7 @@ Open **Catalog**, or **Catalog → Saved catalogs** if you already have a catalo
 
 ### Download Switch homebrew
 
-**0.5.32 candidate** · If you touch **SteamGridDB** while the file list is loading and a download appears in its place, lift your finger. The same applies if you hold **Add to favorites** and scroll with the controller until a file moves under your finger. Tap the file again to download it.
+**0.5.32** · If you touch **SteamGridDB** while the file list is loading and a download appears in its place, lift your finger. The same applies if you hold **Add to favorites** and scroll with the controller until a file moves under your finger. Tap the file again to download it.
 
 1. Import **Switch homebrew**. If you have an older copy, activate it and choose **Catalog → Refresh catalog → Update catalog** to get the ZIP links. Refresh the same catalog to keep your favorites. Removing and reimporting creates a separate catalog.
 2. Open **Browse → Source** and choose **Games • 4TU** or **Apps • 4TU**. Open a title with a **Download** row and select it to queue the ZIP directly from ForTheUsers. Some listings have no download. No TorBox account is required.
@@ -203,9 +203,9 @@ For a saved failure marked **Check TorBox**, the earlier version couldn’t tell
 
 **0.5.28** · During **Fetch and download**, a newly added pack can take time to appear. Romgi3Ds keeps checking if the pack is missing from the list. If TorBox explicitly says the pack isn’t cached during a progress check, the app stops waiting and shows “File unavailable on TorBox. Try again later.” The remote fetch may still be running. Check your TorBox account before choosing **Resume**.
 
-**0.5.32 candidate** · If Romgi3Ds can’t read an [error response](../upstream.md#torbox-transfers) while checking a pack, it stops this attempt and shows “Unexpected reply from TorBox.” A new pack that simply takes time to appear can still show **Waiting for TorBox**.
+**0.5.32** · If Romgi3Ds can’t read an [error response](../upstream.md#torbox-transfers) while checking a pack, it stops this attempt and shows “Unexpected reply from TorBox.” A new pack that simply takes time to appear can still show **Waiting for TorBox**.
 
-**0.5.32 candidate** · If the fetch fails while you’re pressing **Pause** in **File details**, letting go won’t activate **Resume**. Check your TorBox account first. The pack may already be there. To retry, press **Resume** again.
+**0.5.32** · If the fetch fails while you’re pressing **Pause** in **File details**, letting go won’t activate **Resume**. Check your TorBox account first. The pack may already be there. To retry, press **Resume** again.
 
 **0.5.31** · A TorBox progress check can finish after the 30-minute limit. You may see the timeout when the reply arrives. Even if the pack is ready, that late reply cannot extend the wait or start a download link request.
 
@@ -247,7 +247,7 @@ If Android pauses the lower activity, the main panel regains the controls while 
 
 **Wake recovery since 0.5.12** · Automatic checks remember the last working display method for that session. In 0.5.14, wake both panels before pressing **R3** to try another method. If Android still covers the controls, use **L3** to continue on one screen. Physical Thor recovery remains unverified.
 
-**0.5.32 candidate** · If the old lower window is an Android Activity, you can launch Romgi3Ds on another display before it closes. The main screen keeps the controls until the new window draws and takes them back if it pauses. This applies whether the app or your launcher opened the old Activity. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
+**0.5.32** · If the old lower window is an Android Activity, you can launch Romgi3Ds on another display before it closes. The main screen keeps the controls until the new window draws and takes them back if it pauses. This applies whether the app or your launcher opened the old Activity. Press **L3** for one screen or **R3** to reconnect. Physical AYN Thor visibility remains unverified.
 
 **0.5.31** · If you open Romgi3Ds on another display, the app stops counting frames from the old lower Presentation window. The main screen keeps the controls until the new window draws and takes them back if that window pauses. Press **L3** to stay on one screen. Physical AYN Thor visibility remains unverified.
 
@@ -305,7 +305,7 @@ The screenshots come from the app’s offscreen renderer and predate the **One s
 
 ## Controls
 
-**0.5.32 candidate** · Wait for Settings to open before pressing **A** again to change **Dual screen**. Two presses that both start on Home only open Settings. If you hold a finger on the Search keypad and go **Back**, lifting your finger can’t activate **Swap screens**. Tap the setting again to change it.
+**0.5.32** · Wait for Settings to open before pressing **A** again to change **Dual screen**. Two presses that both start on Home only open Settings. If you hold a finger on the Search keypad and go **Back**, lifting your finger can’t activate **Swap screens**. Tap the setting again to change it.
 
 **0.5.31** · After **One screen** or **Swap screens**, a delayed **A** or **Submit** press from the previous layout can’t undo your choice. Wait for the controls to appear, then press again. **Back** still works.
 
